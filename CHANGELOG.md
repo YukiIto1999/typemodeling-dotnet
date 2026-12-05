@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `verify-push` is the acceptance entry and now runs all of `TypeModeling.Testing.Tests` instead of only the self-audit tests; the closure tests take about one minute.
 - `verify-full` is replaced by `mutation-full`, which takes the question that the full mutation analysis answers as its argument, runs only the mutation analysis on a commit whose working tree is clean, and keeps its own time limit and exit status. The tests that `verify-full` repeated are in `verify-push`. Both mutation entries run with `nice -n 19`.
 - `tiergate.json` is removed, because no entry read it. Each entry holds its time limit in its command.
+- `mutation-changed-lines` now also mutates `TypeModeling.Testing`.
 
 ### Fixed
 
