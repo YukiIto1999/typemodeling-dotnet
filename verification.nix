@@ -1,0 +1,244 @@
+{ pkgs, ... }:
+
+let
+  # 変異対象の project と、それを検査するテスト project の対。一行一対
+  mutationPairs = ''
+    src/TypeModeling/TypeModeling.csproj tests/TypeModeling.Tests/TypeModeling.Tests.csproj
+    src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj tests/TypeModeling.Analyzers.Tests/TypeModeling.Analyzers.Tests.csproj
+    src/TypeModeling.Testing/TypeModeling.Testing.csproj tests/TypeModeling.Testing.Tests/TypeModeling.Testing.Tests.csproj
+  '';
+  # mutation の worker 数。既定の論理 core の半分では、作業機で並行する検証と合わせてメモリが逼迫する
+  mutationConcurrency = "2";
+
+  # 一走行の上限(秒)。終わらない走行と資源の占有を止めるためだけに置き、超えた走行は取り消して合格にしない。
+  # 2026-12-05 の 12 論理 core の WSL2 の作業機で、verify は 26 秒、verify-push は 403 秒
+  # (うち TypeModeling.Analysis.Tests が 362 秒)、TypeModeling.Testing.Tests の全件は 55 秒で完走した
+  # 変更した行の mutation は 2026-11-06 に二つの対で 701 秒で完走した。全量の mutation は完走の実測が無い
+  # timeout は command を自分の process group で走らせ、端末の中断はその group に届かないので、受けた中断を渡す。
+  # 起動の前に trap を置き、起動の途中で受けた中断も、起動の直後に渡す
+  runLimited = pkgs.writeShellScript "run-limited" ''
+    seconds=$1
+    shift
+    pid=
+    interrupted=0
+    trap 'interrupted=1; [ -z "$pid" ] || kill -TERM "$pid" 2>/dev/null' INT TERM HUP
+    ${pkgs.coreutils}/bin/timeout --kill-after=30 "$seconds" "$@" &
+    pid=$!
+    if [ "$interrupted" = 1 ]; then
+      kill -TERM "$pid" 2>/dev/null
+    fi
+    status=0
+    wait "$pid" || status=$?
+    if [ "$interrupted" = 1 ]; then
+      wait "$pid" 2>/dev/null
+      exit 130
+    fi
+    exit "$status"
+  '';
+  limit = seconds: "${runLimited} ${toString seconds}";
+  # 分析は受入と作業中の確認より低い優先度で走らせる
+  lowPriority = "${pkgs.coreutils}/bin/nice -n 19";
+
+  # build と analyzer の検査、in-process のテスト
+  verifySteps = pkgs.writeShellScript "verify-steps" ''
+    set -euo pipefail
+
+    DOTNET_PROCESSOR_COUNT=1 dotnet build TypeModeling.slnx --no-restore
+
+    for test_assembly in \
+      tests/TypeModeling.Tests/bin/Debug/net10.0/TypeModeling.Tests.dll \
+      tests/TypeModeling.Analyzers.Tests/bin/Debug/net10.0/TypeModeling.Analyzers.Tests.dll
+    do
+      dotnet "$test_assembly" --no-ansi --disable-logo --no-progress
+    done
+  '';
+
+  verifyPushSteps = pkgs.writeShellScript "verify-push-steps" ''
+    set -euo pipefail
+
+    ${verifySteps}
+    # 自リポジトリへの検査の適用(ADR 0004)と、fixture の solution を組む SolutionClosureConformance の検査
+    dotnet tests/TypeModeling.Testing.Tests/bin/Debug/net10.0/TypeModeling.Testing.Tests.dll \
+      --no-ansi --disable-logo --no-progress
+    # props の取り込みと診断を弱める設定の拒否を、利用側を模した repository の build で確かめる
+    dotnet tests/TypeModeling.Analysis.Tests/bin/Debug/net10.0/TypeModeling.Analysis.Tests.dll \
+      --no-ansi --disable-logo --no-progress
+  '';
+in
+{
+  # 作業中の確認。触れた性質が build、analyzer、in-process のテストに収まるときに使う
+  scripts.verify.exec = ''
+    exec ${limit 600} ${verifySteps}
+  '';
+
+  # この入口が受入を決める。送る候補(develop への統合、リリース)に対して一度走らせ、同じ内容で繰り返さない
+  scripts.verify-push.exec = ''
+    exec ${limit 1800} ${verifyPushSteps}
+  '';
+
+  # 分析: 統合先との分岐点から変更した行の mutation。作業の終わりに一度走らせ、完了の報告の前に結果を読む。
+  # 受入とは別の走行で、未検出数と終了状態を保存し、受入、commit、push、統合を止めない。
+  # 終了状態は、未検出があれば 2、報告か差分を読めなければ 1、テストだけを変えて覆う範囲を分析していない対があれば 3
+  scripts.mutation-changed-lines.exec = ''
+    set -euo pipefail
+
+    # 比較の基点。upstream が無い枝は統合ブランチ origin/develop から分かれた点にする。
+    # 基点や差分を取れない実行は、変更した行が無い実行と区別できないので set -e で失敗にする
+    if upstream=$(git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null); then
+      base=$(git merge-base HEAD "$upstream")
+    else
+      base=$(git merge-base HEAD origin/develop)
+    fi
+
+    # 検証入口か project に属さない build の入力の変更時の全対の mutation
+    listed=$(git diff --name-only --no-renames "$base" -- && git ls-files --others --exclude-standard)
+    entry_changed=0
+    while IFS= read -r file; do
+      case $file in
+      "" | src/* | tests/* | docs/* | *.md | LICENSE | .gitignore) ;;
+      *) entry_changed=1 ;;
+      esac
+    done <<<"$listed"
+
+    projects=()
+    test_projects=()
+    unanalyzed=()
+    while read -r project test_project; do
+      [ -n "$project" ] || continue
+      changed=$(git diff --name-only --no-renames --diff-filter=d "$base" -- "$(dirname "$project")/*.cs")
+      if [ "$entry_changed" = 1 ] || [ -n "$changed" ]; then
+        projects+=("$project")
+        test_projects+=("$test_project")
+        continue
+      fi
+      # --changed-lines は source の変更した行だけを変異させるので、テストだけを変えた対は覆う範囲を分析できない
+      tests_changed=$(git diff --name-only --no-renames "$base" -- "$(dirname "$test_project")" &&
+        git ls-files --others --exclude-standard -- "$(dirname "$test_project")")
+      if [ -n "$tests_changed" ]; then
+        unanalyzed+=("$project")
+      fi
+    done <<<'${mutationPairs}'
+
+    output=.mutation-output/changed-lines
+    mkdir -p "$output"
+    printf '%s\n' "''${unanalyzed[@]}" | sed '/^$/d' >"$output/unanalyzed"
+    for project in "''${unanalyzed[@]}"; do
+      echo "mutation-changed-lines: $project はテストだけを変えたため、そのテストが覆う範囲を未分析として $output/unanalyzed に残した" >&2
+    done
+
+    if [ "''${#projects[@]}" -eq 0 ]; then
+      echo "mutation-changed-lines: $base から、変異させる project の .cs に変更が無いため mutation を省いた"
+      [ "''${#unanalyzed[@]}" -eq 0 ] || exit 3
+      exit 0
+    fi
+
+    report=$output/reports/mutation-report.json
+    rm -f "$report"
+    ${limit 3600} ${lowPriority} mutation-dotnet run \
+      --project "$(IFS=,; echo "''${projects[*]}")" \
+      --test-project "$(IFS=,; echo "''${test_projects[*]}")" \
+      --since "$base" --changed-lines --output "$output" --with-baseline --concurrency ${mutationConcurrency}
+
+    # --changed-lines は変更した行に重なる mutant だけを生成し、その生存と未被覆は changed-lines が数える。
+    # 未検出があれば 2、報告か差分を読めなければ 1 で終わり、set -e で失敗にする
+    mutation-dotnet changed-lines --report "$report" --since "$base"
+    [ "''${#unanalyzed[@]}" -eq 0 ] || exit 3
+  '';
+
+  # 分析: 全対の全量の mutation。答える問いを引数に取り、それが要るときだけ明示して起動する。
+  # 受入とは別の走行で、受入、commit、push、統合を止めない。
+  # 再現できるよう、作業ツリーに差分の無い commit に対してだけ走らせる。
+  # 未検出 mutant を file・演算子・置換・元の行の内容の鍵で残し、前回の全量から増えた分を backlog へ追記する
+  scripts.mutation-full.exec = ''
+    set -euo pipefail
+
+    if [ "$#" -ne 1 ] || [ -z "$1" ]; then
+      echo "mutation-full: 全量の mutation で答える問いを一つの引数で渡す(例: mutation-full 'TypeModeling.Testing の検査が見逃す変異はあるか')" >&2
+      exit 2
+    fi
+    question=$1
+
+    if [ -n "$(git status --porcelain)" ]; then
+      echo "mutation-full: 作業ツリーに commit していない差分か未追跡の file があるため、commit から再現できないので走らせない" >&2
+      exit 2
+    fi
+    commit=$(git rev-parse HEAD)
+
+    projects=()
+    test_projects=()
+    while read -r project test_project; do
+      [ -n "$project" ] || continue
+      projects+=("$project")
+      test_projects+=("$test_project")
+    done <<<'${mutationPairs}'
+
+    output=.mutation-output/full
+    report=$output/reports/mutation-report.json
+    previous=$output/previous-undetected.json
+    current=$output/undetected.json
+    mkdir -p "$output"
+    if [ -f "$current" ]; then
+      mv "$current" "$previous"
+    fi
+    rm -f "$report" "$output/runner-exit" "$output/exit"
+    printf '%s\n' "$question" >"$output/question"
+    printf '%s\n' "$commit" >"$output/commit"
+    # runner-exit は mutation-dotnet の終了状態、exit は集計を含むこの入口全体の終了状態
+    trap 'echo "$?" >"$output/exit"' EXIT
+    # 中断と取り消しで終わる走行も、その状態を exit に残す
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    trap 'exit 129' HUP
+
+    # 上限で取り消した走行の報告は使わず、終了状態を残して失敗にする
+    status=0
+    ${limit 14400} ${lowPriority} mutation-dotnet run \
+      --project "$(IFS=,; echo "''${projects[*]}")" \
+      --test-project "$(IFS=,; echo "''${test_projects[*]}")" \
+      --output "$output" --with-baseline --concurrency ${mutationConcurrency} || status=$?
+    echo "$status" >"$output/runner-exit"
+    if [ "$status" -ne 0 ]; then
+      echo "mutation-full: mutation-dotnet が状態 $status で終わったため、報告を集計しない" >&2
+      exit "$status"
+    fi
+
+    # 変異の生成が 0 件の全量は対象の指定が外れている
+    generated=$(jq '[.files[].mutants[]] | length' "$report")
+    if [ "$generated" -eq 0 ]; then
+      echo "mutation-full: 変異の生成が 0 件のため失敗とする" >&2
+      exit 1
+    fi
+
+    # 行番号のずれで同じ mutant を新規と数えないよう、file・演算子・置換・元の行の内容で照合する
+    jq --arg top "$(git rev-parse --show-toplevel)/" '(.projectRoot | rtrimstr("/")) as $root
+      | [.files | to_entries[]
+          | ($root + "/" + .key | ltrimstr($top)) as $file
+          | (.value.source | split("\n")) as $lines
+          | .value.mutants[]
+          | select(.status == "Survived" or .status == "NoCoverage")
+          | {file: $file, line: .location.start.line, mutator: .mutatorName, replacement, status,
+             code: ($lines[.location.start.line - 1] // "" | gsub("^\\s+|\\s+$"; ""))}]' "$report" >"$current"
+
+    if [ -f "$previous" ]; then
+      new=$(jq --slurpfile previous "$previous" '
+        ($previous[0] | map({file, mutator, replacement, code})) as $known
+        | map(select(({file, mutator, replacement, code}) as $key | any($known[]; . == $key) | not))' "$current")
+    else
+      new=$(cat "$current")
+    fi
+    echo "mutation-full: 状態ごとの件数 $(jq -c '[.files[].mutants[].status] | group_by(.) | map({(.[0]): length}) | add' "$report")"
+    echo "mutation-full: 生成 $generated 件、未検出 $(jq length "$current") 件、前回の全量から増えた未検出 $(jq length <<<"$new") 件"
+
+    if [ "$(jq length <<<"$new")" -gt 0 ]; then
+      backlog=work/backlog/mutation.md
+      mkdir -p "$(dirname "$backlog")"
+      {
+        printf '\n## %s の mutation-full(commit %s)\n\n' "$(date -Iseconds)" "$commit"
+        printf '問い: %s\n\n再現: `git checkout %s` の差分の無い作業ツリーで `devenv shell mutation-full %q`。各項目の鍵は file・演算子・置換・元の行の内容\n\n' \
+          "$question" "$commit" "$question"
+        jq --raw-output '.[] | "- [ ] \(.status) `\(.file):\(.line)` 演算子 \(.mutator)、置換 `\(.replacement)`、元の行 `\(.code)`"' <<<"$new"
+      } >>"$backlog"
+      echo "mutation-full: 増えた未検出 mutant を $backlog へ追記した"
+    fi
+  '';
+}
