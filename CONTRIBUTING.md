@@ -73,6 +73,7 @@ commit は、その単位が触れた性質の検査が通った内容で作り�
 mutation testing には、`devenv.yaml` で release タグの commit に固定して build した [mutation-dotnet](https://github.com/YukiIto1999/mutation-dotnet) を使う。
 変更した行の mutation は、mutation-dotnet の `--changed-lines` で変更した行に重なる mutant だけを生成し、その未検出を `changed-lines` command が報告の生存と未被覆の合計で数える。
 その結果は完了の報告の前に読み、変更が持ち込んだ未検出を file あたり数件に絞って原因を確かめる。
+`--changed-lines` は source の変更した行だけを変異させるので、テストだけを変えた対は、そのテストが覆う範囲を未分析として `.mutation-output/changed-lines/unanalyzed` に残し、入口は状態 3 で終わる。
 全量の mutation は、作業ツリーに差分の無い commit で、答える問いを引数に渡して `devenv shell mutation-full '<問い>'` で起動し、作業ツリーに差分があれば走らせない。
 問い、commit、報告、mutation-dotnet の終了状態(`runner-exit`)、集計を含む入口全体の終了状態(`exit`)は `.mutation-output/full/` に残す。
 前回の全量から増えた未検出は、commit と再現の手順、項目ごとの鍵(file・演算子・置換・元の行の内容)を付けて `work/backlog/mutation.md` に追記する。

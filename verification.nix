@@ -77,7 +77,8 @@ in
   '';
 
   # 分析: 統合先との分岐点から変更した行の mutation。作業の終わりに一度走らせ、完了の報告の前に結果を読む。
-  # 受入とは別の走行で、未検出数と終了状態を保存し、受入、commit、push、統合を止めない
+  # 受入とは別の走行で、未検出数と終了状態を保存し、受入、commit、push、統合を止めない。
+  # 終了状態は、未検出があれば 2、報告か差分を読めなければ 1、テストだけを変えて覆う範囲を分析していない対があれば 3
   scripts.mutation-changed-lines.exec = ''
     set -euo pipefail
 
@@ -101,21 +102,36 @@ in
 
     projects=()
     test_projects=()
+    unanalyzed=()
     while read -r project test_project; do
       [ -n "$project" ] || continue
       changed=$(git diff --name-only --no-renames --diff-filter=d "$base" -- "$(dirname "$project")/*.cs")
       if [ "$entry_changed" = 1 ] || [ -n "$changed" ]; then
         projects+=("$project")
         test_projects+=("$test_project")
+        continue
+      fi
+      # --changed-lines は source の変更した行だけを変異させるので、テストだけを変えた対は覆う範囲を分析できない
+      tests_changed=$(git diff --name-only --no-renames "$base" -- "$(dirname "$test_project")" &&
+        git ls-files --others --exclude-standard -- "$(dirname "$test_project")")
+      if [ -n "$tests_changed" ]; then
+        unanalyzed+=("$project")
       fi
     done <<<'${mutationPairs}'
 
+    output=.mutation-output/changed-lines
+    mkdir -p "$output"
+    printf '%s\n' "''${unanalyzed[@]}" | sed '/^$/d' >"$output/unanalyzed"
+    for project in "''${unanalyzed[@]}"; do
+      echo "mutation-changed-lines: $project はテストだけを変えたため、そのテストが覆う範囲を未分析として $output/unanalyzed に残した" >&2
+    done
+
     if [ "''${#projects[@]}" -eq 0 ]; then
       echo "mutation-changed-lines: $base から、変異させる project の .cs に変更が無いため mutation を省いた"
+      [ "''${#unanalyzed[@]}" -eq 0 ] || exit 3
       exit 0
     fi
 
-    output=.mutation-output/changed-lines
     report=$output/reports/mutation-report.json
     rm -f "$report"
     ${limit 3600} ${lowPriority} mutation-dotnet run \
@@ -126,6 +142,7 @@ in
     # --changed-lines は変更した行に重なる mutant だけを生成し、その生存と未被覆は changed-lines が数える。
     # 未検出があれば 2、報告か差分を読めなければ 1 で終わり、set -e で失敗にする
     mutation-dotnet changed-lines --report "$report" --since "$base"
+    [ "''${#unanalyzed[@]}" -eq 0 ] || exit 3
   '';
 
   # 分析: 全対の全量の mutation。答える問いを引数に取り、それが要るときだけ明示して起動する。
