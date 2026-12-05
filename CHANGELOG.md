@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `tiergate.json` is removed, because no entry read it. Each entry holds its time limit in its command.
 - `mutation-changed-lines` now also mutates `TypeModeling.Testing`.
 - `mutation-changed-lines` records a pair whose tests changed without a change to its source as not analyzed, and exits with 3.
+- The checks outside `tests/` (the analyzer rule and severity settings, the banned API lists, the `Directory.Solution.targets` that applies the solution check to this repository, and the definition of the verification entries in `verification.nix`) are declared with the `judge` attribute in `.gitattributes`.
 
 ### Fixed
 

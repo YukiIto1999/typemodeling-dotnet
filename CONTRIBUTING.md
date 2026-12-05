@@ -65,6 +65,11 @@ commit は、その単位が触れた性質の検査が通った内容で作り�
 上限は終わらない走行と資源の占有を止めるためだけの値で、上限で取り消された走行は合格として扱わない。
 上限に届いた走行は、所要が延びた原因(build の固定費、同じ内容の重複、資源の競合)を道具の出力で確かめて直し、上限の延長で済ませない。
 
+テストの置き場(`tests/`)の外にある判定器(analyzer の規則と severity の設定、禁止 API の一覧、自リポジトリの solution に届かない project の検出を適用する `Directory.Solution.targets`、検証の入口の定義)は、root の `.gitattributes` に `judge` 属性で宣言する。
+変えた判定器は、統合先との分岐点 `$base` の版の宣言で `git --attr-source="$base" diff --name-status "$base" -- ':(attr:judge)'` から挙げ、`tests/` と `.gitattributes` の変更と合わせて、期待値の出所を添えて報告する。
+配布する検査(`TypeModeling.Analysis.props`、`TypeModeling.Solution.targets`)と、build の設定と判定器の設定が同じ file にある `Directory.Build.props` は宣言しない。
+これらを変えたときは、その差分を判定器の変更として挙げ、出所を添えて報告する。
+
 分析は受入と別の走行で、受入より低い優先度で走らせる。
 入口は mutation を `nice -n 19` で起動し、開発機では利用者の環境の低優先度の枠で入口を起動する。
 分析の未完了と結果で commit、push、merge、release を止めない。
