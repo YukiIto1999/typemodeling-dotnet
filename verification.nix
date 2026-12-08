@@ -56,6 +56,20 @@ let
   verifyPushSteps = pkgs.writeShellScript "verify-push-steps" ''
     set -euo pipefail
 
+    # 判定を送る候補(HEAD)のものにするため、開始時と終了時に作業木が HEAD と同じで、HEAD の tree が開始時から変わっていないことを確かめる
+    tree=$(git rev-parse 'HEAD^{tree}')
+    candidate() {
+      local dirty
+      dirty=$(git status --porcelain --untracked-files=normal) \
+        || { echo "verify-push: 不成立。$1に git の状態を読めない" >&2; exit 1; }
+      if [ -n "$dirty" ] || [ "$(git rev-parse 'HEAD^{tree}')" != "$tree" ]; then
+        echo "verify-push: 不成立。$1に作業木が送る候補(HEAD)と違う。変更を commit か stash して、送る候補の木で走らせる" >&2
+        printf '%s\n' "$dirty" >&2
+        exit 1
+      fi
+    }
+    candidate 開始時
+
     ${verifySteps}
     # 自リポジトリへの検査の適用(ADR 0004)と、fixture の solution を組む SolutionClosureConformance の検査
     dotnet tests/TypeModeling.Testing.Tests/bin/Debug/net10.0/TypeModeling.Testing.Tests.dll \
@@ -63,6 +77,8 @@ let
     # props の取り込みと診断を弱める設定の拒否を、利用側を模した repository の build で確かめる
     dotnet tests/TypeModeling.Analysis.Tests/bin/Debug/net10.0/TypeModeling.Analysis.Tests.dll \
       --no-ansi --disable-logo --no-progress
+
+    candidate 終了時
   '';
 in
 {
