@@ -19,9 +19,13 @@ internal static class ExhaustivenessPlans
     internal static ImmutableDictionary<SwitchExpressionSyntax, ImmutableArray<string>> For(
         IEnumerable<SwitchExpressionSyntax> switchExpressions,
         SemanticModel model,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        var plans = ImmutableDictionary.CreateBuilder<SwitchExpressionSyntax, ImmutableArray<string>>();
+        var plans = ImmutableDictionary.CreateBuilder<
+            SwitchExpressionSyntax,
+            ImmutableArray<string>
+        >();
         foreach (var switchExpression in switchExpressions.Distinct())
         {
             var fillers = For(switchExpression, model, cancellationToken);
@@ -40,13 +44,20 @@ internal static class ExhaustivenessPlans
     private static ImmutableArray<string> For(
         SwitchExpressionSyntax switchExpression,
         SemanticModel model,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        if (model.GetOperation(switchExpression, cancellationToken) is not ISwitchExpressionOperation operation)
+        if (
+            model.GetOperation(switchExpression, cancellationToken)
+            is not ISwitchExpressionOperation operation
+        )
             return [];
 
-        var typeText = new TypeText(model, switchExpression.SpanStart);
-        var positions = PositionCollector.Collect(operation, typeText);
-        return FillerPatterns.For(positions, typeText, model.Compilation);
+        var positions = PositionCollector.Collect(operation);
+        return FillerPatterns.For(
+            positions,
+            new TypeText(model, switchExpression.SpanStart),
+            model.Compilation
+        );
     }
 }

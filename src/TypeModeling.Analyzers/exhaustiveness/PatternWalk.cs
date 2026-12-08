@@ -12,9 +12,6 @@ namespace TypeModeling.Analyzers.Exhaustiveness;
 /// </remarks>
 internal sealed class PatternWalk
 {
-    /// <summary>型名を解決する switch の位置の文脈</summary>
-    private readonly TypeText _typeText;
-
     /// <summary>not と list pattern の内側も訪れるか</summary>
     private readonly bool _intoOpaque;
 
@@ -22,12 +19,10 @@ internal sealed class PatternWalk
     private readonly Action<PatternVisit> _visit;
 
     /// <summary>巡回の設定による初期化</summary>
-    /// <param name="typeText">型名を解決する switch の位置の文脈</param>
     /// <param name="intoOpaque">not と list pattern の内側も訪れる場合に true</param>
     /// <param name="visit">訪れた pattern の受け取り</param>
-    private PatternWalk(TypeText typeText, bool intoOpaque, Action<PatternVisit> visit)
+    private PatternWalk(bool intoOpaque, Action<PatternVisit> visit)
     {
-        _typeText = typeText;
         _intoOpaque = intoOpaque;
         _visit = visit;
     }
@@ -35,16 +30,14 @@ internal sealed class PatternWalk
     /// <summary>pattern とその部分 pattern の巡回</summary>
     /// <param name="pattern">switch の入力に当てた pattern</param>
     /// <param name="path">pattern が当たる部分値への経路</param>
-    /// <param name="typeText">型名を解決する switch の位置の文脈</param>
     /// <param name="intoOpaque">not と list pattern の内側も訪れる場合に true</param>
     /// <param name="visit">訪れた pattern の受け取り</param>
     internal static void Run(
         IPatternOperation pattern,
         PatternPath path,
-        TypeText typeText,
         bool intoOpaque,
         Action<PatternVisit> visit
-    ) => new PatternWalk(typeText, intoOpaque, visit).Visit(pattern, path, true, false);
+    ) => new PatternWalk(intoOpaque, visit).Visit(pattern, path, true, false);
 
     /// <summary>pattern の訪問と、部分 pattern の巡回</summary>
     /// <param name="pattern">訪れる pattern</param>
@@ -107,7 +100,7 @@ internal sealed class PatternWalk
     /// <summary>recursive pattern に書く型</summary>
     /// <param name="recursive">型を書く recursive pattern</param>
     /// <returns>入力の型を絞る型の名前。絞らないなら null</returns>
-    private string? Narrowing(IRecursivePatternOperation recursive)
+    private static string? Narrowing(IRecursivePatternOperation recursive)
     {
         var matched = recursive.MatchedType;
         if (
@@ -116,7 +109,7 @@ internal sealed class PatternWalk
         )
             return null;
 
-        return _typeText.Render(matched);
+        return TypeText.Render(matched);
     }
 
     /// <summary>property pattern の member を足した経路</summary>
