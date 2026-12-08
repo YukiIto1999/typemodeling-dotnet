@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - A `switch` expression over a closed enum or a closed class kept its CS8524 or CS8509 warning when the code around the `switch` had a property, field, parameter, or local with the same name as the closed type, as in `public Stage Stage { get; }` (the C# "Color Color" case). The suppressor tested the switch with extra arms that named the type by its shortest name, which bound to the member instead of the type, so the test arms did not compile and the switch was not treated as exhaustive. The test arms now name types from `global::`, so the same switch is exhaustive wherever it is written.
+- A `switch` expression over an `internal` closed class from another assembly kept its CS8509 warning in an assembly that sees the class through `InternalsVisibleTo`, because the generator recorded the number of direct subtypes only for public closed classes. It now records every closed class that an assembly attribute can name: public, internal, and protected internal ones, including nested ones whose containers are also of these kinds, but not private or protected nested classes or file-local classes. A switch in a friend assembly that handles every direct subtype is exhaustive. A subtype that the friend cannot see, such as a private nested one, still keeps the switch not exhaustive, and assemblies that are not friends cannot name the class at all, so they are unaffected.
 
 ## [0.4.0] - 2026-11-16
 

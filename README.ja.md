@@ -98,6 +98,7 @@ string text = state switch
 全ての直接の派生を扱う switch 式は、C# 15 と同じく pattern の形を問わず網羅になる。
 全ての派生の後の基底型の arm は、C# 15 と同じく到達できない。
 別の assembly の閉じた class は、その assembly が直接の派生の数を記録する analyzer を attach し、C# 15 と同じく全ての直接の派生が見える場合にだけ尽くされる。
+派生の数は internal な閉じた class にも記録するので、`InternalsVisibleTo` でそれが見える assembly でも同じく尽くされる。
 
 ### 閉じた enum
 
