@@ -11,15 +11,13 @@ internal static class PositionCollector
 {
     /// <summary>switch 式の入力と全ての arm から集めた位置</summary>
     /// <param name="switchExpression">位置を集める switch 式</param>
-    /// <param name="typeText">型名を解決する switch の位置の文脈</param>
     /// <returns>pattern が型を調べる部分値の位置。重複は足す pattern の段階で除く</returns>
     /// <remarks>
     /// 閉じた型の値を絞る部分 pattern は、その位置の型を入力の型に持つので、絞った後の型は位置に数えない。
     /// not の内側だけに現れる位置は他の arm が調べないので、そこに存在しない値を足しても網羅の判定は変わらない。
     /// </remarks>
     internal static ImmutableArray<PatternPosition> Collect(
-        ISwitchExpressionOperation switchExpression,
-        TypeText typeText
+        ISwitchExpressionOperation switchExpression
     )
     {
         var positions = new List<PatternPosition>
@@ -50,7 +48,6 @@ internal static class PositionCollector
             PatternWalk.Run(
                 arm.Pattern,
                 PatternPath.Root,
-                typeText,
                 intoOpaque: false,
                 visit => positions.Add(new PatternPosition(visit.Path, visit.Pattern.InputType))
             );
