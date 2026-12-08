@@ -24,8 +24,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - A value object could be built without `Parse`: a hand-written constructor, including a primary or copy constructor, was accepted next to the generated `Create`, so a `public OrderId() { }` could build an `OrderId` that held `Guid.Empty`. A copy constructor that another generator adds to the partial was reached by `with` without any `new` expression. A hand-written factory such as `public static OrderId Empty => new(Guid.Empty)`, or one that another generator adds to the partial, could reach the generated private constructor the same way. An indexer with `set` or `init` could write to a `readonly` array inside the instance. A value object that was not sealed or had a base type was accepted too. TYPMOD023 now reports each of these declarations on the final compilation, including the code of other generators, and TYPMOD024 reports the factories. `Create`, normalization in `Parse`, and `with` copies of a validated value are unchanged. Reflection, serializers, and unsafe code are outside the guarantee.
-- A `switch` expression over a closed enum or a closed class kept its CS8524 or CS8509 warning when the code around the `switch` had a property, field, parameter, or local with the same name as the closed type, as in `public Stage Stage { get; }` (the C# "Color Color" case). The suppressor tested the switch with extra arms that named the type by its shortest name, which bound to the member instead of the type, so the test arms did not compile and the switch was not treated as exhaustive. The test arms now name types from `global::`, so the same switch is exhaustive wherever it is written.
-- A `switch` expression over an `internal` closed class from another assembly kept its CS8509 warning in an assembly that sees the class through `InternalsVisibleTo`, because the generator recorded the number of direct subtypes only for public closed classes. It now records every closed class that an assembly attribute can name: public, internal, and protected internal ones, including nested ones whose containers are also of these kinds, but not private or protected nested classes or file-local classes. A switch in a friend assembly that handles every direct subtype is exhaustive. A subtype that the friend cannot see, such as a private nested one, still keeps the switch not exhaustive, and assemblies that are not friends cannot name the class at all, so they are unaffected.
 
 ### Migration
 
@@ -33,6 +31,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 2. Remove declared constructors, a primary parameter list, members named `Value`, and writable instance state. Validate and normalize the input in `Parse`, and let the generated `Create` build the instance.
 3. Replace each `new OrderId(...)` with a call of `Create`, and each copy with a `with` expression.
 4. Build once, and fix each TYPMOD023 and TYPMOD024 error by removing the cause it names.
+
+## [0.4.1] - Unreleased
+
+### Fixed
+
+- A `switch` expression over a closed enum or a closed class kept its CS8524 or CS8509 warning when the code around the `switch` had a property, field, parameter, or local with the same name as the closed type, as in `public Stage Stage { get; }` (the C# "Color Color" case). The suppressor tested the switch with extra arms that named the type by its shortest name, which bound to the member instead of the type, so the test arms did not compile and the switch was not treated as exhaustive. The test arms now name types from `global::`, so the same switch is exhaustive wherever it is written.
+- A `switch` expression over an `internal` closed class from another assembly kept its CS8509 warning in an assembly that sees the class through `InternalsVisibleTo`, because the generator recorded the number of direct subtypes only for public closed classes. It now records every closed class that an assembly attribute can name: public, internal, and protected internal ones, including nested ones whose containers are also of these kinds, but not private or protected nested classes or file-local classes. A switch in a friend assembly that handles every direct subtype is exhaustive. A subtype that the friend cannot see, such as a private nested one, still keeps the switch not exhaustive, and assemblies that are not friends cannot name the class at all, so they are unaffected.
 
 ## [0.4.0] - 2026-11-16
 
