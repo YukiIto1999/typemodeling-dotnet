@@ -12,9 +12,6 @@ namespace TypeModeling.Analyzers.Diagnostics.ExplicitCase;
 /// <remarks>明示した位置と暗黙に受理する下位の位置を対象とする将来の case の保護</remarks>
 internal sealed class CatchAllArms
 {
-    /// <summary>型名を解決する switch の位置の文脈</summary>
-    private readonly TypeText _typeText;
-
     /// <summary>型の重なりを判定する変換</summary>
     private readonly TypeConversions _conversions;
 
@@ -31,12 +28,10 @@ internal sealed class CatchAllArms
     private readonly List<Covering> _coverings = [];
 
     /// <summary>入力位置を起点とする判定の初期化</summary>
-    /// <param name="typeText">型名を解決する switch の位置の文脈</param>
     /// <param name="conversions">型の重なりを判定する変換</param>
     /// <param name="root">switch の入力の位置の節</param>
-    private CatchAllArms(TypeText typeText, TypeConversions conversions, PositionNode root)
+    private CatchAllArms(TypeConversions conversions, PositionNode root)
     {
-        _typeText = typeText;
         _conversions = conversions;
         _root = root;
     }
@@ -44,18 +39,15 @@ internal sealed class CatchAllArms
     /// <summary>後から足す case を受け取る arm の探索</summary>
     /// <param name="value">switch の入力の式</param>
     /// <param name="arms">switch の全ての arm</param>
-    /// <param name="typeText">型名を解決する switch の位置の文脈</param>
     /// <param name="conversions">型の重なりを判定する変換</param>
     /// <returns>報告する arm</returns>
     internal static ImmutableArray<CatchAll> Find(
         IOperation value,
         ImmutableArray<MatchArm> arms,
-        TypeText typeText,
         TypeConversions conversions
     )
     {
         var scan = new CatchAllArms(
-            typeText,
             conversions,
             new PositionNode(ScrutineePosition(value.Type, value), default, null)
         );
@@ -108,7 +100,6 @@ internal sealed class CatchAllArms
         PatternWalk.Run(
             arm.Pattern!,
             PatternPath.Root,
-            _typeText,
             intoOpaque: true,
             visit => Record(visit, arm.Exempt)
         );

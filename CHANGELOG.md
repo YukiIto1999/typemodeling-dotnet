@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- A `switch` expression over a closed enum or a closed class kept its CS8524 or CS8509 warning when the code around the `switch` had a property, field, parameter, or local with the same name as the closed type, as in `public Stage Stage { get; }` (the C# "Color Color" case). The suppressor tested the switch with extra arms that named the type by its shortest name, which bound to the member instead of the type, so the test arms did not compile and the switch was not treated as exhaustive. The test arms now name types from `global::`, so the same switch is exhaustive wherever it is written.
+
 ## [0.4.0] - 2026-11-16
 
 ### Added

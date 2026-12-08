@@ -79,13 +79,8 @@ public sealed class ExplicitCaseAnalyzer : DiagnosticAnalyzer
         ImmutableArray<MatchArm> arms
     )
     {
-        // operation 解析が渡す operation は、semantic model から作ったものである
-        var typeText = new TypeText(
-            context.Operation.SemanticModel!,
-            context.Operation.Syntax.SpanStart
-        );
         var conversions = new TypeConversions(context.Compilation);
-        foreach (var catchAll in CatchAllArms.Find(value, arms, typeText, conversions))
+        foreach (var catchAll in CatchAllArms.Find(value, arms, conversions))
             context.ReportDiagnostic(
                 Diagnostic.Create(Rule, catchAll.Node.GetLocation(), catchAll.Family)
             );
