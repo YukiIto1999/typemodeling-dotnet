@@ -78,7 +78,8 @@ in
 
   # 分析: 統合先との分岐点から変更した行の mutation。作業の終わりに一度走らせ、完了の報告の前に結果を読む。
   # 受入とは別の走行で、未検出数と終了状態を保存し、受入、commit、push、統合を止めない。
-  # 終了状態は、未検出があれば 2、報告か差分を読めなければ 1、テストだけを変えて覆う範囲を分析していない対があれば 3
+  # 終了状態は、未検出があれば 2、報告か差分を読めなければ 1、テストだけを変えて覆う範囲を分析していない対があれば 3、
+  # 判定の無い mutant が残れば 4、mutation-dotnet の run が中断で終わればその状態(129、130、143)
   scripts.mutation-changed-lines.exec = ''
     set -euo pipefail
 
@@ -134,14 +135,32 @@ in
 
     report=$output/reports/mutation-report.json
     rm -f "$report"
+    # mutation-dotnet v0.5.0 の run は、判定の無い mutant を残して終わると 3(run.state が unjudged)、
+    # SIGHUP、SIGINT、SIGTERM で中断すると部分の報告を書いてから 129、130、143 で終わる。
+    # この入口の 3 はテストだけを変えた対の未分析なので、run の 3 は報告を判定した後に 4 へ読み替え、中断は報告を判定せずにその状態で終わる
+    status=0
     ${limit 3600} ${lowPriority} mutation-dotnet run \
       --project "$(IFS=,; echo "''${projects[*]}")" \
       --test-project "$(IFS=,; echo "''${test_projects[*]}")" \
-      --since "$base" --changed-lines --output "$output" --with-baseline --concurrency ${mutationConcurrency}
+      --since "$base" --changed-lines --output "$output" --with-baseline --concurrency ${mutationConcurrency} || status=$?
+    case $status in
+    0 | 3) ;;
+    129 | 130 | 143)
+      echo "mutation-changed-lines: mutation-dotnet run が状態 $status の中断で終わったため、部分の報告を判定しない" >&2
+      exit "$status"
+      ;;
+    *) exit "$status" ;;
+    esac
 
     # --changed-lines は変更した行に重なる mutant だけを生成し、その生存と未被覆は changed-lines が数える。
-    # 未検出があれば 2、報告か差分を読めなければ 1 で終わり、set -e で失敗にする
-    mutation-dotnet changed-lines --report "$report" --since "$base"
+    # changed-lines は未検出があれば 2、報告か差分を読めないか、未検出が無く判定の無い mutant があれば 1 で終わる
+    judged=0
+    mutation-dotnet changed-lines --report "$report" --since "$base" || judged=$?
+    if [ "$status" -eq 3 ] && [ "$judged" -ne 2 ]; then
+      echo "mutation-changed-lines: 判定の無い mutant が残ったため状態 4 で終わる。同じ入口の再実行は --with-baseline で判定済みを継ぎ、残りだけを試す" >&2
+      exit 4
+    fi
+    [ "$judged" -eq 0 ] || exit "$judged"
     [ "''${#unanalyzed[@]}" -eq 0 ] || exit 3
   '';
 
