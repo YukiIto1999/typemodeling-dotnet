@@ -58,6 +58,10 @@ internal static class ClosedTypeDiagnosticFixture
         return await withAnalyzers.GetAllDiagnosticsAsync();
     }
 
+    /// <summary>検査対象の assembly 名</summary>
+    /// <remarks>別 assembly が InternalsVisibleTo で検査対象を friend に指定できるよう、名前を固定する</remarks>
+    internal const string ProbeAssemblyName = "closed-type-probe";
+
     /// <summary>閉じた型の attribute を足した compilation の構築</summary>
     /// <param name="source">検査対象の C# source</param>
     /// <param name="references">追加で参照する assembly</param>
@@ -65,7 +69,7 @@ internal static class ClosedTypeDiagnosticFixture
     internal static CSharpCompilation ClosedCompilation(
         string source,
         MetadataReference[] references
-    ) => Compilation("closed-type-probe", [source, ClosedAttributeSource], references);
+    ) => Compilation(ProbeAssemblyName, [source, ClosedAttributeSource], references);
 
     /// <summary>閉じた型を宣言する別 assembly の構築</summary>
     /// <param name="source">別 assembly の C# source</param>
@@ -74,7 +78,7 @@ internal static class ClosedTypeDiagnosticFixture
     internal static MetadataReference Library(string source, bool recordSubtypeCounts = true)
     {
         Compilation compilation = Compilation(
-            "closed-type-library",
+            LibraryAssemblyName(),
             [source, ClosedAttributeSource],
             []
         );
@@ -101,7 +105,7 @@ internal static class ClosedTypeDiagnosticFixture
     internal static string SubtypeCountSource(string source)
     {
         Compilation compilation = Compilation(
-            "closed-type-library",
+            LibraryAssemblyName(),
             [source, ClosedAttributeSource],
             []
         );
@@ -130,8 +134,12 @@ internal static class ClosedTypeDiagnosticFixture
         string id
     ) => [.. diagnostics.Where(diagnostic => diagnostic.Id == id && diagnostic.IsSuppressed)];
 
+    /// <summary>別 assembly ごとに異なる assembly 名</summary>
+    /// <returns>同じ検査で参照する別 assembly どうしで重ならない名前</returns>
+    private static string LibraryAssemblyName() => $"closed-type-library-{Guid.NewGuid():N}";
+
     /// <summary>nullable を有効にした compilation の構築</summary>
-    /// <param name="name">assembly 名の接頭辞</param>
+    /// <param name="name">assembly 名</param>
     /// <param name="sources">C# source</param>
     /// <param name="references">追加で参照する assembly</param>
     /// <returns>構築した compilation</returns>
@@ -143,7 +151,7 @@ internal static class ClosedTypeDiagnosticFixture
     {
         var parseOptions = new CSharpParseOptions(LanguageVersion.Latest);
         return CSharpCompilation.Create(
-            $"{name}-{Guid.NewGuid():N}",
+            name,
             [.. sources.Select(source => CSharpSyntaxTree.ParseText(source, parseOptions))],
             CompilationReferences.Platform.AddRange(references),
             new CSharpCompilationOptions(
