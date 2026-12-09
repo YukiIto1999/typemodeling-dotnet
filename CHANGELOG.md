@@ -32,7 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 3. Replace each `new OrderId(...)` with a call of `Create`, and each copy with a `with` expression.
 4. Build once, and fix each TYPMOD023 and TYPMOD024 error by removing the cause it names.
 
-## [0.4.1] - Unreleased
+## [0.4.1] - 2026-12-09
 
 ### Fixed
 
