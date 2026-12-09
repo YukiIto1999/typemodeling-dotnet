@@ -98,6 +98,7 @@ Direct subtypes may be declared anywhere in the same assembly, nested or not and
 A switch expression that handles every direct subtype is exhaustive, whatever the shape of its patterns, as in C# 15.
 An arm for the base type after every subtype is unreachable, as in C# 15.
 A closed class from another assembly is exhausted only when that assembly attaches the analyzer, which records the number of its direct subtypes, and every direct subtype is visible, as C# 15 requires.
+The count is recorded for internal closed classes too, so an assembly that sees one through `InternalsVisibleTo` exhausts it the same way.
 
 ### Closed enum
 
