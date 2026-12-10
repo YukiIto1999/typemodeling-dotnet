@@ -20,10 +20,7 @@ public static class SolutionClosureLoader
                 scan.Configuration,
                 cancellationToken)
             .ConfigureAwait(false);
-        var outputRoot = Path.Combine(
-            Path.GetTempPath(),
-            "typemodeling-solution-closure-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputRoot);
+        var outputRoot = SolutionOutputRoot.Create();
         await SolutionBuilder.EnsureRestoredAsync(
                 repoRoot,
                 scan.SolutionFileName,
