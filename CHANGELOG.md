@@ -24,7 +24,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - A value object could be built without `Parse`: a hand-written constructor, including a primary or copy constructor, was accepted next to the generated `Create`, so a `public OrderId() { }` could build an `OrderId` that held `Guid.Empty`. A copy constructor that another generator adds to the partial was reached by `with` without any `new` expression. A hand-written factory such as `public static OrderId Empty => new(Guid.Empty)`, or one that another generator adds to the partial, could reach the generated private constructor the same way. An indexer with `set` or `init` could write to a `readonly` array inside the instance. A value object that was not sealed or had a base type was accepted too. TYPMOD023 now reports each of these declarations on the final compilation, including the code of other generators, and TYPMOD024 reports the factories. `Create`, normalization in `Parse`, and `with` copies of a validated value are unchanged. Reflection, serializers, and unsafe code are outside the guarantee.
-- `SolutionClosureLoader.LoadAsync` left the solution it built, about 56 MB for this repository, in a `typemodeling-solution-closure-*` directory under the temporary directory after every call, so test runs filled `/tmp`. The directory is now deleted when the process exits, and a directory that a killed process left behind is deleted by the next load. A directory that an earlier version left has no process ID in its name and is not deleted; delete those by hand when no test is running.
 
 ### Migration
 
@@ -32,6 +31,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 2. Remove declared constructors, a primary parameter list, members named `Value`, and writable instance state. Validate and normalize the input in `Parse`, and let the generated `Create` build the instance.
 3. Replace each `new OrderId(...)` with a call of `Create`, and each copy with a `with` expression.
 4. Build once, and fix each TYPMOD023 and TYPMOD024 error by removing the cause it names.
+
+## [0.4.2] - 2026-12-10
+
+### Fixed
+
+- `SolutionClosureLoader.LoadAsync` left the solution it built, about 56 MB for this repository, in a `typemodeling-solution-closure-*` directory under the temporary directory after every call, so test runs filled `/tmp`. The directory is now deleted when the process exits, and a directory that a killed process left behind is deleted by the next load. A directory that an earlier version left has no process ID in its name and is not deleted; delete those by hand when no test is running.
 
 ## [0.4.1] - 2026-12-09
 
