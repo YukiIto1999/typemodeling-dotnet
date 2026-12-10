@@ -324,6 +324,10 @@ loader は、各 project の file に書かれた `ProjectReference` を読み�
 `Directory.Build.props` が設定する property を使う参照も閉包に入り、contract-generator が出す project の `$(TypeModelingProjectPath)` がそれに当たる。
 値が空の property と、単純な property でない式は、閉包から project が漏れるので拒否する。
 
+loader は solution を system の一時 directory の下の新しい directory へ build し、そこから assembly をロードする。
+ロードした assembly は process が終わるまでその directory から依存を読むことがあるので、directory は process の終了時に消す。
+kill された process が残した directory は、どの process でも次のロードが消す。
+
 ## 依存
 
 本体 `src/TypeModeling/` と `src/TypeModeling.Testing/` は他のライブラリに依存しない。

@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- `SolutionClosureLoader.LoadAsync` left the solution it built, about 56 MB for this repository, in a `typemodeling-solution-closure-*` directory under the temporary directory after every call, so test runs filled `/tmp`. The directory is now deleted when the process exits, and a directory that a killed process left behind is deleted by the next load. A directory that an earlier version left has no process ID in its name and is not deleted; delete those by hand when no test is running.
+
 ## [0.4.1] - 2026-12-09
 
 ### Fixed
