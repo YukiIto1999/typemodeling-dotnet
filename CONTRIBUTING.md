@@ -60,7 +60,8 @@ ignore file はこの repository のものを明示し、別 repository の無�
 
 受入は `verify-push` が決める。
 受入は送る内容と同じ状態で走らせ、同じ内容で繰り返さない。
-`verify-push` は、開始時と終了時に index・作業ツリー・未追跡 file(無視した file は数えない)に差分が無く、HEAD の tree が開始時と同じことを確かめ、外れたら受入を不成立にする。
+`verify-push` は送る候補(HEAD の commit)を `.devenv/state/accept/typemodeling-dotnet` の専用の worktree に取り出し、その木の devenv で候補自身の受入の定義を走らせる。作業木の未コミットの変更や未追跡 file は受入に混ざらない。
+受入の本体は、開始時と終了時に index・作業ツリー・未追跡 file(無視した file は数えない)に差分が無く、HEAD の tree が開始時と同じことを確かめ、外れたら受入を不成立にする。
 commit は、その単位が触れた性質の検査が通った内容で作り、commit ごとに `verify-push` を待たない。
 各入口は一走行の上限を入口のコマンドに持つ。
 上限は終わらない走行と資源の占有を止めるためだけの値で、上限で取り消された走行は合格として扱わない。

@@ -80,6 +80,27 @@ let
 
     candidate 終了時
   '';
+
+  acceptCandidate = pkgs.writeShellScript "accept-candidate" ''
+    set -euo pipefail
+
+    candidate=$(git rev-parse --verify 'HEAD^{commit}')
+    accept="$DEVENV_STATE/accept"
+    tree="$accept/typemodeling-dotnet"
+    mkdir -p "$accept"
+    exec 9>"$accept/lock"
+    ${pkgs.util-linux}/bin/flock 9
+    git worktree prune
+    [ -e "$tree/.git" ] || git worktree add --quiet --detach "$tree" "$candidate"
+    git -C "$tree" checkout --quiet --detach --force "$candidate"
+    git -C "$tree" clean -ffdq
+    echo "verify-push: 送る候補 $candidate を $tree で受け入れる" >&2
+    cd "$tree"
+    # 外側の shell の devenv の変数を外し、候補の木の devenv.nix を評価させる
+    env -u DEVENV_ROOT -u DEVENV_DOTFILE -u DEVENV_STATE -u DEVENV_PROFILE -u DEVENV_RUNTIME \
+      -u DEVENV_TASK_FILE -u DEVENV_TASKS -u DEVENV_CMDLINE \
+      devenv shell -- bash -c 'dotnet restore TypeModeling.slnx && verify-push-candidate' 9>&- </dev/null
+  '';
 in
 {
   # 作業中の確認。触れた性質が build、analyzer、in-process のテストに収まるときに使う
@@ -87,9 +108,17 @@ in
     exec ${limit 600} ${verifySteps}
   '';
 
-  # この入口が受入を決める。送る候補(develop への統合、リリース)に対して一度走らせ、同じ内容で繰り返さない
+  # この入口が受入を決める。送る候補(develop への統合、リリース)に対して一度走らせ、同じ内容で繰り返さない。
+  # 送る候補(HEAD の commit)を $DEVENV_STATE/accept/typemodeling-dotnet に detach した worktree へ取り出し、
+  # その木の devenv で候補自身の verify-push-candidate を走らせる。作業木の未コミットの変更は候補に混ざらない。
+  # 長く走るコマンドには錠の fd を渡さない
   scripts.verify-push.exec = ''
-    exec ${limit 1800} ${verifyPushSteps}
+    exec ${limit 1800} ${acceptCandidate}
+  '';
+
+  # 受入の本体。verify-push が候補の worktree の中で呼ぶ
+  scripts.verify-push-candidate.exec = ''
+    exec ${verifyPushSteps}
   '';
 
   # 分析: 統合先との分岐点から変更した行の mutation。作業の終わりに一度走らせ、完了の報告の前に結果を読む。
