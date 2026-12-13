@@ -53,6 +53,18 @@ let
     done
   '';
 
+  # lock file の依存を OSV の既知脆弱性と照合する。検出があれば非零で終わる
+  scanDependencies = pkgs.writeShellScript "scan-dependencies" ''
+    set -euo pipefail
+    # 照合する lock file は git が追跡するものを明示して渡す。
+    # 受入の worktree は外側の checkout が無視する .devenv の下にあり、osv-scanner の再帰の走査は .gitignore に従ってその木を丸ごと飛ばすため
+    args=()
+    while IFS= read -r -d "" lockfile; do
+      args+=(--lockfile "$lockfile")
+    done < <(git ls-files -z -- '*packages.lock.json')
+    ${pkgs.osv-scanner}/bin/osv-scanner scan source "''${args[@]}"
+  '';
+
   verifyPushSteps = pkgs.writeShellScript "verify-push-steps" ''
     set -euo pipefail
 
@@ -69,6 +81,12 @@ let
       fi
     }
     candidate 開始時
+
+    # 依存を変えた候補だけ、lock file を既知脆弱性と照合する。リリースの前は scan-dependencies を直に走らせる
+    base=$(git merge-base HEAD origin/develop)
+    if [ -n "$(git diff --name-only "$base" -- '*packages.lock.json')" ]; then
+      ${scanDependencies}
+    fi
 
     ${verifySteps}
     # 自リポジトリへの検査の適用(ADR 0004)と、fixture の solution を組む SolutionClosureConformance の検査
@@ -99,7 +117,7 @@ let
     # 外側の shell の devenv の変数を外し、候補の木の devenv.nix を評価させる
     env -u DEVENV_ROOT -u DEVENV_DOTFILE -u DEVENV_STATE -u DEVENV_PROFILE -u DEVENV_RUNTIME \
       -u DEVENV_TASK_FILE -u DEVENV_TASKS -u DEVENV_CMDLINE \
-      devenv shell -- bash -c 'dotnet restore TypeModeling.slnx && verify-push-candidate' 9>&- </dev/null
+      devenv shell -- bash -c 'dotnet restore TypeModeling.slnx --locked-mode && verify-push-candidate' 9>&- </dev/null
   '';
 in
 {
@@ -119,6 +137,11 @@ in
   # 受入の本体。verify-push が候補の worktree の中で呼ぶ
   scripts.verify-push-candidate.exec = ''
     exec ${verifyPushSteps}
+  '';
+
+  # lock file の依存の既知脆弱性の照合。依存を変えた候補では verify-push も走らせる。リリースの前に走らせる
+  scripts.scan-dependencies.exec = ''
+    exec ${scanDependencies}
   '';
 
   # 分析: 統合先との分岐点から変更した行の mutation。作業の終わりに一度走らせ、完了の報告の前に結果を読む。
@@ -283,10 +306,13 @@ in
           | {file: $file, line: .location.start.line, mutator: .mutatorName, replacement, status,
              code: ($lines[.location.start.line - 1] // "" | gsub("^\\s+|\\s+$"; ""))}]' "$report" >"$current"
 
+    # 同じ鍵の未検出が複数あるとき、前回より増えた個数だけを新規と数える(集合でなく多重集合で比べる)
     if [ -f "$previous" ]; then
       new=$(jq --slurpfile previous "$previous" '
-        ($previous[0] | map({file, mutator, replacement, code})) as $known
-        | map(select(({file, mutator, replacement, code}) as $key | any($known[]; . == $key) | not))' "$current")
+        def key: {file, mutator, replacement, code} | tojson;
+        (reduce ($previous[0][] | key) as $k ({}; .[$k] += 1)) as $known
+        | group_by(key)
+        | map(.[($known[.[0] | key] // 0):][])' "$current")
     else
       new=$(cat "$current")
     fi
