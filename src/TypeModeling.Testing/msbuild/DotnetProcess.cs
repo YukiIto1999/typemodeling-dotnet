@@ -160,6 +160,10 @@ internal static class DotnetProcess
 
     /// <summary>dotnet host 実行パスの解決</summary>
     /// <returns>dotnet host 実行パス</returns>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "ApiDesign",
+        "RS0030:Do not use banned APIs",
+        Justification = "子の dotnet を起動する host の慣習の変数で、設定の値ではない")]
     private static string DotnetExecutable()
     {
         var configuredPath = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");

@@ -8,6 +8,10 @@ internal static class RepoProjectInventory
     /// <summary>git の除外規則に従う project の相対パス列挙</summary>
     /// <param name="repoRoot">棚卸し対象の repository root</param>
     /// <returns>序数順の project 相対パス</returns>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "ApiDesign",
+        "RS0030:Do not use banned APIs",
+        Justification = "git の実行ファイルを PATH から探す。設定の値ではない")]
     internal static IReadOnlyList<string> ProjectPaths(string repoRoot)
     {
         if (!File.Exists(Path.Combine(repoRoot, ".git"))
