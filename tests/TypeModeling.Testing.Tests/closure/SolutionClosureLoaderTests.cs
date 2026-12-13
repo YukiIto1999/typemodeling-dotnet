@@ -19,34 +19,47 @@ public sealed class SolutionClosureLoaderTests
             fixture.RepoRoot,
             fixture.SolutionFileName,
             "Debug",
-            new Dictionary<string, string>(StringComparer.Ordinal));
+            new Dictionary<string, string>(StringComparer.Ordinal)
+        );
 
-        var closure = await SolutionClosureLoader.LoadAsync(
-            scan,
-            CancellationToken.None);
+        var closure = await SolutionClosureLoader.LoadAsync(scan, CancellationToken.None);
 
-        await Assert.That(closure.ExpectedProjectPaths).IsEquivalentTo([
-            "../external/External.csproj",
-            "App/App.csproj",
-            "Library/Library.csproj",
-        ]);
-        await Assert.That(closure.Projects.Select(project => project.ProjectPath)).IsEquivalentTo([
-            "../external/External.csproj",
-            "App/App.csproj",
-            "Library/Library.csproj",
-        ]);
-        await Assert.That(closure.ReflectionTypes.Select(type => type.FullName ?? type.Name)).IsEquivalentTo([
-            "Fixture.App.AppType",
-            "Fixture.External.ExternalType",
-            "Fixture.Library.LibraryType",
-        ]);
-        await Assert.That(closure.Projects.All(project =>
-            AssemblyLoadContext.GetLoadContext(project.Assembly) != AssemblyLoadContext.Default)).IsTrue();
+        await Assert
+            .That(closure.ExpectedProjectPaths)
+            .IsEquivalentTo([
+                "../external/External.csproj",
+                "App/App.csproj",
+                "Library/Library.csproj",
+            ]);
+        await Assert
+            .That(closure.Projects.Select(project => project.ProjectPath))
+            .IsEquivalentTo([
+                "../external/External.csproj",
+                "App/App.csproj",
+                "Library/Library.csproj",
+            ]);
+        await Assert
+            .That(closure.ReflectionTypes.Select(type => type.FullName ?? type.Name))
+            .IsEquivalentTo([
+                "Fixture.App.AppType",
+                "Fixture.External.ExternalType",
+                "Fixture.Library.LibraryType",
+            ]);
+        await Assert
+            .That(
+                closure.Projects.All(project =>
+                    AssemblyLoadContext.GetLoadContext(project.Assembly)
+                    != AssemblyLoadContext.Default
+                )
+            )
+            .IsTrue();
         foreach (var project in closure.Projects)
         {
-            await Assert.That(Path.GetFullPath(project.Assembly.Location))
+            await Assert
+                .That(Path.GetFullPath(project.Assembly.Location))
                 .IsEqualTo(Path.GetFullPath(project.TargetPath));
-            await Assert.That(project.Assembly.ManifestModule.ModuleVersionId)
+            await Assert
+                .That(project.Assembly.ManifestModule.ModuleVersionId)
                 .IsEqualTo(project.TargetMvid);
         }
     }
@@ -61,15 +74,77 @@ public sealed class SolutionClosureLoaderTests
             fixture.RepoRoot,
             fixture.SolutionFileName,
             "Debug",
-            new Dictionary<string, string>(StringComparer.Ordinal));
+            new Dictionary<string, string>(StringComparer.Ordinal)
+        );
 
-        await Assert.That(async () => await SolutionClosureLoader.LoadAsync(
-                scan,
-                CancellationToken.None))
+        await Assert
+            .That(async () => await SolutionClosureLoader.LoadAsync(scan, CancellationToken.None))
             .ThrowsExactly<InvalidOperationException>()
             .WithMessageContaining(
-                "App/App.csproj: inventoryが静的に解決できないProjectReference: $(LibraryProject)");
+                "App/App.csproj: inventoryが静的に解決できないProjectReference: $(LibraryProject)"
+            );
     }
+
+    /// <summary>build に失敗した solution の、build の出力を添えた拒否</summary>
+    /// <returns>build の失敗の検証の完了</returns>
+    [Test]
+    public async Task A_solution_whose_build_fails_is_rejected_with_the_compiler_output()
+    {
+        using var fixture = new TemporarySolutionFixture();
+        fixture.UseSourceThatDoesNotCompile();
+
+        var exception = await Assert
+            .That(async () =>
+                await SolutionClosureLoader.LoadAsync(Scan(fixture), CancellationToken.None)
+            )
+            .ThrowsExactly<InvalidOperationException>();
+
+        await Assert
+            .That(exception!.Message)
+            .StartsWith("closed hierarchy検査用のsolution buildに失敗した。\n");
+        await Assert.That(exception.Message).Contains("error CS0246");
+        await Assert.That(exception.Message).Contains("MissingBase");
+    }
+
+    /// <summary>managed の project を挙げない solution の拒否</summary>
+    /// <returns>空の solution の検証の完了</returns>
+    [Test]
+    public async Task A_solution_without_managed_projects_is_rejected()
+    {
+        using var fixture = new TemporarySolutionFixture();
+        fixture.UseSolutionWithoutManagedProjects();
+
+        await Assert
+            .That(async () =>
+                await SolutionClosureLoader.LoadAsync(Scan(fixture), CancellationToken.None)
+            )
+            .ThrowsExactly<InvalidOperationException>()
+            .WithMessage("Fixture.slnx にmanaged .csprojがない");
+    }
+
+    /// <summary>実行中の dotnet process を止める、呼び出し元の取り消し</summary>
+    /// <returns>取り消しの検証の完了</returns>
+    /// <remarks>取り消しは時間切れと区別して、取り消しの例外として届く</remarks>
+    [Test]
+    public async Task Caller_cancellation_during_the_build_surfaces_as_cancellation()
+    {
+        using var fixture = new TemporarySolutionFixture();
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+
+        await Assert
+            .That(async () =>
+                await SolutionClosureLoader.LoadAsync(Scan(fixture), cancellation.Token)
+            )
+            .Throws<OperationCanceledException>();
+    }
+
+    private static SolutionClosureScan Scan(TemporarySolutionFixture fixture) =>
+        new(
+            fixture.RepoRoot,
+            fixture.SolutionFileName,
+            "Debug",
+            new Dictionary<string, string>(StringComparer.Ordinal)
+        );
 
     /// <summary>contract-generator が出す形の project の、Directory.Build.props の property による参照を閉包と台帳の検査が読むこと</summary>
     [Test]
@@ -82,24 +157,30 @@ public sealed class SolutionClosureLoaderTests
             fixture.RepoRoot,
             fixture.SolutionFileName,
             "Debug",
-            excluded);
+            excluded
+        );
 
-        var closure = await SolutionClosureLoader.LoadAsync(
-            scan,
-            CancellationToken.None);
+        var closure = await SolutionClosureLoader.LoadAsync(scan, CancellationToken.None);
 
-        await Assert.That(closure.ExpectedProjectPaths).IsEquivalentTo([
-            "../external/External.csproj",
-            "App/App.csproj",
-            "generated/provider/Contract.Provider.csproj",
-            "generated/types/Contract.Types.csproj",
-        ]);
-        await Assert.That(closure.Projects.Select(project => project.ProjectPath)).IsEquivalentTo(
-            closure.ExpectedProjectPaths);
-        await Assert.That(SolutionClosureConformance.InventoryViolations(
-                closure,
-                SolutionClosureConformance.RepoProjectPaths(fixture.RepoRoot),
-                excluded))
+        await Assert
+            .That(closure.ExpectedProjectPaths)
+            .IsEquivalentTo([
+                "../external/External.csproj",
+                "App/App.csproj",
+                "generated/provider/Contract.Provider.csproj",
+                "generated/types/Contract.Types.csproj",
+            ]);
+        await Assert
+            .That(closure.Projects.Select(project => project.ProjectPath))
+            .IsEquivalentTo(closure.ExpectedProjectPaths);
+        await Assert
+            .That(
+                SolutionClosureConformance.InventoryViolations(
+                    closure,
+                    SolutionClosureConformance.RepoProjectPaths(fixture.RepoRoot),
+                    excluded
+                )
+            )
             .IsEmpty();
         await Assert.That(SolutionClosureConformance.ClosedHierarchyViolations(closure)).IsEmpty();
     }

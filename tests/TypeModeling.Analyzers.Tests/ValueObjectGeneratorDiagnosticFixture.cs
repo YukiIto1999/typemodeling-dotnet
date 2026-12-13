@@ -96,6 +96,14 @@ internal static class ValueObjectGeneratorDiagnosticFixture
     {
         var diagnostic = result.GeneratorDiagnostics.Single(item => item.Id == "TYPMOD002");
         await Assert.That(diagnostic.Severity).IsEqualTo(DiagnosticSeverity.Error);
+        await Assert
+            .That(
+                diagnostic.Descriptor.Title.ToString(
+                    System.Globalization.CultureInfo.InvariantCulture
+                )
+            )
+            .IsEqualTo("ValueObject の Parse 署名が不適合");
+        await Assert.That(diagnostic.Descriptor.Category).IsEqualTo("TypeModeling");
         var sourceTree =
             diagnostic.Location.SourceTree
             ?? throw new InvalidOperationException("TYPMOD002 diagnostic has no source tree");

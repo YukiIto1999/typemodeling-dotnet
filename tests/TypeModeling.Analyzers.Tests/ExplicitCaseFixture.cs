@@ -174,6 +174,7 @@ internal static class ExplicitCaseFixture
 
         return await configured
             .WithAnalyzers([new ExhaustivenessSuppressor(), new ExplicitCaseAnalyzer()], options)
-            .GetAllDiagnosticsAsync();
+            .GetAllDiagnosticsAsync()
+            .WithoutAnalyzerFailures();
     }
 }
