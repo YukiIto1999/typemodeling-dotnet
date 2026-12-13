@@ -20,7 +20,8 @@ internal static class DotnetProcess
         string workingDirectory,
         IReadOnlyList<string> arguments,
         int timeoutMilliseconds,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var startInfo = new ProcessStartInfo(DotnetExecutable())
         {
@@ -33,28 +34,28 @@ internal static class DotnetProcess
             startInfo.ArgumentList.Add(argument);
 
         cancellationToken.ThrowIfCancellationRequested();
-        using var process = Process.Start(startInfo) ??
-            throw new InvalidOperationException("dotnet process を開始できない");
+        using var process =
+            Process.Start(startInfo)
+            ?? throw new InvalidOperationException("dotnet process を開始できない");
         var stdoutTask = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
         var stderrTask = process.StandardError.ReadToEndAsync(CancellationToken.None);
         using var timeoutSource = new CancellationTokenSource(timeoutMilliseconds);
         using var linkedSource = CancellationTokenSource.CreateLinkedTokenSource(
             cancellationToken,
-            timeoutSource.Token);
+            timeoutSource.Token
+        );
         try
         {
             await Task.WhenAll(
                     process.WaitForExitAsync(CancellationToken.None),
                     stdoutTask,
-                    stderrTask)
+                    stderrTask
+                )
                 .WaitAsync(linkedSource.Token)
                 .ConfigureAwait(false);
             var standardOutput = await stdoutTask.ConfigureAwait(false);
             var standardError = await stderrTask.ConfigureAwait(false);
-            return new DotnetProcessResult(
-                process.ExitCode,
-                standardOutput,
-                standardError);
+            return new DotnetProcessResult(process.ExitCode, standardOutput, standardError);
         }
         catch (OperationCanceledException) when (linkedSource.IsCancellationRequested)
         {
@@ -67,7 +68,8 @@ internal static class DotnetProcess
                 arguments,
                 timeoutMilliseconds,
                 processTerminationException,
-                cancellationToken);
+                cancellationToken
+            );
         }
     }
 
@@ -110,14 +112,12 @@ internal static class DotnetProcess
     private static async Task DrainAfterKillAsync(
         Process process,
         Task<string> stdoutTask,
-        Task<string> stderrTask)
+        Task<string> stderrTask
+    )
     {
         try
         {
-            await Task.WhenAll(
-                    process.WaitForExitAsync(),
-                    stdoutTask,
-                    stderrTask)
+            await Task.WhenAll(process.WaitForExitAsync(), stdoutTask, stderrTask)
                 .WaitAsync(TimeSpan.FromMilliseconds(KillDrainTimeoutMilliseconds))
                 .ConfigureAwait(false);
         }
@@ -139,7 +139,8 @@ internal static class DotnetProcess
         IReadOnlyList<string> arguments,
         int timeoutMilliseconds,
         Exception? processTerminationException,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         if (callerCancellationRequested)
         {
@@ -148,7 +149,8 @@ internal static class DotnetProcess
                 : new OperationCanceledException(
                     "dotnet process の実行が取り消された",
                     processTerminationException,
-                    cancellationToken);
+                    cancellationToken
+                );
         }
 
         var message =
@@ -163,7 +165,8 @@ internal static class DotnetProcess
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
         "ApiDesign",
         "RS0030:Do not use banned APIs",
-        Justification = "子の dotnet を起動する host の慣習の変数で、設定の値ではない")]
+        Justification = "子の dotnet を起動する host の慣習の変数で、設定の値ではない"
+    )]
     private static string DotnetExecutable()
     {
         var configuredPath = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");

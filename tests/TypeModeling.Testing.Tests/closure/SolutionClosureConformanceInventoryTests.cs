@@ -13,28 +13,30 @@ public sealed class SolutionClosureConformanceInventoryTests
         var root = Directory.CreateTempSubdirectory("typemodeling-repo-projects-").FullName;
         try
         {
-            foreach (var relative in (string[])
-                     [
-                         "src/App/App.csproj",
-                         "tests/App.Tests/App.Tests.csproj",
-                         "src/App/bin/Debug/Decoy.csproj",
-                         "src/App/obj/Decoy.csproj",
-                     ])
+            foreach (
+                var relative in (string[])
+                    [
+                        "src/App/App.csproj",
+                        "tests/App.Tests/App.Tests.csproj",
+                        "src/App/bin/Debug/Decoy.csproj",
+                        "src/App/obj/Decoy.csproj",
+                    ]
+            )
             {
                 var path = Path.Combine(root, relative);
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 await File.WriteAllTextAsync(
                     path,
                     "<Project Sdk=\"Microsoft.NET.Sdk\" />",
-                    CancellationToken.None);
+                    CancellationToken.None
+                );
             }
 
             var paths = SolutionClosureConformance.RepoProjectPaths(root);
 
-            await Assert.That(paths).IsEquivalentTo([
-                "src/App/App.csproj",
-                "tests/App.Tests/App.Tests.csproj",
-            ]);
+            await Assert
+                .That(paths)
+                .IsEquivalentTo(["src/App/App.csproj", "tests/App.Tests/App.Tests.csproj"]);
         }
         finally
         {
@@ -46,7 +48,8 @@ public sealed class SolutionClosureConformanceInventoryTests
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
         "ApiDesign",
         "RS0030:Do not use banned APIs",
-        Justification = "git の実行ファイルを PATH から探す。設定の値ではない")]
+        Justification = "git の実行ファイルを PATH から探す。設定の値ではない"
+    )]
     [Test]
     public async Task Repo_project_paths_respect_git_ignored_directories()
     {
@@ -55,7 +58,9 @@ public sealed class SolutionClosureConformanceInventoryTests
         {
             var gitPath = (Environment.GetEnvironmentVariable("PATH") ?? "")
                 .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-                .Select(directory => Path.Combine(directory, OperatingSystem.IsWindows() ? "git.exe" : "git"))
+                .Select(directory =>
+                    Path.Combine(directory, OperatingSystem.IsWindows() ? "git.exe" : "git")
+                )
                 .First(File.Exists);
             var start = new System.Diagnostics.ProcessStartInfo(gitPath)
             {
@@ -63,8 +68,13 @@ public sealed class SolutionClosureConformanceInventoryTests
                 ArgumentList = { "init", "-q" },
                 RedirectStandardError = true,
             };
-            foreach (var name in start.Environment.Keys.Where(name =>
-                         name.StartsWith("GIT_", StringComparison.Ordinal)).ToArray())
+            foreach (
+                var name in start
+                    .Environment.Keys.Where(name =>
+                        name.StartsWith("GIT_", StringComparison.Ordinal)
+                    )
+                    .ToArray()
+            )
                 start.Environment.Remove(name);
             using (var git = System.Diagnostics.Process.Start(start)!)
             {
@@ -72,24 +82,28 @@ public sealed class SolutionClosureConformanceInventoryTests
                 await Assert.That(git.ExitCode).IsEqualTo(0);
             }
 
-            await File.WriteAllTextAsync(Path.Combine(root, ".gitignore"), ".devenv/\ngenerated/\n");
-            foreach (var relative in (string[])
-                     [
-                         "src/App/App.csproj",
-                         "orphan/Orphan.csproj",
-                         ".devenv/state/mutation-dotnet/Mutation.csproj",
-                         "generated/Generated.csproj",
-                     ])
+            await File.WriteAllTextAsync(
+                Path.Combine(root, ".gitignore"),
+                ".devenv/\ngenerated/\n"
+            );
+            foreach (
+                var relative in (string[])
+                    [
+                        "src/App/App.csproj",
+                        "orphan/Orphan.csproj",
+                        ".devenv/state/mutation-dotnet/Mutation.csproj",
+                        "generated/Generated.csproj",
+                    ]
+            )
             {
                 var path = Path.Combine(root, relative);
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 await File.WriteAllTextAsync(path, "<Project Sdk=\"Microsoft.NET.Sdk\" />");
             }
 
-            await Assert.That(SolutionClosureConformance.RepoProjectPaths(root)).IsEquivalentTo([
-                "orphan/Orphan.csproj",
-                "src/App/App.csproj",
-            ]);
+            await Assert
+                .That(SolutionClosureConformance.RepoProjectPaths(root))
+                .IsEquivalentTo(["orphan/Orphan.csproj", "src/App/App.csproj"]);
         }
         finally
         {
@@ -104,11 +118,14 @@ public sealed class SolutionClosureConformanceInventoryTests
         var violations = SolutionClosureConformance.InventoryViolations(
             Closure("app/App.csproj"),
             ["app/App.csproj", "orphan/Orphan.csproj"],
-            new Dictionary<string, string>(StringComparer.Ordinal));
+            new Dictionary<string, string>(StringComparer.Ordinal)
+        );
 
-        await Assert.That(violations).IsEquivalentTo([
-            "orphan/Orphan.csproj: repo project is neither in the static closure nor explicitly excluded",
-        ]);
+        await Assert
+            .That(violations)
+            .IsEquivalentTo([
+                "orphan/Orphan.csproj: repo project is neither in the static closure nor explicitly excluded",
+            ]);
     }
 
     /// <summary>根拠を持たない除外の違反報告</summary>
@@ -121,11 +138,12 @@ public sealed class SolutionClosureConformanceInventoryTests
             new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["tests/Unjustified.Tests.csproj"] = "",
-            });
+            }
+        );
 
-        await Assert.That(violations).IsEquivalentTo([
-            "tests/Unjustified.Tests.csproj: exclusion has no justification",
-        ]);
+        await Assert
+            .That(violations)
+            .IsEquivalentTo(["tests/Unjustified.Tests.csproj: exclusion has no justification"]);
     }
 
     /// <summary>根拠付き除外による inventory 規約の成立</summary>
@@ -137,8 +155,10 @@ public sealed class SolutionClosureConformanceInventoryTests
             ["app/App.csproj", "tests/Tool.Tests.csproj"],
             new Dictionary<string, string>(StringComparer.Ordinal)
             {
-                ["tests/Tool.Tests.csproj"] = "test-only project outside the shipped solution closure",
-            });
+                ["tests/Tool.Tests.csproj"] =
+                    "test-only project outside the shipped solution closure",
+            }
+        );
 
         await Assert.That(violations).IsEmpty();
     }
@@ -150,7 +170,8 @@ public sealed class SolutionClosureConformanceInventoryTests
         var violations = SolutionClosureConformance.InventoryViolations(
             Closure("app/App.csproj"),
             ["app/App.csproj"],
-            new Dictionary<string, string>(StringComparer.Ordinal));
+            new Dictionary<string, string>(StringComparer.Ordinal)
+        );
 
         await Assert.That(violations).IsEmpty();
     }
@@ -165,11 +186,14 @@ public sealed class SolutionClosureConformanceInventoryTests
             new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["removed/Removed.csproj"] = "removed test harness",
-            });
+            }
+        );
 
-        await Assert.That(violations).IsEquivalentTo([
-            "removed/Removed.csproj: exclusion is stale because the repo project does not exist",
-        ]);
+        await Assert
+            .That(violations)
+            .IsEquivalentTo([
+                "removed/Removed.csproj: exclusion is stale because the repo project does not exist",
+            ]);
     }
 
     /// <summary>静的閉包と重複する除外の違反報告</summary>
@@ -182,11 +206,12 @@ public sealed class SolutionClosureConformanceInventoryTests
             new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["app/App.csproj"] = "incorrect overlap",
-            });
+            }
+        );
 
-        await Assert.That(violations).IsEquivalentTo([
-            "app/App.csproj: exclusion overlaps the static closure",
-        ]);
+        await Assert
+            .That(violations)
+            .IsEquivalentTo(["app/App.csproj: exclusion overlaps the static closure"]);
     }
 
     private static LoadedSolutionClosure Closure(params string[] projectPaths) =>
