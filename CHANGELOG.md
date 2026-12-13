@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `mutation-changed-lines` now also mutates `TypeModeling.Testing`.
 - `mutation-changed-lines` records a pair whose tests changed without a change to its source as not analyzed, and exits with 3.
 - The checks outside `tests/` (the analyzer rule and severity settings, the banned API lists, the `Directory.Solution.targets` that applies the solution check to this repository, and the definition of the verification entries in `verification.nix`) are declared with the `judge` attribute in `.gitattributes`.
+- The mutation-dotnet tool that the mutation entries build is built with TypeModeling `v0.4.2` beside it instead of `v0.4.0`.
 
 ### Fixed
 
