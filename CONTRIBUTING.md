@@ -67,6 +67,9 @@ commit は、その単位が触れた性質の検査が通った内容で作り�
 依存の既知脆弱性は `scan-dependencies` だけで判定し、NuGet の audit は使わない。
 package を足すか版を変えたときは、`dotnet restore` が書き換えた `packages.lock.json` を同じ commit に含める。
 受入は `--locked-mode` で restore し、食い違う lock file を受け入れない。
+配布中の版に後から公開された既知脆弱性は、GitHub Actions の定時の workflow(`.github/workflows/osv-scheduled.yml`、毎週月曜)が、最新のリリースタグの `packages.lock.json` を OSV と照合して見つける。
+この照合は変更を止めず、検出は修正の版のリリースで返す。
+最新のリリースタグが `packages.lock.json` を持たない間は照合できず、workflow は失敗を報告する。
 各入口は一走行の上限を入口のコマンドに持つ。
 上限は終わらない走行と資源の占有を止めるためだけの値で、上限で取り消された走行は合格として扱わない。
 上限に届いた走行は、所要が延びた原因(build の固定費、同じ内容の重複、資源の競合)を道具の出力で確かめて直し、上限の延長で済ませない。
