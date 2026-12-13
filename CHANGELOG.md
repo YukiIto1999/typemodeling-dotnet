@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - A value object could be built without `Parse`: a hand-written constructor, including a primary or copy constructor, was accepted next to the generated `Create`, so a `public OrderId() { }` could build an `OrderId` that held `Guid.Empty`. A copy constructor that another generator adds to the partial was reached by `with` without any `new` expression. A hand-written factory such as `public static OrderId Empty => new(Guid.Empty)`, or one that another generator adds to the partial, could reach the generated private constructor the same way. An indexer with `set` or `init` could write to a `readonly` array inside the instance. A value object that was not sealed or had a base type was accepted too. TYPMOD023 now reports each of these declarations on the final compilation, including the code of other generators, and TYPMOD024 reports the factories. `Create`, normalization in `Parse`, and `with` copies of a validated value are unchanged. Reflection, serializers, and unsafe code are outside the guarantee.
+- `mutation-full` lost a new undetected mutant when an earlier full run had an undetected mutant with the same file, mutator, replacement, and source line, such as a second copy of the same line. It compared the keys as a set; it now counts each key, so a run that has more undetected mutants with a key than the previous run records the additional ones.
 
 ### Migration
 

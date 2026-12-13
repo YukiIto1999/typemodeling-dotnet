@@ -283,10 +283,13 @@ in
           | {file: $file, line: .location.start.line, mutator: .mutatorName, replacement, status,
              code: ($lines[.location.start.line - 1] // "" | gsub("^\\s+|\\s+$"; ""))}]' "$report" >"$current"
 
+    # 同じ鍵の未検出が複数あるとき、前回より増えた個数だけを新規と数える(集合でなく多重集合で比べる)
     if [ -f "$previous" ]; then
       new=$(jq --slurpfile previous "$previous" '
-        ($previous[0] | map({file, mutator, replacement, code})) as $known
-        | map(select(({file, mutator, replacement, code}) as $key | any($known[]; . == $key) | not))' "$current")
+        def key: {file, mutator, replacement, code} | tojson;
+        (reduce ($previous[0][] | key) as $k ({}; .[$k] += 1)) as $known
+        | group_by(key)
+        | map(.[($known[.[0] | key] // 0):][])' "$current")
     else
       new=$(cat "$current")
     fi
