@@ -10,6 +10,8 @@
     pkgs.just
     pkgs.git
     pkgs.jq
+    # 既知脆弱性の判定。lock file を OSV と照合する(標準 tools/build/osv-scanner.md)
+    pkgs.osv-scanner
   ];
 
   env = {

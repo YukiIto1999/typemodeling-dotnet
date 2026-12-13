@@ -54,7 +54,8 @@ ignore file はこの repository のものを明示し、別 repository の無�
 | 入口                     | 目的         | 実行する時点                                       | 中身                                                                                                                                                                         |
 | ------------------------ | ------------ | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `verify`                 | 作業中の確認 | 触れた性質が build と in-process のテストに収まるとき | analyzer の警告をエラー扱いにした build(S3776 の認知的複雑度 15 を含む)、TypeModeling.Tests、TypeModeling.Analyzers.Tests                                                 |
-| `verify-push`            | 受入         | 送る候補(`develop` への統合、リリース)に一度       | `verify`、TypeModeling.Testing.Tests の全件(自リポジトリへの検査の適用を含む)、TypeModeling.Analysis.Tests(利用側を模した repository の build で、props の取り込みと診断を弱める設定の拒否を確かめる) |
+| `verify-push`            | 受入         | 送る候補(`develop` への統合、リリース)に一度       | `verify`、TypeModeling.Testing.Tests の全件(自リポジトリへの検査の適用を含む)、TypeModeling.Analysis.Tests(利用側を模した repository の build で、props の取り込みと診断を弱める設定の拒否を確かめる)、`packages.lock.json` を変えた候補での `scan-dependencies` |
+| `scan-dependencies`      | 受入         | 依存を変えた候補(`verify-push` が走らせる)とリリースの前 | `packages.lock.json` の依存と OSV の既知脆弱性の照合                                                                                                                          |
 | `mutation-changed-lines` | 分析         | 作業の終わりに一度                                 | 統合先との分岐点から変更した行の mutation                                                                                                                                  |
 | `mutation-full <問い>`   | 分析         | 全量で答える問いがあるときだけ                     | 三つの source project 全量の mutation と、未検出 mutant の記録                                                                                                              |
 
@@ -63,6 +64,9 @@ ignore file はこの repository のものを明示し、別 repository の無�
 `verify-push` は送る候補(HEAD の commit)を `.devenv/state/accept/typemodeling-dotnet` の専用の worktree に取り出し、その木の devenv で候補自身の受入の定義を走らせる。作業木の未コミットの変更や未追跡 file は受入に混ざらない。
 受入の本体は、開始時と終了時に index・作業ツリー・未追跡 file(無視した file は数えない)に差分が無く、HEAD の tree が開始時と同じことを確かめ、外れたら受入を不成立にする。
 commit は、その単位が触れた性質の検査が通った内容で作り、commit ごとに `verify-push` を待たない。
+依存の既知脆弱性は `scan-dependencies` だけで判定し、NuGet の audit は使わない。
+package を足すか版を変えたときは、`dotnet restore` が書き換えた `packages.lock.json` を同じ commit に含める。
+受入は `--locked-mode` で restore し、食い違う lock file を受け入れない。
 各入口は一走行の上限を入口のコマンドに持つ。
 上限は終わらない走行と資源の占有を止めるためだけの値で、上限で取り消された走行は合格として扱わない。
 上限に届いた走行は、所要が延びた原因(build の固定費、同じ内容の重複、資源の競合)を道具の出力で確かめて直し、上限の延長で済ませない。
@@ -111,6 +115,7 @@ README は英語版を正本とし、日本語版を同じ変更で正本に合�
 
 1. `develop` の該当コミットが `verify-push` を通したことを確かめ、そのコミットで通していなければ通す。
    既存の mutation 分析に未解決の製品の欠陥がある場合は修正し、分析の未実行や未検出数を release の承認条件にしない。
+   続けて `devenv shell -- scan-dependencies` で、lock file を変えていなくても公開後に増えた既知脆弱性を照合する。
 2. `CHANGELOG.md` に、セマンティックバージョニングに従う該当バージョンの節を追記する。
 3. `chore: X.Y.Z のリリース準備` でコミットし、`develop` へマージする。
 4. `main` を該当コミットへ進め、`vX.Y.Z` タグを付ける。
