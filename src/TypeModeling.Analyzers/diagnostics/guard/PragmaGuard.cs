@@ -53,12 +53,16 @@ internal static class PragmaGuard
     /// <param name="pragma">反映する directive</param>
     /// <param name="disabled">無効にしている TypeModeling の診断と、その directive の位置</param>
     /// <param name="all">全ての診断を無効にしている directive の位置</param>
+    /// <remarks>disable も restore も無い directive は compiler が CS1634 を出して無視するので、状態を変えない</remarks>
     private static void Apply(
         PragmaWarningDirectiveTriviaSyntax pragma,
         Dictionary<string, Location> disabled,
         ref Location? all
     )
     {
+        if (pragma.DisableOrRestoreKeyword.IsMissing)
+            return;
+
         var isDisable = pragma.DisableOrRestoreKeyword.IsKind(SyntaxKind.DisableKeyword);
         var ids = Ids(pragma, isDisable);
         if (ids.Length == 0)
@@ -86,11 +90,9 @@ internal static class PragmaGuard
     {
         var keyword = isDisable ? "disable" : "restore";
         var text = pragma.ToString();
-        var at = text.IndexOf(keyword, StringComparison.Ordinal);
-        if (at < 0)
-            return [];
-
-        var values = text.Substring(at + keyword.Length);
+        var values = text.Substring(
+            text.IndexOf(keyword, StringComparison.Ordinal) + keyword.Length
+        );
         var comment = values.IndexOf("//", StringComparison.Ordinal);
         if (comment >= 0)
             values = values.Substring(0, comment);

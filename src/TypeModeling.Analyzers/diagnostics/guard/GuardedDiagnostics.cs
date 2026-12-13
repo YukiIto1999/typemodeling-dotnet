@@ -49,18 +49,16 @@ internal static class GuardedDiagnostics
     internal static bool HidesDiagnostics(string value) =>
         value.Trim().ToLowerInvariant() is "none" or "silent" or "suggestion";
 
-    /// <summary>報告を editorconfig の重大度の表記にする</summary>
-    /// <param name="report">compiler の報告</param>
-    /// <returns>none、silent、suggestion、warning、error のいずれか</returns>
+    /// <summary>既定より下げた報告を editorconfig の重大度の表記にする</summary>
+    /// <param name="report">IsLowered が true を返した報告。error と既定は下げた先にならない</param>
+    /// <returns>none、silent、suggestion、warning のいずれか</returns>
     internal static string Display(ReportDiagnostic report) =>
         report switch
         {
             ReportDiagnostic.Suppress => "none",
             ReportDiagnostic.Hidden => "silent",
             ReportDiagnostic.Info => "suggestion",
-            ReportDiagnostic.Warn => "warning",
-            ReportDiagnostic.Error => "error",
-            _ => "default",
+            _ => "warning",
         };
 
     /// <summary>報告の強さ。大きいほど利用者に強く見える</summary>
@@ -125,10 +123,8 @@ internal static class GuardedDiagnostics
                 IdPrefix + number.ToString("000", System.Globalization.CultureInfo.InvariantCulture)
             ] = DiagnosticSeverity.Error;
         table["TYPMOD017"] = DiagnosticSeverity.Warning;
-        foreach (var number in new[] { 101, 102, 103 })
-            table[
-                IdPrefix + number.ToString("000", System.Globalization.CultureInfo.InvariantCulture)
-            ] = DiagnosticSeverity.Warning;
+        foreach (var id in new[] { "TYPMOD101", "TYPMOD102", "TYPMOD103" })
+            table[id] = DiagnosticSeverity.Warning;
         return table.ToImmutable();
     }
 }

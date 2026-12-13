@@ -67,7 +67,7 @@ public sealed class ValueObjectConstructionAnalyzer : DiagnosticAnalyzer
                 is not IObjectCreationOperation { Type: INamedTypeSymbol type } creation
             || ValueObjectContract.Marker(type, attribute) is not { } marker
             || ValueObjectContract.IsGeneratedCreate(
-                EnclosingMethod(context.ContainingSymbol),
+                context.ContainingSymbol as IMethodSymbol,
                 type,
                 marker.Underlying,
                 result
@@ -78,22 +78,5 @@ public sealed class ValueObjectConstructionAnalyzer : DiagnosticAnalyzer
         }
 
         context.ReportDiagnostic(Diagnostic.Create(Rule, creation.Syntax.GetLocation(), type.Name));
-    }
-
-    /// <summary>lambda と local function を抜けた、構築を含む method の取得</summary>
-    /// <param name="symbol">構築を含む symbol</param>
-    /// <returns>field 初期化子や property のように method の中でなければ null の構築を含む method</returns>
-    private static IMethodSymbol? EnclosingMethod(ISymbol? symbol)
-    {
-        while (
-            symbol
-                is IMethodSymbol
-                {
-                    MethodKind: MethodKind.AnonymousFunction or MethodKind.LocalFunction
-                } function
-        )
-            symbol = function.ContainingSymbol;
-
-        return symbol as IMethodSymbol;
     }
 }

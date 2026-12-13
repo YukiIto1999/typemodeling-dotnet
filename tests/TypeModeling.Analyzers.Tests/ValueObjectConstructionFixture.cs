@@ -26,7 +26,8 @@ internal static class ValueObjectConstructionFixture
                 new ValueObjectShapeAnalyzer(),
                 new ValueObjectConstructionAnalyzer(),
             ])
-            .GetAnalyzerDiagnosticsAsync();
+            .GetAnalyzerDiagnosticsAsync()
+            .WithoutAnalyzerFailures();
 
         return new ValueObjectAnalysis(result, diagnostics);
     }

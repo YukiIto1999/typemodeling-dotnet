@@ -10,7 +10,8 @@ internal sealed partial class TemporarySolutionFixture : IDisposable
     {
         _workspaceRoot = Path.Combine(
             Path.GetTempPath(),
-            "typemodeling-testing-closure-" + Guid.NewGuid().ToString("N"));
+            "typemodeling-testing-closure-" + Guid.NewGuid().ToString("N")
+        );
         RepoRoot = Path.Combine(_workspaceRoot, "repo");
         Directory.CreateDirectory(Path.Combine(RepoRoot, "App"));
         Directory.CreateDirectory(Path.Combine(RepoRoot, "Library"));
@@ -36,7 +37,8 @@ internal sealed partial class TemporarySolutionFixture : IDisposable
             <Solution>
               <Project Path="App/App.csproj" />
             </Solution>
-            """);
+            """
+        );
         File.WriteAllText(
             Path.Combine(RepoRoot, "App", "App.csproj"),
             """
@@ -49,14 +51,16 @@ internal sealed partial class TemporarySolutionFixture : IDisposable
                 <ProjectReference Include="../Library/Library.csproj" />
               </ItemGroup>
             </Project>
-            """);
+            """
+        );
         File.WriteAllText(
             Path.Combine(RepoRoot, "App", "AppType.cs"),
             """
             namespace Fixture.App;
 
             public sealed class AppType : Fixture.Library.LibraryType;
-            """);
+            """
+        );
         File.WriteAllText(
             Path.Combine(RepoRoot, "Library", "Library.csproj"),
             """
@@ -69,14 +73,16 @@ internal sealed partial class TemporarySolutionFixture : IDisposable
                 <ProjectReference Include="../../external/External.csproj" />
               </ItemGroup>
             </Project>
-            """);
+            """
+        );
         File.WriteAllText(
             Path.Combine(RepoRoot, "Library", "LibraryType.cs"),
             """
             namespace Fixture.Library;
 
             public class LibraryType : Fixture.External.ExternalType;
-            """);
+            """
+        );
     }
 
     /// <summary>repository 外の推移参照 project の書き込み</summary>
@@ -91,14 +97,16 @@ internal sealed partial class TemporarySolutionFixture : IDisposable
                 <AssemblyName>Fixture.External</AssemblyName>
               </PropertyGroup>
             </Project>
-            """);
+            """
+        );
         File.WriteAllText(
             Path.Combine(_workspaceRoot, "external", "ExternalType.cs"),
             """
             namespace Fixture.External;
 
             public class ExternalType;
-            """);
+            """
+        );
     }
 
     /// <summary>静的解決不能な参照を持つ build 不可 fixture への変更</summary>
@@ -116,23 +124,45 @@ internal sealed partial class TemporarySolutionFixture : IDisposable
                 <ProjectReference Include="$(LibraryProject)" />
               </ItemGroup>
             </Project>
-            """);
+            """
+        );
         File.WriteAllText(
             Path.Combine(RepoRoot, "App", "AppType.cs"),
-            "this source does not compile");
+            "this source does not compile"
+        );
     }
+
+    /// <summary>参照は静的に解決できるが、App の source が compile できない変更</summary>
+    internal void UseSourceThatDoesNotCompile() =>
+        File.WriteAllText(
+            Path.Combine(RepoRoot, "App", "AppType.cs"),
+            "namespace Fixture.App; public sealed class AppType : MissingBase;"
+        );
+
+    /// <summary>solution が managed の .csproj を 1 つも挙げない変更</summary>
+    internal void UseSolutionWithoutManagedProjects() =>
+        File.WriteAllText(
+            Path.Combine(RepoRoot, FixtureSolutionFileName),
+            """
+            <Solution>
+              <Project Path="Native/Native.vcxproj" />
+            </Solution>
+            """
+        );
 
     /// <summary>App が、App.csproj に書かず import した props から analyzer だけを届ける参照を足す変更。props の取り込みの形</summary>
     internal void UseAnalyzerOnlyReferenceFromImportedProps() =>
         ImportReferenceFromProps(
             """<ProjectReference Include="../../external/Companion.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />""",
-            "Companion");
+            "Companion"
+        );
 
     /// <summary>App が、App.csproj に書かず import した props から通常の参照を足す変更。宣言された graph に無い runtime の参照の漏れの形</summary>
     internal void UseRuntimeReferenceFromImportedProps() =>
         ImportReferenceFromProps(
             """<ProjectReference Include="../../external/Companion.csproj" />""",
-            "Companion");
+            "Companion"
+        );
 
     /// <summary>props から足す参照と、その先の project の書き込み</summary>
     /// <param name="reference">props に書く ProjectReference</param>
@@ -141,7 +171,8 @@ internal sealed partial class TemporarySolutionFixture : IDisposable
     {
         File.WriteAllText(
             Path.Combine(RepoRoot, "App", "Added.props"),
-            $"<Project><ItemGroup>{reference}</ItemGroup></Project>");
+            $"<Project><ItemGroup>{reference}</ItemGroup></Project>"
+        );
         File.WriteAllText(
             Path.Combine(RepoRoot, "App", "App.csproj"),
             """
@@ -155,7 +186,8 @@ internal sealed partial class TemporarySolutionFixture : IDisposable
                 <ProjectReference Include="../Library/Library.csproj" />
               </ItemGroup>
             </Project>
-            """);
+            """
+        );
         File.WriteAllText(
             Path.Combine(_workspaceRoot, "external", targetName + ".csproj"),
             """
@@ -165,13 +197,14 @@ internal sealed partial class TemporarySolutionFixture : IDisposable
                 <AssemblyName>Fixture.Companion</AssemblyName>
               </PropertyGroup>
             </Project>
-            """);
+            """
+        );
         File.WriteAllText(
             Path.Combine(_workspaceRoot, "external", targetName + "Type.cs"),
-            "namespace Fixture.Companion; public class CompanionType;");
+            "namespace Fixture.Companion; public class CompanionType;"
+        );
     }
 
     /// <summary>一時 solution fixture の削除</summary>
-    public void Dispose() =>
-        Directory.Delete(_workspaceRoot, recursive: true);
+    public void Dispose() => Directory.Delete(_workspaceRoot, recursive: true);
 }

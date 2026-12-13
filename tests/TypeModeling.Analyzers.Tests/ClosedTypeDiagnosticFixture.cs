@@ -55,7 +55,7 @@ internal static class ClosedTypeDiagnosticFixture
             options
         );
 
-        return await withAnalyzers.GetAllDiagnosticsAsync();
+        return await withAnalyzers.GetAllDiagnosticsAsync().WithoutAnalyzerFailures();
     }
 
     /// <summary>検査対象の assembly 名</summary>

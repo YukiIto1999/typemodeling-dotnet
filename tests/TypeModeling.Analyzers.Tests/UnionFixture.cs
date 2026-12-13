@@ -34,7 +34,7 @@ internal static class UnionFixture
             options
         );
 
-        return await withAnalyzers.GetAllDiagnosticsAsync();
+        return await withAnalyzers.GetAllDiagnosticsAsync().WithoutAnalyzerFailures();
     }
 
     /// <summary>union の generator が足した source</summary>

@@ -77,7 +77,14 @@ public sealed class ResultObservationLaws
                 "An uninitialized result reported an initialized case."
             );
 
-        _ = Expect.Throws<InvalidOperationException>(() => uninitialized.Value is not null);
+        var defect = Expect.Throws<InvalidOperationException>(() =>
+            uninitialized.Value is not null
+        );
+        if (defect.Message != "未初期化の Result を観測した。")
+            throw new InvalidOperationException(
+                "The defect did not name the uninitialized result: " + defect.Message
+            );
+
         _ = Expect.Throws<InvalidOperationException>(() =>
             uninitialized.TryGetValue(out Succeeded<int> _)
         );

@@ -129,6 +129,47 @@ public sealed class Typmod002Tests
         await AssertTypmod002(result, "Parse のアクセシビリティは private ではない。");
     }
 
+    /// <summary>static、非 generic、値引数一つのいずれかを欠く Parse の生成時診断</summary>
+    /// <param name="parse">Positive に宣言する Parse</param>
+    /// <param name="reason">期待する不適合理由</param>
+    [Test]
+    [Arguments(
+        "private Result<int, ValidationFailure> Parse(int raw) => throw null!;",
+        "Parse は static method ではない。"
+    )]
+    [Arguments(
+        "private static Result<int, ValidationFailure> Parse<T>(int raw) => throw null!;",
+        "Parse は generic method ではない。"
+    )]
+    [Arguments(
+        "private static Result<int, ValidationFailure> Parse(int raw, int extra) => throw null!;",
+        "Parse は値引数を一つだけ受け取らない。"
+    )]
+    [Arguments(
+        "private static Result<int, ValidationFailure> Parse(ref int raw) => throw null!;",
+        "Parse は値引数を一つだけ受け取らない。"
+    )]
+    public async Task Typmod002_reports_a_Parse_of_the_wrong_shape(string parse, string reason)
+    {
+        var result = RunGenerator(
+            $$"""
+            using TypeModeling.Domain;
+
+            namespace Probe;
+
+            public sealed record ValidationFailure;
+
+            [ValueObject<int>]
+            public sealed partial record Positive
+            {
+                {{parse}}
+            }
+            """
+        );
+
+        await AssertTypmod002(result, reason);
+    }
+
     /// <summary>適合 Parse の診断抑止</summary>
     [Test]
     public async Task Typmod002_does_not_report_for_conforming_Parse()
