@@ -140,11 +140,7 @@ public static class SolutionClosureConformance
     /// <returns>違反元を特定できる型名</returns>
     private static string Display(LoadedSolutionClosure closure, Type type)
     {
-        var assemblyName = type.Assembly.GetName().Name
-            ?? throw new InvalidOperationException($"{type.FullName ?? type.Name} has no assembly name");
-        var projectPath = closure.Projects
-            .Single(project => project.AssemblyName == assemblyName)
-            .ProjectPath;
-        return $"{type.FullName ?? type.Name} (assembly {assemblyName}, source project {projectPath})";
+        var project = closure.Projects.Single(candidate => candidate.Assembly == type.Assembly);
+        return $"{type.FullName ?? type.Name} (assembly {project.AssemblyName}, source project {project.ProjectPath})";
     }
 }

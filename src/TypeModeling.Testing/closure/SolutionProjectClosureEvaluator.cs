@@ -35,24 +35,10 @@ internal static class SolutionProjectClosureEvaluator
                     outputRoot,
                     cancellationToken)
                 .ConfigureAwait(false);
-            var assemblyName = ClosureMsBuildQuery.Property(evaluation, "AssemblyName");
-            var targetPath = ClosureMsBuildQuery.Property(evaluation, "TargetPath");
-            if (assemblyName.Length == 0 || targetPath.Length == 0)
-            {
-                throw new InvalidOperationException(
-                    $"{projectPath}: AssemblyName/TargetPathをMSBuild評価できない");
-            }
-
-            if (!File.Exists(targetPath))
-            {
-                throw new InvalidOperationException(
-                    $"{projectPath}: solution build後のTargetPathが存在しない: {targetPath}");
-            }
-
             projects.Add(new EvaluatedSolutionProject(
                 projectPath,
-                assemblyName,
-                targetPath));
+                ClosureMsBuildQuery.Property(evaluation, "AssemblyName"),
+                ClosureMsBuildQuery.Property(evaluation, "TargetPath")));
             foreach (var reference in ClosureMsBuildQuery.ProjectReferences(evaluation))
                 queue.Enqueue(reference);
         }
