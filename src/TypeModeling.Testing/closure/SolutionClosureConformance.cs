@@ -141,6 +141,6 @@ public static class SolutionClosureConformance
     private static string Display(LoadedSolutionClosure closure, Type type)
     {
         var project = closure.Projects.Single(candidate => candidate.Assembly == type.Assembly);
-        return $"{type.FullName ?? type.Name} (assembly {project.AssemblyName}, source project {project.ProjectPath})";
+        return $"{type.FullName} (assembly {project.AssemblyName}, source project {project.ProjectPath})";
     }
 }
