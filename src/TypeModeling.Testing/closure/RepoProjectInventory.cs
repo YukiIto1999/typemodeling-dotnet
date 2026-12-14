@@ -68,9 +68,8 @@ internal static class RepoProjectInventory
             }
         )
             start.ArgumentList.Add(argument);
-        using var git =
-            Process.Start(start)
-            ?? throw new InvalidOperationException("git による project 棚卸しを開始できない");
+        using var git = new Process { StartInfo = start };
+        git.Start();
         var paths = git.StandardOutput.ReadToEnd();
         var error = git.StandardError.ReadToEnd();
         git.WaitForExit();
@@ -84,8 +83,8 @@ internal static class RepoProjectInventory
             .ToArray();
     }
 
-    /// <summary>PATH から見つけた git の実行ファイル</summary>
-    /// <returns>git の実行ファイルのパス</returns>
+    /// <summary>PATH 上の git 実行ファイルの解決</summary>
+    /// <returns>git 実行ファイルの絶対 path</returns>
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
         "ApiDesign",
         "RS0030:Do not use banned APIs",
