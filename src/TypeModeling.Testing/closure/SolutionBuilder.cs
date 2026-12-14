@@ -38,7 +38,6 @@ internal static class SolutionBuilder
                 [
                     "restore",
                     solutionFileName,
-                    "--nologo",
                     "--verbosity:quiet",
                     "-maxcpucount:1",
                     "-nodeReuse:false",
@@ -76,7 +75,6 @@ internal static class SolutionBuilder
                     "-c",
                     configuration,
                     "--no-restore",
-                    "--nologo",
                     "--verbosity:quiet",
                     "-maxcpucount:1",
                     "-nodeReuse:false",
