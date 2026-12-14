@@ -75,8 +75,7 @@ internal static class ClosureMsBuildQuery
     internal static IEnumerable<string> ProjectReferences(JsonDocument evaluation) =>
         MsBuildJson.Items(evaluation, "ProjectReference")
             .Where(item => MsBuildJson.ItemValue(item, "OutputItemType") != "Analyzer")
-            .Select(item => MsBuildJson.ItemValue(item, "FullPath"))
-            .Where(path => path.Length > 0);
+            .Select(item => MsBuildJson.ItemValue(item, "FullPath"));
 
     /// <summary>project に対する MSBuild の query の実行</summary>
     /// <param name="repoRoot">repository root の絶対パス</param>
@@ -95,10 +94,6 @@ internal static class ClosureMsBuildQuery
                 [
                     "msbuild",
                     projectPath,
-                    "-nologo",
-                    "-verbosity:quiet",
-                    "-maxcpucount:1",
-                    "-nodeReuse:false",
                     .. queryArguments,
                 ],
                 timeoutMilliseconds: 60_000,
@@ -111,12 +106,6 @@ internal static class ClosureMsBuildQuery
                 result.StandardOutput + "\n" + result.StandardError);
         }
 
-        if (!MsBuildJson.TryParse(result.StandardOutput, out var evaluation))
-        {
-            throw new InvalidOperationException(
-                $"{projectPath}のMSBuild評価結果にJSONがない。\n{result.StandardOutput}");
-        }
-
-        return evaluation;
+        return MsBuildJson.Parse(result.StandardOutput);
     }
 }

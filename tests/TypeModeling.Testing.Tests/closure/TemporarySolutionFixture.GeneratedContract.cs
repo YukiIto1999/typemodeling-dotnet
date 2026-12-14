@@ -55,6 +55,28 @@ internal sealed partial class TemporarySolutionFixture
         );
     }
 
+    /// <summary>contract-generator の形で、property で参照する Types が評価できない import を持つ変更</summary>
+    /// <remarks>閉包の走査で最初に MSBuild を呼ぶのは、property を解く Types の評価になる</remarks>
+    internal void UseGeneratedContractShapeWithUnevaluableTypes()
+    {
+        UseGeneratedContractShape();
+        WriteRepositoryFile(
+            "generated/types/Contract.Types.csproj",
+            """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <Import Project="Missing.props" />
+              <PropertyGroup>
+                <TargetFramework>net10.0</TargetFramework>
+                <AssemblyName>Fixture.Contract.Types</AssemblyName>
+              </PropertyGroup>
+              <ItemGroup>
+                <ProjectReference Include="$(TypeModelingProjectPath)" />
+              </ItemGroup>
+            </Project>
+            """
+        );
+    }
+
     /// <summary>ProjectReference を 1 つ持つ project の書き込み</summary>
     /// <param name="relativePath">repository root からの project の相対パス</param>
     /// <param name="assemblyName">project の AssemblyName</param>
@@ -82,7 +104,7 @@ internal sealed partial class TemporarySolutionFixture
     /// <summary>repository 内の file の書き込み</summary>
     /// <param name="relativePath">repository root からの相対パス</param>
     /// <param name="content">file の内容</param>
-    private void WriteRepositoryFile(string relativePath, string content)
+    internal void WriteRepositoryFile(string relativePath, string content)
     {
         var path = Path.Combine(RepoRoot, relativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
