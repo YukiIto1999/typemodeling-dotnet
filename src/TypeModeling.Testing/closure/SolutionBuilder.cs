@@ -26,8 +26,8 @@ internal static class SolutionBuilder
         CancellationToken cancellationToken)
     {
         var allAssetsExist = projectPaths.All(projectPath =>
-            File.Exists(Path.Combine(
-                Path.GetDirectoryName(Path.Combine(repoRoot, projectPath)) ?? "",
+            File.Exists(Path.Join(
+                Path.GetDirectoryName(Path.Combine(repoRoot, projectPath).AsSpan()),
                 "obj",
                 "project.assets.json")));
         if (allAssetsExist)

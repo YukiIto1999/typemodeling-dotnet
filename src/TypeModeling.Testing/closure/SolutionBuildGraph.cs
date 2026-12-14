@@ -32,7 +32,7 @@ internal static partial class SolutionBuildGraph
             if (!projectPaths.Add(projectPath))
                 continue;
 
-            var projectDirectory = Path.GetDirectoryName(projectPath) ?? "";
+            var projectDirectory = Path.GetDirectoryName(projectPath.AsSpan()).ToString();
             var resolvedReferences = await ResolveReferencesAsync(
                     repoRoot,
                     projectPath,
@@ -155,9 +155,7 @@ internal static partial class SolutionBuildGraph
     /// <returns>solution root からの project 相対パス</returns>
     internal static string NormalizeProjectPath(string repoRoot, string projectPath)
     {
-        var fullPath = Path.GetFullPath(Path.IsPathRooted(projectPath)
-            ? projectPath
-            : Path.Combine(repoRoot, projectPath));
+        var fullPath = Path.GetFullPath(projectPath, repoRoot);
         return Path.GetRelativePath(repoRoot, fullPath).Replace('\\', '/');
     }
 }

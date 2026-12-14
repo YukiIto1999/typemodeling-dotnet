@@ -24,20 +24,15 @@ public sealed class SolutionClosureLoaderTests
 
         var closure = await SolutionClosureLoader.LoadAsync(scan, CancellationToken.None);
 
+        // 目録と project はどちらも project path の ordinal 順に並ぶ
+        const string orderedProjectPaths =
+            "../external/External.csproj, App/App.csproj, Library/Library.csproj";
         await Assert
-            .That(closure.ExpectedProjectPaths)
-            .IsEquivalentTo([
-                "../external/External.csproj",
-                "App/App.csproj",
-                "Library/Library.csproj",
-            ]);
+            .That(string.Join(", ", closure.ExpectedProjectPaths))
+            .IsEqualTo(orderedProjectPaths);
         await Assert
-            .That(closure.Projects.Select(project => project.ProjectPath))
-            .IsEquivalentTo([
-                "../external/External.csproj",
-                "App/App.csproj",
-                "Library/Library.csproj",
-            ]);
+            .That(string.Join(", ", closure.Projects.Select(project => project.ProjectPath)))
+            .IsEqualTo(orderedProjectPaths);
         await Assert
             .That(closure.ReflectionTypes.Select(type => type.FullName ?? type.Name))
             .IsEquivalentTo([
