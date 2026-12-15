@@ -9,6 +9,9 @@ let
   '';
   # mutation の worker 数。既定の論理 core の半分では、作業機で並行する検証と合わせてメモリが逼迫する
   mutationConcurrency = "2";
+  # 原文の再生が写さずに省く、版管理の外の置き場(.gitignore の全て)。宣言の無い無視対象があると再生は断り、変異を判定しない。
+  # 試験は版管理の外を読まない(repo を辿る閉包の検査は追跡する file だけを読む)ので、全てを宣言できる
+  mutationOmittedIgnored = ".devenv,.direnv,.mutation-output,work,**/bin,**/obj,**/.vscode,**/.claude,**/.mcp.json,**/CLAUDE.md";
 
   # 一走行の上限(秒)。終わらない走行と資源の占有を止めるためだけに置き、超えた走行は取り消して合格にしない。
   # 2026-12-05 の 12 論理 core の WSL2 の作業機で、verify は 26 秒、verify-push は 403 秒
@@ -203,14 +206,15 @@ in
 
     report=$output/reports/mutation-report.json
     rm -f "$report"
-    # mutation-dotnet v0.5.0 の run は、判定の無い mutant を残して終わると 3(run.state が unjudged)、
+    # mutation-dotnet v0.7.0 の run は、判定の無い mutant を残して終わると 3(run.state が unjudged)、
     # SIGHUP、SIGINT、SIGTERM で中断すると部分の報告を書いてから 129、130、143 で終わる。
     # この入口の 3 はテストだけを変えた対の未分析なので、run の 3 は報告を判定した後に 4 へ読み替え、中断は報告を判定せずにその状態で終わる
     status=0
     ${limit 3600} ${lowPriority} mutation-dotnet run \
       --project "$(IFS=,; echo "''${projects[*]}")" \
       --test-project "$(IFS=,; echo "''${test_projects[*]}")" \
-      --since "$base" --changed-lines --output "$output" --with-baseline --concurrency ${mutationConcurrency} || status=$?
+      --since "$base" --changed-lines --omit-ignored '${mutationOmittedIgnored}' \
+      --output "$output" --with-baseline --concurrency ${mutationConcurrency} || status=$?
     case $status in
     0 | 3) ;;
     129 | 130 | 143)
@@ -282,6 +286,7 @@ in
     ${limit 14400} ${lowPriority} mutation-dotnet run \
       --project "$(IFS=,; echo "''${projects[*]}")" \
       --test-project "$(IFS=,; echo "''${test_projects[*]}")" \
+      --omit-ignored '${mutationOmittedIgnored}' \
       --output "$output" --with-baseline --concurrency ${mutationConcurrency} || status=$?
     echo "$status" >"$output/runner-exit"
     if [ "$status" -ne 0 ]; then
