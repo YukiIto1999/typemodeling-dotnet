@@ -45,11 +45,6 @@ public sealed class SolutionClosureConformanceInventoryTests
     }
 
     /// <summary>git が除外する生成 project を repo 棚卸しに含めない規約</summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "ApiDesign",
-        "RS0030:Do not use banned APIs",
-        Justification = "git の実行ファイルを PATH から探す。設定の値ではない"
-    )]
     [Test]
     public async Task Repo_project_paths_respect_git_ignored_directories()
     {
