@@ -11,11 +11,6 @@ namespace TypeModeling.Testing.Tests.Closure;
 /// <summary>loader が起動する dotnet host の選び方と、その process の止め方の実 process 検証</summary>
 /// <remarks>process の環境変数を書き換えるため、他のテストと並行させない</remarks>
 [NotInParallel]
-[System.Diagnostics.CodeAnalysis.SuppressMessage(
-    "ApiDesign",
-    "RS0030:Do not use banned APIs",
-    Justification = "検証の対象が呼び出し元の process の環境変数で、設定の値ではない"
-)]
 public sealed class SolutionClosureDotnetHostTests
 {
     /// <summary>host の process が起動を知らせるまで待つ上限</summary>

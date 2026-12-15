@@ -85,11 +85,6 @@ internal static class RepoProjectInventory
 
     /// <summary>PATH 上の git 実行ファイルの解決</summary>
     /// <returns>git 実行ファイルの絶対 path</returns>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "ApiDesign",
-        "RS0030:Do not use banned APIs",
-        Justification = "git の実行ファイルを PATH から探す。設定の値ではない"
-    )]
     private static string GitExecutable() =>
         (Environment.GetEnvironmentVariable("PATH") ?? "")
             .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
