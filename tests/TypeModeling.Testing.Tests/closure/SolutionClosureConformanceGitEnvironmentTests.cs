@@ -7,11 +7,6 @@ namespace TypeModeling.Testing.Tests.Closure;
 /// <summary>呼び出し元の process の環境変数に対する、git による repo project の棚卸しの検証</summary>
 /// <remarks>process の環境変数を書き換えるため、他のテストと並行させない</remarks>
 [NotInParallel]
-[System.Diagnostics.CodeAnalysis.SuppressMessage(
-    "ApiDesign",
-    "RS0030:Do not use banned APIs",
-    Justification = "検証の対象が呼び出し元の process の環境変数で、設定の値ではない"
-)]
 public sealed class SolutionClosureConformanceGitEnvironmentTests
 {
     /// <summary>呼び出し元の GIT_ で始まる変数が別の repository を指しても、棚卸しは repoRoot の repository を読むこと</summary>

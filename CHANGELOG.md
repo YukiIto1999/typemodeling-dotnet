@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.5.1] - 2026-12-15
+
+### Changed
+
+- `TypeModeling.Testing`, `TypeModeling.Analysis.Tests`, and `TypeModeling.Testing.Tests` read the `DOTNET_HOST_PATH`, `PATH`, and `GIT_DIR` variables through a `BannedSymbols.txt` of their own that omits `Environment.GetEnvironmentVariable(string)` from the root list, instead of `SuppressMessage` attributes for RS0030. `Directory.Build.props` reads a project's own `BannedSymbols.txt` in place of the root list when the project has one. A repository that copies the checkout and rejects suppression attributes in its sources no longer finds them in TypeModeling.
+
 ## [0.5.0] - 2026-12-15
 
 ### Added
