@@ -1,0 +1,8 @@
+# テストの置き場(tests/)の外にある判定器。変えた判定器は比較元の版の宣言で
+# git --attr-source="$BASE" diff --name-status "$BASE" -- ':(attr:judge)' から挙げる
+.editorconfig judge
+BannedSymbols.txt judge
+BannedSymbols.TypeModeling.txt judge
+Directory.Solution.targets judge
+SonarLint.xml judge
+verification.nix judge

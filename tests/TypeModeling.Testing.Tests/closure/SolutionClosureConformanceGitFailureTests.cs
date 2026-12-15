@@ -1,0 +1,33 @@
+using TUnit.Core;
+using TypeModeling.Testing.Closure;
+
+namespace TypeModeling.Testing.Tests.Closure;
+
+/// <summary>git による repo project の棚卸しの失敗の検証</summary>
+public sealed class SolutionClosureConformanceGitFailureTests
+{
+    /// <summary>git が読めない repository の棚卸しを、空の一覧でなく失敗にすること</summary>
+    /// <returns>git の失敗の検証の完了</returns>
+    [Test]
+    public async Task Repo_project_paths_fail_when_git_cannot_read_the_repository()
+    {
+        var root = Directory.CreateTempSubdirectory("typemodeling-broken-git-").FullName;
+        try
+        {
+            await File.WriteAllTextAsync(
+                Path.Combine(root, ".git"),
+                "gitdir: " + Path.Combine(root, "missing"),
+                CancellationToken.None
+            );
+
+            await Assert
+                .That(() => SolutionClosureConformance.RepoProjectPaths(root))
+                .ThrowsExactly<InvalidOperationException>()
+                .WithMessageContaining("git による project 棚卸しに失敗した: fatal:");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+}

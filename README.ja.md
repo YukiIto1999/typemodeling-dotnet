@@ -195,7 +195,18 @@ public sealed partial record OrderId
 Result<OrderId, OrderIdFailure> id = OrderId.Create(input);
 ```
 
-generator が private のコンストラクタと `Parse` の結果を返す `Create` を足すので、`OrderId` は検証を経た後にだけ存在する。
+generator は get だけの `Value` と private のコンストラクタと、`Parse` の結果を返す `Create` を足す。
+`Create` は `Parse` が返した値を保つので、`Parse` は入力を正規化できる。
+宣言の外のコードが `OrderId` を得る道は `Create` と record の member だけであり、`id with { }` は検証を経た値を変えずに複製する。
+TYPMOD023 がこの性質を保つ。これは analyzer であり、別の generator が partial に足した code を含む最終の compilation を検査する。record は基底型のない `sealed partial record` にし、generator が出力する private のコンストラクタを除く全てのコンストラクタ（primary、copy、private を含む）、二つ目の `Value` という名前の member、コードが書き込める field、property、indexer（`set`、`init`、`readonly` でない field）を拒否する。
+別の generator が足した copy コンストラクタも、`id with { }` が `new` を経ずに呼ぶので、この理由で拒否する。
+TYPMOD024 は、別の generator が出した code や生成 code と印を付けた code を含め、値オブジェクト自身の member の外にある値オブジェクトの `new` を拒否する。
+他の型は private のコンストラクタにもともと届かないので、この規則が塞ぐのは record の入れ子の型であり、入れ子の `Defaults` class に書いた `public static OrderId Empty => new(Guid.Empty)` は compile できない。
+record 自身の member の中の `new` は、その中の lambda や初期化子も含めて許す。生成した `Create`、`public static Generation First { get; } = new(1)`、`Next() => new(Value + 1)` がこれに当たる。
+この組み立ては失敗しないので `Result` を介さずに値を返し、値が `Parse` の受け入れる範囲に収まることは record とそのテストが保つ。
+最終の compilation は member がどの宣言から来たかを示さないので、別の generator が partial に足した member も record の member として扱う。
+生成したコンストラクタは署名で見つけ、TYPMOD023 は生成した `Value` を、その名前の唯一の member として許す。
+reflection、serializer、unsafe code は未初期化の instance を作れる。
 
 ### その他の型
 
@@ -228,6 +239,8 @@ generator が private のコンストラクタと `Parse` の結果を返す `Cr
 | TYPMOD020 | Error | 閉じた enum を返す演算は定数どうしで member を作る | closed enum |
 | TYPMOD021 | Error(既定で無効) | 閉じた型か union の `Value` への switch は case を一つずつ挙げ、後から足す case を受け取る arm を置かない | なし |
 | TYPMOD022 | Error | TypeModeling の診断の重大度を下げる設定や、診断を抑止する設定を置かない | なし |
+| TYPMOD023 | Error | 値オブジェクトは、基底型のない sealed partial record で、コンストラクタと `Value` と書き込める field、property、indexer を宣言しない | なし |
+| TYPMOD024 | Error | 値オブジェクトを `new` で作るのは自身の member の中だけにし、他のコードは `Create`、record の member、`with` の複製で得る | なし |
 
 抑止の TYPMOD101、TYPMOD102、TYPMOD103 は、C# 15 が網羅と判定する switch 式から CS8509、CS8524、CS8846 を外す。
 
@@ -338,6 +351,28 @@ kill された process が残した directory は、どの process でも次の�
 準拠の基準は、常に現在の標準本文である。
 適用は、標準の README の適用の4則と利用の手順に従う。
 現在の契約と読者向け文書の入口は、この README にある。
+
+### 系の性質（architecture-standard の前提の語彙）
+
+- 利用者: 不特定
+- 権限の差: なし
+- 成果物の流通: 主体の外へ配る
+- 到達範囲: 同じ計算機
+- 呼び出し元: 同じプロセスだけ
+- 永続データ: なし
+- 保持の義務: なし
+- 個人情報: なし
+- 法令や契約の要求: なし
+- 外の利用側: いる
+- 寿命: 継続する
+
+TypeModeling は自分のプロセスを持たず、利用側のプロセスの中で動くライブラリであり、公開リポジトリのリリースタグで配る。
+
+### 既定からの逸脱
+
+各項目は、エージェントが所有者の確認なしに書いた提案である。
+
+- テストの method の命名: 既定は命名の抑止をテストの entry method だけに絞る。代わりに、テストの project ごとに CA1707 を全体で抑止し、entry 以外の method の名前はレビューで見る。理由は、この repository も依存先も、テストの entry method だけを選んで抑止する suppressor を持たないことである。見直しの契機は、TypeModeling の analyzer がその suppressor を提供したときである。
 
 ## ライセンス
 

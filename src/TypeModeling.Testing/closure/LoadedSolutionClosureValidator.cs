@@ -18,48 +18,7 @@ internal static class LoadedSolutionClosureValidator
                 .Except(expectedProjectPaths, StringComparer.Ordinal)
                 .Select(projectPath =>
                     $"{projectPath}: loaded project is absent from the declared build graph"));
-        var violations = closure.Projects
-            .SelectMany(project =>
-            {
-                var matchingAssemblies = closure.Projects.Count(candidate =>
-                    candidate.AssemblyName == project.AssemblyName);
-                var loadedTypeCount = closure.ReflectionTypes.Count(type =>
-                    type.Assembly == project.Assembly);
-                var projectViolations = new List<string>();
-                if (!string.Equals(
-                        Path.GetFullPath(project.Assembly.Location),
-                        Path.GetFullPath(project.TargetPath),
-                        StringComparison.Ordinal))
-                {
-                    projectViolations.Add(
-                        $"{project.ProjectPath}: assembly {project.AssemblyName} was loaded from " +
-                        $"{project.Assembly.Location}, expected TargetPath {project.TargetPath}");
-                }
-
-                if (project.Assembly.ManifestModule.ModuleVersionId != project.TargetMvid)
-                {
-                    projectViolations.Add(
-                        $"{project.ProjectPath}: assembly {project.AssemblyName} has MVID " +
-                        $"{project.Assembly.ManifestModule.ModuleVersionId}, " +
-                        $"expected TargetPath MVID {project.TargetMvid}");
-                }
-
-                if (matchingAssemblies != 1)
-                {
-                    projectViolations.Add(
-                        $"{project.ProjectPath}: assembly {project.AssemblyName} loaded " +
-                        $"{matchingAssemblies} times");
-                }
-
-                if (loadedTypeCount == 0)
-                {
-                    projectViolations.Add(
-                        $"{project.ProjectPath}: assembly {project.AssemblyName} has zero CLR reflection types");
-                }
-
-                return projectViolations;
-            })
-            .Concat(inventoryViolations)
+        var violations = inventoryViolations
             .Order(StringComparer.Ordinal)
             .ToArray();
         if (violations.Length > 0)

@@ -26,15 +26,18 @@ public sealed class SolutionClosureConformanceHierarchyTests
 
             public readonly struct MissingJsonVariant : JsonBase;
             """,
-            assemblyName);
+            assemblyName
+        );
 
         var violations = SolutionClosureConformance.ClosedHierarchyViolations(Closure(assembly));
 
-        await Assert.That(violations).IsEquivalentTo([
-            $"base DynamicFixtures.JsonBase (assembly {assemblyName}, source project fixtures/{assemblyName}.csproj) " +
-            $"<- unregistered subtype DynamicFixtures.MissingJsonVariant (assembly {assemblyName}, " +
-            $"source project fixtures/{assemblyName}.csproj)",
-        ]);
+        await Assert
+            .That(violations)
+            .IsEquivalentTo([
+                $"base DynamicFixtures.JsonBase (assembly {assemblyName}, source project fixtures/{assemblyName}.csproj) "
+                    + $"<- unregistered subtype DynamicFixtures.MissingJsonVariant (assembly {assemblyName}, "
+                    + $"source project fixtures/{assemblyName}.csproj)",
+            ]);
     }
 
     /// <summary>全派生型を登録した JSON polymorphic 階層の規約成立</summary>
@@ -54,7 +57,8 @@ public sealed class SolutionClosureConformanceHierarchyTests
 
             public sealed class JsonVariant : JsonBase;
             """,
-            assemblyName);
+            assemblyName
+        );
 
         var violations = SolutionClosureConformance.ClosedHierarchyViolations(Closure(assembly));
 
@@ -87,7 +91,8 @@ public sealed class SolutionClosureConformanceHierarchyTests
 
             public sealed class Inside<TValue> : Generic<TValue>;
             """,
-            assemblyName);
+            assemblyName
+        );
 
         var violations = SolutionClosureConformance.ClosedHierarchyViolations(Closure(assembly));
 
@@ -114,7 +119,8 @@ public sealed class SolutionClosureConformanceHierarchyTests
 
             public record Open : Shared;
             """,
-            baseName);
+            baseName
+        );
         var subtypeAssembly = DynamicFixtureCompiler.Compile(
             """
             namespace DynamicFixtures.Foreign;
@@ -126,33 +132,47 @@ public sealed class SolutionClosureConformanceHierarchyTests
             public sealed record Indirect : DynamicFixtures.Open;
             """,
             subtypeName,
-            baseAssembly);
+            baseAssembly
+        );
 
-        var violations = SolutionClosureConformance.ClosedHierarchyViolations(Closure(baseAssembly, subtypeAssembly));
+        var violations = SolutionClosureConformance.ClosedHierarchyViolations(
+            Closure(baseAssembly, subtypeAssembly)
+        );
 
-        await Assert.That(violations).IsEquivalentTo([
-            $"base DynamicFixtures.Generic`1 (assembly {baseName}, source project fixtures/{baseName}.csproj) " +
-            $"<- subtype DynamicFixtures.Foreign.GenericDirect`1 (assembly {subtypeName}, source project fixtures/{subtypeName}.csproj) " +
-            "(direct subtype outside the assembly of the closed type)",
-            $"base DynamicFixtures.Shared (assembly {baseName}, source project fixtures/{baseName}.csproj) " +
-            $"<- subtype DynamicFixtures.Foreign.Direct (assembly {subtypeName}, source project fixtures/{subtypeName}.csproj) " +
-            "(direct subtype outside the assembly of the closed type)",
-        ]);
+        await Assert
+            .That(violations)
+            .IsEquivalentTo([
+                $"base DynamicFixtures.Generic`1 (assembly {baseName}, source project fixtures/{baseName}.csproj) "
+                    + $"<- subtype DynamicFixtures.Foreign.GenericDirect`1 (assembly {subtypeName}, source project fixtures/{subtypeName}.csproj) "
+                    + "(direct subtype outside the assembly of the closed type)",
+                $"base DynamicFixtures.Shared (assembly {baseName}, source project fixtures/{baseName}.csproj) "
+                    + $"<- subtype DynamicFixtures.Foreign.Direct (assembly {subtypeName}, source project fixtures/{subtypeName}.csproj) "
+                    + "(direct subtype outside the assembly of the closed type)",
+            ]);
     }
 
-    private static LoadedSolutionClosure Closure(params Assembly[] assemblies)
+    /// <summary>fixture assembly からの閉包の組み立て</summary>
+    /// <param name="assemblies">閉包に入れる fixture assembly</param>
+    /// <returns>fixture project として載せた閉包</returns>
+    internal static LoadedSolutionClosure Closure(params Assembly[] assemblies)
     {
         var projects = assemblies.Select(assembly =>
         {
-            var assemblyName = assembly.GetName().Name
+            var assemblyName =
+                assembly.GetName().Name
                 ?? throw new InvalidOperationException("fixture assembly has no name");
             return new LoadedSolutionProject(
                 $"fixtures/{assemblyName}.csproj",
                 assemblyName,
                 assembly.Location,
                 assembly.ManifestModule.ModuleVersionId,
-                assembly);
+                assembly
+            );
         });
-        return new LoadedSolutionClosure([], [.. projects], [.. assemblies.SelectMany(assembly => assembly.GetTypes())]);
+        return new LoadedSolutionClosure(
+            [],
+            [.. projects],
+            [.. assemblies.SelectMany(assembly => assembly.GetTypes())]
+        );
     }
 }

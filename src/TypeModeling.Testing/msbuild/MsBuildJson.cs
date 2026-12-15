@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 
 namespace TypeModeling.Testing.MsBuild;
@@ -7,26 +6,15 @@ namespace TypeModeling.Testing.MsBuild;
 internal static class MsBuildJson
 {
     /// <summary>MSBuild 標準出力に含まれる JSON の解析</summary>
-    /// <param name="standardOutput">MSBuild の標準出力</param>
-    /// <param name="evaluation">解析済み MSBuild 評価 JSON</param>
-    /// <returns>JSON の存在有無</returns>
-    internal static bool TryParse(
-        string standardOutput,
-        [NotNullWhen(true)] out JsonDocument? evaluation)
-    {
-        var rootMarker = standardOutput.LastIndexOf("\n{", StringComparison.Ordinal);
-        var jsonStart = rootMarker >= 0 ? rootMarker + 1 : -1;
-        if (standardOutput.StartsWith('{'))
-            jsonStart = 0;
-        if (jsonStart < 0)
-        {
-            evaluation = null;
-            return false;
-        }
-
-        evaluation = JsonDocument.Parse(standardOutput[jsonStart..]);
-        return true;
-    }
+    /// <param name="standardOutput">-getProperty と -getItem を合わせて 2 つ以上問うた MSBuild の標準出力</param>
+    /// <returns>解析済み MSBuild 評価 JSON</returns>
+    /// <remarks>
+    /// 評価の警告は JSON より前の行に出るので、行頭の <c>{</c> から読む。
+    /// JSON の入れ子は字下げされ、行頭に <c>{</c> を持つのは根だけである。
+    /// </remarks>
+    internal static JsonDocument Parse(string standardOutput) =>
+        JsonDocument.Parse(standardOutput.AsMemory(
+            standardOutput.LastIndexOf("\n{", StringComparison.Ordinal) + 1));
 
     /// <summary>MSBuild property 値の取得</summary>
     /// <param name="evaluation">MSBuild 評価 JSON</param>
@@ -36,7 +24,7 @@ internal static class MsBuildJson
         evaluation.RootElement
             .GetProperty("Properties")
             .GetProperty(propertyName)
-            .GetString() ?? "";
+            .ToString();
 
     /// <summary>MSBuild item 集合の取得</summary>
     /// <param name="evaluation">MSBuild 評価 JSON</param>
@@ -56,6 +44,6 @@ internal static class MsBuildJson
     /// <returns>metadata 値</returns>
     internal static string ItemValue(JsonElement item, string name) =>
         item.TryGetProperty(name, out var value)
-            ? value.GetString() ?? ""
+            ? value.ToString()
             : "";
 }

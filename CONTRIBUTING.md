@@ -6,6 +6,8 @@
 
 devenv が .NET SDK と検証入口を管理する。
 作業前に、リポジトリの root で `devenv shell` を実行する。
+初回の検証前と、依存の宣言または project を追加・変更した後は、`devenv shell -- dotnet restore TypeModeling.slnx` を実行する。
+検証の入口は `--no-restore` で build するため、先に restore を完了させる。
 
 ## ブランチ
 
@@ -25,6 +27,7 @@ devenv が .NET SDK と検証入口を管理する。
 | `style/`    | 挙動に影響しない表記の統一   |
 | `chore/`    | 雑務・依存更新・リリース準備 |
 | `ci/`       | CI 設定                      |
+| `build/`    | build と検証の入口の設定     |
 
 ## コミット
 
@@ -40,28 +43,58 @@ commit の件名は `型: 要約` の一行で書き、型はブランチの pre
 
 ## 検証
 
-検証は時間の予算で分けた三つの入口で行い、どれもリポジトリの root で `devenv shell <入口>` として実行する。
-所要時間が予算を超えた入口は失敗として扱い、その検証をより安い手段へ置き換えるか後の段へ移す。
+検証は、作業中の確認、受入、分析に分ける。
+どの入口もリポジトリの root で `devenv shell <入口>` として実行し、入口の定義は `verification.nix` にある。
+検証の入口を起動する hook は無い。
 変更した C# file は、`devenv shell -- csharpier format --ignore-path .gitignore <files>` で整形する。
 `<files>` には今回変更した file の path を渡し、無関係な file の整形を混ぜない。
 formatter は `devenv.lock` が固定する Nixpkgs から供給し、個人の global install を前提にしない。
 ignore file はこの repository のものを明示し、別 repository の無視対象 directory 内に置いた worktree まで祖先の設定で除外しない。
 
-| 入口          | 段 | 予算  | 実行する時点 | 中身                                                                                                                                         |
-| ------------- | -- | ----- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `verify`      | T1 | 2 分  | commit の前  | analyzer の警告をエラー扱いにした build(S3776 の認知的複雑度 15 を含む)、TypeModeling.Tests、TypeModeling.Analyzers.Tests                 |
-| `verify-push` | T2 | 15 分 | push の前    | `verify`、SelfAuditTests、TypeModeling.Analysis.Tests(利用側を模した repository の build で、props の取り込みと診断を弱める設定の拒否を確かめる) |
-| `verify-full` | T3 | なし  | 分析が必要なとき | `verify`、TypeModeling.Testing.Tests の全件、TypeModeling.Analysis.Tests、三つの source project 全量の mutation と未検出 mutant の記録 |
+| 入口                     | 目的         | 実行する時点                                       | 中身                                                                                                                                                                         |
+| ------------------------ | ------------ | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `verify`                 | 作業中の確認 | 触れた性質が build と in-process のテストに収まるとき | analyzer の警告をエラー扱いにした build(S3776 の認知的複雑度 15 を含む)、TypeModeling.Tests、TypeModeling.Analyzers.Tests                                                 |
+| `verify-push`            | 受入         | 送る候補(`develop` への統合、リリース)に一度       | `verify`、TypeModeling.Testing.Tests の全件(自リポジトリへの検査の適用を含む)、TypeModeling.Analysis.Tests(利用側を模した repository の build で、props の取り込みと診断を弱める設定の拒否を確かめる)、`packages.lock.json` を変えた候補での `scan-dependencies` |
+| `scan-dependencies`      | 受入         | 依存を変えた候補(`verify-push` が走らせる)とリリースの前 | `packages.lock.json` の依存と OSV の既知脆弱性の照合                                                                                                                          |
+| `mutation-changed-lines` | 分析         | 作業の終わりに一度                                 | 統合先との分岐点から変更した行の mutation                                                                                                                                  |
+| `mutation-full <問い>`   | 分析         | 全量で答える問いがあるときだけ                     | 三つの source project 全量の mutation と、未検出 mutant の記録                                                                                                              |
 
-時間予算は、root の `tiergate.json` の `verify.seconds` と `verify-push.seconds` に宣言する。
-push フックはこの予算で既存の `verify-push` を実行し、送信する commit と検証対象の一致を確認する。
-push の前には、index・作業ツリー・未追跡 file に差分を残さない。
+受入は `verify-push` が決める。
+受入は送る内容と同じ状態で走らせ、同じ内容で繰り返さない。
+`verify-push` は送る候補(HEAD の commit)を `.devenv/state/accept/typemodeling-dotnet` の専用の worktree に取り出し、その木の devenv で候補自身の受入の定義を走らせる。作業木の未コミットの変更や未追跡 file は受入に混ざらない。
+受入の本体は、開始時と終了時に index・作業ツリー・未追跡 file(無視した file は数えない)に差分が無く、HEAD の tree が開始時と同じことを確かめ、外れたら受入を不成立にする。
+commit は、その単位が触れた性質の検査が通った内容で作り、commit ごとに `verify-push` を待たない。
+依存の既知脆弱性は `scan-dependencies` だけで判定し、NuGet の audit は使わない。
+package を足すか版を変えたときは、`dotnet restore` が書き換えた `packages.lock.json` を同じ commit に含める。
+受入は `--locked-mode` で restore し、食い違う lock file を受け入れない。
+配布中の版に後から公開された既知脆弱性は、GitHub Actions の定時の workflow(`.github/workflows/osv-scheduled.yml`、毎週月曜)が見つける。
+workflow は最新のリリースタグを取り出して `dotnet restore --use-lock-file` で依存を解決し、その版の `packages.lock.json` を OSV と照合する。
+lock file を commit していない版も、restore が書き出す解決の結果で照合する。
+この照合は変更を止めず、検出は修正の版のリリースで返す。
+各入口は一走行の上限を入口のコマンドに持つ。
+上限は終わらない走行と資源の占有を止めるためだけの値で、上限で取り消された走行は合格として扱わない。
+上限に届いた走行は、所要が延びた原因(build の固定費、同じ内容の重複、資源の競合)を道具の出力で確かめて直し、上限の延長で済ませない。
 
-push の基点は、upstream を持つ枝では upstream との分岐点とし、持たない枝では `origin/develop` との分岐点とする。
+テストの置き場(`tests/`)の外にある判定器(analyzer の規則と severity の設定、禁止 API の一覧、自リポジトリの solution に届かない project の検出を適用する `Directory.Solution.targets`、検証の入口の定義)は、root の `.gitattributes` に `judge` 属性で宣言する。
+変えた判定器は、統合先との分岐点 `$base` の版の宣言で `git --attr-source="$base" diff --name-status "$base" -- ':(attr:judge)'` から挙げ、`tests/` と `.gitattributes` の変更と合わせて、期待値の出所を添えて報告する。
+配布する検査(`TypeModeling.Analysis.props`、`TypeModeling.Solution.targets`)と、build の設定と判定器の設定が同じ file にある `Directory.Build.props` は宣言しない。
+これらを変えたときは、その差分を判定器の変更として挙げ、出所を添えて報告する。
+
+分析は受入と別の走行で、受入より低い優先度で走らせる。
+入口は mutation を `nice -n 19` で起動し、開発機では利用者の環境の低優先度の枠で入口を起動する。
+分析の未完了と結果で commit、push、merge、release を止めない。
+比較の基点は、upstream を持つ枝では upstream との分岐点とし、持たない枝では `origin/develop` との分岐点とする。
 基点や差分を取れない実行は、失敗とする。
 mutation testing には、`devenv.yaml` で release タグの commit に固定して build した [mutation-dotnet](https://github.com/YukiIto1999/mutation-dotnet) を使う。
 変更した行の mutation は、mutation-dotnet の `--changed-lines` で変更した行に重なる mutant だけを生成し、その未検出を `changed-lines` command が報告の生存と未被覆の合計で数える。
-変更した行だけを分析するときは、`devenv shell mutation-changed-lines` を実行する。
+その結果は完了の報告の前に読み、変更が持ち込んだ未検出を file あたり数件に絞って原因を確かめる。
+`--changed-lines` は source の変更した行だけを変異させるので、テストだけを変えた対は、そのテストが覆う範囲を未分析として `.mutation-output/changed-lines/unanalyzed` に残し、入口は状態 3 で終わる。
+mutation-dotnet の `run` が判定の無い mutant を残して終わる(終了状態 3、`run.state` が `unjudged`)と、入口は報告を判定した後、未検出が無ければ状態 4 で終わる。
+`run` が `SIGHUP`、`SIGINT`、`SIGTERM` で中断した(終了状態 129、130、143)ときは、入口は部分の報告を判定せず、その状態で終わる。
+全量の mutation は、作業ツリーに差分の無い commit で、答える問いを引数に渡して `devenv shell mutation-full '<問い>'` で起動し、作業ツリーに差分があれば走らせない。
+問い、commit、報告、mutation-dotnet の終了状態(`runner-exit`)、集計を含む入口全体の終了状態(`exit`)は `.mutation-output/full/` に残す。
+前回の全量から増えた未検出は、commit と再現の手順、項目ごとの鍵(file・演算子・置換・元の行の内容)を付けて `work/backlog/mutation.md` に追記する。
+後で同じ箇所を変える変更の完了の報告には、その差分に重なる未検出だけを出す。
 分析の生存・未被覆・未分類・未実行や score は、commit、push、merge、release の承認条件にしない。
 元の report と終了状態を保持し、未検出を製品の欠陥、test の不足、等価変異、許容する差分、別の property の責任範囲、runner の失敗に分類する。
 修正した振る舞いを検証するために再実行し、未検出をゼロにするだけの再実行は行わない。
@@ -72,7 +105,7 @@ compilation と generator driver は検査ごとに作り、mutant の process �
 S3776 の既存違反を `SuppressMessage` で抑止する場合は、Justification に違反の複雑度と、15 以下へ分割した時点で抑止を外すことを書く。
 新しい違反には抑止を加えず、15 以下へ分割する。
 
-マージの前に、`verify` と `verify-push` を通す。
+マージの前に、統合する内容で `verify-push` を一度通す。
 
 ## 文書
 
@@ -84,8 +117,9 @@ README は英語版を正本とし、日本語版を同じ変更で正本に合�
 
 ## リリース
 
-1. `develop` で `devenv shell verify-push` を通す。
+1. `develop` の該当コミットが `verify-push` を通したことを確かめ、そのコミットで通していなければ通す。
    既存の mutation 分析に未解決の製品の欠陥がある場合は修正し、分析の未実行や未検出数を release の承認条件にしない。
+   続けて `devenv shell -- scan-dependencies` で、lock file を変えていなくても公開後に増えた既知脆弱性を照合する。
 2. `CHANGELOG.md` に、セマンティックバージョニングに従う該当バージョンの節を追記する。
 3. `chore: X.Y.Z のリリース準備` でコミットし、`develop` へマージする。
 4. `main` を該当コミットへ進め、`vX.Y.Z` タグを付ける。

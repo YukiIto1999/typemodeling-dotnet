@@ -1,7 +1,7 @@
-using TypeModeling.Domain;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Domain;
 
 namespace TypeModeling.Tests;
 
@@ -19,4 +19,10 @@ public sealed class UnitLaws
         await Assert.That(first != second).IsFalse();
         await Assert.That(first.Equals(second)).IsTrue();
     }
+
+    /// <summary>唯一値の空の組としての文字列表現</summary>
+    /// <returns>文字列表現の検証の完了</returns>
+    [Test]
+    public async Task The_unit_value_is_shown_as_an_empty_tuple() =>
+        await Assert.That(Unit.Value.ToString()).IsEqualTo("()");
 }

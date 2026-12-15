@@ -48,7 +48,9 @@ internal static class DiagnosticGuardFixture
         var set = AnalyzerConfigSet.Create(configs);
         var provider = new SetOptionsProvider(set);
         var options = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
-            .WithSyntaxTreeOptionsProvider(new SetTreeOptionsProvider(set))
+            .WithSyntaxTreeOptionsProvider(
+                settings.TreeOptions ? new SetTreeOptionsProvider(set) : null
+            )
             .WithSpecificDiagnosticOptions(settings.Specific);
         var tree = CSharpSyntaxTree.ParseText(
             source,
@@ -71,7 +73,7 @@ internal static class DiagnosticGuardFixture
                 reportSuppressedDiagnostics: false
             )
         );
-        return await withAnalyzers.GetAnalyzerDiagnosticsAsync();
+        return await withAnalyzers.GetAnalyzerDiagnosticsAsync().WithoutAnalyzerFailures();
     }
 
     /// <summary>compiler に与える診断の設定</summary>
@@ -86,6 +88,9 @@ internal static class DiagnosticGuardFixture
         /// <summary>NoWarn や WarningsAsErrors が compiler へ渡す診断ごとの報告</summary>
         internal ImmutableDictionary<string, ReportDiagnostic> Specific { get; init; } =
             ImmutableDictionary<string, ReportDiagnostic>.Empty;
+
+        /// <summary>compiler が syntax tree ごとの診断の重大度を渡すか。渡さない host では false</summary>
+        internal bool TreeOptions { get; init; } = true;
     }
 
     /// <summary>AnalyzerConfigSet の解析結果を、compiler が analyzer へ渡す形で返す提供元</summary>

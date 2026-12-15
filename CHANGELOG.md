@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-15
+
+### Added
+
+- TYPMOD023 rejects a `[ValueObject<TUnderlying>]` declaration that gives code outside the record another way to build or write a value, so an instance exists only after `Parse`. It is an analyzer that checks the final compilation, so it sees the members that another generator adds to the partial too, which the `[ValueObject]` generator cannot. The record must be a `sealed partial record` without a base type, and it declares no constructor except the generated private one (a primary, copy, or private one included), no second member named `Value`, no property or indexer with `set` or `init`, and no instance field that is not `readonly`. The generated constructor is recognized by its signature. A `[ValueObject]` on a class that is not a record or on a record that is not `partial` is reported too, where it used to be ignored. Like every other TypeModeling diagnostic, it is guarded by TYPMOD022.
+- TYPMOD024 rejects a `new` of a `[ValueObject<TUnderlying>]` type outside the members of the value object itself, including code from another generator and code that is marked as generated. Code in other types cannot reach the generated private constructor anyway, so the rule covers the nested types of the record, such as a `Defaults` class whose `Empty => new(Guid.Empty)` skips `Parse`. A `new` inside a member of the record itself is accepted, including a lambda or an initializer there: the generated `Create`, a `public static Generation First { get; } = new(1)`, or a `Next() => new(Value + 1)`. Such a construction cannot fail, so it returns the value instead of a `Result`, and the record and its tests keep the value inside what `Parse` accepts. A member that another generator adds to the partial counts as a member of the record, because the final compilation does not show which declaration a member came from. A `with` copy of a validated value is not a `new` and stays valid. Like every other TypeModeling diagnostic, it is guarded by TYPMOD022.
+
+### Changed
+
+- `verify-push` is the acceptance entry and now runs all of `TypeModeling.Testing.Tests` instead of only the self-audit tests; the closure tests take about one minute.
+- `verify-full` is replaced by `mutation-full`, which takes the question that the full mutation analysis answers as its argument, runs only the mutation analysis on a commit whose working tree is clean, and keeps its own time limit and exit status. The tests that `verify-full` repeated are in `verify-push`. Both mutation entries run with `nice -n 19`.
+- `tiergate.json` is removed, because no entry read it. Each entry holds its time limit in its command.
+- `mutation-changed-lines` now also mutates `TypeModeling.Testing`.
+- `mutation-changed-lines` records a pair whose tests changed without a change to its source as not analyzed, and exits with 3.
+- The checks outside `tests/` (the analyzer rule and severity settings, the banned API lists, the `Directory.Solution.targets` that applies the solution check to this repository, and the definition of the verification entries in `verification.nix`) are declared with the `judge` attribute in `.gitattributes`.
+- The mutation-dotnet tool that the mutation entries build is built with TypeModeling `v0.4.2` beside it instead of `v0.4.0`.
+
+### Fixed
+
+- A value object could be built without `Parse`: a hand-written constructor, including a primary or copy constructor, was accepted next to the generated `Create`, so a `public OrderId() { }` could build an `OrderId` that held `Guid.Empty`. A copy constructor that another generator adds to the partial was reached by `with` without any `new` expression. An indexer with `set` or `init` could write to a `readonly` array inside the instance. A value object that was not sealed or had a base type was accepted too. TYPMOD023 now reports each of these declarations on the final compilation, including the code of other generators. `Create`, normalization in `Parse`, and `with` copies of a validated value are unchanged. Reflection, serializers, and unsafe code are outside the guarantee.
+- `mutation-full` lost a new undetected mutant when an earlier full run had an undetected mutant with the same file, mutator, replacement, and source line, such as a second copy of the same line. It compared the keys as a set; it now counts each key, so a run that has more undetected mutants with a key than the previous run records the additional ones.
+
+### Migration
+
+1. Declare each value object as a `sealed partial record` without a base type.
+2. Remove declared constructors, a primary parameter list, members named `Value`, and writable instance state. Validate and normalize the input in `Parse`, and let the generated `Create` build the instance.
+3. Replace each `new OrderId(...)` in a nested type of the record with a call of `Create`, or move a construction that cannot fail into a member of the record itself. Replace each copy with a `with` expression.
+4. Build once, and fix each TYPMOD023 and TYPMOD024 error by removing the cause it names.
+
 ## [0.4.2] - 2026-12-10
 
 ### Fixed

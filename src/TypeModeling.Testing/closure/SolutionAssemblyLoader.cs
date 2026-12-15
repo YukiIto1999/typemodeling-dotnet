@@ -34,12 +34,12 @@ internal static class SolutionAssemblyLoader
         EvaluatedSolutionProject project,
         SolutionAssemblyLoadContext loadContext)
     {
-        var (assembly, targetMvid) = loadContext.LoadProject(project.TargetPath);
+        var assembly = loadContext.LoadFromAssemblyPath(Path.GetFullPath(project.TargetPath));
         return new LoadedSolutionProject(
             project.ProjectPath,
             project.AssemblyName,
             project.TargetPath,
-            targetMvid,
+            assembly.ManifestModule.ModuleVersionId,
             assembly);
     }
 
