@@ -197,11 +197,15 @@ Result<OrderId, OrderIdFailure> id = OrderId.Create(input);
 
 generator は get だけの `Value` と private のコンストラクタと、`Parse` の結果を返す `Create` を足す。
 `Create` は `Parse` が返した値を保つので、`Parse` は入力を正規化できる。
-宣言の外のコードが `OrderId` を得る道は `Create` だけであり、`id with { }` は検証を経た値を変えずに複製する。
+宣言の外のコードが `OrderId` を得る道は `Create` と record の member だけであり、`id with { }` は検証を経た値を変えずに複製する。
 TYPMOD023 がこの性質を保つ。これは analyzer であり、別の generator が partial に足した code を含む最終の compilation を検査する。record は基底型のない `sealed partial record` にし、generator が出力する private のコンストラクタを除く全てのコンストラクタ（primary、copy、private を含む）、二つ目の `Value` という名前の member、コードが書き込める field、property、indexer（`set`、`init`、`readonly` でない field）を拒否する。
 別の generator が足した copy コンストラクタも、`id with { }` が `new` を経ずに呼ぶので、この理由で拒否する。
-TYPMOD024 は、別の generator が出した code や生成 code と印を付けた code を含め、source に書いた値オブジェクトの `new` を全て拒否する。`new OrderId(...)`、target-typed な `new(...)`、record の lambda や入れ子の型の中のどれでも同じなので、`public static OrderId Empty => new(Guid.Empty)` は compile できない。
-許すのは生成した `Create` の中の `new` だけであり、analyzer はその署名 `public static Result<OrderId, TFailure> Create(Guid raw)` で見つける。この署名は record の他の宣言が繰り返せない。生成したコンストラクタも同じように署名で見つけ、TYPMOD023 は生成した `Value` を、その名前の唯一の member として許す。
+TYPMOD024 は、別の generator が出した code や生成 code と印を付けた code を含め、値オブジェクト自身の member の外にある値オブジェクトの `new` を拒否する。
+他の型は private のコンストラクタにもともと届かないので、この規則が塞ぐのは record の入れ子の型であり、入れ子の `Defaults` class に書いた `public static OrderId Empty => new(Guid.Empty)` は compile できない。
+record 自身の member の中の `new` は、その中の lambda や初期化子も含めて許す。生成した `Create`、`public static Generation First { get; } = new(1)`、`Next() => new(Value + 1)` がこれに当たる。
+この組み立ては失敗しないので `Result` を介さずに値を返し、値が `Parse` の受け入れる範囲に収まることは record とそのテストが保つ。
+最終の compilation は member がどの宣言から来たかを示さないので、別の generator が partial に足した member も record の member として扱う。
+生成したコンストラクタは署名で見つけ、TYPMOD023 は生成した `Value` を、その名前の唯一の member として許す。
 reflection、serializer、unsafe code は未初期化の instance を作れる。
 
 ### その他の型
@@ -236,7 +240,7 @@ reflection、serializer、unsafe code は未初期化の instance を作れる�
 | TYPMOD021 | Error(既定で無効) | 閉じた型か union の `Value` への switch は case を一つずつ挙げ、後から足す case を受け取る arm を置かない | なし |
 | TYPMOD022 | Error | TypeModeling の診断の重大度を下げる設定や、診断を抑止する設定を置かない | なし |
 | TYPMOD023 | Error | 値オブジェクトは、基底型のない sealed partial record で、コンストラクタと `Value` と書き込める field、property、indexer を宣言しない | なし |
-| TYPMOD024 | Error | 値オブジェクトは source で `new` せず、`Create` と `with` の複製だけで作る | なし |
+| TYPMOD024 | Error | 値オブジェクトを `new` で作るのは自身の member の中だけにし、他のコードは `Create`、record の member、`with` の複製で得る | なし |
 
 抑止の TYPMOD101、TYPMOD102、TYPMOD103 は、C# 15 が網羅と判定する switch 式から CS8509、CS8524、CS8846 を外す。
 

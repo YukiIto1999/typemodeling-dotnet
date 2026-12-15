@@ -112,7 +112,7 @@ public sealed class DiagnosticContractTests
         AssertDiagnostics(
             new ValueObjectConstructionAnalyzer(),
             [
-                "TYPMOD024 | Error | 値オブジェクトの new による構築 | 値オブジェクト '{0}' を new で構築すると Parse の検証を迂回する。Create を呼び、複製は with で作る。",
+                "TYPMOD024 | Error | 値オブジェクトの宣言の外での new による構築 | 値オブジェクト '{0}' を自身の宣言の外で new で構築すると Parse の検証を迂回する。Create を呼び、複製は with で作り、失敗しない組み立ては値オブジェクト自身の member に置く。",
             ]
         );
 

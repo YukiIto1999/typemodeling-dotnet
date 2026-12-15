@@ -6,16 +6,16 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Diagnostics.ValueObject;
 
-/// <summary>ValueObject の型を new で構築する式の検出</summary>
-/// <remarks>別の generator の出力と生成 code の印を付けた手書きの code を含めて解析し生成する Create の中の構築だけを署名で一意に許す検査範囲。new を使わない構築の経路はコンストラクタの宣言の禁止が塞ぐ</remarks>
+/// <summary>ValueObject の型を自身の宣言の外で new で構築する式の検出</summary>
+/// <remarks>別の generator の出力と生成 code の印を付けた手書きの code を含めて解析し、値オブジェクト自身の member（生成する Create、手書きと別の generator が足した partial の member、その中の lambda と初期化子）の中の構築だけを許す検査範囲。最終の compilation では宣言の出どころを区別できないので、partial の全ての宣言を record 自身として扱う。入れ子の型は自身の member に含めない。new を使わない構築の経路はコンストラクタの宣言の禁止が塞ぐ</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ValueObjectConstructionAnalyzer : DiagnosticAnalyzer
 {
     /// <summary>値オブジェクトの new による構築の診断</summary>
     private static readonly DiagnosticDescriptor Rule = new(
         id: "TYPMOD024",
-        title: "値オブジェクトの new による構築",
-        messageFormat: "値オブジェクト '{0}' を new で構築すると Parse の検証を迂回する。Create を呼び、複製は with で作る。",
+        title: "値オブジェクトの宣言の外での new による構築",
+        messageFormat: "値オブジェクト '{0}' を自身の宣言の外で new で構築すると Parse の検証を迂回する。Create を呼び、複製は with で作り、失敗しない組み立ては値オブジェクト自身の member に置く。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true
@@ -42,35 +42,28 @@ public sealed class ValueObjectConstructionAnalyzer : DiagnosticAnalyzer
                 return;
             }
 
-            var result = start.Compilation.GetTypeByMetadataName(
-                ValueObjectContract.ResultMetadataName
-            );
             start.RegisterOperationAction(
-                operation => AnalyzeCreation(operation, attribute, result),
+                operation => AnalyzeCreation(operation, attribute),
                 OperationKind.ObjectCreation
             );
         });
     }
 
-    /// <summary>生成する Create の外で値オブジェクトを構築する new 式の報告</summary>
+    /// <summary>値オブジェクト自身の member の外で値オブジェクトを構築する new 式の報告</summary>
     /// <param name="context">operation 解析 context</param>
     /// <param name="attribute">ValueObject 属性の定義</param>
-    /// <param name="result">参照に無ければ null の Result 型の定義</param>
     private static void AnalyzeCreation(
         OperationAnalysisContext context,
-        INamedTypeSymbol attribute,
-        INamedTypeSymbol? result
+        INamedTypeSymbol attribute
     )
     {
         if (
             context.Operation
                 is not IObjectCreationOperation { Type: INamedTypeSymbol type } creation
-            || ValueObjectContract.Marker(type, attribute) is not { } marker
-            || ValueObjectContract.IsGeneratedCreate(
-                context.ContainingSymbol as IMethodSymbol,
-                type,
-                marker.Underlying,
-                result
+            || ValueObjectContract.Marker(type, attribute) is null
+            || SymbolEqualityComparer.Default.Equals(
+                context.ContainingSymbol.ContainingType?.OriginalDefinition,
+                type.OriginalDefinition
             )
         )
         {
