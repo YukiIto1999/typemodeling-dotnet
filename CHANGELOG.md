@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- The mutation entries use mutation-dotnet `v0.7.0` instead of `v0.5.0` and declare the Git-ignored paths of the repository with `--omit-ignored`, so a mutant that needs source replay is judged instead of left without a verdict when the checkout holds `.devenv` or build outputs.
+- The mutation entries use mutation-dotnet `v0.8.0` instead of `v0.5.0` and declare the Git-ignored paths of the repository with `--omit-ignored`, so a mutant that needs source replay is judged instead of left without a verdict when the checkout holds `.devenv` or build outputs.
 
 ## [0.5.1] - 2026-12-15
 
