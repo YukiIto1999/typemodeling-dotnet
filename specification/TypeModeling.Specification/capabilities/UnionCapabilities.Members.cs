@@ -1,0 +1,132 @@
+using static TypeModeling.Specification.LanguageVersion;
+
+namespace TypeModeling.Specification;
+
+/// <summary>union の型の member と、union を認識する型の能力</summary>
+public static partial class UnionCapabilities
+{
+    /// <summary>利用者が member を書く union の型</summary>
+    public static readonly Capability CustomUnion = new("Union.CustomUnion")
+    {
+        Group = Group.Union,
+        Aspect = Aspect.Declaration,
+        References =
+        [
+            Unions("union-types"),
+            Unions("union-members"),
+            Unions("union-creation-members"),
+            Unions("value-property"),
+            Unions("well-formedness"),
+            Unions("examples-of-union-types"),
+            Unions("classes-as-union-types"),
+            Unions("resolved-deriving-from-a-union-class"),
+            Unions("resolved-what-to-do-about-bad-apis"),
+            Unions("resolved-ref-ness-of-constructors-parameter"),
+            Unions("should-compiler-report-an-error-for-custom-union-declarations-in-source-that-are-missing-the-minimal-set-of-apis"),
+        ],
+        Semantics =
+            "UnionAttribute を持つ class か struct は union の型で、引数一つ(値か in)の公開の作成の member が case 型を定め、object? か object の Value を持つ。Value は null か case 型の値だけを返し、作成の member と非 boxing の access は Value と矛盾しない。",
+        Bands =
+        [
+            Spans.Between(CSharp73, CSharp14, Library(CustomForm, Diagnostics.UnionWithoutCreationMember, Diagnostics.UnionWithoutValue)),
+            Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(CustomForm)),
+        ],
+        Verifications = [Verification.Corpus, Verification.RuntimeLaws],
+    };
+
+    /// <summary>union の member provider</summary>
+    public static readonly Capability MemberProvider = new("Union.MemberProvider")
+    {
+        Group = Group.Union,
+        Aspect = Aspect.Declaration,
+        References = [Unions("union-member-providers"), Unions("union-creation-members")],
+        Semantics =
+            "union の型が直接含み実装する公開の interface IUnionMembers は member provider で、union の member はその上だけで探し、作成の member は union の型を返す引数一つの static の Create である。",
+        Bands =
+        [
+            .. Spans.LanguageLacks(CSharp73, CSharp8, "C# 7.3 は interface に static の member を書けない。代わりに union の型そのものにコンストラクタと Value を置く。"),
+            new(CSharp8, CSharp14, Library(ProviderForm, Diagnostics.UnionWithoutCreationMember, Diagnostics.UnionWithoutValue))
+            {
+                Runtimes = [Runtime.Net10, Runtime.Net11],
+            },
+            Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(ProviderForm)),
+            new(
+                CSharp8,
+                CSharp14,
+                new Provision.Impossible(
+                    "既定の実装の無い実行時(netstandard2.0)では、C# 14 までは interface に static の Create を書けない(Roslyn 4.14 と 5.0 は CS8701、5.12 は CS9327 で LangVersion 15 を求める)。代わりに union の型そのものにコンストラクタと Value を置く。C# 15 は既定の実装の無い実行時でも interface の static の member を許す。",
+                    new Detection.RejectedByCompiler("CS8701")
+                )
+            )
+            {
+                Runtimes = [Runtime.NetStandard20],
+            },
+        ],
+        Verifications = [Verification.Corpus],
+    };
+
+    /// <summary>非 boxing の access(HasValue、TryGetValue)</summary>
+    public static readonly Capability NonBoxingAccess = new("Union.NonBoxingAccess")
+    {
+        Group = Group.Union,
+        Aspect = Aspect.Api,
+        References =
+        [
+            Unions("non-boxing-access-members"),
+            Unions("the-non-boxing-union-access-pattern"),
+            Unions("resolved-trygetvalue-matching-conversions"),
+            Unions("resolved-nullable-value-types-as-case-types-and-their-interaction-with-trygetvalue"),
+            Unions("trygetvalue-and-nullable-analysis"),
+        ],
+        Semantics =
+            "HasValue は Value が null でないときだけ真、TryGetValue は Value がその case 型の null でない値のときだけ真でその値を渡し、照合はこれらを Value の照合と同じ意味で使う。",
+        Bands = [Spans.Between(CSharp73, CSharp14, Library(TryGetValueForm)), Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(TryGetValueForm))],
+        Verifications = [Verification.Corpus, Verification.RuntimeLaws],
+    };
+
+    /// <summary>union を認識する属性と interface の型</summary>
+    public static readonly Capability Polyfill = new("Union.Polyfill")
+    {
+        Group = Group.Union,
+        Aspect = Aspect.RuntimeBehavior,
+        References =
+        [
+            Unions("union-interfaces"),
+            Unions("union-access-interface"),
+            Unions("namespace-of-iunion-interface"),
+            Unions("resolved-what-if-types-for-union-declaration-are-missing"),
+            Unions("resolved-design-of-generic-iunion-interface"),
+        ],
+        Semantics =
+            "union の型は System.Runtime.CompilerServices の UnionAttribute を持って IUnion を実装し、コンパイラは名前でこれらを認識し、実行時は IUnion.Value で中身を読める。",
+        Bands =
+        [
+            new(CSharp73, CSharp15, Library(PolyfillForm)) { Runtimes = [Runtime.NetStandard20, Runtime.Net10] },
+            new(CSharp73, CSharp15, new Provision.ByLanguage(PolyfillForm)) { Runtimes = [Runtime.Net11] },
+        ],
+        Verifications = [Verification.Corpus, Verification.RuntimeLaws],
+    };
+
+    private static Form CustomForm =>
+        new(
+            "CustomUnion",
+            "[Union] public readonly struct Shape : IUnion { public Shape(Circle value) { … } public Shape(Square value) { … } public object? Value { get; } }",
+            CSharp73
+        );
+
+    private static Form ProviderForm =>
+        new(
+            "MemberProvider",
+            "[Union] public sealed class Outcome<T> : Outcome<T>.IUnionMembers { public interface IUnionMembers { static Outcome<T> Create(T value) => …; object? Value { get; } } … }",
+            CSharp8
+        );
+
+    private static Form TryGetValueForm => new("TryGetValue", "if (shape.TryGetValue(out Circle circle)) { … }(HasValue と TryGetValue を持つ union の型)", CSharp73);
+
+    private static Form PolyfillForm =>
+        new(
+            "RecognizedByName",
+            "[Union] か union の宣言だけを書き、UnionAttribute と IUnion を書かない(netstandard2.0 と net10.0 は assembly ごとに internal と Embedded の型を生成し、net11.0 は BCL の型を使う)",
+            CSharp73
+        );
+}

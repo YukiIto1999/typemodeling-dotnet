@@ -12,7 +12,7 @@ internal static partial class Breaches
         yield return new("意味の一文が無い", WithCapability(capability => capability with { Semantics = " " }), [nameof(CompletenessRules.DeviationsExplainThemselves)]);
         yield return new(
             "参照の節もライブラリ独自の理由も無い",
-            WithCapability(capability => capability with { References = [] }) with { Exclusions = [new(Excluded, "対象外"), new(Mapped, "対象外")] },
+            WithCapability(capability => capability with { References = [] }) with { Exclusions = [new(Excluded, ExclusionKind.NotNormative, "対象外"), new(Mapped, ExclusionKind.NotNormative, "対象外")] },
             [nameof(CompletenessRules.DeviationsExplainThemselves)]
         );
         yield return new(

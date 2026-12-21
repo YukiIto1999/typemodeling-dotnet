@@ -55,15 +55,15 @@ internal static partial class Breaches
         yield return new("節が能力にも除外にも無い", Model with { Exclusions = [] }, [nameof(ReferenceRules.SectionsAreMappedOrExcluded)]);
         yield return new(
             "能力に写る節を除外もする",
-            Model with { Exclusions = [.. Model.Exclusions, new(Mapped, "対象外")] },
+            Model with { Exclusions = [.. Model.Exclusions, new(Mapped, ExclusionKind.NotNormative, "対象外")] },
             [nameof(ReferenceRules.SectionsAreMappedOrExcluded)]
         );
         yield return new(
             "除外が重なる",
-            Model with { Exclusions = [.. Model.Exclusions, new(Excluded, "別の理由")] },
+            Model with { Exclusions = [.. Model.Exclusions, new(Excluded, ExclusionKind.Declined, "別の理由")] },
             [nameof(ReferenceRules.SectionsAreMappedOrExcluded)]
         );
-        yield return new("除外の理由が無い", Model with { Exclusions = [new(Excluded, "")] }, [nameof(ReferenceRules.SectionsAreMappedOrExcluded)]);
+        yield return new("除外の理由が無い", Model with { Exclusions = [new(Excluded, ExclusionKind.NotNormative, "")] }, [nameof(ReferenceRules.SectionsAreMappedOrExcluded)]);
         yield return new(
             "文書の節の一覧が無い",
             Model with { Sections = new Dictionary<Source, SectionList?> { [Reference] = null } },

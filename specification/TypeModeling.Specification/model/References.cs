@@ -114,5 +114,24 @@ public sealed record SectionRef(Source Source, string Anchor);
 
 /// <summary>どの能力にも写さない節と、その理由</summary>
 /// <param name="Section">節</param>
-/// <param name="Reason">写さない理由</param>
-public sealed record Exclusion(SectionRef Section, string Reason);
+/// <param name="Kind">写さない理由の類</param>
+/// <param name="Reason">その類に当たる具体(C# の機能と版、代わりの書き方など)</param>
+public sealed record Exclusion(SectionRef Section, ExclusionKind Kind, string Reason);
+
+/// <summary>節を能力に写さない理由の類</summary>
+/// <remarks>TypeModeling がどれかの組で何かをする節(提供、強制、代替、検出付きの不可能)は、どの類にも当たらず能力に写す</remarks>
+[Closed]
+public enum ExclusionKind
+{
+    /// <summary>規範でない。動機、欠点、代案、未決の問い、関連の参照の見出し</summary>
+    NotNormative,
+
+    /// <summary>C# の言語がそのまま同じ意味を与え、TypeModeling の型の中で使うときも C# の規則のままで、TypeModeling は何もしない</summary>
+    GivenByCSharp,
+
+    /// <summary>型のモデル化でない概念と規則。所有、借用、unsafe、pointer、overflow、数値の変換、評価の順、変数の scope、edition の差、診断の文言を調える属性など</summary>
+    NotTypeModeling,
+
+    /// <summary>意図して与えない。理由と、代わりに書くものを Reason に書く</summary>
+    Declined,
+}

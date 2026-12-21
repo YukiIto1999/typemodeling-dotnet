@@ -42,8 +42,9 @@ public sealed class CompletenessRuleTests
     }
 
     /// <summary>この repository の仕様は、どの規則も破らない</summary>
+    /// <remarks>失敗の出力に違反を全て並べるため、一つの文字列にして比べる</remarks>
     /// <returns>確認の完了</returns>
     [Test]
     public async Task The_current_specification_has_no_violations() =>
-        await Assert.That(CompletenessRules.Check(Catalog.Current).Select(violation => $"{violation.Rule} {violation.Subject}: {violation.Detail}")).IsEmpty();
+        await Assert.That(string.Join("\n", CompletenessRules.Check(Catalog.Current).Select(violation => $"{violation.Rule} {violation.Subject}: {violation.Detail}"))).IsEmpty();
 }

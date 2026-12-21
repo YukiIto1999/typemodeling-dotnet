@@ -70,7 +70,7 @@ internal static class Sample
         [new("SampleCodeFixes", "Migrating", Migrating)],
         [new("SampleSources", "Reference", Reference)],
         new Dictionary<Source, SectionList?> { [Reference] = Snapshot },
-        [new(Excluded, "対象外")]
+        [new(Excluded, ExclusionKind.NotNormative, "対象外")]
     );
 
     /// <summary>能力を、群と ID が示す置き場に置く</summary>
