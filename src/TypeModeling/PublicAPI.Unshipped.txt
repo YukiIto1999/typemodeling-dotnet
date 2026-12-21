@@ -216,6 +216,10 @@ static TypeModeling.Domain.ResultSideEffects.Tap<TValue, TFailure>(this TypeMode
 static TypeModeling.Domain.ResultSideEffects.TapFailure<TValue, TFailure>(this TypeModeling.Domain.Result<TValue, TFailure> result, System.Action<TFailure>! action) -> TypeModeling.Domain.Result<TValue, TFailure>
 static TypeModeling.Domain.Some<T>.operator !=(TypeModeling.Domain.Some<T> left, TypeModeling.Domain.Some<T> right) -> bool
 static TypeModeling.Domain.Some<T>.operator ==(TypeModeling.Domain.Some<T> left, TypeModeling.Domain.Some<T> right) -> bool
+TypeModeling.Domain.ComparableAttribute
+TypeModeling.Domain.ComparableAttribute.ComparableAttribute() -> void
+TypeModeling.Domain.EquatableAttribute
+TypeModeling.Domain.EquatableAttribute.EquatableAttribute() -> void
 TypeModeling.Domain.None
 TypeModeling.Domain.None.Equals(TypeModeling.Domain.None other) -> bool
 TypeModeling.Domain.None.None() -> void
@@ -252,6 +256,8 @@ TypeModeling.Domain.OptionNullableReferences
 TypeModeling.Domain.OptionNullableValues
 TypeModeling.Domain.OptionResultConversion
 TypeModeling.Domain.OptionZipping
+TypeModeling.Domain.QuantityAttribute
+TypeModeling.Domain.QuantityAttribute.QuantityAttribute() -> void
 TypeModeling.Domain.Result<TValue, TFailure>.CompareTo(object? obj) -> int
 TypeModeling.Domain.Result<TValue, TFailure>.CompareTo(TypeModeling.Domain.Result<TValue, TFailure> other) -> int
 TypeModeling.Domain.Result<TValue, TFailure>.Contains(TValue value) -> bool
@@ -272,6 +278,8 @@ TypeModeling.Domain.Some<T>.Some() -> void
 TypeModeling.Domain.Some<T>.Some(T Value) -> void
 TypeModeling.Domain.Some<T>.Value.get -> T
 TypeModeling.Domain.Some<T>.Value.init -> void
+TypeModeling.Domain.ValueObjectAttribute
+TypeModeling.Domain.ValueObjectAttribute.ValueObjectAttribute() -> void
 ~override TypeModeling.Domain.None.Equals(object obj) -> bool
 ~override TypeModeling.Domain.Some<T>.Equals(object obj) -> bool
 ~override TypeModeling.Domain.Some<T>.ToString() -> string
