@@ -65,9 +65,29 @@ internal static partial class Breaches
         );
         yield return new("除外の理由が無い", Model with { Exclusions = [new(Excluded, "")] }, [nameof(ReferenceRules.SectionsAreMappedOrExcluded)]);
         yield return new(
-            "文書の節の一覧が空",
-            Model with { Sections = new Dictionary<Source, IReadOnlyList<string>> { [Reference] = [] } },
+            "文書の節の一覧が無い",
+            Model with { Sections = new Dictionary<Source, SectionList?> { [Reference] = null } },
             [nameof(ReferenceRules.SectionReferencesResolve), nameof(ReferenceRules.SectionsAreMappedOrExcluded)]
+        );
+        yield return new(
+            "文書の節の一覧が空",
+            Model with { Sections = new Dictionary<Source, SectionList?> { [Reference] = Snapshot with { Anchors = [] } } },
+            [nameof(ReferenceRules.SectionReferencesResolve), nameof(ReferenceRules.SectionsAreMappedOrExcluded)]
+        );
+        yield return new(
+            "節の一覧に取得した版が無い",
+            Model with { Sections = new Dictionary<Source, SectionList?> { [Reference] = Snapshot with { Revision = null } } },
+            [nameof(ReferenceRules.SectionsAreMappedOrExcluded)]
+        );
+        yield return new(
+            "節の一覧に取得した場所が無い",
+            Model with { Sections = new Dictionary<Source, SectionList?> { [Reference] = SectionList.Parse("# revision: 1\nmapped\nexcluded") } },
+            [nameof(ReferenceRules.SectionsAreMappedOrExcluded)]
+        );
+        yield return new(
+            "節の anchor が重なる",
+            Model with { Sections = new Dictionary<Source, SectionList?> { [Reference] = Snapshot with { Anchors = [.. Snapshot.Anchors, Mapped.Anchor] } } },
+            [nameof(ReferenceRules.SectionsAreMappedOrExcluded)]
         );
     }
 }

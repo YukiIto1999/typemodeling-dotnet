@@ -63,7 +63,7 @@ public static class ReferenceRules
             .Concat(model.Exclusions.Select(exclusion => (Subject: "Exclusions", exclusion.Section)));
         foreach (var (subject, section) in references)
         {
-            if (!model.Sections.TryGetValue(section.Source, out var anchors) || !anchors.Contains(section.Anchor))
+            if (!model.Sections.TryGetValue(section.Source, out var list) || list?.Anchors.Contains(section.Anchor) != true)
             {
                 yield return new(nameof(SectionReferencesResolve), subject, $"節 {section.Source.Id}#{section.Anchor} が節の一覧に無い");
             }
@@ -71,8 +71,8 @@ public static class ReferenceRules
     }
 
     /// <summary>
-    /// 文書ごとに節の一覧があり、全ての節は能力に写るか理由を付けて除外し、両方にはしない。
-    /// 除外は重ならない
+    /// 文書ごとに、取得した場所と版を添えた、anchor の重ならない空でない節の一覧があり、
+    /// 全ての節は能力に写るか理由を付けて除外し、両方にはしない。除外は重ならない
     /// </summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
@@ -80,11 +80,12 @@ public static class ReferenceRules
     {
         var mapped = model.Capabilities.SelectMany(entry => entry.Value.References).ToHashSet();
         var excluded = model.Exclusions.ToLookup(exclusion => exclusion.Section);
-        foreach (var (source, anchors) in model.Sections)
+        foreach (var (source, list) in model.Sections)
         {
-            if (anchors.Count == 0)
+            var anchors = list?.Anchors ?? [];
+            if (list?.Location is null || CompletenessRules.Blank(list.Revision ?? "") || anchors.Count == 0 || anchors.Distinct().Count() != anchors.Count)
             {
-                yield return new(nameof(SectionsAreMappedOrExcluded), source.Id, "節の一覧が無いか空");
+                yield return new(nameof(SectionsAreMappedOrExcluded), source.Id, "節の一覧が無いか、空か、anchor が重なるか、取得した場所と版が無い");
             }
 
             foreach (var section in anchors.Select(anchor => new SectionRef(source, anchor)))

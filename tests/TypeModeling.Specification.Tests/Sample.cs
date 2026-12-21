@@ -6,7 +6,12 @@ namespace TypeModeling.Specification.Tests;
 internal static class Sample
 {
     /// <summary>参照の文書</summary>
-    public static readonly Source Reference = new("sample", "Sample", new Uri("sample", UriKind.Relative), "rev1");
+    public static readonly Source Reference = new("sample", "Sample");
+
+    /// <summary>参照の文書の節の一覧</summary>
+    public static readonly SectionList Snapshot = SectionList.Parse(
+        "# location: https://example.invalid/sample.md\n# revision: 0123456789abcdef\n\nmapped\tMapped\r\nexcluded\tExcluded\n"
+    );
 
     /// <summary>能力に写る節</summary>
     public static readonly SectionRef Mapped = new(Reference, "mapped");
@@ -64,7 +69,7 @@ internal static class Sample
         [new("SampleDiagnostics", "Enforcing", Enforcing), new("SampleDiagnostics", "Suggesting", Suggesting)],
         [new("SampleCodeFixes", "Migrating", Migrating)],
         [new("SampleSources", "Reference", Reference)],
-        new Dictionary<Source, IReadOnlyList<string>> { [Reference] = [Mapped.Anchor, Excluded.Anchor] },
+        new Dictionary<Source, SectionList?> { [Reference] = Snapshot },
         [new(Excluded, "対象外")]
     );
 
