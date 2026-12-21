@@ -4,9 +4,6 @@ verifies:RuntimeLaws:DataTypeShape.CopyAndUpdate	S4	[Equatable] の class の Wi
 verifies:RuntimeLaws:DataTypeShape.StructuralEquality	S4	[Equatable] の class の等価を generator が作らない。record と union の構造の等価の法則のテストも無い
 verifies:RuntimeLaws:DataTypeShape.StructuralOrdering	S4	[Comparable] の型の順序を generator が作らない
 verifies:RuntimeLaws:Serialization.ValueObjectJson	S4	値オブジェクトの JSON の converter を generator が作らない
-verifies:RuntimeLaws:Union.CustomUnion	S3	union の型の実行時の法則のテストが無い
-verifies:RuntimeLaws:Union.NonBoxingAccess	S3	HasValue と TryGetValue と Value の一致のテストが無い
-verifies:RuntimeLaws:Union.Polyfill	S3	UnionAttribute と IUnion の polyfill が無い
 verifies:RuntimeLaws:ValueObject.Equality	S4	sealed partial class の形の値オブジェクトの ==、!= を generator が作らない
 verifies:RuntimeLaws:ValueObject.Ordering	S4	[Comparable] の値オブジェクトの順序を generator が作らない
 verifies:RuntimeLaws:ValueObject.UnitOfMeasure	S4	[Quantity] の値オブジェクトを generator が作らない
