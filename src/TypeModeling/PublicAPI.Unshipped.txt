@@ -220,6 +220,7 @@ TypeModeling.Domain.ComparableAttribute
 TypeModeling.Domain.ComparableAttribute.ComparableAttribute() -> void
 TypeModeling.Domain.EquatableAttribute
 TypeModeling.Domain.EquatableAttribute.EquatableAttribute() -> void
+TypeModeling.Domain.Never.Absurd<T>() -> T
 TypeModeling.Domain.None
 TypeModeling.Domain.None.Equals(TypeModeling.Domain.None other) -> bool
 TypeModeling.Domain.None.None() -> void

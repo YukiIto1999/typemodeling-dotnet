@@ -9,9 +9,12 @@ dotnet_diagnostic.S3776.severity = error
 dotnet_diagnostic.CS1591.severity = none
 
 # 構築不能が機能の bottom 型。private ctor の不使用と非公開はこの型の目的。
+# Absurd は Never の値を受け取ることが要点の instance method(UnitAndNever.Absurd)で、static にすると Never の値なしで呼べてしまう。
 [src/TypeModeling/domain/Never.cs]
 dotnet_diagnostic.S3453.severity = none
 dotnet_diagnostic.S1144.severity = none
+dotnet_diagnostic.CA1822.severity = none
+dotnet_diagnostic.S2325.severity = none
 
 # Option は F# と Rust に揃えた仕様の型の名前(Option.Type)。VB の Option 文との衝突は、VB の利用者が [Option] と括って避けられる
 [src/TypeModeling/domain/{Option.cs,Option.Comparison.cs,OptionConstruction.cs}]
