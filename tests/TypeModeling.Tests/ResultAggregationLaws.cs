@@ -1,5 +1,6 @@
 using CsCheck;
 using TypeModeling.Domain;
+using TypeModeling.Specification;
 using TUnit.Core;
 
 namespace TypeModeling.Tests;
@@ -12,6 +13,7 @@ public sealed class ResultAggregationLaws
 
     /// <summary>query 式の成功の連結と、最初の失敗の伝播</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.EarlyReturn))]
     public void Query_expressions_combine_successes_and_stop_at_the_first_failure()
     {
         Gen.Int.Select(Gen.Int).Sample((first, second) =>
@@ -42,6 +44,7 @@ public sealed class ResultAggregationLaws
 
     /// <summary>Accumulate による全ての失敗の収集</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Accumulate))]
     public void Accumulate_collects_every_failure_in_order()
     {
         Gen.Int[-3, 3].Array[0, 6].Sample(values =>
@@ -56,6 +59,7 @@ public sealed class ResultAggregationLaws
 
     /// <summary>Zip の成功値の組合せと、両方の失敗の収集</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Accumulate))]
     public void Zip_combines_successes_and_collects_both_failures()
     {
         Gen.Int[-3, 3].Select(Gen.Int[-3, 3]).Sample((first, second) =>

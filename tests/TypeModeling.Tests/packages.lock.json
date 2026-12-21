@@ -149,6 +149,12 @@
       },
       "typemodeling": {
         "type": "Project"
+      },
+      "typemodeling.specification": {
+        "type": "Project",
+        "dependencies": {
+          "TypeModeling": "[1.0.0, )"
+        }
       }
     }
   }

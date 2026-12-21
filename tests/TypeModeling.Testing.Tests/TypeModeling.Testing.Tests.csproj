@@ -13,6 +13,8 @@
   <ItemGroup>
     <ProjectReference Include="../../src/TypeModeling.Testing/TypeModeling.Testing.csproj" />
     <ProjectReference Include="../../src/TypeModeling/TypeModeling.csproj" />
+    <!-- テストが確かめる能力を [Verifies] で名指し、仕様と照らす -->
+    <ProjectReference Include="../../specification/TypeModeling.Specification/TypeModeling.Specification.csproj" />
   </ItemGroup>
 
   <ItemGroup>

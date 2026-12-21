@@ -11,4 +11,9 @@
   <ItemGroup>
     <PackageReference Include="TUnit" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- テストが確かめる能力を [Verifies] で名指し、仕様と照らす -->
+    <ProjectReference Include="../../specification/TypeModeling.Specification/TypeModeling.Specification.csproj" />
+  </ItemGroup>
 </Project>

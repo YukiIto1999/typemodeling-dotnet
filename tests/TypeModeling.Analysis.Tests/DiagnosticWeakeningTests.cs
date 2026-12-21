@@ -1,12 +1,14 @@
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Specification;
 
 namespace TypeModeling.Analysis.Tests;
 
 /// <summary>NoWarn と editorconfig で TypeModeling の診断を弱めても、build が TYPMOD022 で失敗すること</summary>
 /// <remarks>旧 AnalyzerAttachmentNoWarnTests、AnalyzerAttachmentEditorConfigTests の性質に当たる</remarks>
 [NotInParallel]
+[Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.UnweakenedDiagnostics))]
 public sealed class DiagnosticWeakeningTests
 {
     /// <summary>Release 構成だけの NoWarn が、その構成の build を TYPMOD022 で失敗させること</summary>

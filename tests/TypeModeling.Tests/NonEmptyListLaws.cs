@@ -1,5 +1,6 @@
 using CsCheck;
 using TypeModeling.Domain;
+using TypeModeling.Specification;
 using TUnit.Core;
 
 namespace TypeModeling.Tests;
@@ -9,6 +10,7 @@ public sealed class NonEmptyListLaws
 {
     /// <summary>先頭と残りからの構築と、要素の順序の保持</summary>
     [Test]
+    [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.Construction))]
     public void Create_keeps_the_head_first_and_the_tail_in_order()
     {
         Gen.Int.Select(Gen.Int.Array[0, 5]).Sample((head, tail) =>
@@ -20,6 +22,7 @@ public sealed class NonEmptyListLaws
 
     /// <summary>空の並びの拒否と、空でない並びの受理</summary>
     [Test]
+    [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.FromSequence))]
     public void FromSequence_rejects_only_the_empty_sequence()
     {
         Gen.Int.Array[0, 5].Sample(items =>
@@ -30,6 +33,7 @@ public sealed class NonEmptyListLaws
 
     /// <summary>同じ要素を同じ順に持つ並びの等価とハッシュ値の一致</summary>
     [Test]
+    [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.Equality))]
     public void Lists_with_the_same_items_are_equal_and_hash_alike()
     {
         Gen.Int.Select(Gen.Int.Array[0, 5]).Sample((head, tail) =>
@@ -42,6 +46,7 @@ public sealed class NonEmptyListLaws
 
     /// <summary>要素の違う並びと null との非等価</summary>
     [Test]
+    [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.Equality))]
     public void Lists_with_other_items_or_null_are_not_equal()
     {
         Gen.Int.Select(Gen.Int.Array[0, 5]).Sample((head, tail) =>

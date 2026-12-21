@@ -1,12 +1,14 @@
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Specification;
 
 namespace TypeModeling.Analysis.Tests;
 
 /// <summary>source の #pragma と SuppressMessage で TypeModeling の診断を弱めても、build が TYPMOD022 で失敗すること</summary>
 /// <remarks>旧 AnalyzerAttachmentPragmaTests の性質に当たる。SuppressMessage は旧 test に無い</remarks>
 [NotInParallel]
+[Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.UnweakenedDiagnostics))]
 public sealed class SuppressionAttemptTests
 {
     /// <summary>restore のない #pragma warning disable が、build を TYPMOD022 で失敗させること</summary>

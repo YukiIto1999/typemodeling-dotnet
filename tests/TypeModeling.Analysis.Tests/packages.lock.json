@@ -117,6 +117,15 @@
           "Microsoft.Testing.Platform.MSBuild": "2.2.3",
           "TUnit.Core": "1.53.0"
         }
+      },
+      "typemodeling": {
+        "type": "Project"
+      },
+      "typemodeling.specification": {
+        "type": "Project",
+        "dependencies": {
+          "TypeModeling": "[1.0.0, )"
+        }
       }
     }
   }

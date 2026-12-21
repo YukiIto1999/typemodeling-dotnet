@@ -1,5 +1,6 @@
 using CsCheck;
 using TypeModeling.Domain;
+using TypeModeling.Specification;
 using TUnit.Core;
 
 namespace TypeModeling.Tests;
@@ -26,6 +27,7 @@ public sealed class ResultLaws
 
     /// <summary>Map の functor identity law</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Map))]
     public void Map_satisfies_the_functor_identity_law()
     {
         Gen.Int.Sample(value =>
@@ -35,6 +37,7 @@ public sealed class ResultLaws
 
     /// <summary>Map の functor composition law</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Map))]
     public void Map_satisfies_the_functor_composition_law()
     {
         Gen.Int.Sample(value =>
@@ -75,6 +78,7 @@ public sealed class ResultLaws
 
     /// <summary>MapFailure の functor identity law</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.MapFailure))]
     public void MapFailure_satisfies_the_functor_identity_law()
     {
         Gen.Int.Sample(value =>
@@ -84,6 +88,7 @@ public sealed class ResultLaws
 
     /// <summary>MapFailure の functor composition law</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.MapFailure))]
     public void MapFailure_satisfies_the_functor_composition_law()
     {
         Gen.Int.Sample(value =>
@@ -99,6 +104,7 @@ public sealed class ResultLaws
 
     /// <summary>Succeeded と Failed の網羅的な判別</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Type))]
     public void Succeeded_and_Failed_are_discriminated_by_an_exhaustive_switch()
     {
         Gen.Int.Sample(value =>

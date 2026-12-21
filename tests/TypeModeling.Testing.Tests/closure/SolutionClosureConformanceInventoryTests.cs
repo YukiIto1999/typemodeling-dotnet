@@ -1,9 +1,11 @@
 using TUnit.Core;
+using TypeModeling.Specification;
 using TypeModeling.Testing.Closure;
 
 namespace TypeModeling.Testing.Tests.Closure;
 
 /// <summary>solution 閉包に対する repo project inventory の対応検証</summary>
+[Verifies(typeof(TestingCapabilities), nameof(TestingCapabilities.ProjectInventory))]
 public sealed class SolutionClosureConformanceInventoryTests
 {
     /// <summary>bin と obj を除いた repo 全 project の相対パス列挙</summary>

@@ -1,12 +1,14 @@
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Specification;
 
 namespace TypeModeling.Analysis.Tests;
 
 /// <summary>contract-generator が出す形の project が、利用側の project として solution の検査を通ること</summary>
 /// <remarks>生成 project は利用側の project である。props の取り込みが届けば通り、届かなければ、どこから参照されても TYPMOD204 で失敗する</remarks>
 [NotInParallel]
+[Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.SolutionCoverage))]
 public sealed class GeneratedContractProjectTests
 {
     /// <summary>solution に載る生成 project は、props が届けば build できること</summary>
