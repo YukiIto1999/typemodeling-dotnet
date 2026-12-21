@@ -31,6 +31,11 @@ internal static class CorpusHost
             .Where(diagnostic => diagnostic.Mechanism == DiagnosticMechanism.Analyzer && diagnostic.LanguageCounterpart is not null)
             .ToDictionary(diagnostic => diagnostic.Id, diagnostic => diagnostic.LanguageCounterpart!, StringComparer.Ordinal);
 
+    /// <summary>言語(コンパイラ)の診断か</summary>
+    /// <param name="id">診断の ID</param>
+    /// <returns>CS で始まるなら true</returns>
+    public static bool IsLanguageDiagnostic(string id) => id.StartsWith("CS", StringComparison.Ordinal);
+
     /// <summary>実行時の参照。TypeModeling のその target framework の build が無ければ、理由を返す</summary>
     /// <param name="runtime">実行時</param>
     /// <returns>参照か、参照を作れない理由</returns>

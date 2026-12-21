@@ -9,7 +9,7 @@ internal static class CellEvaluation
     public static async Task<string?> Failure(Cell cell)
     {
         var (compiled, missing) = await CellCompilation
-            .Compile(cell.Case.Shared + cell.Section.Text, cell.Version, cell.Runtime, cell.Case.Enabled, withAnalyzers: true)
+            .Compile(cell.Case.Shared + cell.Section.Text, cell.Version, cell.Runtime, cell.Case.Enabled, withAnalyzers: cell.Expected is not CellExpectation.Reference)
             .ConfigureAwait(false);
         if (compiled is null)
         {
@@ -25,6 +25,11 @@ internal static class CellEvaluation
             CellExpectation.Reported reported => compiled.Diagnostics.Any(observed => observed.Id == reported.Id)
                 ? null
                 : $"試行の形を {reported.Id} が報告しない。観測: {Describe(compiled.Diagnostics)}",
+            CellExpectation.Reference reference => Disagreement(
+                reference.Expected,
+                compiled with { Diagnostics = [.. compiled.Diagnostics.Where(observed => CorpusHost.IsLanguageDiagnostic(observed.Id))] },
+                cell.Runtime
+            ),
             _ => throw new InvalidOperationException($"{cell.Expected} は判定の種類でない"),
         };
     }

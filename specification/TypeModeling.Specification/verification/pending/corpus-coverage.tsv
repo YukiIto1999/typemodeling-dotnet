@@ -1,0 +1,71 @@
+# corpus の網羅(tests/TypeModeling.Corpus.Tests の CorpusCoverage)。key は形が corpus-coverage:{能力}/{形}、移行が corpus-coverage:{能力}/{前の形}>{後の形}。
+# 各行は「key<TAB>段階<TAB>理由」。S4 の群ごとに case を書いたら、その能力の行を消す。
+corpus-coverage:*>*	S4	移行の code fix の assembly が無く、code fix を適用するセルを runner が作らない
+corpus-coverage:AnalysisIntegrity.UnweakenedDiagnostics/*	S4	analysis の健全性の群の case が無い
+corpus-coverage:ClosedClass.Declaration/*	S4	closed class の群の case が無い
+corpus-coverage:ClosedClass.ForeignDerivation/*	S4	closed class の群の case が無い
+corpus-coverage:ClosedClass.InterfaceConvertibility/*	S4	closed class の群の case が無い
+corpus-coverage:ClosedClass.Polyfill/*	S4	closed class の群の case が無い
+corpus-coverage:ClosedClass.SameAssembly/*	S4	closed class の群の case が無い
+corpus-coverage:ClosedClass.SubtypeSet/*	S4	closed class の群の case が無い
+corpus-coverage:ClosedClass.TypeParameters/*	S4	closed class の群の case が無い
+corpus-coverage:ClosedEnum.Arithmetic/*	S4	closed enum の群の case が無い
+corpus-coverage:ClosedEnum.Conversion/*	S4	closed enum の群の case が無い
+corpus-coverage:ClosedEnum.Declaration/*	S4	closed enum の群の case が無い
+corpus-coverage:ClosedEnum.Exhaustiveness/*	S4	closed enum の群の case が無い
+corpus-coverage:DataTypeShape.CopyAndUpdate/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:DataTypeShape.Derivation/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:DataTypeShape.Immutability/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:DataTypeShape.NestedCases/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:DataTypeShape.NonExhaustive/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:DataTypeShape.RecursiveTypes/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:DataTypeShape.StructuralEquality/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:DataTypeShape.StructuralOrdering/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:Exhaustiveness.ActivePattern/*	S4	網羅の核の群の case が無い
+corpus-coverage:Exhaustiveness.Deconstruction/*	S4	網羅の核の群の case が無い
+corpus-coverage:Exhaustiveness.Guard/*	S4	網羅の核の群の case が無い
+corpus-coverage:Exhaustiveness.OrPattern/*	S4	網羅の核の群の case が無い
+corpus-coverage:Exhaustiveness.Reachability/*	S4	網羅の核の群の case が無い
+corpus-coverage:Exhaustiveness.RefutableBinding/*	S4	網羅の核の群の case が無い
+corpus-coverage:Exhaustiveness.SwitchExpression/*	S4	網羅の核の群の case が無い
+corpus-coverage:Exhaustiveness.ThrowingDefaultStatement/*	S4	網羅の核の群の case が無い
+corpus-coverage:MustUse.Attribute/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:MustUse.DiscardedValue/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:MustUse.ExplicitDiscard/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:NonEmptyList.Deconstruction/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:NonEmptyList.ListPattern/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:Option.CaseAccess/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:Option.Construction/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:Option.DefaultState/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:Option.Matching/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:Option.Ordering/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:Option.Type/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:Result.CaseAccess/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:Result.Construction/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:Result.DefaultState/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:Result.Infallible/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:Result.Matching/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:Result.Ordering/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:Result.Type/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:Serialization.ValueObjectJson/*	S4	値オブジェクトなどの群の case が無い
+corpus-coverage:Union.Conversion/*	S4	union の群の case が無い
+corpus-coverage:Union.CustomUnion/*	S4	union の群の case が無い
+corpus-coverage:Union.Declaration/*	S4	union の群の case が無い
+corpus-coverage:Union.DeclarationConstraints/*	S4	union の群の case が無い
+corpus-coverage:Union.DefaultState/*	S4	union の群の case が無い
+corpus-coverage:Union.InterfaceCaseConversion/*	S4	union の群の case が無い
+corpus-coverage:Union.MemberProvider/*	S4	union の群の case が無い
+corpus-coverage:Union.NestedMatching/*	S4	union の群の case が無い
+corpus-coverage:Union.NonBoxingAccess/*	S4	union の群の case が無い
+corpus-coverage:Union.Polyfill/*	S4	union の群の case が無い
+corpus-coverage:UnitAndNever.Never/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:UnitAndNever.UninhabitedArmsInExpressions/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:UnitAndNever.UninhabitedArmsInStatements/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:ValueObject.Construction/*	S4	値オブジェクトなどの群の case が無い
+corpus-coverage:ValueObject.Declaration/*	S4	値オブジェクトなどの群の case が無い
+corpus-coverage:ValueObject.Equality/*	S4	値オブジェクトなどの群の case が無い
+corpus-coverage:ValueObject.Ordering/*	S4	値オブジェクトなどの群の case が無い
+corpus-coverage:ValueObject.ParseSignature/*	S4	値オブジェクトなどの群の case が無い
+corpus-coverage:ValueObject.Shape/*	S4	値オブジェクトなどの群の case が無い
+corpus-coverage:ValueObject.Struct/*	S4	値オブジェクトなどの群の case が無い
+corpus-coverage:ValueObject.UnitOfMeasure/*	S4	値オブジェクトなどの群の case が無い

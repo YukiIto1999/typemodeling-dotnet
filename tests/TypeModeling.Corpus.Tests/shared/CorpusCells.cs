@@ -19,10 +19,17 @@ internal abstract record CellExpectation
     /// <summary>ライブラリの診断が試行の形を報告する</summary>
     /// <param name="Id">報告する診断の ID</param>
     public sealed record Reported(string Id) : CellExpectation;
+
+    /// <summary>
+    /// 差分の oracle。言語が提供する形を TypeModeling の analyzer と suppressor なしで compile し、
+    /// 実コンパイラの言語の診断(CS)と Probe.Run の戻り値が case の期待と同じ
+    /// </summary>
+    /// <param name="Expected">case の期待のうち言語の診断だけのもの</param>
+    public sealed record Reference(Semantics Expected) : CellExpectation;
 }
 
 /// <summary>corpus の一つのセル。case の形の節を一つの言語の版と実行時で compile する</summary>
-/// <param name="Key">台帳と照らす名前「corpus:{コンパイラ}:{能力}/{case}/{形}@{版}/{実行時}」</param>
+/// <param name="Key">台帳と照らす名前「corpus:{コンパイラ}:{能力}/{case}/{形}@{版}/{実行時}」。差分の oracle は末尾に「/oracle」</param>
 /// <param name="Case">case</param>
 /// <param name="Section">使う形の節</param>
 /// <param name="Version">言語の版</param>
@@ -38,10 +45,14 @@ internal sealed record CellPlan(IReadOnlyList<Cell> Cells, IReadOnlyList<string>
 /// <summary>仕様のモデルからのセルの作り方</summary>
 /// <remarks>
 /// 形 F の節について、F を提供する帯の最初の版以上の全ての版と、その帯の最も古い実行時以上の全ての実行時(現役と前方互換)で
-/// case の期待を確かめ、F を試行の形に名指す提供できない帯の版と実行時で検出を確かめる。版はコンパイラが受け付けるものに限る
+/// case の期待を確かめ、F を試行の形に名指す提供できない帯の版と実行時で検出を確かめる。版はコンパイラが受け付けるものに限る。
+/// 参照の版(C# 15)を受け付けるコンパイラは、その版と host の実行時で言語が F を提供するなら、差分の oracle も確かめる
 /// </remarks>
 internal static class CorpusCells
 {
+    /// <summary>差分の oracle を compile して実行する、host の実行時</summary>
+    private const Runtime OracleRuntime = Runtime.Net10;
+
     /// <summary>コンパイラの host が走らせるセル</summary>
     /// <param name="compiler">host のコンパイラ</param>
     /// <param name="cases">case</param>
@@ -116,6 +127,28 @@ internal static class CorpusCells
                 errors.Add($"{cell.Key}: 形を提供する帯と、形を試行に名指す帯が重なる");
             }
         }
+
+        if (Oracle(compiler, @case, where, formId, providing) is { } oracle)
+        {
+            cells.Add(oracle.Key, oracle);
+        }
+    }
+
+    private static Cell? Oracle(Compiler compiler, CorpusCase @case, string where, string formId, Band[] providing)
+    {
+        var version = SupportRange.LanguageVersions[^1];
+        var byLanguage = providing.Any(band => band.Provision is Provision.ByLanguage && band.Covers(version, OracleRuntime));
+        if (!byLanguage || SupportRange.MaximumLanguageVersion(compiler) < version || version < @case.Requires || @case.SectionFor(formId, version) is not { } section)
+        {
+            return null;
+        }
+
+        var semantics = new CellExpectation.Semantics(
+            [.. @case.ExpectationsFor(section, version).Where(expectation => CorpusHost.IsLanguageDiagnostic(expectation.Id))],
+            @case.PrintsFor(section)
+        );
+        var key = $"corpus:{compiler}:{where}@{version}/{OracleRuntime}/oracle";
+        return new Cell(key, @case, section, version, OracleRuntime, new CellExpectation.Reference(semantics));
     }
 
     private static IEnumerable<(LanguageVersion Version, Runtime Runtime)> Places(LanguageVersion from, LanguageVersion to, Runtime oldest) =>
