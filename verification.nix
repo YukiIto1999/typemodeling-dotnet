@@ -247,9 +247,38 @@ let
         sort -u
     }
 
-    # 公開 API。TFM ごとに同じ TFM の前回の build と比べる。前回に無い TFM は比べず、前回にあって今は無い TFM は破壊に数える。
+    # 利用者の TFM(第一引数)に、残りの TFM のうち NuGet が選ぶもの(上限以下で最も新しいもの、net は netstandard より先)を返す。無ければ空
+    nearest() {
+      local target=$1 candidate kind version limit key best= best_key=
+      shift
+      for candidate in "$@"; do
+        case $candidate in
+        netstandard*) kind=0 version=''${candidate#netstandard} ;;
+        net[0-9]*.*) kind=1 version=''${candidate#net} ;;
+        *) continue ;;
+        esac
+        case $target in
+        netstandard*)
+          [ "$kind" -eq 0 ] || continue
+          limit=''${target#netstandard}
+          ;;
+        *) if [ "$kind" -eq 1 ]; then limit=''${target#net}; else limit=2.1; fi ;;
+        esac
+        [ "$(printf '%s\n%s\n' "$version" "$limit" | sort -V | tail -n 1)" = "$limit" ] || continue
+        key="$kind $version"
+        if [ -z "$best" ] || [ "$(printf '%s\n%s\n' "$best_key" "$key" | sort -V | tail -n 1)" = "$key" ]; then
+          best=$candidate best_key=$key
+        fi
+      done
+      printf '%s' "$best"
+    }
+
+    # 公開 API。TFM ごとに、前回その TFM の利用者が使った build(前回の TFM のうち nearest が選ぶもの)と比べる。
+    # 前回に当たる TFM が無い TFM は比べず、前回にあって今は無い TFM は破壊に数える。
     # 意図した破壊は src/<project>/CompatibilitySuppressions.<TFM>.xml の抑制に置き(--accept-breaking で書き出す)、その項目を破壊に数える。
-    # 抑制の Left は前回の版の名前を持つので、次の版を出した後は不要な抑制として照合が落ち、消すことになる
+    # 抑制の Left は前回の版の名前を持つので、次の版を出した後は不要な抑制として照合が落ち、消すことになる。
+    # 今の版の TFM の間でも、低い TFM の build に対して compile した assembly が高い TFM の build と動くよう、nearest が選ぶ低い TFM と比べる。
+    # これは版の上げ方では許されないので、通らなければ落とす
     for project in "''${projects[@]}"; do
       build "$base/src/$project/$project.csproj"
       build "src/$project/$project.csproj"
@@ -259,13 +288,24 @@ let
         breaking+=("$project の $tfm($previous にあり今は無い TFM)")
       done
       for tfm in $tfms; do
-        if ! grep -qxF "$tfm" <<<"$base_tfms"; then
-          echo "check-contract-changes: $project の $tfm は $previous に無い TFM なので比べない"
+        lower=$(nearest "$tfm" $(grep -vxF "$tfm" <<<"$tfms"))
+        if [ -n "$lower" ] && ! dotnet tool execute Microsoft.DotNet.ApiCompat.Tool@10.0.405 --yes -- \
+          --left-assembly "src/$project/bin/Release/$lower/$project.dll" --right-assembly "src/$project/bin/Release/$tfm/$project.dll" \
+          --lref "$(references "src/$project/$project.csproj" "$lower")" --rref "$(references "src/$project/$project.csproj" "$tfm")" \
+          --enable-rule-cannot-change-parameter-name; then
+          fail "$project の $lower の公開 API が $tfm の build に揃っていない(上の ApiCompat の出力)。$lower に対して compile した利用者が $tfm で動かない"
+        fi
+      done
+      for tfm in $tfms; do
+        base_tfm=$(nearest "$tfm" $base_tfms)
+        if [ -z "$base_tfm" ]; then
+          echo "check-contract-changes: $project の $tfm に当たる TFM が $previous に無いので比べない"
           continue
         fi
+        [ "$base_tfm" = "$tfm" ] || echo "check-contract-changes: $project の $tfm を、$previous でその利用者が使った $base_tfm と比べる"
         suppression=src/$project/CompatibilitySuppressions.$tfm.xml
-        args=(--left-assembly "$base/src/$project/bin/Release/$tfm/$project.dll" --right-assembly "src/$project/bin/Release/$tfm/$project.dll"
-          --lref "$(references "$base/src/$project/$project.csproj" "$tfm")" --rref "$(references "src/$project/$project.csproj" "$tfm")"
+        args=(--left-assembly "$base/src/$project/bin/Release/$base_tfm/$project.dll" --right-assembly "src/$project/bin/Release/$tfm/$project.dll"
+          --lref "$(references "$base/src/$project/$project.csproj" "$base_tfm")" --rref "$(references "src/$project/$project.csproj" "$tfm")"
           --left-assemblies-transformation-pattern "$base/src/;$previous/" --right-assemblies-transformation-pattern "src/;current/"
           --enable-rule-cannot-change-parameter-name)
         [ ! -f "$suppression" ] || args+=(--suppression-file "$suppression")
