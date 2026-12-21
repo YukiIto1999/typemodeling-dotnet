@@ -78,6 +78,34 @@ let
     ${pkgs.osv-scanner}/bin/osv-scanner scan source "''${args[@]}"
   '';
 
+  # 利用者の床のコンパイラで、利用者が ProjectReference で参照する src を TFM ごとに build する。
+  # netstandard2.0 の床は Roslyn 4.14(VS 17.14、SDK 9.0.300)。net10.0 は SDK 10 の参照 pack の generator が Roslyn 5.0 を要るので、
+  # SDK 10 の最初の版の Roslyn 5.0 が床になる。SDK は 10 のまま、コンパイラを Microsoft.Net.Compilers.Toolset の版に差し替え、
+  # 出力と lock file は作業場所に置いて作業木を変えない
+  checkFloor = pkgs.writeShellScript "check-floor" ''
+    set -euo pipefail
+
+    work=$(mktemp -d)
+    trap 'rm -rf "$work"' EXIT
+    floor() {
+      local compiler=$1 project=$2 framework=$3 output
+      if ! output=$(${pkgs.dotnetCorePackages.sdk_10_0}/bin/dotnet build "src/$project/$project.csproj" --framework "$framework" \
+        --artifacts-path "$work/$compiler" -p:TypeModelingFloorCompiler="$compiler" -p:TypeModelingFloorLockDirectory="$work/$compiler" \
+        --nologo -v normal 2>&1); then
+        printf '%s\n' "$output" >&2
+        echo "check-floor: $project の $framework を Roslyn $compiler で build できない" >&2
+        exit 1
+      fi
+      if ! grep -qi "microsoft.net.compilers.toolset/$compiler/.*csc" <<<"$output"; then
+        echo "check-floor: $project の $framework の build が Roslyn $compiler のコンパイラを使っていない" >&2
+        exit 1
+      fi
+    }
+    floor 4.14.0 TypeModeling netstandard2.0
+    floor 5.0.0 TypeModeling net10.0
+    floor 5.0.0 TypeModeling.Testing net10.0
+  '';
+
   verifyPushSteps = pkgs.writeShellScript "verify-push-steps" ''
     set -euo pipefail
 
@@ -108,6 +136,7 @@ let
     # props の取り込みと診断を弱める設定の拒否を、利用側を模した repository の build で確かめる
     dotnet tests/TypeModeling.Analysis.Tests/bin/Debug/net10.0/TypeModeling.Analysis.Tests.dll \
       --no-ansi --disable-logo --no-progress
+    ${checkFloor}
 
     candidate 終了時
   '';
@@ -318,6 +347,11 @@ in
   # 前回公開した版との公開の契約の照合。リリースの前に次の版を渡して走らせる(check-contract-changes 0.6.0)
   scripts.check-contract-changes.exec = ''
     exec ${limit 1200} ${checkContractChanges} "$@"
+  '';
+
+  # 床のコンパイラ(netstandard2.0 は Roslyn 4.14、net10.0 は Roslyn 5.0)での src の build。verify-push も走らせる。床に関わる変更の作業中に使う
+  scripts.check-floor.exec = ''
+    exec ${limit 600} ${checkFloor}
   '';
 
   # lock file の依存の既知脆弱性の照合。依存を変えた候補では verify-push も走らせる。リリースの前に走らせる
