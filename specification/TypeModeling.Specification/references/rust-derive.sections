@@ -1,0 +1,18 @@
+# Rust の derive の節の一覧。specification/refresh-references.cs が書き、手で書き換えない
+# location: https://github.com/rust-lang/reference/blob/e24eecf97b0c9a6dbac67191098204dc8a190aaa/src/attributes/derive.md
+# revision: 1.100.1
+r-attributes.derive	Derive
+r-attributes.derive.intro	The derive attribute invokes one or more derive macros, allowing new items to be automatically generated for data structures.
+r-attributes.derive.syntax	The derive attribute uses the MetaListPaths syntax to specify a list of paths to derive macros to invoke.
+r-attributes.derive.allowed-positions	The derive attribute may only be applied to structs, enums, and unions.
+r-attributes.derive.duplicates	The derive attribute may be used any number of times on an item.
+r-attributes.derive.stdlib	The derive attribute is exported in the standard library as:
+r-attributes.derive.built-in	Built-in derives are defined in the language prelude.
+r-attributes.derive.built-in-automatically_derived	The built-in derives include the automatically_derived attribute on the implementations they generate.
+r-attributes.derive.behavior	During macro expansion, for each element in the list of derives, the corresponding derive macro expands to zero or more items.
+r-attributes.derive.automatically_derived	The automatically_derived attribute
+r-attributes.derive.automatically_derived.intro	The automatically_derived attribute is used to annotate an implementation to indicate that it was automatically created by a derive macro.
+r-attributes.derive.automatically_derived.syntax	The automatically_derived attribute uses the MetaWord syntax.
+r-attributes.derive.automatically_derived.allowed-positions	The automatically_derived attribute may only be applied to an implementation.
+r-attributes.derive.automatically_derived.duplicates	Using automatically_derived more than once on an implementation has the same effect as using it once.
+r-attributes.derive.automatically_derived.behavior	The automatically_derived attribute has no behavior.

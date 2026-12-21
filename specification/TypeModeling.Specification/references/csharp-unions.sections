@@ -1,0 +1,71 @@
+# C# 15 の union の仕様 の節の一覧。specification/refresh-references.cs が書き、手で書き換えない
+# location: https://github.com/dotnet/csharplang/blob/a8849caba00c74e4fe1ac8763273ad4ef2d8dfca/proposals/csharp-15.0/unions.md
+# revision: a8849caba00c74e4fe1ac8763273ad4ef2d8dfca
+unions	Unions
+summary	Summary
+motivation	Motivation
+detailed-design	Detailed design
+union-types	Union types
+union-member-providers	Union member providers
+union-members	Union members
+union-creation-members	Union creation members
+value-property	Value property
+non-boxing-access-members	Non-boxing access members
+well-formedness	Well-formedness
+examples-of-union-types	Examples of union types
+union-behaviors	Union behaviors
+union-conversions	Union conversions
+union-matching	Union matching
+parenthesized-pattern	Parenthesized pattern
+var-pattern	Var pattern
+type-pattern	Type pattern
+declaration-pattern	Declaration pattern
+property-pattern	Property pattern
+positional-pattern	Positional pattern
+constant-pattern	Constant pattern
+when-constant_expression-is-null	When constant_expression is null.
+when-constant_expression-is-not-null	When constant_expression is not null.
+discard-pattern	Discard pattern
+relational-pattern	Relational pattern
+list-pattern	List pattern
+logical-pattern	Logical pattern
+union-exhaustiveness	Union exhaustiveness
+nullability	Nullability
+union-interfaces	Union interfaces
+union-access-interface	Union access interface
+union-declarations	Union declarations
+syntax	Syntax
+lowering	Lowering
+open-questions	Open questions
+should-compiler-report-an-error-for-custom-union-declarations-in-source-that-are-missing-the-minimal-set-of-apis	Should compiler report an error for custom union declarations in source that are missing the minimal set of APIs?
+should-direct-value-property-matching-follow-union-rules	Should direct Value property matching follow Union rules?
+resolved-is-union-declaration-a-record	[Resolved] Is union declaration a record?
+resolved-union-declaration-syntax	[Resolved] Union declaration syntax
+resolved-union-declaration-members	[Resolved] Union declaration members
+resolved-nullable-value-types-as-union-case-types	[Resolved] Nullable value types as Union case types
+resolved-default-nullable-state-of-value-property	[Resolved] Default nullable state of Value property
+resolved-union-matching-for-nullable-of-a-union-value-type	[Resolved] Union matching for Nullable of a union value type
+resolved-what-to-do-about-bad-apis	[Resolved] What to do about "bad" APIs?
+resolved-what-if-types-for-union-declaration-are-missing	[Resolved] What if types for union declaration are missing
+resolved-design-of-generic-iunion-interface	[Resolved] Design of generic IUnion interface
+resolved-nullable-value-types-as-case-types-and-their-interaction-with-trygetvalue	[Resolved] Nullable value types as case types and their interaction with TryGetValue
+the-non-boxing-union-access-pattern	The non-boxing union access pattern
+resolved-trygetvalue-matching-conversions	[Resolved] TryGetValue matching conversions
+trygetvalue-and-nullable-analysis	TryGetValue and nullable analysis
+obsolete-clarify-rules-around-default-values-of-struct-union-types	[Obsolete] Clarify rules around default values of struct union types
+resolved-confirm-that-a-type-parameter-is-never-a-union-type-even-when-constrained-to-one	[Resolved] Confirm that a type parameter is never a union type, even when constrained to one.
+resolved-should-post-condition-attributes-affect-default-nullability-of-a-union-instance	[Resolved] Should post-condition attributes affect default nullability of a Union instance?
+union-conversions-1	Union conversions
+resolved-where-do-they-belong-among-other-conversions-priority-wise	[Resolved] Where do they belong among other conversions priority-wise?
+resolved-ref-ness-of-constructors-parameter	[Resolved] Ref-ness of constructor's parameter
+resolved-nullable-conversions	[Resolved] Nullable Conversions
+resolved-lifted-conversions	[Resolved] Lifted conversions
+resolved-block-union-conversion-from-an-instance-of-a-base-type	[Resolved] Block union conversion from an instance of a base type?
+resolved-block-union-conversion-from-an-instance-of-an-interface-type	[Resolved] Block union conversion from an instance of an interface type?
+namespace-of-iunion-interface	Namespace of IUnion interface
+classes-as-union-types	Classes as Union types
+resolved-checking-instance-itself-for-null	[Resolved] Checking instance itself for null
+resolved-deriving-from-a-union-class	[Resolved] Deriving from a Union class
+resolved-the-is-type-operator	[Resolved] The is-type operator
+resolved-list-pattern	[Resolved] List pattern
+other-questions	Other questions

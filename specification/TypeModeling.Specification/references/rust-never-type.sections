@@ -1,0 +1,7 @@
+# Rust の never 型 の節の一覧。specification/refresh-references.cs が書き、手で書き換えない
+# location: https://github.com/rust-lang/reference/blob/e24eecf97b0c9a6dbac67191098204dc8a190aaa/src/types/never.md
+# revision: 1.100.1
+r-type.never	Never type
+r-type.never.intro	The never type ! is a type with no values, representing computations that never complete, also known as diverging computations.
+r-type.never.syntax	type.never.syntax
+r-type.never.coercion	Expressions of type ! can be coerced into any type.

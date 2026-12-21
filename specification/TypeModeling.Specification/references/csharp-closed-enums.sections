@@ -1,0 +1,14 @@
+# 閉じた enum の提案 の節の一覧。specification/refresh-references.cs が書き、手で書き換えない
+# location: https://github.com/dotnet/csharplang/blob/a8849caba00c74e4fe1ac8763273ad4ef2d8dfca/proposals/closed-enums.md
+# revision: a8849caba00c74e4fe1ac8763273ad4ef2d8dfca
+closed-enums	Closed Enums
+summary	Summary
+motivation	Motivation
+detailed-design	Detailed design
+syntax	Syntax
+enforcement	Enforcement
+exhaustiveness-in-switches	Exhaustiveness in switches
+lowering	Lowering
+drawbacks	Drawbacks
+alternatives	Alternatives
+open-questions	Open questions

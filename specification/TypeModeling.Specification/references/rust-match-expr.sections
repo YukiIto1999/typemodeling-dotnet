@@ -1,0 +1,37 @@
+# Rust の match 式 の節の一覧。specification/refresh-references.cs が書き、手で書き換えない
+# location: https://github.com/rust-lang/reference/blob/e24eecf97b0c9a6dbac67191098204dc8a190aaa/src/expressions/match-expr.md
+# revision: 1.100.1
+r-expr.match	match expressions
+r-expr.match.syntax	expr.match.syntax
+r-expr.match.intro	A match expression branches on a pattern.
+r-expr.match.scrutinee	A match expression has a scrutinee expression, which is the value to compare to the patterns.
+r-expr.match.scrutinee-constraint	The scrutinee expression and the patterns must have the same type.
+r-expr.match.scrutinee-behavior	A match behaves differently depending on whether or not the scrutinee expression is a place expression or value expression.
+r-expr.match.scrutinee-value	If the scrutinee expression is a value expression, it is first evaluated into a temporary location, and the resulting value is sequentially compared to the patterns in the arms until a match is found.
+r-expr.match.scrutinee-place	When the scrutinee expression is a place expression, the match does not allocate a temporary location; however, a by-value binding may copy or move from the memory location.
+r-expr.match.pattern-vars	Variables bound within the pattern are scoped to the match guard and the arm's expression.
+r-expr.match.pattern-var-binding	The binding mode (move, copy, or reference) depends on the pattern.
+r-expr.match.or-pattern	Multiple match patterns may be joined with the | operator.
+r-expr.match.or-patterns-restriction	Every binding in each | separated pattern must appear in all of the patterns in the arm.
+r-expr.match.binding-restriction	Every binding of the same name must have the same type, and have the same binding mode.
+r-expr.match.type	The type of the overall match expression is the least upper bound of the individual match arms.
+r-expr.match.empty	If there are no match arms, then the match expression is diverging and the type is !.
+r-expr.match.diverging	If either the scrutinee expression or all of the match arms diverge, then the entire match expression also diverges.
+r-expr.match.guard	Match guards
+r-expr.match.guard.intro	Match arms can accept match guards to further refine the criteria for matching a case.
+r-expr.match.guard.condition	Pattern guards appear after the pattern following the if keyword and consist of an Expression with a boolean type or a conditional let match.
+r-expr.match.guard.behavior	When the pattern matches successfully, the pattern guard is executed.
+r-expr.match.guard.next	Otherwise, the next pattern, including other matches with the | operator in the same arm, is tested.
+r-expr.match.guard.bound-variables	A pattern guard may refer to the variables bound within the pattern they follow.
+r-expr.match.guard.shared-ref	Before evaluating the guard, a shared reference is taken to the part of the scrutinee the variable matches on.
+r-expr.match.guard.value	Only when the guard evaluates successfully is the value moved, or copied, from the scrutinee into the variable.
+r-expr.match.guard.no-mutation	Moreover, by holding a shared reference while evaluating the guard, mutation inside guards is also prevented.
+r-expr.match.guard.let	Guards can use let patterns to conditionally match a scrutinee and to bind new variables into scope when the pattern matches successfully.
+r-expr.match.guard.chains	Match guard chains
+r-expr.match.guard.chains.intro	Multiple guard condition operands can be separated with &&.
+r-expr.match.guard.chains.order	Similar to a && LazyBooleanExpression, each operand is evaluated from left-to-right until an operand evaluates as false or a let match fails, in which case the subsequent operands are not evaluated.
+r-expr.match.guard.chains.bindings	The bindings of each let pattern are put into scope to be available for the next condition operand and the match arm body.
+r-expr.match.guard.chains.or	If any guard condition operand is a let pattern, then none of the condition operands can be a || lazy boolean operator expression due to ambiguity and precedence with the let scrutinee.
+r-expr.match.attributes	Attributes on match arms
+r-expr.match.attributes.outer	Outer attributes are allowed on match arms.
+r-expr.match.attributes.inner	Inner attributes are allowed directly after the opening brace of the match expression in the same expression contexts as attributes on block expressions.

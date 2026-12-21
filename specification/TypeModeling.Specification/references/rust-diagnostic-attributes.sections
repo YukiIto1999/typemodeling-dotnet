@@ -1,0 +1,64 @@
+# Rust の診断の属性 の節の一覧。specification/refresh-references.cs が書き、手で書き換えない
+# location: https://github.com/rust-lang/reference/blob/e24eecf97b0c9a6dbac67191098204dc8a190aaa/src/attributes/diagnostics.md
+# revision: 1.100.1
+r-attributes.diagnostics	Diagnostic attributes
+r-attributes.diagnostics.intro	The following attributes are used for controlling or generating diagnostic messages during compilation.
+r-attributes.diagnostics.lint	Lint check attributes
+r-attributes.diagnostics.lint.intro	A lint check names a potentially undesirable coding pattern, such as unreachable code or omitted documentation.
+r-attributes.diagnostics.lint.level	The lint attributes allow, expect, warn, deny, and forbid use the MetaListPaths syntax to specify a list of lint names to change the lint level for the entity to which the attribute applies.
+r-attributes.diagnostics.lint.allow	#[allow(C)] overrides the check for C so that violations will go unreported.
+r-attributes.diagnostics.lint.expect	#[expect(C)] indicates that lint C is expected to be emitted.
+r-attributes.diagnostics.lint.warn	#[warn(C)] warns about violations of C but continues compilation.
+r-attributes.diagnostics.lint.deny	#[deny(C)] signals an error after encountering a violation of C,
+r-attributes.diagnostics.lint.forbid	#[forbid(C)] is the same as deny(C), but also forbids changing the lint level afterwards,
+r-attributes.diagnostics.lint.override	Lint attributes can override the level specified from a previous attribute, as long as the level does not attempt to change a forbidden lint (except for deny, which is allowed inside a forbid context, but ignored).
+r-attributes.diagnostics.lint.reason	Lint reasons
+r-attributes.diagnostics.expect	The #[expect] attribute
+r-attributes.diagnostics.expect.intro	The #[expect(C)] attribute creates a lint expectation for lint C.
+r-attributes.diagnostics.expect.fulfillment	The lint expectation is only fulfilled by lint emissions which have been suppressed by the expect attribute.
+r-attributes.diagnostics.expect.independent	If the expect attribute contains several lints, each one is expected separately.
+r-attributes.diagnostics.lint.group	Lint groups
+r-attributes.diagnostics.lint.group.intro	Lints may be organized into named groups so that the level of related lints can be adjusted together.
+r-attributes.diagnostics.lint.group.equivalence	Using a named group is equivalent to listing out the lints within that group.
+r-attributes.diagnostics.lint.group.warnings	There is a special group named "warnings" which includes all lints at the "warn" level.
+r-attributes.diagnostics.lint.tool	Tool lint attributes
+r-attributes.diagnostics.lint.tool.intro	Tool lints allows using scoped lints, to allow, warn, deny or forbid lints of certain tools.
+r-attributes.diagnostics.lint.tool.activation	Tool lints only get checked when the associated tool is active.
+r-attributes.diagnostics.deprecated	The deprecated attribute
+r-attributes.diagnostics.deprecated.intro	The deprecated attribute marks an item as deprecated.
+r-attributes.diagnostics.deprecated.syntax	The deprecated attribute has several forms:
+r-attributes.diagnostics.deprecated.allowed-positions	The deprecated attribute may be applied to any item, trait item, enum variant, struct field, external block item, or macro definition.
+r-attributes.diagnostics.must_use	The must_use attribute
+r-attributes.diagnostics.must_use.intro	The must_use attribute marks a value that should be used.
+r-attributes.diagnostics.must_use.syntax	The must_use attribute uses the MetaWord and MetaNameValueStr syntaxes.
+r-attributes.diagnostics.must_use.allowed-positions	The must_use attribute may be applied to a:
+r-attributes.diagnostics.must_use.duplicates	The must_use attribute may be used only once on an item.
+r-attributes.diagnostics.must_use.message	The must_use attribute may include a message by using the MetaNameValueStr syntax, e.g., #[must_use = "example message"].
+r-attributes.diagnostics.must_use.type	When the attribute is applied to a struct, enumeration, or union, if the expression of an expression statement has that type, the use triggers the unused_must_use lint.
+r-attributes.diagnostics.must_use.type-uninhabited	As an exception to attributes.diagnostics.must_use.type, the lint does not fire for Result<(), E> when E is uninhabited or for ControlFlow<B, ()> when B is uninhabited.
+r-attributes.diagnostics.must_use.fn	If the expression of an expression statement is a call expression or method call expression whose function operand is a function to which the attribute is applied, the use triggers the unused_must_use lint.
+r-attributes.diagnostics.must_use.trait	If the expression of an expression statement is a call expression or method call expression whose function operand is a function that returns an impl trait or a dyn trait type where one or more traits in the bound are marked with the attribute, the use triggers the unused_must_use lint.
+r-attributes.diagnostics.must_use.trait-function	When the attribute is applied to a function in a trait declaration, the rules described in attributes.diagnostics.must_use.fn also apply when the function operand of the call expression or method call expression is an implementation of that function.
+r-attributes.diagnostics.must_use.block-expr	When checking the expression of an expression statement for attributes.diagnostics.must_use.type, attributes.diagnostics.must_use.fn, attributes.diagnostics.must_use.trait, and attributes.diagnostics.must_use.trait-function, the lint looks through block expressions (including unsafe blocks and labeled block expressions) to the trailing expression of each.
+r-attributes.diagnostics.must_use.trait-impl-function	When used on a function in a trait implementation, the attribute does nothing.
+r-attributes.diagnostics.must_use.wrapping-suppression	Wrapping the result of a #[must_use] function in certain expressions can suppress the fn-based check, because the expression of the expression statement is not a call expression or method call expression to a #[must_use] function.
+r-attributes.diagnostics.must_use.underscore-idiom	Using a let statement or destructuring assignment with a pattern of _ when a must-used value is purposely discarded is idiomatic.
+r-attributes.diagnostic.namespace	The diagnostic tool attribute namespace
+r-attributes.diagnostic.namespace.intro	The #[diagnostic] attribute namespace is a home for attributes to influence compile-time error messages.
+r-attributes.diagnostic.namespace.unknown-invalid-syntax	Unknown attributes in this namespace are accepted, though they may emit warnings for unused attributes.
+r-attributes.diagnostic.on_unimplemented	The diagnostic::on_unimplemented attribute
+r-attributes.diagnostic.on_unimplemented.intro	The #[diagnostic::on_unimplemented] attribute is a hint to the compiler to supplement the error message that would normally be generated in scenarios where a trait is required but not implemented on a type.
+r-attributes.diagnostic.on_unimplemented.allowed-positions	The attribute should be placed on a trait declaration, though it is not an error to be located in other positions.
+r-attributes.diagnostic.on_unimplemented.syntax	The attribute uses the MetaListNameValueStr syntax to specify its inputs, though any malformed input to the attribute is not considered as an error to provide both forwards and backwards compatibility.
+r-attributes.diagnostic.on_unimplemented.keys	The following keys have the given meaning:  message --- The text for the top level error message.
+r-attributes.diagnostic.on_unimplemented.note-repetition	The note option can appear several times, which results in several note messages being emitted.
+r-attributes.diagnostic.on_unimplemented.repetition	If any of the other options appears several times the first occurrence of the relevant option specifies the actually used value.
+r-attributes.diagnostic.on_unimplemented.unknown-keys	A warning is generated for any unknown keys.
+r-attributes.diagnostic.on_unimplemented.format-string	All three options accept a string as an argument, interpreted using the same formatting as a std::fmt string.
+r-attributes.diagnostic.on_unimplemented.format-parameters	Format parameters with the given named parameter will be replaced with the following text:  {Self} --- The name of the type implementing the trait.
+r-attributes.diagnostic.on_unimplemented.invalid-formats	Any other format parameter will generate a warning, but will otherwise be included in the string as-is.
+r-attributes.diagnostic.on_unimplemented.invalid-string	Invalid format strings may generate a warning, but are otherwise allowed, but may not display as intended.
+r-attributes.diagnostic.do_not_recommend	The diagnostic::do_not_recommend attribute
+r-attributes.diagnostic.do_not_recommend.intro	The #[diagnostic::do_not_recommend] attribute is a hint to the compiler to not show the annotated trait implementation as part of a diagnostic message.
+r-attributes.diagnostic.do_not_recommend.allowed-positions	The attribute should be placed on a trait implementation item, though it is not an error to be located in other positions.
+r-attributes.diagnostic.do_not_recommend.syntax	The attribute does not accept any arguments, though unexpected arguments are not considered as an error.

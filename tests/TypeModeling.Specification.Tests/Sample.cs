@@ -6,7 +6,7 @@ namespace TypeModeling.Specification.Tests;
 internal static class Sample
 {
     /// <summary>参照の文書</summary>
-    public static readonly Source Reference = new("sample", "Sample");
+    public static readonly Source Reference = new("sample", "Sample", new Origin.GitHubFile("owner/sample", "main", "sample.md", Outline.MarkdownHeadings));
 
     /// <summary>参照の文書の節の一覧</summary>
     public static readonly SectionList Snapshot = SectionList.Parse(

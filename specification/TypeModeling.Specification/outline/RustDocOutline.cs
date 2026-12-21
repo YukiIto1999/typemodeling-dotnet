@@ -1,0 +1,84 @@
+namespace TypeModeling.Specification;
+
+/// <summary>rustdoc の型の page から、variant、固有の method、trait の実装を節として取り出す</summary>
+/// <remarks>
+/// variant は id="variants" から id="implementations" まで、固有の method は id="implementations-list" から
+/// id="trait-implementations" まで、trait の実装は id="trait-implementations-list" から
+/// id="synthetic-implementations-list" までの section を読む。auto trait と blanket の実装は型ごとの意味を持たないので読まない。
+/// anchor は section の id で、安定版の印(since)が無いものは表題に [unstable] を付ける
+/// </remarks>
+public static class RustDocOutline
+{
+    private const string SectionStart = "<section id=\"";
+    private const string ImplPrefix = "impl-";
+    private const string MethodPrefix = "method.";
+    private const string VariantPrefix = "variant.";
+
+    /// <summary>page の節を取り出す</summary>
+    /// <param name="html">rustdoc の page の HTML</param>
+    /// <returns>節。variant、固有の method、trait の実装の順で、それぞれ page の中の順</returns>
+    public static IReadOnlyList<OutlineSection> Read(string html) =>
+    [
+        .. Items(Region(html, "variants", "implementations"))
+            .Where(item => item.Id.StartsWith(VariantPrefix, StringComparison.Ordinal))
+            .Select(item => Section(item, item.Id[VariantPrefix.Length..])),
+        .. Methods(Items(Region(html, "implementations-list", "trait-implementations"))),
+        .. Items(Region(html, "trait-implementations-list", "synthetic-implementations-list"))
+            .Where(item => item.Id.StartsWith(ImplPrefix, StringComparison.Ordinal))
+            .Select(item => Section(item, Decode(item.Id))),
+    ];
+
+    /// <summary>固有の method。表題は method の名前と、それを持つ impl</summary>
+    private static IEnumerable<OutlineSection> Methods(IEnumerable<(string Id, bool Stable)> items)
+    {
+        var impl = "";
+        foreach (var item in items)
+        {
+            if (item.Id.StartsWith(ImplPrefix, StringComparison.Ordinal))
+            {
+                impl = Decode(item.Id);
+            }
+            else if (item.Id.StartsWith(MethodPrefix, StringComparison.Ordinal))
+            {
+                var name = item.Id[MethodPrefix.Length..].Split('-')[0];
+                yield return Section(item, $"{name} ({impl})");
+            }
+        }
+    }
+
+    private static OutlineSection Section((string Id, bool Stable) item, string title) =>
+        new(item.Id, item.Stable ? title : $"{title} [unstable]");
+
+    /// <summary>impl の id を impl の宣言の形に戻す。trait と型の間の -for- は for にし、重なりを避ける末尾の -1 などは外す</summary>
+    private static string Decode(string id)
+    {
+        var body = id[ImplPrefix.Length..];
+        var suffix = body.LastIndexOf('-');
+        var unique = suffix > 0 && body[(suffix + 1)..].All(char.IsAsciiDigit) ? body[..suffix] : body;
+        return "impl " + Uri.UnescapeDataString(unique.Replace("-for-", "+for+", StringComparison.Ordinal)).Replace('+', ' ');
+    }
+
+    /// <summary>区間の section の id と、見出しに安定版の印があるか</summary>
+    private static IEnumerable<(string Id, bool Stable)> Items(string region) =>
+        region
+            .Split(SectionStart)
+            .Skip(1)
+            .Select(chunk =>
+            {
+                var header = chunk.Split("</section>")[0];
+                return (chunk[..chunk.IndexOf('"', StringComparison.Ordinal)], header.Contains("class=\"since", StringComparison.Ordinal));
+            });
+
+    /// <summary>id="start" から id="end" の前まで。start が無ければ空、end が無ければ最後まで</summary>
+    private static string Region(string html, string start, string end)
+    {
+        var from = html.IndexOf($"id=\"{start}\"", StringComparison.Ordinal);
+        if (from < 0)
+        {
+            return "";
+        }
+
+        var to = html.IndexOf($"id=\"{end}\"", from + 1, StringComparison.Ordinal);
+        return html[from..(to < 0 ? html.Length : to)];
+    }
+}

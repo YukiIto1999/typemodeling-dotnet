@@ -1,0 +1,59 @@
+# FSharp.Core の Option と ValueOption の module の節の一覧。specification/refresh-references.cs が書き、手で書き換えない
+# location: https://github.com/dotnet/dotnet/blob/d203efbcc95e6e682202de9bfe890a1bfd20a3f9/src/fsharp/src/FSharp.Core/option.fsi
+# revision: 11.0.102
+Option.isSome	val inline isSome: option: 'T option -> bool
+Option.isNone	val inline isNone: option: 'T option -> bool
+Option.defaultValue	val inline defaultValue: value: 'T -> option: 'T option -> 'T
+Option.defaultWith	val inline defaultWith: defThunk: (unit -> 'T) -> option: 'T option -> 'T
+Option.orElse	val inline orElse: ifNone: 'T option -> option: 'T option -> 'T option
+Option.orElseWith	val inline orElseWith: ifNoneThunk: (unit -> 'T option) -> option: 'T option -> 'T option
+Option.get	val get: option: 'T option -> 'T
+Option.count	val inline count: option: 'T option -> int
+Option.fold	val inline fold<'T, 'State> : folder: ('State -> 'T -> 'State) -> state: 'State -> option: 'T option -> 'State
+Option.foldBack	val inline foldBack<'T, 'State> : folder: ('T -> 'State -> 'State) -> option: 'T option -> state: 'State -> 'State
+Option.exists	val inline exists: predicate: ('T -> bool) -> option: 'T option -> bool
+Option.forall	val inline forall: predicate: ('T -> bool) -> option: 'T option -> bool
+Option.contains	val inline contains: value: 'T -> option: 'T option -> bool when 'T: equality
+Option.iter	val inline iter: action: ('T -> unit) -> option: 'T option -> unit
+Option.map	val inline map: mapping: ('T -> 'U) -> option: 'T option -> 'U option
+Option.map2	val inline map2: mapping: ('T1 -> 'T2 -> 'U) -> option1: 'T1 option -> option2: 'T2 option -> 'U option
+Option.map3	val inline map3: mapping: ('T1 -> 'T2 -> 'T3 -> 'U) -> option1: 'T1 option -> option2: 'T2 option -> option3: 'T3 option -> 'U option
+Option.bind	val inline bind: binder: ('T -> 'U option) -> option: 'T option -> 'U option
+Option.flatten	val inline flatten: option: 'T option option -> 'T option
+Option.filter	val inline filter: predicate: ('T -> bool) -> option: 'T option -> 'T option
+Option.toArray	val inline toArray: option: 'T option -> 'T array
+Option.toList	val inline toList: option: 'T option -> 'T list
+Option.toNullable	val inline toNullable: option: 'T option -> Nullable<'T>
+Option.ofNullable	val inline ofNullable: value: Nullable<'T> -> 'T option
+Option.ofObj	val inline ofObj: value: 'T | null -> 'T option when 'T: not null and 'T: not struct
+Option.toObj	val inline toObj: value: 'T option -> 'T | null when 'T: not struct
+Option.ofValueOption	val inline ofValueOption: voption: 'T voption -> 'T option
+Option.toValueOption	val inline toValueOption: option: 'T option -> 'T voption
+ValueOption.isSome	val inline isSome: voption: 'T voption -> bool
+ValueOption.isNone	val inline isNone: voption: 'T voption -> bool
+ValueOption.defaultValue	val inline defaultValue: value: 'T -> voption: 'T voption -> 'T
+ValueOption.defaultWith	val inline defaultWith: defThunk: (unit -> 'T) -> voption: 'T voption -> 'T
+ValueOption.orElse	val inline orElse: ifNone: 'T voption -> voption: 'T voption -> 'T voption
+ValueOption.orElseWith	val inline orElseWith: ifNoneThunk: (unit -> 'T voption) -> voption: 'T voption -> 'T voption
+ValueOption.get	val get: voption: 'T voption -> 'T
+ValueOption.count	val inline count: voption: 'T voption -> int
+ValueOption.fold	val inline fold<'T, 'State> : folder: ('State -> 'T -> 'State) -> state: 'State -> voption: 'T voption -> 'State
+ValueOption.foldBack	val inline foldBack<'T, 'State> : folder: ('T -> 'State -> 'State) -> voption: 'T voption -> state: 'State -> 'State
+ValueOption.exists	val inline exists: predicate: ('T -> bool) -> voption: 'T voption -> bool
+ValueOption.forall	val inline forall: predicate: ('T -> bool) -> voption: 'T voption -> bool
+ValueOption.contains	val inline contains: value: 'T -> voption: 'T voption -> bool when 'T: equality
+ValueOption.iter	val inline iter: action: ('T -> unit) -> voption: 'T voption -> unit
+ValueOption.map	val inline map: mapping: ('T -> 'U) -> voption: 'T voption -> 'U voption
+ValueOption.map2	val inline map2: mapping: ('T1 -> 'T2 -> 'U) -> voption1: 'T1 voption -> voption2: 'T2 voption -> 'U voption
+ValueOption.map3	val inline map3: mapping: ('T1 -> 'T2 -> 'T3 -> 'U) -> voption1: 'T1 voption -> voption2: 'T2 voption -> voption3: 'T3 voption -> 'U voption
+ValueOption.bind	val inline bind: binder: ('T -> 'U voption) -> voption: 'T voption -> 'U voption
+ValueOption.flatten	val inline flatten: voption: 'T voption voption -> 'T voption
+ValueOption.filter	val inline filter: predicate: ('T -> bool) -> voption: 'T voption -> 'T voption
+ValueOption.toArray	val inline toArray: voption: 'T voption -> 'T array
+ValueOption.toList	val inline toList: voption: 'T voption -> 'T list
+ValueOption.toNullable	val inline toNullable: voption: 'T voption -> Nullable<'T>
+ValueOption.ofNullable	val inline ofNullable: value: Nullable<'T> -> 'T voption
+ValueOption.ofObj	val inline ofObj: value: 'T | null -> 'T voption when 'T: not struct and 'T: not null
+ValueOption.toObj	val inline toObj: value: 'T voption -> 'T | null when 'T: not struct
+ValueOption.ofOption	val inline ofOption: option: 'T option -> 'T voption
+ValueOption.toOption	val inline toOption: voption: 'T voption -> 'T option
