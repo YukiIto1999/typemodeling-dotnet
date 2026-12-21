@@ -87,7 +87,7 @@ public enum Verification
 {
     /// <summary>
     /// 帯ごとの corpus を対応する全ての言語の版とコンパイラで build し、C# 15 の実コンパイラの判定と比べる。
-    /// TypeModeling.Analyzers.Tests が持つ
+    /// tests/TypeModeling.Corpus.Tests の Roslyn ごとの host が持つ
     /// </summary>
     Corpus,
 
