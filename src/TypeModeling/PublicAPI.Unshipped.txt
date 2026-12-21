@@ -1,6 +1,8 @@
 #nullable enable
 override TypeModeling.Domain.None.GetHashCode() -> int
 override TypeModeling.Domain.None.ToString() -> string!
+override TypeModeling.Domain.NonEmptyListJsonConverterFactory.CanConvert(System.Type! typeToConvert) -> bool
+override TypeModeling.Domain.NonEmptyListJsonConverterFactory.CreateConverter(System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> System.Text.Json.Serialization.JsonConverter!
 override TypeModeling.Domain.Option<T>.Equals(object? obj) -> bool
 override TypeModeling.Domain.Option<T>.GetHashCode() -> int
 override TypeModeling.Domain.Option<T>.ToString() -> string!
@@ -217,6 +219,11 @@ static TypeModeling.Domain.Some<T>.operator ==(TypeModeling.Domain.Some<T> left,
 TypeModeling.Domain.None
 TypeModeling.Domain.None.Equals(TypeModeling.Domain.None other) -> bool
 TypeModeling.Domain.None.None() -> void
+TypeModeling.Domain.NonEmptyList<T>.Deconstruct(out T head, out System.Collections.Generic.IReadOnlyList<T>! tail) -> void
+TypeModeling.Domain.NonEmptyList<T>.Last.get -> T
+TypeModeling.Domain.NonEmptyList<T>.Tail.get -> System.Collections.Generic.IReadOnlyList<T>!
+TypeModeling.Domain.NonEmptyListJsonConverterFactory
+TypeModeling.Domain.NonEmptyListJsonConverterFactory.NonEmptyListJsonConverterFactory() -> void
 TypeModeling.Domain.Option
 TypeModeling.Domain.Option<T>
 TypeModeling.Domain.Option<T>.CompareTo(object? obj) -> int

@@ -3,10 +3,7 @@
 verifies:RuntimeLaws:DataTypeShape.CopyAndUpdate	S4	[Equatable] の class の With の method を generator が作らない。record と union の写しの更新の法則のテストも無い
 verifies:RuntimeLaws:DataTypeShape.StructuralEquality	S4	[Equatable] の class の等価を generator が作らない。record と union の構造の等価の法則のテストも無い
 verifies:RuntimeLaws:DataTypeShape.StructuralOrdering	S4	[Comparable] の型の順序を generator が作らない
-verifies:RuntimeLaws:NonEmptyList.Declaration	S3	末尾の要素を返す member とそのテストが無い
-verifies:RuntimeLaws:NonEmptyList.Deconstruction	S3	先頭と残りへの分解が無い
 verifies:RuntimeLaws:Serialization.ValueObjectJson	S4	値オブジェクトの JSON の converter を generator が作らない
-verifies:RuntimeLaws:Serialization.NonEmptyListJson	S3	空でない列の JSON の変換が無い
 verifies:RuntimeLaws:Union.CustomUnion	S3	union の型の実行時の法則のテストが無い
 verifies:RuntimeLaws:Union.NonBoxingAccess	S3	HasValue と TryGetValue と Value の一致のテストが無い
 verifies:RuntimeLaws:Union.Polyfill	S3	UnionAttribute と IUnion の polyfill が無い

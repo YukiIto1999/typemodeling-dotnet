@@ -1,0 +1,78 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using CsCheck;
+using TypeModeling.Domain;
+using TypeModeling.Specification;
+using TUnit.Core;
+
+namespace TypeModeling.Tests;
+
+/// <summary>空でない並びが JSON の配列で往復し、空の配列を読まないことの検証</summary>
+[Verifies(typeof(SerializationCapabilities), nameof(SerializationCapabilities.NonEmptyListJson))]
+public sealed class NonEmptyListJsonLaws
+{
+    private static readonly JsonSerializerOptions Options = FrozenJsonOptions.Frozen(new JsonSerializerOptions());
+
+    private static readonly JsonSerializerOptions CamelCase =
+        FrozenJsonOptions.Frozen(new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+
+    /// <summary>並びは要素を順に並べた JSON の配列で書かれ、読み戻すと等しい並びになる</summary>
+    [Test]
+    public void A_list_round_trips_through_a_JSON_array()
+    {
+        Gen.Int.Select(Gen.Int.Array[0, 5]).Sample((head, tail) =>
+        {
+            var list = NonEmptyList.Create(head, tail);
+            var json = JsonSerializer.Serialize(list, Options);
+            return json == "[" + string.Join(",", [head, .. tail]) + "]" &&
+                   list.Equals(JsonSerializer.Deserialize<NonEmptyList<int>>(json, Options));
+        });
+    }
+
+    /// <summary>要素は与えた設定で読み書きされ、入れ子の並びも往復する</summary>
+    [Test]
+    public void Items_follow_the_options_and_nested_lists_round_trip()
+    {
+        var items = NonEmptyList.Create(new Item(1), new Item(2));
+        var nested = NonEmptyList.Create(NonEmptyList.Create(1), NonEmptyList.Create(2, 3));
+        var itemsJson = JsonSerializer.Serialize(items, CamelCase);
+        var nestedJson = JsonSerializer.Serialize(nested, Options);
+        if (itemsJson != """[{"count":1},{"count":2}]""" || !items.Equals(JsonSerializer.Deserialize<NonEmptyList<Item>>(itemsJson, CamelCase)))
+            throw new InvalidOperationException("要素が設定に従って往復しなかった: " + itemsJson);
+
+        if (nestedJson != "[[1],[2,3]]" || !nested.Equals(JsonSerializer.Deserialize<NonEmptyList<NonEmptyList<int>>>(nestedJson, Options)))
+            throw new InvalidOperationException("入れ子の並びが往復しなかった: " + nestedJson);
+    }
+
+    /// <summary>空の配列と配列でない値は JsonException になる</summary>
+    [Test]
+    public void Reading_an_empty_array_or_a_non_array_throws_JsonException()
+    {
+        string[] invalid = ["[]", "1", """{"head":1}""", "\"1\""];
+        foreach (var json in invalid)
+            _ = Expect.Throws<JsonException>(() => JsonSerializer.Deserialize<NonEmptyList<int>>(json, Options)!);
+
+        _ = Expect.Throws<JsonException>(() => JsonSerializer.Deserialize<NonEmptyList<NonEmptyList<int>>>("[[1],[]]", Options)!);
+    }
+
+    /// <summary>source generator の文脈でも同じ配列で往復し、空の配列を読まない</summary>
+    [Test]
+    public void The_source_generated_context_reads_and_writes_the_same_array()
+    {
+        var list = NonEmptyList.Create(1, 2, 3);
+        var json = JsonSerializer.Serialize(list, NonEmptyListJsonContext.Default.NonEmptyListInt32);
+        if (json != "[1,2,3]" || !list.Equals(JsonSerializer.Deserialize(json, NonEmptyListJsonContext.Default.NonEmptyListInt32)))
+            throw new InvalidOperationException("source generator の文脈で往復しなかった: " + json);
+
+        _ = Expect.Throws<JsonException>(() => JsonSerializer.Deserialize("[]", NonEmptyListJsonContext.Default.NonEmptyListInt32)!);
+    }
+
+    /// <summary>設定の命名の方針が効くことを見る要素</summary>
+    /// <param name="Count">数</param>
+    internal sealed record Item(int Count);
+}
+
+/// <summary>空でない並びの source generator の文脈。要素の型の情報も要る</summary>
+[JsonSerializable(typeof(NonEmptyList<int>))]
+[JsonSerializable(typeof(int))]
+internal sealed partial class NonEmptyListJsonContext : JsonSerializerContext;

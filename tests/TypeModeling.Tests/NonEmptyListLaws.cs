@@ -20,6 +20,35 @@ public sealed class NonEmptyListLaws
         });
     }
 
+    /// <summary>先頭と末尾の要素と、先頭を除く残りの要素の取得</summary>
+    [Test]
+    [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.Declaration))]
+    public void Head_Last_and_Tail_return_both_ends_and_the_rest()
+    {
+        Gen.Int.Select(Gen.Int.Array[0, 5]).Sample((head, tail) =>
+        {
+            var list = NonEmptyList.Create(head, tail);
+            var rest = list.Tail;
+            return list.Head == head && list.Last == (tail.Length == 0 ? head : tail[^1]) &&
+                   rest.Count == tail.Length && rest.SequenceEqual(tail) &&
+                   Enumerable.Range(0, rest.Count).All(index => rest[index] == tail[index]);
+        });
+        _ = Expect.Throws<ArgumentOutOfRangeException>(() => NonEmptyList.Create(1, 2).Tail[1]);
+        _ = Expect.Throws<ArgumentOutOfRangeException>(() => NonEmptyList.Create(1, 2).Tail[-1]);
+    }
+
+    /// <summary>先頭の要素と残りの要素への分解</summary>
+    [Test]
+    [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.Deconstruction))]
+    public void Deconstruct_binds_the_head_and_the_rest()
+    {
+        Gen.Int.Select(Gen.Int.Array[0, 5]).Sample((head, tail) =>
+        {
+            var (first, rest) = NonEmptyList.Create(head, tail);
+            return first == head && rest.SequenceEqual(tail);
+        });
+    }
+
     /// <summary>空の並びの拒否と、空でない並びの受理</summary>
     [Test]
     [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.FromSequence))]
