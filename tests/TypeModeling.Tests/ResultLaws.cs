@@ -51,6 +51,7 @@ public sealed class ResultLaws
 
     /// <summary>Bind の monad left identity law</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Bind))]
     public void Bind_satisfies_the_monad_left_identity_law()
     {
         Gen.Int.Sample(value => Succeed(value).Bind(Continue) == Continue(value));
@@ -58,6 +59,7 @@ public sealed class ResultLaws
 
     /// <summary>Bind の monad right identity law</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Bind))]
     public void Bind_satisfies_the_monad_right_identity_law()
     {
         Gen.Int.Sample(value =>
@@ -67,6 +69,7 @@ public sealed class ResultLaws
 
     /// <summary>Bind の monad associativity law</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Bind))]
     public void Bind_satisfies_the_monad_associativity_law()
     {
         Gen.Int.Sample(value =>

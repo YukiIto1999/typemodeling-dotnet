@@ -30,6 +30,7 @@ public sealed class ResultAggregationLaws
 
     /// <summary>Sequence の全ての成功の保持と、最初の失敗での停止</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Sequence))]
     public void Sequence_keeps_every_success_or_returns_the_first_failure()
     {
         Gen.Int[-3, 3].Array[0, 6].Sample(values =>
@@ -39,6 +40,27 @@ public sealed class ResultAggregationLaws
             return values.All(value => value >= 0)
                 ? sequenced.Value is Succeeded<IReadOnlyList<int>> { Value: var kept } && kept.SequenceEqual(values)
                 : sequenced.Value is Failed<string> { Failure: var failure } && failure == $"negative {firstNegative}";
+        });
+    }
+
+    /// <summary>Traverse と Sequence は要素を Sequence と同じく束ね、最初の失敗の後の要素を評価しない</summary>
+    [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Sequence))]
+    public void Traverse_and_Sequence_do_not_evaluate_after_the_first_failure()
+    {
+        Gen.Int[-3, 3].Array[0, 6].Sample(values =>
+        {
+            var traversedVisits = new List<int>();
+            var sequencedVisits = new List<int>();
+            var traversed = values.Traverse(value => { traversedVisits.Add(value); return Parse(value); });
+            var sequenced = values.Select(value => { sequencedVisits.Add(value); return Parse(value); }).Sequence();
+            var failedAt = Array.FindIndex(values, value => value < 0);
+            var expectedVisits = failedAt < 0 ? values : values.Take(failedAt + 1);
+            return traversedVisits.SequenceEqual(expectedVisits) &&
+                   sequencedVisits.SequenceEqual(expectedVisits) &&
+                   traversed.Match(
+                       kept => sequenced.Exists(other => other.SequenceEqual(kept)),
+                       failure => sequenced.ExistsFailure(other => other == failure));
         });
     }
 

@@ -5,19 +5,6 @@ verifies:RuntimeLaws:DataTypeShape.StructuralEquality	S4	[Equatable] の class �
 verifies:RuntimeLaws:DataTypeShape.StructuralOrdering	S4	[Comparable] の型の順序を generator が作らない
 verifies:RuntimeLaws:NonEmptyList.Declaration	S3	末尾の要素を返す member とそのテストが無い
 verifies:RuntimeLaws:NonEmptyList.Deconstruction	S3	先頭と残りへの分解が無い
-verifies:RuntimeLaws:Result.Sequence	S3	Traverse が無く、最初の失敗の後を評価しないことのテストが無い
-verifies:RuntimeLaws:Result.Async	S3	非同期の組み合わせ子が無い
-verifies:RuntimeLaws:Result.Bind	S3	And が無い
-verifies:RuntimeLaws:Result.OrElse	S3	Or と OrElse が無い
-verifies:RuntimeLaws:Result.ValueOr	S3	ValueOr が無い
-verifies:RuntimeLaws:Result.Match	S3	fold が無い
-verifies:RuntimeLaws:Result.Tap	S3	Tap と TapFailure が無い
-verifies:RuntimeLaws:Result.Predicates	S3	Exists、ExistsFailure、ForAll、Contains が無い
-verifies:RuntimeLaws:Result.Ordering	S3	Result の順序の実装が無い
-verifies:RuntimeLaws:Result.ToEnumerable	S3	Result を列として扱う変換が無い
-verifies:RuntimeLaws:Result.Flatten	S3	Flatten が無い
-verifies:RuntimeLaws:Result.Infallible	S3	IntoValue と IntoFailure が無い
-verifies:RuntimeLaws:Result.Formatting	S3	文字列表現が case の名前を示すことのテストが無い。今のテストは値を含むことだけを見る
 verifies:RuntimeLaws:Serialization.ValueObjectJson	S4	値オブジェクトの JSON の converter を generator が作らない
 verifies:RuntimeLaws:Serialization.NonEmptyListJson	S3	空でない列の JSON の変換が無い
 verifies:RuntimeLaws:Union.CustomUnion	S3	union の型の実行時の法則のテストが無い
