@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- TypeModeling が提供する能力の仕様の正本。テストと文書の照合が読み、出荷しない -->
+  <PropertyGroup>
+    <AssemblyName>TypeModeling.Specification</AssemblyName>
+    <RootNamespace>TypeModeling.Specification</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/TypeModeling/TypeModeling.csproj" />
+  </ItemGroup>
+
+  <!-- 参照の文書の節の一覧。Catalog が references/{Source.Id}.sections の名前で読む -->
+  <ItemGroup>
+    <EmbeddedResource Include="references/*.sections" LogicalName="references/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

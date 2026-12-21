@@ -6,3 +6,5 @@ BannedSymbols.TypeModeling.txt judge
 Directory.Solution.targets judge
 SonarLint.xml judge
 verification.nix judge
+# 仕様の正本。完全性の規則と能力の帯を変えると、テストの期待が変わる
+specification/** judge
