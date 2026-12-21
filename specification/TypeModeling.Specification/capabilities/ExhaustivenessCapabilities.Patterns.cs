@@ -121,7 +121,7 @@ public static partial class ExhaustivenessCapabilities
         Semantics = "case の値の成分を位置か名前で pattern に当て、成分ごとに変数を束縛するか照合する。成分の pattern も網羅と到達の判定に入る。",
         Bands =
         [
-            .. Spans.LanguageLacks(CSharp73, CSharp8, "C# 7.3 に位置と property の pattern が無い。代わりに型の pattern で束縛して成分の property を読む。"),
+            .. Spans.LanguageLacks(CSharp73, CSharp8, Positional, "C# 7.3 に位置と property の pattern が無い。代わりに型の pattern で束縛して成分の property を読む。"),
             Spans.Between(CSharp8, CSharp15, Library(Positional, Diagnostics.ClosedSwitchNotExhaustive, Diagnostics.UnreachableArm)),
         ],
         Verifications = [Verification.Corpus],

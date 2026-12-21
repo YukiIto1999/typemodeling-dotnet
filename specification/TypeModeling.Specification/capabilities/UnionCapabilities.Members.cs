@@ -44,7 +44,7 @@ public static partial class UnionCapabilities
             "union の型が直接含み実装する公開の interface IUnionMembers は member provider で、union の member はその上だけで探し、作成の member は union の型を返す引数一つの static の Create である。",
         Bands =
         [
-            .. Spans.LanguageLacks(CSharp73, CSharp8, "C# 7.3 は interface に static の member を書けない。代わりに union の型そのものにコンストラクタと Value を置く。"),
+            .. Spans.LanguageLacks(CSharp73, CSharp8, ProviderForm, "C# 7.3 は interface に static の member を書けない。代わりに union の型そのものにコンストラクタと Value を置く。"),
             new(CSharp8, CSharp14, Library(ProviderForm, Diagnostics.UnionWithoutCreationMember, Diagnostics.UnionWithoutValue))
             {
                 Runtimes = [Runtime.Net10, Runtime.Net11],
@@ -55,7 +55,7 @@ public static partial class UnionCapabilities
                 CSharp14,
                 new Provision.Impossible(
                     "既定の実装の無い実行時(netstandard2.0)では、C# 14 までは interface に static の Create を書けない(Roslyn 4.14 と 5.0 は CS8701、5.12 は CS9327 で LangVersion 15 を求める)。代わりに union の型そのものにコンストラクタと Value を置く。C# 15 は既定の実装の無い実行時でも interface の static の member を許す。",
-                    new Detection.RejectedByCompiler("CS8701")
+                    new Detection.RejectedByCompiler(ProviderForm, ["CS8701", "CS9327"])
                 )
             )
             {

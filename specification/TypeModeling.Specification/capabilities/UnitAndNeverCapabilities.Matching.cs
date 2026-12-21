@@ -12,7 +12,7 @@ public static partial class UnitAndNeverCapabilities
         Semantics = "値を持たない型を含む case は起こりえないので、それを挙げない照合も網羅になる",
         Bands =
         [
-            .. Spans.LanguageLacks(LanguageVersion.CSharp73, LanguageVersion.CSharp8, "switch 式が無い"),
+            .. Spans.LanguageLacks(LanguageVersion.CSharp73, LanguageVersion.CSharp8, ValueSwitchForm, "switch 式が無い"),
             Spans.Between(
                 LanguageVersion.CSharp8,
                 LanguageVersion.CSharp14,

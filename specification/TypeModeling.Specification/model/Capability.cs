@@ -107,13 +107,17 @@ public abstract record Detection
 {
     private Detection() { }
 
-    /// <summary>コンパイラがその形を error にする</summary>
-    /// <param name="CompilerDiagnosticId">コンパイラの診断の ID</param>
-    public sealed record RejectedByCompiler(string CompilerDiagnosticId) : Detection;
+    /// <summary>コンパイラが、利用者の書こうとした形を error にする</summary>
+    /// <param name="Attempted">利用者が書こうとした形。corpus はその節をこの帯で compile して拒否を確かめる</param>
+    /// <param name="DiagnosticIds">
+    /// 拒否の error の ID。対応のコンパイラによって ID が違うので、どれか一つが出れば拒否とみなす
+    /// </param>
+    public sealed record RejectedByCompiler(Form Attempted, IReadOnlyList<string> DiagnosticIds) : Detection;
 
     /// <summary>書けるが意味の違う形を、ライブラリの診断が報告する</summary>
+    /// <param name="Attempted">利用者が書こうとした形。corpus はその節をこの帯で compile して報告を確かめる</param>
     /// <param name="Diagnostic">報告する診断</param>
-    public sealed record ReportedBy(DiagnosticSpec Diagnostic) : Detection;
+    public sealed record ReportedBy(Form Attempted, DiagnosticSpec Diagnostic) : Detection;
 
     /// <summary>その帯の言語に書く形が無い</summary>
     /// <param name="Explanation">形が無いことの説明</param>

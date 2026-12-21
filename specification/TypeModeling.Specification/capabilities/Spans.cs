@@ -21,12 +21,17 @@ internal static class Spans
     /// </summary>
     /// <param name="from">最初の言語の版</param>
     /// <param name="before">構文が入る言語の版。この版は含まない</param>
+    /// <param name="attempted">利用者が書こうとする形。構文が入る版の帯の形</param>
     /// <param name="reason">提供できない理由。どの構文が無いか</param>
     /// <returns>帯の列</returns>
-    internal static IEnumerable<Band> LanguageLacks(LanguageVersion from, LanguageVersion before, string reason) =>
+    internal static IEnumerable<Band> LanguageLacks(LanguageVersion from, LanguageVersion before, Form attempted, string reason) =>
         SupportRange
             .LanguageVersions.Where(version => from <= version && version < before)
-            .Select(version => new Band(version, version, new Provision.Impossible(reason, new Detection.RejectedByCompiler(FeatureUnavailable(version)))));
+            .Select(version => new Band(
+                version,
+                version,
+                new Provision.Impossible(reason, new Detection.RejectedByCompiler(attempted, [FeatureUnavailable(version)]))
+            ));
 
     /// <summary>その言語の版では使えない機能を使ったときのコンパイラの error の ID</summary>
     /// <param name="version">言語の版</param>

@@ -147,8 +147,9 @@ public static class CompletenessRules
                 Provision.ByAlternative alternative when Blank(alternative.Difference) || Blank(alternative.Reason) => "代わりの形の差か理由が無い",
                 Provision.Impossible impossible when Blank(impossible.Reason) => "提供できない理由が無い",
                 Provision.Impossible { Detection: Detection.Unwritable unwritable } when Blank(unwritable.Explanation) => "書く形が無いことの説明が無い",
-                Provision.Impossible { Detection: Detection.RejectedByCompiler rejected } when !IsCompilerDiagnosticId(rejected.CompilerDiagnosticId) =>
-                    $"コンパイラの診断の ID {rejected.CompilerDiagnosticId} が CS と 4 桁の数字でない",
+                Provision.Impossible { Detection: Detection.RejectedByCompiler rejected }
+                    when rejected.DiagnosticIds.Count == 0 || !rejected.DiagnosticIds.All(IsCompilerDiagnosticId) =>
+                    $"コンパイラの診断の ID [{string.Join(", ", rejected.DiagnosticIds)}] が無いか、CS と 4 桁の数字でないものがある",
                 _ => null,
             };
             if (missing is not null)
@@ -190,12 +191,12 @@ public static class CompletenessRules
 /// <summary>能力が持つ形</summary>
 internal static class Forms
 {
-    /// <summary>帯、移行、廃止の予告、予定に現れる全ての形</summary>
+    /// <summary>帯、提供できない帯で書こうとした形、移行、廃止の予告、予定に現れる全ての形</summary>
     /// <param name="capability">能力</param>
     /// <returns>形の列(重なりを含む)</returns>
     public static IEnumerable<Form> Of(Capability capability) =>
         capability
-            .Bands.Select(band => FormOf(band.Provision))
+            .Bands.Select(band => FormOf(band.Provision) ?? AttemptedIn(band.Provision))
             .OfType<Form>()
             .Concat(capability.Migrations.SelectMany(migration => new[] { migration.From, migration.To }))
             .Concat(capability.RetiredForms.SelectMany(retired => new[] { retired.Migration.From, retired.Migration.To }))
@@ -211,5 +212,16 @@ internal static class Forms
             Provision.ByLibrary library => library.Form,
             Provision.ByAlternative alternative => alternative.Form,
             Provision.Impossible => null,
+        };
+
+    /// <summary>提供できない帯で、利用者が書こうとした形。書く形が無いか提供できるなら null</summary>
+    /// <param name="provision">提供の仕方</param>
+    /// <returns>形</returns>
+    public static Form? AttemptedIn(Provision provision) =>
+        provision switch
+        {
+            Provision.Impossible { Detection: Detection.RejectedByCompiler rejected } => rejected.Attempted,
+            Provision.Impossible { Detection: Detection.ReportedBy reported } => reported.Attempted,
+            _ => null,
         };
 }

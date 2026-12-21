@@ -27,7 +27,7 @@ public static partial class ExhaustivenessCapabilities
         Semantics = "閉じた型の値の switch 式は、全ての case を扱えば網羅で警告を出さず、扱わない case があれば警告し、実行時はその値で例外を投げる。",
         Bands =
         [
-            .. Spans.LanguageLacks(CSharp73, CSharp8, "C# 7.3 に switch 式が無い。網羅は default 節が throw だけの switch 文で書く。"),
+            .. Spans.LanguageLacks(CSharp73, CSharp8, SwitchArms, "C# 7.3 に switch 式が無い。網羅は default 節が throw だけの switch 文で書く。"),
             Spans.Between(CSharp8, CSharp15, Library(SwitchArms, Diagnostics.ClosedSwitchNotExhaustive, Diagnostics.ClosedSwitchGuardedRemainder)),
         ],
         Verifications = [Verification.Corpus],

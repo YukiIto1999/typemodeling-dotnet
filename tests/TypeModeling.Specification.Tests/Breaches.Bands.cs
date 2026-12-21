@@ -39,7 +39,7 @@ internal static partial class Breaches
             ),
             [nameof(BandRules.FormsAreWritableWhereTheirBandStarts)]
         );
-        var impossible = new Provision.Impossible("書けない", new Detection.RejectedByCompiler("CS9999"));
+        var impossible = new Provision.Impossible("書けない", new Detection.RejectedByCompiler(LibraryForm, ["CS9999"]));
         yield return new(
             "言語の版を上げると提供できなくなる",
             WithoutMigration(capability => capability with { Bands = [capability.Bands[0], capability.Bands[1] with { Provision = impossible }] }),

@@ -65,7 +65,7 @@ public static partial class NonEmptyListCapabilities
         Semantics = "列を要素の位置ごとの pattern と残りの pattern で照合し、要素の数の全ての場合を挙げた照合は網羅になる",
         Bands =
         [
-            .. Spans.LanguageLacks(LanguageVersion.CSharp73, LanguageVersion.CSharp11, "list pattern が無い"),
+            .. Spans.LanguageLacks(LanguageVersion.CSharp73, LanguageVersion.CSharp11, ListPatternForm, "list pattern が無い"),
             Spans.Between(
                 LanguageVersion.CSharp11,
                 LanguageVersion.CSharp15,
