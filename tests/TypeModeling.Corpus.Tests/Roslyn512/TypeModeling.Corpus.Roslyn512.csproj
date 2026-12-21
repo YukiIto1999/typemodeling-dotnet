@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- C# 15 を受け付けるコンパイラ(.NET SDK 11.0.100)で corpus を走らせる host。C# 15 の期待の出所(oracle)も持つ -->
+  <PropertyGroup>
+    <AssemblyName>TypeModeling.Corpus.Roslyn512</AssemblyName>
+  </PropertyGroup>
+
+  <Import Project="../shared/CorpusHost.props" />
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.12.0" />
+  </ItemGroup>
+
+</Project>

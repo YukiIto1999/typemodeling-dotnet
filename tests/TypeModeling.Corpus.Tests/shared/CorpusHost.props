@@ -1,0 +1,32 @@
+<Project>
+
+  <!-- Roslyn ごとの host が共有する runner と corpus。host の csproj は Microsoft.CodeAnalysis.CSharp の版だけを決める -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>TypeModeling.Corpus.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <!-- テスト名は仕様を表す一文。下線区切りを許し CA1707 を test だけ除外する。 -->
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)**/*.cs" Link="shared/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- case は compile せず、runner が言語の版と実行時ごとに compile する -->
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../cases/**/*.cs" LogicalName="cases/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- generator、analyzer、suppressor を host の Roslyn で読み込む -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../../src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj" />
+    <!-- case が参照する net10.0 の実行時のライブラリ -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../../src/TypeModeling/TypeModeling.csproj" />
+    <!-- セルを作る仕様のモデルと保留の台帳 -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../../specification/TypeModeling.Specification/TypeModeling.Specification.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+    <PackageReference Include="Basic.Reference.Assemblies.Net100" />
+  </ItemGroup>
+
+</Project>

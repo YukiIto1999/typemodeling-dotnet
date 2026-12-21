@@ -66,5 +66,23 @@ public sealed class PendingTests
     public async Task Patterns_match_any_text_at_stars_only(string pattern, string key, bool expected) =>
         await Assert.That(Pending.Matches(pattern, key)).IsEqualTo(expected);
 
+    /// <summary>* より前が受け持ちの先頭の前の部分である型は、その全ての受け持ちで当たる key の失敗を求める</summary>
+    /// <returns>確認の完了</returns>
+    [Test]
+    public async Task A_pattern_shared_by_several_scopes_is_reconciled_in_each_scope()
+    {
+        var ledger = new[] { new PendingItem("host:*:cell/x", "S3", "未実装") }.ToDictionary(item => item.Key);
+
+        var failingInFirst = Pending.Reconcile("host:1:", Outcome(["host:1:cell/x", "host:1:cell/y"], ["host:1:cell/x"]), ledger);
+        var passingInSecond = Pending.Reconcile("host:2:", Outcome(["host:2:cell/x"], []), ledger);
+        var absentInThird = Pending.Reconcile("host:3:", Outcome(["host:3:cell/y"], []), ledger);
+        var otherScope = Pending.Reconcile("other:", Outcome(["other:cell/x"], []), ledger);
+
+        await Assert.That(failingInFirst).IsEmpty();
+        await Assert.That(passingInSecond.Select(mismatch => mismatch.Split(": ")[0])).IsEquivalentTo(["host:2:cell/x"]);
+        await Assert.That(absentInThird.Select(mismatch => mismatch.Split(": ")[0])).IsEquivalentTo(["host:*:cell/x"]);
+        await Assert.That(otherScope).IsEmpty();
+    }
+
     private static CheckOutcome Outcome(string[] evaluated, string[] failing) => new(evaluated, failing.ToDictionary(key => key, _ => "失敗"));
 }

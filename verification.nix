@@ -48,9 +48,14 @@ let
 
     DOTNET_PROCESSOR_COUNT=1 dotnet build TypeModeling.slnx --no-restore
 
+    # corpus は同じ case を Roslyn 4.14、5.0、5.12 の 3 つの host で走らせる
     for test_assembly in \
+      tests/TypeModeling.Specification.Tests/bin/Debug/net10.0/TypeModeling.Specification.Tests.dll \
       tests/TypeModeling.Tests/bin/Debug/net10.0/TypeModeling.Tests.dll \
-      tests/TypeModeling.Analyzers.Tests/bin/Debug/net10.0/TypeModeling.Analyzers.Tests.dll
+      tests/TypeModeling.Analyzers.Tests/bin/Debug/net10.0/TypeModeling.Analyzers.Tests.dll \
+      tests/TypeModeling.Corpus.Tests/Roslyn414/bin/Debug/net10.0/TypeModeling.Corpus.Roslyn414.dll \
+      tests/TypeModeling.Corpus.Tests/Roslyn50/bin/Debug/net10.0/TypeModeling.Corpus.Roslyn50.dll \
+      tests/TypeModeling.Corpus.Tests/Roslyn512/bin/Debug/net10.0/TypeModeling.Corpus.Roslyn512.dll
     do
       dotnet "$test_assembly" --no-ansi --disable-logo --no-progress
     done
