@@ -13,6 +13,14 @@
     <ProjectReference Include="../../src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj" />
     <!-- 実際の Result の Value を検査対象の source が参照する metadata として使う。 -->
     <ProjectReference Include="../../src/TypeModeling/TypeModeling.csproj" />
+    <!-- 診断の catalog と保留の台帳。CatalogContractTests が実装と release の表と照らす -->
+    <ProjectReference Include="../../specification/TypeModeling.Specification/TypeModeling.Specification.csproj" />
+  </ItemGroup>
+
+  <!-- 照合の対象の release の表と、build の診断を出す MSBuild のファイル -->
+  <ItemGroup>
+    <EmbeddedResource Include="../../src/TypeModeling.Analyzers/AnalyzerReleases.*.md" LogicalName="releases/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../TypeModeling.Analysis.props;../../TypeModeling.Solution.targets" LogicalName="build/%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

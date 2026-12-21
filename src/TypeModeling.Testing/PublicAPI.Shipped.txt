@@ -1,0 +1,61 @@
+#nullable enable
+override TypeModeling.Testing.Closure.LoadedSolutionClosure.Equals(object? obj) -> bool
+override TypeModeling.Testing.Closure.LoadedSolutionClosure.GetHashCode() -> int
+override TypeModeling.Testing.Closure.LoadedSolutionClosure.ToString() -> string!
+override TypeModeling.Testing.Closure.LoadedSolutionProject.Equals(object? obj) -> bool
+override TypeModeling.Testing.Closure.LoadedSolutionProject.GetHashCode() -> int
+override TypeModeling.Testing.Closure.LoadedSolutionProject.ToString() -> string!
+override TypeModeling.Testing.Closure.SolutionClosureScan.Equals(object? obj) -> bool
+override TypeModeling.Testing.Closure.SolutionClosureScan.GetHashCode() -> int
+override TypeModeling.Testing.Closure.SolutionClosureScan.ToString() -> string!
+static TypeModeling.Testing.Closure.LoadedSolutionClosure.operator !=(TypeModeling.Testing.Closure.LoadedSolutionClosure? left, TypeModeling.Testing.Closure.LoadedSolutionClosure? right) -> bool
+static TypeModeling.Testing.Closure.LoadedSolutionClosure.operator ==(TypeModeling.Testing.Closure.LoadedSolutionClosure? left, TypeModeling.Testing.Closure.LoadedSolutionClosure? right) -> bool
+static TypeModeling.Testing.Closure.LoadedSolutionProject.operator !=(TypeModeling.Testing.Closure.LoadedSolutionProject? left, TypeModeling.Testing.Closure.LoadedSolutionProject? right) -> bool
+static TypeModeling.Testing.Closure.LoadedSolutionProject.operator ==(TypeModeling.Testing.Closure.LoadedSolutionProject? left, TypeModeling.Testing.Closure.LoadedSolutionProject? right) -> bool
+static TypeModeling.Testing.Closure.SolutionClosureConformance.ClosedHierarchyViolations(TypeModeling.Testing.Closure.LoadedSolutionClosure! closure) -> System.Collections.Generic.IReadOnlyList<string!>!
+static TypeModeling.Testing.Closure.SolutionClosureConformance.InventoryViolations(TypeModeling.Testing.Closure.LoadedSolutionClosure! closure, System.Collections.Generic.IEnumerable<string!>! repoProjectPaths, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! excludedProjects) -> System.Collections.Generic.IReadOnlyList<string!>!
+static TypeModeling.Testing.Closure.SolutionClosureConformance.RepoProjectPaths(string! repoRoot) -> System.Collections.Generic.IReadOnlyList<string!>!
+static TypeModeling.Testing.Closure.SolutionClosureLoader.LoadAsync(TypeModeling.Testing.Closure.SolutionClosureScan! scan, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<TypeModeling.Testing.Closure.LoadedSolutionClosure!>!
+static TypeModeling.Testing.Closure.SolutionClosureScan.operator !=(TypeModeling.Testing.Closure.SolutionClosureScan? left, TypeModeling.Testing.Closure.SolutionClosureScan? right) -> bool
+static TypeModeling.Testing.Closure.SolutionClosureScan.operator ==(TypeModeling.Testing.Closure.SolutionClosureScan? left, TypeModeling.Testing.Closure.SolutionClosureScan? right) -> bool
+TypeModeling.Testing.Closure.LoadedSolutionClosure
+TypeModeling.Testing.Closure.LoadedSolutionClosure.<Clone>$() -> TypeModeling.Testing.Closure.LoadedSolutionClosure!
+TypeModeling.Testing.Closure.LoadedSolutionClosure.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! ExpectedProjectPaths, out System.Collections.Generic.IReadOnlyList<TypeModeling.Testing.Closure.LoadedSolutionProject!>! Projects, out System.Collections.Generic.IReadOnlyList<System.Type!>! ReflectionTypes) -> void
+TypeModeling.Testing.Closure.LoadedSolutionClosure.Equals(TypeModeling.Testing.Closure.LoadedSolutionClosure? other) -> bool
+TypeModeling.Testing.Closure.LoadedSolutionClosure.ExpectedProjectPaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
+TypeModeling.Testing.Closure.LoadedSolutionClosure.ExpectedProjectPaths.init -> void
+TypeModeling.Testing.Closure.LoadedSolutionClosure.LoadedSolutionClosure(System.Collections.Generic.IReadOnlyList<string!>! ExpectedProjectPaths, System.Collections.Generic.IReadOnlyList<TypeModeling.Testing.Closure.LoadedSolutionProject!>! Projects, System.Collections.Generic.IReadOnlyList<System.Type!>! ReflectionTypes) -> void
+TypeModeling.Testing.Closure.LoadedSolutionClosure.Projects.get -> System.Collections.Generic.IReadOnlyList<TypeModeling.Testing.Closure.LoadedSolutionProject!>!
+TypeModeling.Testing.Closure.LoadedSolutionClosure.Projects.init -> void
+TypeModeling.Testing.Closure.LoadedSolutionClosure.ReflectionTypes.get -> System.Collections.Generic.IReadOnlyList<System.Type!>!
+TypeModeling.Testing.Closure.LoadedSolutionClosure.ReflectionTypes.init -> void
+TypeModeling.Testing.Closure.LoadedSolutionProject
+TypeModeling.Testing.Closure.LoadedSolutionProject.<Clone>$() -> TypeModeling.Testing.Closure.LoadedSolutionProject!
+TypeModeling.Testing.Closure.LoadedSolutionProject.Assembly.get -> System.Reflection.Assembly!
+TypeModeling.Testing.Closure.LoadedSolutionProject.Assembly.init -> void
+TypeModeling.Testing.Closure.LoadedSolutionProject.AssemblyName.get -> string!
+TypeModeling.Testing.Closure.LoadedSolutionProject.AssemblyName.init -> void
+TypeModeling.Testing.Closure.LoadedSolutionProject.Deconstruct(out string! ProjectPath, out string! AssemblyName, out string! TargetPath, out System.Guid TargetMvid, out System.Reflection.Assembly! Assembly) -> void
+TypeModeling.Testing.Closure.LoadedSolutionProject.Equals(TypeModeling.Testing.Closure.LoadedSolutionProject? other) -> bool
+TypeModeling.Testing.Closure.LoadedSolutionProject.LoadedSolutionProject(string! ProjectPath, string! AssemblyName, string! TargetPath, System.Guid TargetMvid, System.Reflection.Assembly! Assembly) -> void
+TypeModeling.Testing.Closure.LoadedSolutionProject.ProjectPath.get -> string!
+TypeModeling.Testing.Closure.LoadedSolutionProject.ProjectPath.init -> void
+TypeModeling.Testing.Closure.LoadedSolutionProject.TargetMvid.get -> System.Guid
+TypeModeling.Testing.Closure.LoadedSolutionProject.TargetMvid.init -> void
+TypeModeling.Testing.Closure.LoadedSolutionProject.TargetPath.get -> string!
+TypeModeling.Testing.Closure.LoadedSolutionProject.TargetPath.init -> void
+TypeModeling.Testing.Closure.SolutionClosureConformance
+TypeModeling.Testing.Closure.SolutionClosureLoader
+TypeModeling.Testing.Closure.SolutionClosureScan
+TypeModeling.Testing.Closure.SolutionClosureScan.<Clone>$() -> TypeModeling.Testing.Closure.SolutionClosureScan!
+TypeModeling.Testing.Closure.SolutionClosureScan.Configuration.get -> string!
+TypeModeling.Testing.Closure.SolutionClosureScan.Configuration.init -> void
+TypeModeling.Testing.Closure.SolutionClosureScan.Deconstruct(out string! RepoRoot, out string! SolutionFileName, out string! Configuration, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>! ExcludedProjects) -> void
+TypeModeling.Testing.Closure.SolutionClosureScan.Equals(TypeModeling.Testing.Closure.SolutionClosureScan? other) -> bool
+TypeModeling.Testing.Closure.SolutionClosureScan.ExcludedProjects.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+TypeModeling.Testing.Closure.SolutionClosureScan.ExcludedProjects.init -> void
+TypeModeling.Testing.Closure.SolutionClosureScan.RepoRoot.get -> string!
+TypeModeling.Testing.Closure.SolutionClosureScan.RepoRoot.init -> void
+TypeModeling.Testing.Closure.SolutionClosureScan.SolutionClosureScan(string! RepoRoot, string! SolutionFileName, string! Configuration, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! ExcludedProjects) -> void
+TypeModeling.Testing.Closure.SolutionClosureScan.SolutionFileName.get -> string!
+TypeModeling.Testing.Closure.SolutionClosureScan.SolutionFileName.init -> void

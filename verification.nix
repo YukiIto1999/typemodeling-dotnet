@@ -102,6 +102,169 @@ let
     candidate 終了時
   '';
 
+  # 前回公開した版(版の順で最新の v* のタグ)と今の木の公開の契約を比べる。引数に次の版を渡すと、破壊に見合う上げ方かも照らす。
+  # 利用者は checkout を ProjectReference で参照し package を経ないので、公開 API は assembly の検証(ApiCompat)で、
+  # 診断 ID は AnalyzerReleases の照合(architecture-standard means/csharp/publication の四つのうち機械で取れる三つ)で比べる。
+  # 診断を出す条件の変更は記録に現れないので、人が判断して版の上げ方を決める
+  checkContractChanges = pkgs.writeShellScript "check-contract-changes" ''
+    set -euo pipefail
+
+    usage() {
+      echo "使い方: check-contract-changes [--accept-breaking] [次の版]"
+      echo "  次の版             渡すと、破壊に見合う版の上げ方かも照らす(X.Y.Z の形、例 0.6.0)"
+      echo "  --accept-breaking  ApiCompat が見つけた公開 API の破壊を意図したものとして、project の CompatibilitySuppressions.<TFM>.xml に抑制を書き出す"
+    }
+    accept=0
+    next=
+    for arg in "$@"; do
+      case $arg in
+      -h | --help)
+        usage
+        exit 0
+        ;;
+      --accept-breaking) accept=1 ;;
+      *)
+        if [[ $arg == -* || -n $next || ! $arg =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          usage >&2
+          exit 2
+        fi
+        next=$arg
+        ;;
+      esac
+    done
+    # 公開 API を持つ project。analyzer の assembly は利用者が型を参照しないので、診断 ID の記録だけを比べる
+    projects=(TypeModeling TypeModeling.Testing)
+    releases=src/TypeModeling.Analyzers
+
+    # プレリリースのタグは公開した版に数えない。版の順の sort は v0.6.0-rc.1 を v0.6.0 より後に並べるので、X.Y.Z のタグだけを取る
+    previous=$(git tag -l 'v[0-9]*' --sort=-v:refname | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/ && !found { print; found = 1 }')
+    if [ -z "$previous" ]; then
+      echo "check-contract-changes: 公開した版のタグが無いので、比較は非適用"
+      exit 0
+    fi
+    work=$(mktemp -d)
+    base=$work/base
+    trap 'git worktree remove --force "$base" 2>/dev/null || true; rm -rf "$work"' EXIT
+    git worktree add --quiet --detach "$base" "$previous"
+    echo "check-contract-changes: $previous と比べる"
+
+    failed=0
+    breaking=()
+    fail() {
+      echo "check-contract-changes: $1" >&2
+      failed=1
+    }
+
+    # 表の行を「節の版<TAB>表<TAB>行」で並べる。最初の版の見出しより前の行は第二引数の節に置く
+    records() {
+      awk -v section="$2" '
+        /^## Release / { section = substr($0, 12); sub(/[ \t]+$/, "", section); next }
+        /^### / { table = $2; next }
+        /^[A-Za-z]+[0-9]+[ \t]*\|/ { row = $0; gsub(/[ \t]*\|[ \t]*/, "|", row); sub(/[ \t]+$/, "", row); print section "\t" table "\t" row }
+      ' "$1"
+    }
+    records "$base/$releases/AnalyzerReleases.Shipped.md" "" >"$work/tag-shipped"
+    records "$base/$releases/AnalyzerReleases.Unshipped.md" Unshipped >"$work/tag-unshipped"
+    records "$releases/AnalyzerReleases.Shipped.md" "" >"$work/shipped"
+    records "$releases/AnalyzerReleases.Unshipped.md" Unshipped >"$work/unshipped"
+
+    # 一. タグの Shipped の版の節が書き換わっていない。タグの無い版の節は公開していないので比べない
+    while IFS= read -r section; do
+      if ! git rev-parse -q --verify "refs/tags/v$section" >/dev/null; then
+        echo "check-contract-changes: $previous の Shipped の $section の節は、タグ v$section が無く公開していないので比べない"
+        continue
+      fi
+      if ! cmp -s <(awk -F '\t' -v s="$section" '$1 == s' "$work/tag-shipped") <(awk -F '\t' -v s="$section" '$1 == s' "$work/shipped"); then
+        fail "AnalyzerReleases.Shipped.md の $section の節が $previous から書き換わっている。出荷した節は追記だけにする"
+      fi
+    done < <(cut -f1 "$work/tag-shipped" | sed '/^$/d' | sort -u)
+
+    # 二. タグまでに公開した診断 ID(タグの Shipped と Unshipped の New)が今の記録にある
+    published=$(cat "$work/tag-shipped" "$work/tag-unshipped" | awk -F '\t' '$2 == "New" { split($3, a, "|"); print a[1] }' | sort -u)
+    recorded=$(cat "$work/shipped" "$work/unshipped" | awk -F '\t' '{ split($3, a, "|"); print a[1] }' | sort -u)
+    missing=$(comm -23 <(printf '%s\n' "$published") <(printf '%s\n' "$recorded") | paste -sd ' ')
+    [ -z "$missing" ] || fail "$previous までに公開した診断 ID $missing が今の記録に無い。消すなら Removed Rules に記す"
+
+    # 三. タグの後に足した記録(タグのどちらのファイルにも無い行)の Removed と Changed は破壊
+    while IFS=$'\t' read -r table row; do
+      case $table in
+      Removed | Changed) breaking+=("AnalyzerReleases の $table Rules の ''${row%%|*}") ;;
+      esac
+    done < <(comm -13 <(cut -f2,3 "$work/tag-shipped" "$work/tag-unshipped" | sort -u) <(cut -f2,3 "$work/shipped" "$work/unshipped" | sort -u))
+
+    # build の出力は失敗したときだけ見せる
+    build() {
+      local output
+      if ! output=$(dotnet build "$1" -c Release --nologo -v quiet 2>&1); then
+        printf '%s\n' "$output" >&2
+        echo "check-contract-changes: $1 の build に失敗した" >&2
+        exit 1
+      fi
+    }
+
+    frameworks() {
+      dotnet msbuild "$1" -getProperty:TargetFrameworks -getProperty:TargetFramework |
+        jq -r '.Properties | if (.TargetFrameworks // "") != "" then .TargetFrameworks | split(";")[] else .TargetFramework end | gsub("\\s"; "") | select(. != "")' |
+        sort -u
+    }
+
+    # 公開 API。TFM ごとに同じ TFM の前回の build と比べる。前回に無い TFM は比べず、前回にあって今は無い TFM は破壊に数える。
+    # 意図した破壊は src/<project>/CompatibilitySuppressions.<TFM>.xml の抑制に置き(--accept-breaking で書き出す)、その項目を破壊に数える。
+    # 抑制の Left は前回の版の名前を持つので、次の版を出した後は不要な抑制として照合が落ち、消すことになる
+    for project in "''${projects[@]}"; do
+      build "$base/src/$project/$project.csproj"
+      build "src/$project/$project.csproj"
+      base_tfms=$(frameworks "$base/src/$project/$project.csproj")
+      tfms=$(frameworks "src/$project/$project.csproj")
+      for tfm in $(comm -23 <(printf '%s\n' "$base_tfms") <(printf '%s\n' "$tfms")); do
+        breaking+=("$project の $tfm($previous にあり今は無い TFM)")
+      done
+      for tfm in $tfms; do
+        if ! grep -qxF "$tfm" <<<"$base_tfms"; then
+          echo "check-contract-changes: $project の $tfm は $previous に無い TFM なので比べない"
+          continue
+        fi
+        suppression=src/$project/CompatibilitySuppressions.$tfm.xml
+        args=(--left-assembly "$base/src/$project/bin/Release/$tfm/$project.dll" --right-assembly "src/$project/bin/Release/$tfm/$project.dll"
+          --lref "$(references "$base/src/$project/$project.csproj" "$tfm")" --rref "$(references "src/$project/$project.csproj" "$tfm")"
+          --left-assemblies-transformation-pattern "$base/src/;$previous/" --right-assemblies-transformation-pattern "src/;current/"
+          --enable-rule-cannot-change-parameter-name)
+        [ ! -f "$suppression" ] || args+=(--suppression-file "$suppression")
+        [ "$accept" -eq 0 ] || args+=(--generate-suppression-file --suppression-output-file "$suppression")
+        if ! dotnet tool execute Microsoft.DotNet.ApiCompat.Tool@10.0.405 --yes -- "''${args[@]}"; then
+          fail "$project の $tfm の公開 API の照合が通らない(上の ApiCompat の出力)。意図した破壊なら --accept-breaking を付けて抑制を書き出し、変更に含める。不要になった抑制は消す"
+        fi
+        if [ -f "$suppression" ] && ! grep -q '<Suppression>' "$suppression"; then
+          rm "$suppression"
+        elif [ -f "$suppression" ]; then
+          while IFS= read -r item; do
+            breaking+=("$project の $tfm の公開 API の抑制 $item")
+          done < <(grep -o '<Target>[^<]*</Target>' "$suppression" | sed 's/<[^>]*>//g')
+        fi
+      done
+    done
+
+    for item in "''${breaking[@]}"; do
+      echo "check-contract-changes: 破壊: $item"
+    done
+    if [ -n "$next" ]; then
+      prev=''${previous#v}
+      IFS=. read -r prev_major prev_minor _ <<<"$prev"
+      IFS=. read -r next_major next_minor _ <<<"$next"
+      if [ "$next" = "$prev" ] || ! printf '%s\n%s\n' "$prev" "$next" | sort -V -C; then
+        fail "次の版 $next が $previous より新しくない"
+      elif [ "''${#breaking[@]}" -gt 0 ]; then
+        # 1.0 より前は minor、以後は major を上げる(左端の 0 でない位置)
+        if [ "$prev_major" -eq 0 ] && [ "$next_major" -eq 0 ] && [ "$next_minor" -le "$prev_minor" ]; then
+          fail "破壊があるので、次の版は $prev_major.$((prev_minor + 1)).0 以上にする($next では上げ方が足りない)"
+        elif [ "$prev_major" -gt 0 ] && [ "$next_major" -le "$prev_major" ]; then
+          fail "破壊があるので、次の版は $((prev_major + 1)).0.0 以上にする($next では上げ方が足りない)"
+        fi
+      fi
+    fi
+    exit "$failed"
+  '';
+
   acceptCandidate = pkgs.writeShellScript "accept-candidate" ''
     set -euo pipefail
 
@@ -140,6 +303,11 @@ in
   # 受入の本体。verify-push が候補の worktree の中で呼ぶ
   scripts.verify-push-candidate.exec = ''
     exec ${verifyPushSteps}
+  '';
+
+  # 前回公開した版との公開の契約の照合。リリースの前に次の版を渡して走らせる(check-contract-changes 0.6.0)
+  scripts.check-contract-changes.exec = ''
+    exec ${limit 1200} ${checkContractChanges} "$@"
   '';
 
   # lock file の依存の既知脆弱性の照合。依存を変えた候補では verify-push も走らせる。リリースの前に走らせる

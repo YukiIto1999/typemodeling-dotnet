@@ -7,8 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `check-contract-changes [--accept-breaking] [next-version]` compares the public contract with the latest release tag before a release. It builds the tag in a temporary worktree and checks the public API of `TypeModeling` and `TypeModeling.Testing` per target framework with the ApiCompat assembly validation, rejects a rewritten section of a shipped release or a missing published diagnostic ID in the analyzer release files, and fails when a breaking change (an API compatibility suppression, a removed target framework, or a removed or changed rule) comes with a version that does not raise the minor version before 1.0 or the major version after it. `--accept-breaking` writes the suppressions for intended API breaks to `src/<project>/CompatibilitySuppressions.<TFM>.xml`.
+- `TypeModeling` and `TypeModeling.Testing` record their public API in `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` with Microsoft.CodeAnalysis.PublicApiAnalyzers, so an added or removed public member shows up in the change.
+- The analyzer tests check that the specification catalog, `AnalyzerReleases.Shipped.md` and `AnalyzerReleases.Unshipped.md`, and the analyzers' supported diagnostics agree on each ID, default severity, default enablement, configurability, and category. A diagnostic that the catalog declares and no analyzer implements yet is listed in a pending ledger.
+
 ### Changed
 
+- `AnalyzerReleases.Shipped.md` lists each diagnostic under the release that shipped it (0.1.0, 0.3.0, 0.4.0, 0.5.0) instead of one release 1.0 that was never published, and `AnalyzerReleases.Unshipped.md` holds only diagnostics that are not released yet.
 - The mutation entries use mutation-dotnet `v0.8.0` instead of `v0.5.0` and declare the Git-ignored paths of the repository with `--omit-ignored`, so a mutant that needs source replay is judged instead of left without a verdict when the checkout holds `.devenv` or build outputs.
 
 ## [0.5.1] - 2026-12-15

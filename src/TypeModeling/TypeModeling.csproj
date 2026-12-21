@@ -5,4 +5,9 @@
     <RootNamespace>TypeModeling</RootNamespace>
   </PropertyGroup>
 
+  <!-- 公開 API の記録。追加と削除は PublicAPI.Unshipped.txt に現れ、出荷の版で Shipped へ移す -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+  </ItemGroup>
+
 </Project>

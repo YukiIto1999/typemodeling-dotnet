@@ -1,0 +1,95 @@
+#nullable enable
+override TypeModeling.Domain.Failed<TFailure>.GetHashCode() -> int
+override TypeModeling.Domain.NonEmptyList<T>.Equals(object? obj) -> bool
+override TypeModeling.Domain.NonEmptyList<T>.GetHashCode() -> int
+override TypeModeling.Domain.NonEmptyList<T>.ToString() -> string!
+override TypeModeling.Domain.Result<TValue, TFailure>.Equals(object? obj) -> bool
+override TypeModeling.Domain.Result<TValue, TFailure>.GetHashCode() -> int
+override TypeModeling.Domain.Result<TValue, TFailure>.ToString() -> string!
+override TypeModeling.Domain.Succeeded<TValue>.GetHashCode() -> int
+override TypeModeling.Domain.Unit.Equals(object? obj) -> bool
+override TypeModeling.Domain.Unit.GetHashCode() -> int
+override TypeModeling.Domain.Unit.ToString() -> string!
+static TypeModeling.Domain.Failed<TFailure>.operator !=(TypeModeling.Domain.Failed<TFailure> left, TypeModeling.Domain.Failed<TFailure> right) -> bool
+static TypeModeling.Domain.Failed<TFailure>.operator ==(TypeModeling.Domain.Failed<TFailure> left, TypeModeling.Domain.Failed<TFailure> right) -> bool
+static TypeModeling.Domain.FrozenJsonOptions.Frozen(System.Text.Json.JsonSerializerOptions! options) -> System.Text.Json.JsonSerializerOptions!
+static TypeModeling.Domain.NonEmptyList.Create<T>(T head, params System.Collections.Generic.IEnumerable<T>! tail) -> TypeModeling.Domain.NonEmptyList<T>!
+static TypeModeling.Domain.NonEmptyList.FromSequence<T>(System.Collections.Generic.IEnumerable<T>! items) -> TypeModeling.Domain.NonEmptyList<T>?
+static TypeModeling.Domain.Result.Failed<TFailure>(TFailure failure) -> TypeModeling.Domain.Failed<TFailure>
+static TypeModeling.Domain.Result.Succeeded<TValue>(TValue value) -> TypeModeling.Domain.Succeeded<TValue>
+static TypeModeling.Domain.Result<TValue, TFailure>.implicit operator TypeModeling.Domain.Result<TValue, TFailure>(TypeModeling.Domain.Failed<TFailure> value) -> TypeModeling.Domain.Result<TValue, TFailure>
+static TypeModeling.Domain.Result<TValue, TFailure>.implicit operator TypeModeling.Domain.Result<TValue, TFailure>(TypeModeling.Domain.Succeeded<TValue> value) -> TypeModeling.Domain.Result<TValue, TFailure>
+static TypeModeling.Domain.Result<TValue, TFailure>.operator !=(TypeModeling.Domain.Result<TValue, TFailure> left, TypeModeling.Domain.Result<TValue, TFailure> right) -> bool
+static TypeModeling.Domain.Result<TValue, TFailure>.operator ==(TypeModeling.Domain.Result<TValue, TFailure> left, TypeModeling.Domain.Result<TValue, TFailure> right) -> bool
+static TypeModeling.Domain.ResultAccumulation.Accumulate<TValue, TFailure>(this System.Collections.Generic.IEnumerable<TypeModeling.Domain.Result<TValue, TFailure>>! results) -> TypeModeling.Domain.Result<System.Collections.Generic.IReadOnlyList<TValue>!, TypeModeling.Domain.NonEmptyList<TFailure>!>
+static TypeModeling.Domain.ResultAccumulation.Zip<TFailure, TFirst, TSecond, TResult>(this TypeModeling.Domain.Result<TFirst, TFailure> first, TypeModeling.Domain.Result<TSecond, TFailure> second, System.Func<TFirst, TSecond, TResult>! combine) -> TypeModeling.Domain.Result<TResult, TypeModeling.Domain.NonEmptyList<TFailure>!>
+static TypeModeling.Domain.ResultFailureHandling.MapFailure<TFailure, TFailureMapped, TValue>(this TypeModeling.Domain.Result<TValue, TFailure> result, System.Func<TFailure, TFailureMapped>! selector) -> TypeModeling.Domain.Result<TValue, TFailureMapped>
+static TypeModeling.Domain.ResultMapping.Map<TFailure, TValue, TResult>(this TypeModeling.Domain.Result<TValue, TFailure> result, System.Func<TValue, TResult>! selector) -> TypeModeling.Domain.Result<TResult, TFailure>
+static TypeModeling.Domain.ResultMapping.Select<TFailure, TValue, TResult>(this TypeModeling.Domain.Result<TValue, TFailure> result, System.Func<TValue, TResult>! selector) -> TypeModeling.Domain.Result<TResult, TFailure>
+static TypeModeling.Domain.ResultSequencing.Bind<TFailure, TValue, TResult>(this TypeModeling.Domain.Result<TValue, TFailure> result, System.Func<TValue, TypeModeling.Domain.Result<TResult, TFailure>>! bind) -> TypeModeling.Domain.Result<TResult, TFailure>
+static TypeModeling.Domain.ResultSequencing.SelectMany<TFailure, TValue, TIntermediate, TResult>(this TypeModeling.Domain.Result<TValue, TFailure> result, System.Func<TValue, TypeModeling.Domain.Result<TIntermediate, TFailure>>! bind, System.Func<TValue, TIntermediate, TResult>! project) -> TypeModeling.Domain.Result<TResult, TFailure>
+static TypeModeling.Domain.ResultSequencing.Sequence<TValue, TFailure>(this System.Collections.Generic.IEnumerable<TypeModeling.Domain.Result<TValue, TFailure>>! results) -> TypeModeling.Domain.Result<System.Collections.Generic.IReadOnlyList<TValue>!, TFailure>
+static TypeModeling.Domain.Succeeded<TValue>.operator !=(TypeModeling.Domain.Succeeded<TValue> left, TypeModeling.Domain.Succeeded<TValue> right) -> bool
+static TypeModeling.Domain.Succeeded<TValue>.operator ==(TypeModeling.Domain.Succeeded<TValue> left, TypeModeling.Domain.Succeeded<TValue> right) -> bool
+static TypeModeling.Domain.Unit.operator !=(TypeModeling.Domain.Unit left, TypeModeling.Domain.Unit right) -> bool
+static TypeModeling.Domain.Unit.operator ==(TypeModeling.Domain.Unit left, TypeModeling.Domain.Unit right) -> bool
+static TypeModeling.Domain.Unit.Value.get -> TypeModeling.Domain.Unit
+TypeModeling.Domain.ClosedAttribute
+TypeModeling.Domain.ClosedAttribute.ClosedAttribute() -> void
+TypeModeling.Domain.ClosedSubtypeCountAttribute
+TypeModeling.Domain.ClosedSubtypeCountAttribute.ClosedSubtypeCountAttribute(System.Type! closedType, int directSubtypeCount) -> void
+TypeModeling.Domain.ClosedSubtypeCountAttribute.ClosedType.get -> System.Type!
+TypeModeling.Domain.ClosedSubtypeCountAttribute.DirectSubtypeCount.get -> int
+TypeModeling.Domain.Failed<TFailure>
+TypeModeling.Domain.Failed<TFailure>.Deconstruct(out TFailure Failure) -> void
+TypeModeling.Domain.Failed<TFailure>.Equals(TypeModeling.Domain.Failed<TFailure> other) -> bool
+TypeModeling.Domain.Failed<TFailure>.Failed() -> void
+TypeModeling.Domain.Failed<TFailure>.Failed(TFailure Failure) -> void
+TypeModeling.Domain.Failed<TFailure>.Failure.get -> TFailure
+TypeModeling.Domain.Failed<TFailure>.Failure.init -> void
+TypeModeling.Domain.FrozenJsonOptions
+TypeModeling.Domain.MustUseAttribute
+TypeModeling.Domain.MustUseAttribute.MustUseAttribute() -> void
+TypeModeling.Domain.Never
+TypeModeling.Domain.NonEmptyList
+TypeModeling.Domain.NonEmptyList<T>
+TypeModeling.Domain.NonEmptyList<T>.Concat(System.Collections.Generic.IEnumerable<T>! other) -> TypeModeling.Domain.NonEmptyList<T>!
+TypeModeling.Domain.NonEmptyList<T>.Count.get -> int
+TypeModeling.Domain.NonEmptyList<T>.Equals(TypeModeling.Domain.NonEmptyList<T>? other) -> bool
+TypeModeling.Domain.NonEmptyList<T>.GetEnumerator() -> System.Collections.Generic.IEnumerator<T>!
+TypeModeling.Domain.NonEmptyList<T>.Head.get -> T
+TypeModeling.Domain.NonEmptyList<T>.Select<TResult>(System.Func<T, TResult>! selector) -> TypeModeling.Domain.NonEmptyList<TResult>!
+TypeModeling.Domain.NonEmptyList<T>.this[int index].get -> T
+TypeModeling.Domain.Result
+TypeModeling.Domain.Result<TValue, TFailure>
+TypeModeling.Domain.Result<TValue, TFailure>.Equals(TypeModeling.Domain.Result<TValue, TFailure> other) -> bool
+TypeModeling.Domain.Result<TValue, TFailure>.HasValue.get -> bool
+TypeModeling.Domain.Result<TValue, TFailure>.IsFailed(out TypeModeling.Domain.Failed<TFailure> failed, out TValue value) -> bool
+TypeModeling.Domain.Result<TValue, TFailure>.Match<TResult>(System.Func<TValue, TResult>! onSucceeded, System.Func<TFailure, TResult>! onFailed) -> TResult
+TypeModeling.Domain.Result<TValue, TFailure>.Result() -> void
+TypeModeling.Domain.Result<TValue, TFailure>.Result(TypeModeling.Domain.Failed<TFailure> value) -> void
+TypeModeling.Domain.Result<TValue, TFailure>.Result(TypeModeling.Domain.Succeeded<TValue> value) -> void
+TypeModeling.Domain.Result<TValue, TFailure>.TryGetValue(out TypeModeling.Domain.Failed<TFailure> value) -> bool
+TypeModeling.Domain.Result<TValue, TFailure>.TryGetValue(out TypeModeling.Domain.Succeeded<TValue> value) -> bool
+TypeModeling.Domain.Result<TValue, TFailure>.Value.get -> object?
+TypeModeling.Domain.ResultAccumulation
+TypeModeling.Domain.ResultFailureHandling
+TypeModeling.Domain.ResultMapping
+TypeModeling.Domain.ResultSequencing
+TypeModeling.Domain.Succeeded<TValue>
+TypeModeling.Domain.Succeeded<TValue>.Deconstruct(out TValue Value) -> void
+TypeModeling.Domain.Succeeded<TValue>.Equals(TypeModeling.Domain.Succeeded<TValue> other) -> bool
+TypeModeling.Domain.Succeeded<TValue>.Succeeded() -> void
+TypeModeling.Domain.Succeeded<TValue>.Succeeded(TValue Value) -> void
+TypeModeling.Domain.Succeeded<TValue>.Value.get -> TValue
+TypeModeling.Domain.Succeeded<TValue>.Value.init -> void
+TypeModeling.Domain.Unit
+TypeModeling.Domain.Unit.Equals(TypeModeling.Domain.Unit other) -> bool
+TypeModeling.Domain.Unit.Unit() -> void
+TypeModeling.Domain.ValueObjectAttribute<TUnderlying>
+TypeModeling.Domain.ValueObjectAttribute<TUnderlying>.Underlying.get -> System.Type!
+TypeModeling.Domain.ValueObjectAttribute<TUnderlying>.ValueObjectAttribute() -> void
+~override TypeModeling.Domain.Failed<TFailure>.Equals(object obj) -> bool
+~override TypeModeling.Domain.Failed<TFailure>.ToString() -> string
+~override TypeModeling.Domain.Succeeded<TValue>.Equals(object obj) -> bool
+~override TypeModeling.Domain.Succeeded<TValue>.ToString() -> string
