@@ -42,9 +42,16 @@ internal static class CorpusHost
     public static (ImmutableArray<MetadataReference> References, string? Missing) References(Runtime runtime) =>
         runtime switch
         {
-            Runtime.Net10 => ([.. Basic.Reference.Assemblies.Net100.References.All, TypeModelingNet10], null),
-            Runtime.NetStandard20 or Runtime.Net11 => ([], $"TypeModeling の {runtime} の build が無い(多 TFM の build は S3)"),
+            Runtime.NetStandard20 => NetStandard20References,
+            Runtime.Net10 => Net10References,
+            Runtime.Net11 => Net11References,
         };
+
+    /// <summary>host の出力に写した、TypeModeling のその target framework の build の置き場</summary>
+    /// <param name="runtime">netstandard2.0 か net11.0</param>
+    /// <returns>置き場の絶対パス</returns>
+    public static string AssetDirectory(Runtime runtime) =>
+        Path.Combine(AppContext.BaseDirectory, "typemodeling", runtime == Runtime.NetStandard20 ? "netstandard2.0" : "net11.0");
 
     /// <summary>実行時の target framework の preprocessor の記号。利用者の SDK が定義するものと同じ</summary>
     /// <param name="runtime">実行時</param>
@@ -75,7 +82,21 @@ internal static class CorpusHost
             _ => throw new InvalidOperationException($"Roslyn {version} は仕様の対応のコンパイラでない"),
         };
 
-    private static MetadataReference TypeModelingNet10 { get; } = MetadataReference.CreateFromFile(typeof(Unit).Assembly.Location);
+    private static (ImmutableArray<MetadataReference>, string?) Net10References { get; } =
+        ([.. Basic.Reference.Assemblies.Net100.References.All, MetadataReference.CreateFromFile(typeof(Unit).Assembly.Location)], null);
+
+    private static (ImmutableArray<MetadataReference>, string?) NetStandard20References { get; } =
+        Asset(Runtime.NetStandard20, Basic.Reference.Assemblies.NetStandard20.References.All);
+
+    private static (ImmutableArray<MetadataReference>, string?) Net11References { get; } = Asset(Runtime.Net11, Basic.Reference.Assemblies.Net110.References.All);
+
+    private static (ImmutableArray<MetadataReference>, string?) Asset(Runtime runtime, IEnumerable<MetadataReference> framework)
+    {
+        var directory = AssetDirectory(runtime);
+        return Directory.Exists(directory)
+            ? ([.. framework, .. Directory.EnumerateFiles(directory, "*.dll").Select(path => MetadataReference.CreateFromFile(path))], null)
+            : ([], $"TypeModeling の {runtime} の build が host の出力に無い(net11.0 は SDK 11 以上で build する)");
+    }
 
     private static readonly string[] NetCoreAppVersions = ["1_0", "1_1", "2_0", "2_1", "2_2", "3_0", "3_1"];
 

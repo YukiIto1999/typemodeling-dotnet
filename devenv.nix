@@ -5,7 +5,11 @@
   imports = [ ./verification.nix ];
 
   packages = [
-    pkgs.dotnet-sdk_10
+    # 既定は SDK 11(net11.0 を含む全ての TFM の build)。net10.0 のテストは同梱の runtime 10 で走る
+    (pkgs.dotnetCorePackages.combinePackages [
+      pkgs.dotnetCorePackages.sdk_11_0
+      pkgs.dotnetCorePackages.sdk_10_0
+    ])
     pkgs.csharpier
     pkgs.just
     pkgs.git

@@ -9,6 +9,8 @@ let
   '';
   # mutation の worker 数。既定の論理 core の半分では、作業機で並行する検証と合わせてメモリが逼迫する
   mutationConcurrency = "2";
+  # mutation でテストを走らせる target framework。TypeModeling.Tests は net10.0 と net11.0 を build するので、LTS の net10.0 の一つに決める
+  mutationFramework = "net10.0";
   # 原文の再生が写さずに省く、版管理の外の置き場(.gitignore の全て)。宣言の無い無視対象があると再生は断り、変異を判定しない。
   # 試験は版管理の外を読まない(repo を辿る閉包の検査は追跡する file だけを読む)ので、全てを宣言できる
   mutationOmittedIgnored = ".devenv,.direnv,.mutation-output,work,**/bin,**/obj,**/.vscode,**/.claude,**/.mcp.json,**/CLAUDE.md";
@@ -48,10 +50,13 @@ let
 
     DOTNET_PROCESSOR_COUNT=1 dotnet build TypeModeling.slnx --no-restore
 
+    # 実行時の法則は TypeModeling の netstandard2.0、net10.0、net11.0 の build のそれぞれで走らせる。
     # corpus は同じ case を Roslyn 4.14、5.0、5.12 の 3 つの host で走らせる
     for test_assembly in \
       tests/TypeModeling.Specification.Tests/bin/Debug/net10.0/TypeModeling.Specification.Tests.dll \
       tests/TypeModeling.Tests/bin/Debug/net10.0/TypeModeling.Tests.dll \
+      tests/TypeModeling.Tests/bin/Debug/net11.0/TypeModeling.Tests.dll \
+      tests/TypeModeling.Tests.NetStandard20/bin/Debug/net10.0/TypeModeling.Tests.NetStandard20.dll \
       tests/TypeModeling.Analyzers.Tests/bin/Debug/net10.0/TypeModeling.Analyzers.Tests.dll \
       tests/TypeModeling.Corpus.Tests/Roslyn414/bin/Debug/net10.0/TypeModeling.Corpus.Roslyn414.dll \
       tests/TypeModeling.Corpus.Tests/Roslyn50/bin/Debug/net10.0/TypeModeling.Corpus.Roslyn50.dll \
@@ -387,6 +392,7 @@ in
       --project "$(IFS=,; echo "''${projects[*]}")" \
       --test-project "$(IFS=,; echo "''${test_projects[*]}")" \
       --since "$base" --changed-lines --omit-ignored '${mutationOmittedIgnored}' \
+      --framework ${mutationFramework} \
       --output "$output" --with-baseline --concurrency ${mutationConcurrency} || status=$?
     case $status in
     0 | 3) ;;
@@ -460,6 +466,7 @@ in
       --project "$(IFS=,; echo "''${projects[*]}")" \
       --test-project "$(IFS=,; echo "''${test_projects[*]}")" \
       --omit-ignored '${mutationOmittedIgnored}' \
+      --framework ${mutationFramework} \
       --output "$output" --with-baseline --concurrency ${mutationConcurrency} || status=$?
     echo "$status" >"$output/runner-exit"
     if [ "$status" -ne 0 ]; then

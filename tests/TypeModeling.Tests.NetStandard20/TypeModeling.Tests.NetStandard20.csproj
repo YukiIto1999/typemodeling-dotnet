@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- TypeModeling.Tests の source を、TypeModeling の netstandard2.0 の build に対して走らせる -->
+  <PropertyGroup>
+    <AssemblyName>TypeModeling.Tests.NetStandard20</AssemblyName>
+    <TypeModelingAsset>netstandard2.0</TypeModelingAsset>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <Import Project="../TypeModeling.Tests/RuntimeLawTests.props" />
+  <Import Project="../../src/TypeModeling/NetStandard20Dependencies.props" />
+
+</Project>

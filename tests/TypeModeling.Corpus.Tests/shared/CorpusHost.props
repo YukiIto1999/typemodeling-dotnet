@@ -20,6 +20,17 @@
     <ProjectReference Include="$(MSBuildThisFileDirectory)../../../src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj" />
     <!-- case が参照する net10.0 の実行時のライブラリ -->
     <ProjectReference Include="$(MSBuildThisFileDirectory)../../../src/TypeModeling/TypeModeling.csproj" />
+    <!-- netstandard2.0 と net11.0 の build は参照せず、出力の typemodeling/<TFM>/ に写し、runner が case の参照に使う。
+         netstandard2.0 は依存の package の netstandard2.0 の assembly も要るので、それを集めた project の出力を写す -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../NetStandard20Closure/TypeModeling.Corpus.NetStandard20Closure.csproj"
+                      ReferenceOutputAssembly="false"
+                      OutputItemType="TypeModelingNetStandard20Closure" />
+    <!-- net11.0 の build は SDK 11 以上でだけ在る(TypeModeling.csproj と同じ条件)。無ければ runner がセルを作れない理由を返す -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../../src/TypeModeling/TypeModeling.csproj"
+                      SetTargetFramework="TargetFramework=net11.0"
+                      ReferenceOutputAssembly="false"
+                      OutputItemType="TypeModelingNet11Asset"
+                      Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0'))" />
     <!-- セルを作る仕様のモデルと保留の台帳 -->
     <ProjectReference Include="$(MSBuildThisFileDirectory)../../../specification/TypeModeling.Specification/TypeModeling.Specification.csproj" />
   </ItemGroup>
@@ -27,6 +38,20 @@
   <ItemGroup>
     <PackageReference Include="TUnit" />
     <PackageReference Include="Basic.Reference.Assemblies.Net100" />
+    <PackageReference Include="Basic.Reference.Assemblies.Net110" />
+    <PackageReference Include="Basic.Reference.Assemblies.NetStandard20" />
   </ItemGroup>
+
+  <!-- netstandard2.0 の build を host の process で実行するときに読み込む、.NET の framework に無い依存 -->
+  <Import Project="$(MSBuildThisFileDirectory)../../../src/TypeModeling/NetStandard20Dependencies.props" />
+
+  <Target Name="CopyTypeModelingAssets" AfterTargets="CopyFilesToOutputDirectory">
+    <ItemGroup>
+      <_TypeModelingNetStandard20Asset Include="%(TypeModelingNetStandard20Closure.RootDir)%(TypeModelingNetStandard20Closure.Directory)*.dll"
+                                       Exclude="@(TypeModelingNetStandard20Closure)" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_TypeModelingNetStandard20Asset)" DestinationFolder="$(OutDir)typemodeling/netstandard2.0" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(TypeModelingNet11Asset)" DestinationFolder="$(OutDir)typemodeling/net11.0" SkipUnchangedFiles="true" />
+  </Target>
 
 </Project>

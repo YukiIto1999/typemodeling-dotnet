@@ -1,8 +1,8 @@
 # [Verifies] の名指しが無い能力。key は verifies:{検査の種類}:{能力の ID}。各行は「key<TAB>段階<TAB>理由」。
 # 台帳の key は失敗しなければならず、通ったら消す。受入(S6)の条件は verification/pending の全てのファイルが空であること。
-verifies:RuntimeLaws:DataTypeShape.CopyAndUpdate	S3	record と union の写しの更新の法則のテストが無い。ValueObjectCopyLaws は値オブジェクトの with だけを見る
-verifies:RuntimeLaws:DataTypeShape.StructuralEquality	S3	record と union の構造の等価の法則のテストが無い
-verifies:RuntimeLaws:DataTypeShape.StructuralOrdering	S3	構造の順序の実装とテストが無い
+verifies:RuntimeLaws:DataTypeShape.CopyAndUpdate	S4	[Equatable] の class の With の method を generator が作らない。record と union の写しの更新の法則のテストも無い
+verifies:RuntimeLaws:DataTypeShape.StructuralEquality	S4	[Equatable] の class の等価を generator が作らない。record と union の構造の等価の法則のテストも無い
+verifies:RuntimeLaws:DataTypeShape.StructuralOrdering	S4	[Comparable] の型の順序を generator が作らない
 verifies:RuntimeLaws:NonEmptyList.Declaration	S3	末尾の要素を返す member とそのテストが無い
 verifies:RuntimeLaws:NonEmptyList.Deconstruction	S3	先頭と残りへの分解が無い
 verifies:RuntimeLaws:Option.*	S3	Option の型が実行時ライブラリに無い
@@ -21,16 +21,16 @@ verifies:RuntimeLaws:Result.Flatten	S3	Flatten が無い
 verifies:RuntimeLaws:Result.Transpose	S3	Option の型が無く、Transpose が無い
 verifies:RuntimeLaws:Result.Infallible	S3	IntoValue と IntoFailure が無い
 verifies:RuntimeLaws:Result.Formatting	S3	文字列表現が case の名前を示すことのテストが無い。今のテストは値を含むことだけを見る
-verifies:RuntimeLaws:Serialization.ValueObjectJson	S3	値オブジェクトの JSON の変換の法則のテストが無い
+verifies:RuntimeLaws:Serialization.ValueObjectJson	S4	値オブジェクトの JSON の converter を generator が作らない
 verifies:RuntimeLaws:Serialization.NonEmptyListJson	S3	空でない列の JSON の変換が無い
 verifies:RuntimeLaws:Union.CustomUnion	S3	union の型の実行時の法則のテストが無い
 verifies:RuntimeLaws:Union.NonBoxingAccess	S3	HasValue と TryGetValue と Value の一致のテストが無い
 verifies:RuntimeLaws:Union.Polyfill	S3	UnionAttribute と IUnion の polyfill が無い
 verifies:RuntimeLaws:UnitAndNever.Absurd	S3	Absurd が無い
-verifies:RuntimeLaws:ValueObject.Equality	S3	== と != が Equals と一致することのテストが無い。値オブジェクトの形は S3 で作り直す
-verifies:RuntimeLaws:ValueObject.Ordering	S3	値オブジェクトの順序の実装とテストが無い
-verifies:RuntimeLaws:ValueObject.UnitOfMeasure	S3	単位付きの値の実装が無い
-verifies:RuntimeLaws:ValueObject.Struct	S3	値型の値オブジェクトの実装が無い
+verifies:RuntimeLaws:ValueObject.Equality	S4	sealed partial class の形の値オブジェクトの ==、!= を generator が作らない
+verifies:RuntimeLaws:ValueObject.Ordering	S4	[Comparable] の値オブジェクトの順序を generator が作らない
+verifies:RuntimeLaws:ValueObject.UnitOfMeasure	S4	[Quantity] の値オブジェクトを generator が作らない
+verifies:RuntimeLaws:ValueObject.Struct	S4	readonly partial struct の値オブジェクトを generator が作らない
 verifies:BuildIntegration:AnalysisIntegrity.SeverityConfiguration	S4	重大度を上げる設定が build に効くことの統合のテストが無い
 verifies:BuildIntegration:AnalysisIntegrity.SupportedCompiler	S4	コンパイラの下限を確かめる診断が無い
 verifies:BuildIntegration:ClosedClass.Polyfill	S4	IsClosedTypeAttribute を生成する generator が無い

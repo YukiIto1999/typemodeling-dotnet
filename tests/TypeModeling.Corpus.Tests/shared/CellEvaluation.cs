@@ -55,7 +55,7 @@ internal static class CellEvaluation
             return null;
         }
 
-        var printed = CellCompilation.Run(compiled.Compilation);
+        var printed = CellCompilation.Run(compiled.Compilation, runtime);
         return printed == expected.Prints ? null : $"Probe.Run() が「{printed}」を返す。期待は「{expected.Prints}」";
     }
 

@@ -71,8 +71,9 @@ internal static partial class CellCompilation
 
     /// <summary>compile した assembly の Probe.Run() を、使い捨ての load context で実行する</summary>
     /// <param name="compilation">error の無い compilation</param>
+    /// <param name="runtime">compile した実行時。netstandard2.0 なら TypeModeling の netstandard2.0 の build を読み込む</param>
     /// <returns>戻り値か、実行できない理由</returns>
-    public static string Run(Compilation compilation)
+    public static string Run(Compilation compilation, Runtime runtime)
     {
         using var image = new MemoryStream();
         var emitted = compilation.Emit(image);
@@ -82,7 +83,7 @@ internal static partial class CellCompilation
         }
 
         image.Position = 0;
-        var context = new AssemblyLoadContext("corpus-probe", isCollectible: true);
+        var context = new ProbeLoadContext(runtime == Runtime.NetStandard20 ? CorpusHost.AssetDirectory(runtime) : null);
         try
         {
             var run = context.LoadFromStream(image).GetType("Probe")?.GetMethod("Run", BindingFlags.Public | BindingFlags.Static, Type.EmptyTypes);
@@ -120,4 +121,14 @@ internal static partial class CellCompilation
 
     [GeneratedRegex(@"//\s*#(?<label>[\w.-]+)\s*$")]
     private static partial Regex LabelPattern();
+
+    /// <summary>probe の使い捨ての load context。TypeModeling だけを指定の置き場の build から読み、他は host と共有する</summary>
+    /// <param name="typeModelingDirectory">TypeModeling の build の置き場。null なら host の net10.0 の build を使う</param>
+    private sealed class ProbeLoadContext(string? typeModelingDirectory) : AssemblyLoadContext("corpus-probe", isCollectible: true)
+    {
+        protected override Assembly? Load(AssemblyName assemblyName) =>
+            typeModelingDirectory is not null && assemblyName.Name == "TypeModeling"
+                ? LoadFromAssemblyPath(Path.Combine(typeModelingDirectory, "TypeModeling.dll"))
+                : null;
+    }
 }
