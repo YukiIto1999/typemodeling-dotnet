@@ -14,7 +14,7 @@ public sealed class UnionGenerator : IIncrementalGenerator
     {
         context.RegisterPostInitializationOutput(static output =>
         {
-            output.AddEmbeddedAttributeDefinition();
+            output.AddSource(UnionPolyfillSource.EmbeddedAttributeHintName, UnionPolyfillSource.EmbeddedAttributeText);
             output.AddSource(UnionPolyfillSource.HintName, UnionPolyfillSource.Text);
         });
 
