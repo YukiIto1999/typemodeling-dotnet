@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Operations;
 namespace TypeModeling.Analyzers.Diagnostics.ResultUsage;
 
 /// <summary>Result の未初期化の構築と、case 型への cast による部分的な取り出しの検出</summary>
-/// <remarks>architecture-standard の connection と inspection が求める Result の規律</remarks>
+/// <remarks>architecture-standard の means/csharp/connection.md が求める Result の規律</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ResultUsageAnalyzer : DiagnosticAnalyzer
 {
@@ -21,7 +21,8 @@ public sealed class ResultUsageAnalyzer : DiagnosticAnalyzer
         messageFormat: "default の Result は成功でも失敗でもない未初期化の値になる。Result.Succeeded か Result.Failed で構築する。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>case 型への cast による取り出しの診断</summary>
     private static readonly DiagnosticDescriptor CaseCastRule = new(
@@ -30,10 +31,12 @@ public sealed class ResultUsageAnalyzer : DiagnosticAnalyzer
         messageFormat: "Result の Value を case 型へ cast すると、他の case で例外になる。網羅した switch 式、IsFailed、Match で取り出す。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>対応する診断規則</summary>
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [UninitializedRule, CaseCastRule];
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
+    [UninitializedRule, CaseCastRule];
 
     /// <summary>operation 解析の登録</summary>
     /// <param name="context">解析登録 context</param>
@@ -46,8 +49,15 @@ public sealed class ResultUsageAnalyzer : DiagnosticAnalyzer
             if (start.Compilation.GetTypeByMetadataName(ResultMetadataName) is not { } result)
                 return;
 
-            start.RegisterOperationAction(operation => AnalyzeDefault(operation, result), OperationKind.DefaultValue, OperationKind.ObjectCreation);
-            start.RegisterOperationAction(operation => AnalyzeCast(operation, result), OperationKind.Conversion);
+            start.RegisterOperationAction(
+                operation => AnalyzeDefault(operation, result),
+                OperationKind.DefaultValue,
+                OperationKind.ObjectCreation
+            );
+            start.RegisterOperationAction(
+                operation => AnalyzeCast(operation, result),
+                OperationKind.Conversion
+            );
         });
     }
 
@@ -59,11 +69,16 @@ public sealed class ResultUsageAnalyzer : DiagnosticAnalyzer
         var uninitialized = context.Operation switch
         {
             IDefaultValueOperation operation => IsResult(operation.Type, result),
-            IObjectCreationOperation { Constructor.Parameters.IsEmpty: true } operation => IsResult(operation.Type, result),
+            IObjectCreationOperation { Constructor.Parameters.IsEmpty: true } operation => IsResult(
+                operation.Type,
+                result
+            ),
             _ => false,
         };
         if (uninitialized)
-            context.ReportDiagnostic(Diagnostic.Create(UninitializedRule, context.Operation.Syntax.GetLocation()));
+            context.ReportDiagnostic(
+                Diagnostic.Create(UninitializedRule, context.Operation.Syntax.GetLocation())
+            );
     }
 
     /// <summary>Result の Value から case 型への明示的な変換の報告</summary>
@@ -72,11 +87,17 @@ public sealed class ResultUsageAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeCast(OperationAnalysisContext context, INamedTypeSymbol result)
     {
         var conversion = (IConversionOperation)context.Operation;
-        if (conversion.IsImplicit || conversion.Operand is not IPropertyReferenceOperation { Property.Name: "Value" } value)
+        if (
+            conversion.IsImplicit
+            || conversion.Operand
+                is not IPropertyReferenceOperation { Property.Name: "Value" } value
+        )
             return;
 
         if (IsResult(value.Property.ContainingType, result))
-            context.ReportDiagnostic(Diagnostic.Create(CaseCastRule, conversion.Syntax.GetLocation()));
+            context.ReportDiagnostic(
+                Diagnostic.Create(CaseCastRule, conversion.Syntax.GetLocation())
+            );
     }
 
     /// <summary>Result 型かの判定</summary>
@@ -84,5 +105,6 @@ public sealed class ResultUsageAnalyzer : DiagnosticAnalyzer
     /// <param name="result">Result 型の定義</param>
     /// <returns>Result の構築形なら true</returns>
     private static bool IsResult(ITypeSymbol? type, INamedTypeSymbol result) =>
-        type is INamedTypeSymbol named && SymbolEqualityComparer.Default.Equals(named.OriginalDefinition, result);
+        type is INamedTypeSymbol named
+        && SymbolEqualityComparer.Default.Equals(named.OriginalDefinition, result);
 }
