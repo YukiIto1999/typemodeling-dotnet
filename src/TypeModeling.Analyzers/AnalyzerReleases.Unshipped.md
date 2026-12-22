@@ -10,5 +10,7 @@ TYPMOD026 | TypeModeling | Error | C# 15 より前の版での union の値へ�
 TYPMOD027 | TypeModeling | Warning | C# 15 より前の版での union への Value の property pattern の警告(Roslyn 5.12 が error にする)
 TYPMOD028 | TypeModeling | Warning | null を取りうる case 型を持つ union の Value の照合で、null を扱わないことの警告(C# 15 の union の照合の CS8655 に対応)
 TYPMOD029 | TypeModeling | Error | Never と値を持たない struct の値を null、default、cast、引数なしの構築で作ることの禁止
+TYPMOD030 | TypeModeling | Warning | 閉じた型と union の case 型の書き込める field、property、indexer の警告(F# の record と union の case の不変に対応)
+TYPMOD031 | TypeModeling | Warning | 閉じた型と union の case の record が参照で比べる member を持つことの警告(F# の record と union の構造の等価に対応)
 TYPMOD040 | TypeModeling | Error | 閉じた階層のどの型も実装しない interface への明示の変換の禁止(C# 15 の閉じた class の仕様の CS0030 に対応)
 TYPMOD050 | TypeModeling | Error | 比較できない型引数を持つ Result と Option の順序の比較の禁止(F# の comparison の制約と Rust の Ord の境界に対応)

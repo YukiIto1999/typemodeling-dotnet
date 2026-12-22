@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Analyzers.Diagnostics.CaseShape;
 using TypeModeling.Analyzers.Diagnostics.ClosedEnum;
 using TypeModeling.Analyzers.Diagnostics.ClosedType;
 using TypeModeling.Analyzers.Diagnostics.ExplicitCase;
@@ -23,6 +24,17 @@ namespace TypeModeling.Analyzers.Tests;
 /// <summary>利用者へ公開する診断と抑止の ID、重大度、題、メッセージの契約</summary>
 public sealed class DiagnosticContractTests
 {
+    /// <summary>CaseShapeAnalyzer が公開する診断</summary>
+    [Test]
+    public Task CaseShapeAnalyzer_publishes_its_diagnostics() =>
+        AssertDiagnostics(
+            new CaseShapeAnalyzer(),
+            [
+                "TYPMOD030 | Warning | 閉じた型と union の case 型の書き込める field、property、indexer | case 型 '{0}' の '{1}' は書き込めるので、作った後に値が変わる。get か init だけの property か、readonly の field にする。",
+                "TYPMOD031 | Warning | 閉じた型と union の case の record が参照で比べる member を持つこと | record '{0}' の '{1}' は参照で比べる型 '{2}' なので、同じ内容の値が等しくならない。値で比べる型にするか、Equals を書く。",
+            ]
+        );
+
     /// <summary>ClosedEnumAnalyzer が公開する診断</summary>
     [Test]
     public Task ClosedEnumAnalyzer_publishes_its_diagnostics() =>

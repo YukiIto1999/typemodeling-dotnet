@@ -4,11 +4,10 @@ corpus-coverage:*>*	S4	移行の code fix の assembly が無く、code fix を�
 corpus-coverage:AnalysisIntegrity.UnweakenedDiagnostics/*	S4	analysis の健全性の群の case が無い
 corpus-coverage:DataTypeShape.CopyAndUpdate/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:DataTypeShape.Derivation/*	S4	Result と F#/Rust の群の case が無い
-corpus-coverage:DataTypeShape.Immutability/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:DataTypeShape.NestedCases/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:DataTypeShape.NonExhaustive/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:DataTypeShape.RecursiveTypes/*	S4	Result と F#/Rust の群の case が無い
-corpus-coverage:DataTypeShape.StructuralEquality/*	S4	Result と F#/Rust の群の case が無い
+corpus-coverage:DataTypeShape.StructuralEquality/EquatableClass	S4	[Equatable] の class の等価を作る generator が無い
 corpus-coverage:DataTypeShape.StructuralOrdering/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:Serialization.ValueObjectJson/*	S4	値オブジェクトなどの群の case が無い
 corpus-coverage:ValueObject.Construction/*	S4	値オブジェクトなどの群の case が無い

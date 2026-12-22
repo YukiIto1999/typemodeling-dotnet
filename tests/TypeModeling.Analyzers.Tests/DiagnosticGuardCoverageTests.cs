@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Analyzers.Diagnostics.CaseShape;
 using TypeModeling.Analyzers.Diagnostics.ClosedEnum;
 using TypeModeling.Analyzers.Diagnostics.ClosedType;
 using TypeModeling.Analyzers.Diagnostics.ExhaustiveStatement;
@@ -51,6 +52,7 @@ public sealed class DiagnosticGuardCoverageTests
     {
         DiagnosticAnalyzer[] analyzers =
         [
+            new CaseShapeAnalyzer(),
             new ClosedClassInterfaceConversionAnalyzer(),
             new ClosedEnumAnalyzer(),
             new ClosedTypeDeclarationAnalyzer(),
