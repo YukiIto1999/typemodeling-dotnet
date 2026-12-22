@@ -65,4 +65,15 @@ public sealed partial class DiagnosticContractTests
                 "TYPMOD325 | Info | C# 9 の record に書き換えられる [Equatable] の class | [Equatable] の class '{0}' は、get だけの property を位置引数にした C# 9 の sealed record に書き換えられる。生成した With の method の呼び出しは with 式になる。",
             ]
         );
+
+    /// <summary>UnionMatchingMigrationAnalyzer が公開する診断</summary>
+    [Test]
+    public Task UnionMatchingMigrationAnalyzer_publishes_its_diagnostics() =>
+        AssertDiagnostics(
+            new UnionMatchingMigrationAnalyzer(),
+            [
+                "TYPMOD302 | Info | C# 15 の union の照合に書き換えられる Value への照合 | union '{0}' の Value への照合は、C# 15 の union への照合に書き換えられる。",
+                "TYPMOD306 | Info | C# 15 の一つの pattern に書き換えられる入れ子の Value への照合 | union '{0}' の case の中の union の Value への照合は、C# 15 の一つの入れ子の pattern に書き換えられる。",
+            ]
+        );
 }
