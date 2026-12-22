@@ -2,7 +2,6 @@
 # 実装するときは provider の class「{ID から TypeModeling. を除いた名前}Fix」を足し、この行を消す。
 codefix:TypeModeling.AddUnionValueAccess	S4	移行の群(TYPMOD026 の .Value を足す書き換え)の provider が無い
 codefix:TypeModeling.UseUnionValueExpression	S4	移行の群(TYPMOD027 の { Value: p } を .Value への照合にする書き換え)の provider が無い
-codefix:TypeModeling.AddMissingCases	S4	移行の群(TYPMOD025 の扱わない case の節を足す書き換え)の provider が無い
 codefix:TypeModeling.AddNullArm	S4	移行の群(TYPMOD028 の null の arm を足す書き換え)の provider が無い
 codefix:TypeModeling.MigrateUnionDeclaration	S4	移行の群([Union] から union 宣言)の provider が無い
 codefix:TypeModeling.MigrateUnionMatching	S4	移行の群(Value への照合から union の照合)の provider が無い
