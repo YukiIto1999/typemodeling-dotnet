@@ -57,6 +57,7 @@ public sealed class DiagnosticGuardCoverageTests
         [
             new CaseShapeAnalyzer(),
             new ClosedClassInterfaceConversionAnalyzer(),
+            new ClosedClassMigrationAnalyzer(),
             new ClosedEnumAnalyzer(),
             new ClosedTypeDeclarationAnalyzer(),
             new DerivationAnalyzer(),
@@ -73,6 +74,8 @@ public sealed class DiagnosticGuardCoverageTests
             new UnionNullAnalyzer(),
             new UnionPatternAnalyzer(),
             new UnionTypeAnalyzer(),
+            new UnionDeclarationMigratableAnalyzer(),
+            new UnionInterfaceConversionAnalyzer(),
             new UnionPartialConstructorFormAnalyzer(),
             new UnreachableArmAnalyzer(),
             new ValueObjectConstructionAnalyzer(),

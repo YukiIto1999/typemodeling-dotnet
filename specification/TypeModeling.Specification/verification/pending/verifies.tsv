@@ -1,4 +1,2 @@
 # [Verifies] の名指しが無い能力。key は verifies:{検査の種類}:{能力の ID}。各行は「key<TAB>段階<TAB>理由」。
 # 台帳の key は失敗しなければならず、通ったら消す。受入(S6)の条件は verification/pending の全てのファイルが空であること。
-verifies:BuildIntegration:AnalysisIntegrity.SeverityConfiguration	S4	重大度を上げる設定が build に効くことの統合のテストが無い
-verifies:BuildIntegration:AnalysisIntegrity.SupportedCompiler	S4	コンパイラの下限を確かめる診断が無い

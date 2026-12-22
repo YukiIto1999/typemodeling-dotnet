@@ -147,7 +147,7 @@ internal static class FillerPatterns
     /// <param name="typeText">参照の可否を判定する switch の位置の文脈</param>
     /// <param name="compilation">派生を探す compilation</param>
     /// <returns>取りうる派生の構築形。全ての派生を名前で挙げられなければ空</returns>
-    private static ImmutableArray<INamedTypeSymbol> PossibleSubtypes(
+    internal static ImmutableArray<INamedTypeSymbol> PossibleSubtypes(
         INamedTypeSymbol closedClass,
         TypeText typeText,
         Compilation compilation

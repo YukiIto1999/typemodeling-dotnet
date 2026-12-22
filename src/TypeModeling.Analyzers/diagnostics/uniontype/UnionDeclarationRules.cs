@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -18,62 +20,66 @@ internal static class UnionDeclarationRules
     /// <param name="location">報告する位置</param>
     internal static void Check(SymbolAnalysisContext context, INamedTypeSymbol type, Location? location)
     {
-        if (type.TypeKind != TypeKind.Struct)
-            context.ReportDiagnostic(Diagnostic.Create(UnionTypeRules.NotStruct, location, type.Name));
-
-        if (!PartialDeclaration.AllContainersArePartial(type))
-            context.ReportDiagnostic(Diagnostic.Create(UnionTypeRules.NonPartialContainer, location, type.Name));
-
-        if (UnionTypeSet.MemberProvider(type) is not null)
-            context.ReportDiagnostic(Diagnostic.Create(UnionTypeRules.MemberProvider, location, type.Name));
-
-        foreach (var member in type.GetMembers())
-            CheckMember(context, type, member);
+        foreach (var (rule, at) in Violations(type, location, context.CancellationToken))
+            context.ReportDiagnostic(Diagnostic.Create(rule, at, type.Name));
     }
 
-    /// <summary>member の制約の検査</summary>
-    /// <param name="context">symbol 解析 context</param>
+    /// <summary>union 宣言の形の制約に反する箇所</summary>
     /// <param name="type">union 宣言の形の型</param>
-    /// <param name="member">検査する member</param>
+    /// <param name="location">型の全体に掛かる違反の位置</param>
+    /// <param name="cancellationToken">取り消しの token</param>
+    /// <returns>違反の規則と位置の列</returns>
     /// <remarks>
     /// 自動実装 property と field キーワードの property は backing field を持つので、instance field として数える。
-    /// generator が足した Value の backing field と Case の形のコンストラクタは生成 source の位置にあり、生成 code を解析しない設定が報告から外す。
+    /// generator が足した Value の backing field と Case の形のコンストラクタも生成 source の位置で違反に数える。
+    /// 報告は、生成 code を解析しない設定が生成 source の位置を外す
     /// </remarks>
-    private static void CheckMember(SymbolAnalysisContext context, INamedTypeSymbol type, ISymbol member)
+    internal static IEnumerable<(DiagnosticDescriptor Rule, Location? Location)> Violations(INamedTypeSymbol type, Location? location, CancellationToken cancellationToken)
     {
-        var location = member.Locations.FirstOrDefault();
-        switch (member)
+        if (type.TypeKind != TypeKind.Struct)
+            yield return (UnionTypeRules.NotStruct, location);
+
+        if (!PartialDeclaration.AllContainersArePartial(type))
+            yield return (UnionTypeRules.NonPartialContainer, location);
+
+        if (UnionTypeSet.MemberProvider(type) is not null)
+            yield return (UnionTypeRules.MemberProvider, location);
+
+        foreach (var member in type.GetMembers())
         {
-            case IFieldSymbol { IsStatic: false }:
-            case IEventSymbol { IsStatic: false } @event when (@event.PartialImplementationPart ?? @event).AddMethod is { IsImplicitlyDeclared: true }:
-                context.ReportDiagnostic(Diagnostic.Create(UnionTypeRules.InstanceField, location, type.Name));
-                break;
-            case IMethodSymbol { MethodKind: MethodKind.Constructor, IsImplicitlyDeclared: false } constructor
-                when !UnionDeclarationShape.IsCaseConstructor(constructor):
-                CheckConstructor(context, type, constructor, location);
-                break;
+            if (MemberViolation(member, cancellationToken) is { } rule)
+                yield return (rule, member.Locations.FirstOrDefault());
         }
     }
 
-    /// <summary>partial でないコンストラクタの制約の検査</summary>
-    /// <param name="context">symbol 解析 context</param>
-    /// <param name="type">union 宣言の形の型</param>
+    /// <summary>member が反する制約</summary>
+    /// <param name="member">検査する member</param>
+    /// <param name="cancellationToken">取り消しの token</param>
+    /// <returns>反する規則。反しないなら null</returns>
+    private static DiagnosticDescriptor? MemberViolation(ISymbol member, CancellationToken cancellationToken) => member switch
+    {
+        IFieldSymbol { IsStatic: false } => UnionTypeRules.InstanceField,
+        IEventSymbol { IsStatic: false } @event when (@event.PartialImplementationPart ?? @event).AddMethod is { IsImplicitlyDeclared: true } =>
+            UnionTypeRules.InstanceField,
+        IMethodSymbol { MethodKind: MethodKind.Constructor, IsImplicitlyDeclared: false } constructor
+            when !UnionDeclarationShape.IsCaseConstructor(constructor) => ConstructorViolation(constructor, cancellationToken),
+        _ => null,
+    };
+
+    /// <summary>partial でないコンストラクタが反する制約</summary>
     /// <param name="constructor">検査するコンストラクタ</param>
-    /// <param name="location">報告する位置</param>
-    private static void CheckConstructor(SymbolAnalysisContext context, INamedTypeSymbol type, IMethodSymbol constructor, Location? location)
+    /// <param name="cancellationToken">取り消しの token</param>
+    /// <returns>反する規則。反しないなら null</returns>
+    private static DiagnosticDescriptor? ConstructorViolation(IMethodSymbol constructor, CancellationToken cancellationToken)
     {
         if (constructor is { DeclaredAccessibility: Accessibility.Public, Parameters.Length: 1 })
-        {
-            context.ReportDiagnostic(Diagnostic.Create(UnionTypeRules.SingleParameterConstructor, location, type.Name));
-            return;
-        }
+            return UnionTypeRules.SingleParameterConstructor;
 
         var implementation = constructor.PartialImplementationPart ?? constructor;
-        var callsThis = implementation.DeclaringSyntaxReferences[0].GetSyntax(context.CancellationToken) is ConstructorDeclarationSyntax
+        var callsThis = implementation.DeclaringSyntaxReferences[0].GetSyntax(cancellationToken) is ConstructorDeclarationSyntax
         {
             Initializer.ThisOrBaseKeyword.RawKind: (int)SyntaxKind.ThisKeyword,
         };
-        if (!callsThis)
-            context.ReportDiagnostic(Diagnostic.Create(UnionTypeRules.ConstructorWithoutThis, location, type.Name));
+        return callsThis ? null : UnionTypeRules.ConstructorWithoutThis;
     }
 }

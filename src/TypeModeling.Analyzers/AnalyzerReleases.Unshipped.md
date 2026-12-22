@@ -19,6 +19,9 @@ TYPMOD055 | TypeModeling | Error | [Comparable] の型の、順序を持たな�
 TYPMOD056 | TypeModeling | Error | 数でない基底値を持つ型と、[ValueObject] の無い型への [Quantity] の禁止(F# の単位が数の型にだけ付くことに対応)
 TYPMOD057 | TypeModeling | Warning | [Equatable] の型が参照で比べる member を持つことの警告
 TYPMOD059 | TypeModeling | Error | 閉じた型の中の、generator が sealed と基底型を補えない入れ子の partial の宣言の禁止(F# の union の型の中に並べる case に対応)
+TYPMOD301 | TypeModeling | Info | C# 15 の union 宣言に書き換えられる [Union] の Case の宣言(code fix が union 宣言に書き換える)
+TYPMOD303 | TypeModeling | Info | C# 15 の closed に書き換えられる [Closed] abstract の宣言(code fix が [Closed] と abstract を外して closed を付ける)
 TYPMOD304 | TypeModeling | Warning | 廃止を予告中の partial コンストラクタの union 宣言の形(code fix が partial void Case の宣言に書き換える)
 TYPMOD305 | TypeModeling | Warning | 廃止を予告中の [ValueObject<T>] の record の値オブジェクトの形(code fix が [ValueObject] の sealed partial class に書き換える)
+TYPMOD307 | TypeModeling | Info | C# 15 の union 変換に書き換えられる interface の case からの new による構築(code fix が new を外す)
 TYPMOD325 | TypeModeling | Info | C# 9 の record に書き換えられる [Equatable] の class(code fix が位置引数の sealed record に書き換え、生成した With の呼び出しを with 式にする)

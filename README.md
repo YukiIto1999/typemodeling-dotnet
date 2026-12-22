@@ -52,6 +52,7 @@ The build fails with an error when the analysis is missing or weakened:
 | TYPMOD203 | The analyzer is not among the project's analyzers, for example because a `ProjectReference` or an `Analyzer` item was removed |
 | TYPMOD022 | A setting weakens a TypeModeling diagnostic (see below) |
 | TYPMOD204 | A C# project of the solution, or a C# project that a project of the solution references, does not import the props (see below) |
+| TYPMOD205 | The compiler is older than Roslyn 4.14 (Visual Studio 17.14, .NET SDK 9.0.300), which cannot load the analyzer and the generators |
 
 The build judges the configuration it builds. A defect that exists only in `Release` is found when `Release` is built, and a `Release` build of any project passes these checks only if the analyzer is attached and not stopped or weakened in `Release`. Build each configuration that you ship.
 
@@ -249,11 +250,12 @@ It reports these settings:
 - `dotnet_diagnostic.<id>.severity` in an `.editorconfig` or a global config that lowers the diagnostic, for example to `none`, `silent`, `suggestion`, or `warning` for an error.
 - `dotnet_analyzer_diagnostic.severity` or `dotnet_analyzer_diagnostic.category-TypeModeling.severity` set to `none`, `silent`, or `suggestion`.
 - `NoWarn` or another compiler setting that suppresses or lowers a diagnostic.
-- A `#pragma warning disable` of a TypeModeling diagnostic, or a bare `#pragma warning disable`, without a `restore` in the same file.
-- An assembly-wide `SuppressMessage` of a TypeModeling diagnostic.
+- A `#pragma warning disable` of a TypeModeling diagnostic, or a bare `#pragma warning disable`, also when a `restore` closes it.
+- A `SuppressMessage` or `UnconditionalSuppressMessage` of a TypeModeling diagnostic, on the assembly, the module, a type, a member, or a parameter, also when `Scope` and `Target` narrow it.
 
-TYPMOD021 is off by default, so it is not guarded.
+TYPMOD021 is off by default, so it is not guarded, and a project that enables it may turn it off again in a scope.
 A `SuppressMessage` at assembly scope that names TYPMOD022 itself suppresses even this diagnostic, because the compiler applies it to every diagnostic.
+A narrower one that names TYPMOD022 is reported without a source location, outside the scope it would hide.
 
 ### Explicit cases
 

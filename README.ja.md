@@ -52,6 +52,7 @@ analysis が欠けるか弱められると、build は error で失敗する。
 | TYPMOD203 | analyzer が project の analyzer に含まれない。たとえば `ProjectReference` や `Analyzer` の item を外している |
 | TYPMOD022 | TypeModeling の診断を弱める設定がある(下の節) |
 | TYPMOD204 | solution の C# project か、solution の project が参照する C# project が props を取り込んでいない(下の説明) |
+| TYPMOD205 | compiler が analyzer と generator を読み込めない Roslyn 4.14(Visual Studio 17.14、.NET SDK 9.0.300)より古い |
 
 build は、build する構成だけを判定する。`Release` だけにある欠陥は、`Release` を build した時に見つかる。いずれの project の `Release` の build も、`Release` で analyzer が attach され、止められず、弱められていない場合にだけ通る。出荷する構成は、それぞれ build する。
 
@@ -255,11 +256,12 @@ compiler が解釈しないので効かない設定、たとえば `dotnet_diagn
 - `.editorconfig` や global config の `dotnet_diagnostic.<id>.severity` が診断を下げる設定。たとえば error の診断を `none`、`silent`、`suggestion`、`warning` にする。
 - `dotnet_analyzer_diagnostic.severity` と `dotnet_analyzer_diagnostic.category-TypeModeling.severity` を `none`、`silent`、`suggestion` にする設定。
 - 診断を抑止するか下げる `NoWarn` などの compiler の設定。
-- 同じ file の中で `restore` しない、TypeModeling の診断の `#pragma warning disable` と、診断を指定しない `#pragma warning disable`。
-- TypeModeling の診断を assembly 全体で抑止する `SuppressMessage`。
+- TypeModeling の診断の `#pragma warning disable` と、診断を指定しない `#pragma warning disable`。`restore` で範囲を閉じても報告する。
+- TypeModeling の診断を抑止する `SuppressMessage` と `UnconditionalSuppressMessage`。assembly、module、型、member、引数のどれに付けても、`Scope` と `Target` で範囲を絞っても報告する。
 
-既定で無効な TYPMOD021 は守らない。
+既定で無効な TYPMOD021 は守らないので、有効にした project が範囲を決めて戻してよい。
 assembly 全体を対象にして TYPMOD022 自身を挙げる `SuppressMessage` は、compiler が全ての診断に適用するので、この診断も抑止する。
+それより狭い範囲で TYPMOD022 を挙げる属性は、隠す範囲の外に、source の位置を持たずに報告する。
 
 ### case の明示
 

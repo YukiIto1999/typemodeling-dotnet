@@ -1,7 +1,5 @@
 # corpus の網羅(tests/TypeModeling.Corpus.Tests の CorpusCoverage)。key は形が corpus-coverage:{能力}/{形}、移行が corpus-coverage:{能力}/{前の形}>{後の形}。
 # 各行は「key<TAB>段階<TAB>理由」。S4 の群ごとに case を書いたら、その能力の行を消す。
-corpus-coverage:AnalysisIntegrity.UnweakenedDiagnostics/*	S4	analysis の健全性の群の case が無い
-corpus-coverage:ClosedClass.Polyfill/ClosedAttribute>ClosedModifier	S4	移行の群(TYPMOD303)の code fix が無く、移行する case を書いていない
 corpus-coverage:DataTypeShape.CopyAndUpdate/WithMethods>WithExpression	S4	移行の群(TYPMOD325)の code fix が無く、移行する case を書いていない
 corpus-coverage:DataTypeShape.StructuralEquality/EquatableClass>Record	S4	移行の群(TYPMOD325)の code fix が無く、移行する case を書いていない
 corpus-coverage:ValueObject.Declaration/ValueObjectRecord>ValueObjectClass	S4	移行の群(TYPMOD305)の code fix が無く、移行する case を書いていない

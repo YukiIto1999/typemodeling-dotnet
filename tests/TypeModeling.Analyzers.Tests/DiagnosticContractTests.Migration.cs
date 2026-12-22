@@ -6,6 +6,36 @@ namespace TypeModeling.Analyzers.Tests;
 /// <summary>利用者へ公開する診断と抑止の ID、重大度、題、メッセージの契約</summary>
 public sealed partial class DiagnosticContractTests
 {
+    /// <summary>UnionDeclarationMigratableAnalyzer が公開する診断</summary>
+    [Test]
+    public Task UnionDeclarationMigratableAnalyzer_publishes_its_diagnostics() =>
+        AssertDiagnostics(
+            new UnionDeclarationMigratableAnalyzer(),
+            [
+                "TYPMOD301 | Info | C# 15 の union 宣言に書き換えられる [Union] の宣言 | [Union] と Case で宣言した '{0}' は、C# 15 の union 宣言 'union {0}({1})' に書き換えられる。",
+            ]
+        );
+
+    /// <summary>ClosedClassMigrationAnalyzer が公開する診断</summary>
+    [Test]
+    public Task ClosedClassMigrationAnalyzer_publishes_its_diagnostics() =>
+        AssertDiagnostics(
+            new ClosedClassMigrationAnalyzer(),
+            [
+                "TYPMOD303 | Info | C# 15 の closed に書き換えられる [Closed] abstract の宣言 | [Closed] abstract の '{0}' は C# 15 の closed で宣言できる。[Closed] と abstract を外し、closed を付ける。",
+            ]
+        );
+
+    /// <summary>UnionInterfaceConversionAnalyzer が公開する診断</summary>
+    [Test]
+    public Task UnionInterfaceConversionAnalyzer_publishes_its_diagnostics() =>
+        AssertDiagnostics(
+            new UnionInterfaceConversionAnalyzer(),
+            [
+                "TYPMOD307 | Info | C# 15 の union 変換に書き換えられる interface の case からの new による構築 | interface 型の case の値からの '{0}' の構築は C# 15 の union 変換で書ける。new を外し、値をそのまま '{0}' に変換する。",
+            ]
+        );
+
     /// <summary>UnionPartialConstructorFormAnalyzer が公開する診断</summary>
     [Test]
     public Task UnionPartialConstructorFormAnalyzer_publishes_its_diagnostics() =>
