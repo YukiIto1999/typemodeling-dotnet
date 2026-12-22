@@ -12,6 +12,9 @@ public sealed class ClosedSubtypeCountGenerator : IIncrementalGenerator
     /// <summary>生成 source の hint 名</summary>
     private const string HintName = "TypeModeling.ClosedSubtypeCount.g.cs";
 
+    /// <summary>派生の数を残す assembly 属性の metadata 名</summary>
+    private const string CountAttributeMetadataName = "TypeModeling.Domain.ClosedSubtypeCountAttribute";
+
     /// <summary>compilation から派生の数の属性を作る pipeline の登録</summary>
     /// <param name="context">incremental generator の初期化 context</param>
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -27,10 +30,16 @@ public sealed class ClosedSubtypeCountGenerator : IIncrementalGenerator
 
     /// <summary>compilation の閉じた class ごとの派生の数の属性</summary>
     /// <param name="compilation">数える compilation</param>
-    /// <returns>assembly 属性の source</returns>
+    /// <returns>assembly 属性の source。TypeModeling の実行時ライブラリを参照しない compilation では属性を書かない</returns>
+    /// <remarks>
+    /// analyzer は実行時ライブラリを参照しない project にも渡るので、属性の型がある compilation だけで書く。
+    /// closed で宣言した class も数え、それより前の版で利用する assembly の網羅に使う
+    /// </remarks>
     private static string Source(Compilation compilation)
     {
-        var lines = ClosedSubtypes
+        var lines = compilation.GetTypeByMetadataName(CountAttributeMetadataName) is null
+            ? []
+            : ClosedSubtypes
             .DeclaredTypes(compilation.Assembly)
             .Where(type => ClosedTypeSet.IsClosedClass(type) && IsNamedFromAssembly(type))
             .Select(closed =>

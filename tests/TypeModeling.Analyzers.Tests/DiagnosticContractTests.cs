@@ -33,6 +33,16 @@ public sealed class DiagnosticContractTests
             ]
         );
 
+    /// <summary>ClosedClassInterfaceConversionAnalyzer が公開する診断</summary>
+    [Test]
+    public Task ClosedClassInterfaceConversionAnalyzer_publishes_its_diagnostics() =>
+        AssertDiagnostics(
+            new ClosedClassInterfaceConversionAnalyzer(),
+            [
+                "TYPMOD040 | Error | 閉じた階層のどの型も実装しない interface への変換 | 閉じた class '{0}' の階層のどの型も interface '{1}' を実装しないので、変換は必ず失敗する。",
+            ]
+        );
+
     /// <summary>ClosedTypeDeclarationAnalyzer が公開する診断</summary>
     [Test]
     public Task ClosedTypeDeclarationAnalyzer_publishes_its_diagnostics() =>

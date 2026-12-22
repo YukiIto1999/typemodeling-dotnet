@@ -49,6 +49,7 @@ public sealed class DiagnosticGuardCoverageTests
     {
         DiagnosticAnalyzer[] analyzers =
         [
+            new ClosedClassInterfaceConversionAnalyzer(),
             new ClosedEnumAnalyzer(),
             new ClosedTypeDeclarationAnalyzer(),
             new DiagnosticGuardAnalyzer(),
