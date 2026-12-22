@@ -14,57 +14,84 @@ internal static class FillerPatterns
     /// <param name="positions">pattern が型を調べる部分値の位置</param>
     /// <param name="typeText">派生の参照の可否を判定する switch の位置の文脈</param>
     /// <param name="compilation">派生を探す compilation</param>
-    /// <returns>入力全体に当てる pattern の文字列</returns>
-    internal static ImmutableArray<string> For(
+    /// <returns>入力全体に当てる、元の arm の前と後に置く pattern の文字列</returns>
+    internal static FillerPlan For(
         IEnumerable<PatternPosition> positions,
         TypeText typeText,
         Compilation compilation
-    ) =>
-        [
-            .. positions
-                .SelectMany(position =>
-                    (
-                        position.Union is { } union
-                            ? UnionValueLeaves(union, typeText, compilation)
-                            : Leaves(position.Type, typeText, compilation)
-                    ).Select(position.Path.Wrap)
-                )
-                .Distinct(),
-        ];
+    )
+    {
+        var leaves = positions
+            .SelectMany(position =>
+                PositionLeaves(position, typeText, compilation)
+                    .Select(leaf => leaf with { Pattern = position.Path.Wrap(leaf.Pattern) })
+            )
+            .Distinct()
+            .ToArray();
+        return new(
+            [.. leaves.Where(leaf => !leaf.AfterArms).Select(leaf => leaf.Pattern)],
+            [.. leaves.Where(leaf => leaf.AfterArms).Select(leaf => leaf.Pattern)]
+        );
+    }
 
-    /// <summary>union 型の Value の位置に当てる、case 型でない値を覆う pattern</summary>
-    /// <param name="union">union 型</param>
+    /// <summary>一つの位置に当てる、存在しない値の領域を覆う pattern</summary>
+    /// <param name="position">pattern が型を調べる部分値の位置</param>
     /// <param name="typeText">派生の参照の可否を判定する switch の位置の文脈</param>
     /// <param name="compilation">派生を探す compilation</param>
-    /// <returns>Value に当てる pattern の文字列</returns>
+    /// <returns>部分値に当てる pattern</returns>
+    private static IEnumerable<Leaf> PositionLeaves(
+        PatternPosition position,
+        TypeText typeText,
+        Compilation compilation
+    ) =>
+        position.Union is { } union
+            ? UnionLeaves(union, position.MatchesUnion, typeText, compilation)
+            : Leaves(position.Type, typeText, compilation);
+
+    /// <summary>union 型の位置に当てる、case 型でない値と値を持たない case 型を覆う pattern</summary>
+    /// <param name="union">union 型</param>
+    /// <param name="matchesUnion">言語が union 型の値への pattern を Value に当てる位置なら true</param>
+    /// <param name="typeText">派生の参照の可否を判定する switch の位置の文脈</param>
+    /// <param name="compilation">派生を探す compilation</param>
+    /// <returns>位置に当てる pattern</returns>
     /// <remarks>
     /// C# 15 の「Union exhaustiveness」と同じく、union 型は case 型で尽くされるとみなす。
+    /// 言語が union の照合を持つなら compiler が既にそうみなすので、case 型でない値を覆う pattern は足さない。
     /// null は default の union の Value で取りうる値なので覆わず、null の arm を到達できるまま残す
     /// </remarks>
-    private static IEnumerable<string> UnionValueLeaves(
+    private static IEnumerable<Leaf> UnionLeaves(
         INamedTypeSymbol union,
+        bool matchesUnion,
         TypeText typeText,
         Compilation compilation
     )
     {
         var caseTypes = UnionTypeSet.CaseTypes(union);
-        var names = caseTypes.Select(TypeText.Render);
-        return caseTypes
+        var leaves = caseTypes
             .SelectMany(caseType => Leaves(caseType, typeText, compilation))
-            .Prepend($"not ({string.Join(" or ", names)} or null)");
+            .Concat(caseTypes.Where(Uninhabited.Is).Select(caseType => new Leaf(TypeText.Render(caseType), AfterArms: true)));
+        if (matchesUnion)
+            return leaves;
+
+        var names = caseTypes.Select(TypeText.Render);
+        return leaves.Prepend(new Leaf($"not ({string.Join(" or ", names)} or null)", AfterArms: false));
     }
 
     /// <summary>部分値の位置に当てる、存在しない値の領域を覆う pattern</summary>
     /// <param name="type">その位置で pattern が受け取る型</param>
     /// <param name="typeText">派生の参照の可否を判定する switch の位置の文脈</param>
     /// <param name="compilation">派生を探す compilation</param>
-    /// <returns>部分値に当てる pattern の文字列</returns>
-    private static IEnumerable<string> Leaves(
+    /// <returns>部分値に当てる pattern</returns>
+    /// <remarks>NonEmptyList は要素を必ず持つので、list pattern を持つ言語では空の list の pattern で覆う</remarks>
+    private static IEnumerable<Leaf> Leaves(
         ITypeSymbol? type,
         TypeText typeText,
         Compilation compilation
     )
     {
+        if (typeText.HasListPatterns && DomainType.Is(type, DomainType.NonEmptyListMetadataName))
+            return [new Leaf("[]", AfterArms: false)];
+
         if (ClosedTypeSet.EffectiveClosedType(type) is not { } closedType)
             return [];
 
@@ -79,14 +106,14 @@ internal static class FillerPatterns
     /// <param name="typeName">その位置の型の名前</param>
     /// <param name="closedEnum">閉じた enum</param>
     /// <returns>名前のない値を覆う pattern</returns>
-    private static IEnumerable<string> EnumLeaf(string typeName, INamedTypeSymbol closedEnum)
+    private static IEnumerable<Leaf> EnumLeaf(string typeName, INamedTypeSymbol closedEnum)
     {
         var members = closedEnum
             .GetMembers()
             .OfType<IFieldSymbol>()
             .Where(field => field.HasConstantValue)
             .Select(TypeText.RenderEnumMember);
-        return [$"{typeName} and not ({string.Join(" or ", members)})"];
+        return [new Leaf($"{typeName} and not ({string.Join(" or ", members)})", AfterArms: false)];
     }
 
     /// <summary>閉じた class の、名前の挙がらない派生を覆う pattern</summary>
@@ -94,8 +121,8 @@ internal static class FillerPatterns
     /// <param name="closedClass">閉じた class</param>
     /// <param name="typeText">派生の参照の可否を判定する switch の位置の文脈</param>
     /// <param name="compilation">派生を探す compilation</param>
-    /// <returns>この型と、閉じた派生の型ごとの pattern。派生を挙げられない、または派生を持たないなら空</returns>
-    private static IEnumerable<string> ClassLeaves(
+    /// <returns>この型と、閉じた派生の型ごとの pattern と、値を持たない派生の pattern。派生を挙げられない、または派生を持たないなら空</returns>
+    private static IEnumerable<Leaf> ClassLeaves(
         string typeName,
         INamedTypeSymbol closedClass,
         TypeText typeText,
@@ -107,10 +134,11 @@ internal static class FillerPatterns
             return [];
 
         var names = subtypes.Select(subtype => TypeText.Render(subtype));
-        var own = $"{typeName} and not ({string.Join(" or ", names)})";
+        var own = new Leaf($"{typeName} and not ({string.Join(" or ", names)})", AfterArms: false);
         return subtypes
             .Where(ClosedTypeSet.IsClosedClass)
             .SelectMany(subtype => Leaves(subtype, typeText, compilation))
+            .Concat(subtypes.Where(Uninhabited.Is).Select(subtype => new Leaf(TypeText.Render(subtype), AfterArms: true)))
             .Prepend(own);
     }
 
@@ -149,4 +177,9 @@ internal static class FillerPatterns
 
         return builder.ToImmutable();
     }
+
+    /// <summary>位置に当てる一つの pattern</summary>
+    /// <param name="Pattern">pattern の文字列</param>
+    /// <param name="AfterArms">値を持たない型を覆い、元の arm の後に置くなら true</param>
+    private readonly record struct Leaf(string Pattern, bool AfterArms);
 }

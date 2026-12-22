@@ -77,18 +77,9 @@ internal sealed class CatchAllArms
     ) =>
         CasePosition.At(
             type,
-            PositionCollector.UnionOfValue(operation) ?? MatchedUnion(type, unionMatching),
+            PositionCollector.UnionOfValue(operation) ?? PositionCollector.MatchedUnion(type, unionMatching),
             isScrutinee: true
         );
-
-    /// <summary>C# 15 の union の照合で、位置に当てた pattern が Value に当たる union 型</summary>
-    /// <param name="type">位置の型。型のない式なら null</param>
-    /// <param name="unionMatching">言語が union 型の値への pattern を Value に当てるなら true</param>
-    /// <returns>言語が union の照合を持ち、位置の型が union 型なら、その union 型。それ以外は null</returns>
-    private static INamedTypeSymbol? MatchedUnion(ITypeSymbol? type, bool unionMatching) =>
-        unionMatching && type is INamedTypeSymbol named && UnionTypeSet.IsUnion(named)
-            ? named
-            : null;
 
     /// <summary>switch の入力と、組の入力の各要素の位置の登録</summary>
     /// <param name="node">位置の節</param>
@@ -172,7 +163,7 @@ internal sealed class CatchAllArms
                 ?? parent.Add(
                     CasePosition.At(
                         pattern.InputType,
-                        MatchedUnion(pattern.InputType, _unionMatching),
+                        PositionCollector.MatchedUnion(pattern.InputType, _unionMatching),
                         isScrutinee: false
                     ),
                     origin.Step

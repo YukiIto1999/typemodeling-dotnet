@@ -9,26 +9,29 @@ namespace TypeModeling.Analyzers.Exhaustiveness;
 /// <summary>switch 式と switch 文ごとに足す、存在しない値を覆う pattern の計画</summary>
 internal static class ExhaustivenessPlans
 {
-    /// <summary>覆う pattern を持つ switch だけの計画</summary>
+    /// <summary>覆う pattern を持つか、union 型を照合する switch だけの計画</summary>
     /// <typeparam name="TSwitch">switch 式か switch 文の構文</typeparam>
     /// <param name="switches">計画を立てる switch</param>
     /// <param name="model">switch を含む tree の semantic model</param>
     /// <param name="cancellationToken">解析の cancellation token</param>
     /// <returns>switch から足す pattern への対応</returns>
-    internal static ImmutableDictionary<TSwitch, ImmutableArray<string>> For<TSwitch>(
+    /// <remarks>
+    /// C# は switch 文の網羅を判定しないので、union 型を照合する文は足す pattern が無くても試験で case の欠けを判定する
+    /// </remarks>
+    internal static ImmutableDictionary<TSwitch, FillerPlan> For<TSwitch>(
         IEnumerable<TSwitch> switches,
         SemanticModel model,
         CancellationToken cancellationToken
     )
         where TSwitch : SyntaxNode
     {
-        var plans = ImmutableDictionary.CreateBuilder<TSwitch, ImmutableArray<string>>();
+        var plans = ImmutableDictionary.CreateBuilder<TSwitch, FillerPlan>();
         foreach (var node in switches.Distinct())
         {
             var positions = PositionCollector.Collect(model.GetOperation(node, cancellationToken));
-            var fillers = FillerPatterns.For(positions, new TypeText(model, node.SpanStart), model.Compilation);
-            if (!fillers.IsEmpty)
-                plans.Add(node, fillers);
+            var plan = FillerPatterns.For(positions, new TypeText(model, node.SpanStart), model.Compilation);
+            if (!plan.Leading.IsEmpty || !plan.Trailing.IsEmpty || positions.Any(position => position.Union is not null))
+                plans.Add(node, plan);
         }
 
         return plans.ToImmutable();

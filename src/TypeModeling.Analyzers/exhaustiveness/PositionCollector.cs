@@ -40,20 +40,19 @@ internal static class PositionCollector
         IEnumerable<IPatternOperation> patterns
     )
     {
-        var positions = new List<PatternPosition>
-        {
-            new(PatternPath.Root, value.Type, UnionOfValue(value)),
-        };
+        var unionMatching = CSharp15.HasUnions(value.Syntax.SyntaxTree);
+        var positions = new List<PatternPosition> { At(PatternPath.Root, value.Type, value, unionMatching) };
         if (value is ITupleOperation tuple)
         {
             for (var index = 0; index < tuple.Elements.Length; index++)
             {
                 var element = tuple.Elements[index];
                 positions.Add(
-                    new(
+                    At(
                         PatternPath.Root.Element(null, index, tuple.Elements.Length),
                         element.Type,
-                        UnionOfValue(element)
+                        element,
+                        unionMatching
                     )
                 );
             }
@@ -65,12 +64,40 @@ internal static class PositionCollector
                 pattern,
                 PatternPath.Root,
                 intoOpaque: false,
-                visit => positions.Add(new PatternPosition(visit.Path, visit.Pattern.InputType))
+                visit => positions.Add(At(visit.Path, visit.Pattern.InputType, null, unionMatching))
             );
         }
 
         return [.. positions];
     }
+
+    /// <summary>部分値の位置と、その位置の値が属する union 型</summary>
+    /// <param name="path">入力から部分値への経路</param>
+    /// <param name="type">その位置で pattern が受け取る型。型のない式なら null</param>
+    /// <param name="operation">その位置の式。式が分からなければ null</param>
+    /// <param name="unionMatching">言語が union 型の値への pattern を Value に当てるなら true</param>
+    /// <returns>union 型の Value の参照か、言語が Value に pattern を当てる union 型の位置なら、その union 型を持つ位置</returns>
+    private static PatternPosition At(
+        PatternPath path,
+        ITypeSymbol? type,
+        IOperation? operation,
+        bool unionMatching
+    )
+    {
+        if (UnionOfValue(operation) is { } valueUnion)
+            return new(path, type, valueUnion);
+
+        return MatchedUnion(type, unionMatching) is { } matchedUnion
+            ? new(path, type, matchedUnion, MatchesUnion: true)
+            : new(path, type);
+    }
+
+    /// <summary>C# 15 の union の照合で、位置に当てた pattern が Value に当たる union 型</summary>
+    /// <param name="type">位置の型。型のない式なら null</param>
+    /// <param name="unionMatching">言語が union 型の値への pattern を Value に当てるなら true</param>
+    /// <returns>言語が union の照合を持ち、位置の型が union 型なら、その union 型。それ以外は null</returns>
+    internal static INamedTypeSymbol? MatchedUnion(ITypeSymbol? type, bool unionMatching) =>
+        unionMatching && type is INamedTypeSymbol named && UnionTypeSet.IsUnion(named) ? named : null;
 
     /// <summary>union 型の Value を参照する operation の union 型</summary>
     /// <param name="operation">参照を調べる operation。式が分からなければ null</param>

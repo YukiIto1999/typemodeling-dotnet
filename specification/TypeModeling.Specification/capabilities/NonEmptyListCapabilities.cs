@@ -112,7 +112,7 @@ public static partial class NonEmptyListCapabilities
     private static Form ListPatternForm =>
         new(
             "ListPattern",
-            "list switch { [var only] => …, [var head, .., var last] => … }。TYPMOD101 が Count が 0 の場合を起こりえないとして CS8509 を抑止する",
+            "list switch { [var only] => …, [var head, .., var last] => … }。TYPMOD101 が Count が 0 の場合を起こりえないとして CS8509 を抑止する。netstandard2.0 では list pattern が求める System.Index を利用側の polyfill で補う",
             LanguageVersion.CSharp11
         );
 

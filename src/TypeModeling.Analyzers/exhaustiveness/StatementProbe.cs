@@ -28,7 +28,7 @@ internal static class StatementProbe
     internal static ImmutableDictionary<SwitchStatementSyntax, ProbeOutcome> Run(
         ProbeCompilation compilation,
         SyntaxTree tree,
-        IReadOnlyDictionary<SwitchStatementSyntax, ImmutableArray<string>> plans,
+        IReadOnlyDictionary<SwitchStatementSyntax, FillerPlan> plans,
         CancellationToken cancellationToken)
     {
         if (plans.Count == 0)
@@ -56,7 +56,8 @@ internal static class StatementProbe
         {
             var probe = (SwitchExpressionSyntax)probeRoot.GetAnnotatedNodes(annotation).Single();
             var diagnostics = probeModel.GetDiagnostics(probe.Span, cancellationToken);
-            outcomes.Add(original, new ProbeOutcome(probe, diagnostics, plans[original].Length));
+            var plan = plans[original];
+            outcomes.Add(original, new ProbeOutcome(probe, diagnostics, plan.Leading.Length, plan.Trailing.Length));
         }
 
         return outcomes.ToImmutable();
@@ -79,19 +80,20 @@ internal static class StatementProbe
             _ => throw new ArgumentException("default のラベルは値に当てる構文を持たない", nameof(label)),
         };
 
-    /// <summary>足す pattern を先頭に、ラベルを写した arm を後に並べた switch 式</summary>
+    /// <summary>ラベルを写した arm を、足す pattern の arm で挟んで並べた switch 式</summary>
     /// <param name="statement">switch 文</param>
-    /// <param name="fillers">足す pattern</param>
+    /// <param name="plan">足す pattern</param>
     /// <returns>全ての arm が 0 を返す switch 式</returns>
-    private static SwitchExpressionSyntax ProbeExpression(SwitchStatementSyntax statement, ImmutableArray<string> fillers)
+    private static SwitchExpressionSyntax ProbeExpression(SwitchStatementSyntax statement, FillerPlan plan)
     {
-        // arm だけを取り出すので、仮の switch 式の閉じ括弧は書かない
-        var parsed = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
-            "_ switch { " + string.Join(", ", fillers.Select(filler => filler + " => 0")));
-        SwitchExpressionArmSyntax[] arms = [.. parsed.Arms, .. Labels(statement).Select(Arm)];
+        const string body = "0";
         return SyntaxFactory.SwitchExpression(
             SyntaxFactory.ParenthesizedExpression(statement.Expression),
-            SyntaxFactory.SeparatedList(arms, Enumerable.Repeat(SyntaxFactory.Token(SyntaxKind.CommaToken), arms.Length - 1)));
+            ExhaustivenessProbe.SeparatedByCommas([
+                .. ExhaustivenessProbe.Arms(plan.Leading, body),
+                .. Labels(statement).Select(Arm),
+                .. ExhaustivenessProbe.Arms(plan.Trailing, body),
+            ]));
     }
 
     /// <summary>ラベルを写した arm</summary>
