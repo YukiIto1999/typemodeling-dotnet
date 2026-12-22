@@ -3,61 +3,34 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Operations;
 
 namespace TypeModeling.Analyzers.Exhaustiveness;
 
-/// <summary>switch 式ごとに足す、存在しない値を覆う pattern の計画</summary>
+/// <summary>switch 式と switch 文ごとに足す、存在しない値を覆う pattern の計画</summary>
 internal static class ExhaustivenessPlans
 {
-    /// <summary>覆う pattern を持つ switch 式だけの計画</summary>
-    /// <param name="switchExpressions">計画を立てる switch 式</param>
-    /// <param name="model">switch 式を含む tree の semantic model</param>
+    /// <summary>覆う pattern を持つ switch だけの計画</summary>
+    /// <typeparam name="TSwitch">switch 式か switch 文の構文</typeparam>
+    /// <param name="switches">計画を立てる switch</param>
+    /// <param name="model">switch を含む tree の semantic model</param>
     /// <param name="cancellationToken">解析の cancellation token</param>
-    /// <returns>switch 式から足す pattern への対応</returns>
-    internal static ImmutableDictionary<SwitchExpressionSyntax, ImmutableArray<string>> For(
-        IEnumerable<SwitchExpressionSyntax> switchExpressions,
+    /// <returns>switch から足す pattern への対応</returns>
+    internal static ImmutableDictionary<TSwitch, ImmutableArray<string>> For<TSwitch>(
+        IEnumerable<TSwitch> switches,
         SemanticModel model,
         CancellationToken cancellationToken
     )
+        where TSwitch : SyntaxNode
     {
-        var plans = ImmutableDictionary.CreateBuilder<
-            SwitchExpressionSyntax,
-            ImmutableArray<string>
-        >();
-        foreach (var switchExpression in switchExpressions.Distinct())
+        var plans = ImmutableDictionary.CreateBuilder<TSwitch, ImmutableArray<string>>();
+        foreach (var node in switches.Distinct())
         {
-            var fillers = For(switchExpression, model, cancellationToken);
+            var positions = PositionCollector.Collect(model.GetOperation(node, cancellationToken));
+            var fillers = FillerPatterns.For(positions, new TypeText(model, node.SpanStart), model.Compilation);
             if (!fillers.IsEmpty)
-                plans.Add(switchExpression, fillers);
+                plans.Add(node, fillers);
         }
 
         return plans.ToImmutable();
-    }
-
-    /// <summary>switch 式に足す、存在しない値を覆う pattern</summary>
-    /// <param name="switchExpression">計画を立てる switch 式</param>
-    /// <param name="model">switch 式を含む tree の semantic model</param>
-    /// <param name="cancellationToken">解析の cancellation token</param>
-    /// <returns>足す pattern。閉じた型を調べない switch 式なら空</returns>
-    private static ImmutableArray<string> For(
-        SwitchExpressionSyntax switchExpression,
-        SemanticModel model,
-        CancellationToken cancellationToken
-    )
-    {
-        if (
-            model.GetOperation(switchExpression, cancellationToken)
-            is not ISwitchExpressionOperation operation
-        )
-            return [];
-
-        var positions = PositionCollector.Collect(operation);
-        return FillerPatterns.For(
-            positions,
-            new TypeText(model, switchExpression.SpanStart),
-            model.Compilation
-        );
     }
 }

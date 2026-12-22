@@ -44,6 +44,7 @@ public sealed class ExhaustivenessSuppressor : DiagnosticSuppressor
     /// <param name="context">抑止解析 context</param>
     public override void ReportSuppressions(SuppressionAnalysisContext context)
     {
+        var probeCompilation = new ProbeCompilation(context.Compilation);
         var byTree = context.ReportedDiagnostics
             .Where(diagnostic => RulesByDiagnosticId.ContainsKey(diagnostic.Id))
             .GroupBy(diagnostic => diagnostic.Location.SourceTree!);
@@ -56,7 +57,7 @@ public sealed class ExhaustivenessSuppressor : DiagnosticSuppressor
                 .ToImmutableArray();
             var model = context.GetSemanticModel(group.Key);
             var plans = ExhaustivenessPlans.For(targets.Select(target => target.Switch!), model, context.CancellationToken);
-            var outcomes = ExhaustivenessProbe.Run(context.Compilation, group.Key, plans, context.CancellationToken);
+            var outcomes = ExhaustivenessProbe.Run(probeCompilation, group.Key, plans, context.CancellationToken);
             foreach (var (diagnostic, switchExpression) in targets)
             {
                 if (outcomes.TryGetValue(switchExpression!, out var outcome) && outcome.IsExhaustive)

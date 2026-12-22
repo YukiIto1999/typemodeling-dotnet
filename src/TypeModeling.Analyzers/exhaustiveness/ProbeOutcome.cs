@@ -24,9 +24,11 @@ internal sealed record ProbeOutcome(
 
     /// <summary>試験の switch 式が網羅しているかの判定</summary>
     /// <remarks>足した arm が compile できない場合、compiler は網羅を判定しないことがあるので網羅とみなさない</remarks>
-    internal bool IsExhaustive => !Diagnostics.Any(diagnostic =>
-        (NotExhaustiveIds.Contains(diagnostic.Id) && diagnostic.Location.SourceSpan.Start == Probe.SwitchKeyword.SpanStart) ||
-        IsFillerError(diagnostic));
+    internal bool IsExhaustive => !Diagnostics.Any(diagnostic => IsNotExhaustive(diagnostic) || IsFillerError(diagnostic));
+
+    /// <summary>足した arm が compile でき、それでも compiler が網羅でないと判定したか</summary>
+    /// <remarks>足した arm が compile できない試験は網羅を判定しないので、値を残すとはみなさない</remarks>
+    internal bool MissesValues => Diagnostics.Any(IsNotExhaustive) && !Diagnostics.Any(IsFillerError);
 
     /// <summary>元の arm の位置ごとの到達の可否</summary>
     /// <param name="originalArmIndex">元の switch 式での arm の位置</param>
@@ -37,6 +39,12 @@ internal sealed record ProbeOutcome(
         return Diagnostics.Any(diagnostic =>
             diagnostic.Id == UnreachableArmId && pattern.Span.Contains(diagnostic.Location.SourceSpan));
     }
+
+    /// <summary>試験の switch 式が網羅でないことの compiler の診断かの判定</summary>
+    /// <param name="diagnostic">試験の switch 式の範囲の診断</param>
+    /// <returns>switch keyword に付いた網羅でないことの診断なら true</returns>
+    private bool IsNotExhaustive(Diagnostic diagnostic) =>
+        NotExhaustiveIds.Contains(diagnostic.Id) && diagnostic.Location.SourceSpan.Start == Probe.SwitchKeyword.SpanStart;
 
     /// <summary>足した arm の中のエラーかの判定</summary>
     /// <param name="diagnostic">試験の switch 式の範囲の診断</param>

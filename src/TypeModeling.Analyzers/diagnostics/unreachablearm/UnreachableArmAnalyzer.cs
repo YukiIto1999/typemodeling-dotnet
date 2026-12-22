@@ -16,7 +16,7 @@ public sealed class UnreachableArmAnalyzer : DiagnosticAnalyzer
     private const string CompilerUnreachableArmId = "CS8510";
 
     /// <summary>閉じた型の網羅で到達できない arm の診断</summary>
-    private static readonly DiagnosticDescriptor Rule = new(
+    internal static readonly DiagnosticDescriptor Rule = new(
         id: "TYPMOD006",
         title: "閉じた型の網羅で到達できない arm",
         messageFormat: "前の arm が閉じた型の全ての値を扱うので、この arm には到達できない。",
@@ -33,19 +33,24 @@ public sealed class UnreachableArmAnalyzer : DiagnosticAnalyzer
     {
         context.EnableConcurrentExecution();
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
-        context.RegisterSemanticModelAction(Analyze);
+        context.RegisterCompilationStartAction(start =>
+        {
+            var probeCompilation = new ProbeCompilation(start.Compilation);
+            start.RegisterSemanticModelAction(model => Analyze(model, probeCompilation));
+        });
     }
 
     /// <summary>tree の switch 式の到達できない arm の報告</summary>
     /// <param name="context">semantic model 解析 context</param>
-    private static void Analyze(SemanticModelAnalysisContext context)
+    /// <param name="probeCompilation">試験の tree に差し替える元の compilation</param>
+    private static void Analyze(SemanticModelAnalysisContext context, ProbeCompilation probeCompilation)
     {
         var model = context.SemanticModel;
         var switchExpressions = model.SyntaxTree.GetRoot(context.CancellationToken)
             .DescendantNodes()
             .OfType<SwitchExpressionSyntax>();
         var plans = ExhaustivenessPlans.For(switchExpressions, model, context.CancellationToken);
-        var outcomes = ExhaustivenessProbe.Run(model.Compilation, model.SyntaxTree, plans, context.CancellationToken);
+        var outcomes = ExhaustivenessProbe.Run(probeCompilation, model.SyntaxTree, plans, context.CancellationToken);
         foreach (var (switchExpression, outcome) in outcomes.Select(pair => (pair.Key, pair.Value)))
         {
             for (var index = 0; index < switchExpression.Arms.Count; index++)

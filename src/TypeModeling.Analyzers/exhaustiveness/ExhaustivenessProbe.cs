@@ -16,18 +16,21 @@ internal static class ExhaustivenessProbe
     private const string ProbeAnnotationKind = "TypeModeling.ExhaustivenessProbe";
 
     /// <summary>tree の switch 式ごとに arm を足した compilation での診断</summary>
-    /// <param name="compilation">元の compilation</param>
+    /// <param name="compilation">試験の tree に差し替える元の compilation</param>
     /// <param name="tree">switch 式を含む tree</param>
     /// <param name="plans">switch 式ごとに足す pattern</param>
     /// <param name="cancellationToken">解析の cancellation token</param>
     /// <remarks>足す arm は元の arm より前に置き、網羅の判定と、閉じた型で到達できなくなった元の arm の判定を一度で行う</remarks>
     /// <returns>元の switch 式ごとの、試験の switch 式とその範囲の診断</returns>
     internal static ImmutableDictionary<SwitchExpressionSyntax, ProbeOutcome> Run(
-        Compilation compilation,
+        ProbeCompilation compilation,
         SyntaxTree tree,
         IReadOnlyDictionary<SwitchExpressionSyntax, ImmutableArray<string>> plans,
         CancellationToken cancellationToken)
     {
+        if (plans.Count == 0)
+            return ImmutableDictionary<SwitchExpressionSyntax, ProbeOutcome>.Empty;
+
         var annotations = new Dictionary<SwitchExpressionSyntax, SyntaxAnnotation>();
         var root = tree.GetRoot(cancellationToken).ReplaceNodes(
             plans.Keys,
@@ -37,9 +40,8 @@ internal static class ExhaustivenessProbe
                 annotations.Add(original, annotation);
                 return WithFillers(rewritten, plans[original]).WithAdditionalAnnotations(annotation);
             });
-        var probeTree = tree.WithRootAndOptions(root, tree.Options);
-        var probeModel = compilation.ReplaceSyntaxTree(tree, probeTree).GetSemanticModel(probeTree);
-        var probeRoot = probeTree.GetRoot(cancellationToken);
+        var probeModel = compilation.Replace(tree, root);
+        var probeRoot = probeModel.SyntaxTree.GetRoot(cancellationToken);
 
         var outcomes = ImmutableDictionary.CreateBuilder<SwitchExpressionSyntax, ProbeOutcome>();
         foreach (var (original, annotation) in annotations.Select(pair => (pair.Key, pair.Value)))
