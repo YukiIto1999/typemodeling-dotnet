@@ -74,6 +74,7 @@ public sealed class DiagnosticGuardCoverageTests
             new UnionPatternAnalyzer(),
             new UnionTypeAnalyzer(),
             new UnionPartialConstructorFormAnalyzer(),
+            new UnionMatchingMigrationAnalyzer(),
             new UnreachableArmAnalyzer(),
             new ValueObjectConstructionAnalyzer(),
             new ValueObjectShapeAnalyzer(),
