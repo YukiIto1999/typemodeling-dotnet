@@ -2,11 +2,8 @@
 # 実装するときは provider の class「{ID から TypeModeling. を除いた名前}Fix」を足し、この行を消す。
 codefix:TypeModeling.AddUnionValueAccess	S4	移行の群(TYPMOD026 の .Value を足す書き換え)の provider が無い
 codefix:TypeModeling.UseUnionValueExpression	S4	移行の群(TYPMOD027 の { Value: p } を .Value への照合にする書き換え)の provider が無い
-codefix:TypeModeling.AddMissingCases	S4	移行の群(TYPMOD025 の扱わない case の節を足す書き換え)の provider が無い
 codefix:TypeModeling.AddNullArm	S4	移行の群(TYPMOD028 の null の arm を足す書き換え)の provider が無い
 codefix:TypeModeling.MigrateUnionMatching	S4	移行の群(Value への照合から union の照合)の provider が無い
 codefix:TypeModeling.MigrateNestedUnionMatching	S4	移行の群(入れ子の Value への照合)の provider が無い
-codefix:TypeModeling.MigrateUnionInterfaceConversion	S4	移行の群(interface の case からの new を union 変換にする書き換え)の provider が無い
-codefix:TypeModeling.MigrateClosedClass	S4	移行の群([Closed] abstract から closed)の provider が無い
 codefix:TypeModeling.MigrateValueObjectRecordForm	S4	移行の群([ValueObject<T>] の record から class の形)の provider が無い
 codefix:TypeModeling.MigrateEquatableClass	S4	移行の群([Equatable] の class から record)の provider が無い

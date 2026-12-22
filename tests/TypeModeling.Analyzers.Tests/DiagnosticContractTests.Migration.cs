@@ -16,6 +16,26 @@ public sealed partial class DiagnosticContractTests
             ]
         );
 
+    /// <summary>ClosedClassMigrationAnalyzer が公開する診断</summary>
+    [Test]
+    public Task ClosedClassMigrationAnalyzer_publishes_its_diagnostics() =>
+        AssertDiagnostics(
+            new ClosedClassMigrationAnalyzer(),
+            [
+                "TYPMOD303 | Info | C# 15 の closed に書き換えられる [Closed] abstract の宣言 | [Closed] abstract の '{0}' は C# 15 の closed で宣言できる。[Closed] と abstract を外し、closed を付ける。",
+            ]
+        );
+
+    /// <summary>UnionInterfaceConversionAnalyzer が公開する診断</summary>
+    [Test]
+    public Task UnionInterfaceConversionAnalyzer_publishes_its_diagnostics() =>
+        AssertDiagnostics(
+            new UnionInterfaceConversionAnalyzer(),
+            [
+                "TYPMOD307 | Info | C# 15 の union 変換に書き換えられる interface の case からの new による構築 | interface 型の case の値からの '{0}' の構築は C# 15 の union 変換で書ける。new を外し、値をそのまま '{0}' に変換する。",
+            ]
+        );
+
     /// <summary>UnionPartialConstructorFormAnalyzer が公開する診断</summary>
     [Test]
     public Task UnionPartialConstructorFormAnalyzer_publishes_its_diagnostics() =>
