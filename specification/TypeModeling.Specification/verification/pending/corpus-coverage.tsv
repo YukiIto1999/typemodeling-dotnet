@@ -6,12 +6,3 @@ corpus-coverage:DataTypeShape.CopyAndUpdate/WithMethods	S4	[Equatable] の class
 corpus-coverage:DataTypeShape.Derivation/GenerationAttributes	S4	[Equatable] と [Comparable] の実装を作る generator が無い
 corpus-coverage:DataTypeShape.StructuralEquality/EquatableClass	S4	[Equatable] の class の等価を作る generator が無い
 corpus-coverage:DataTypeShape.StructuralOrdering/ComparableType	S4	[Comparable] の型の順序を作る generator が無い
-corpus-coverage:Serialization.ValueObjectJson/*	S4	値オブジェクトなどの群の case が無い
-corpus-coverage:ValueObject.Construction/*	S4	値オブジェクトなどの群の case が無い
-corpus-coverage:ValueObject.Declaration/*	S4	値オブジェクトなどの群の case が無い
-corpus-coverage:ValueObject.Equality/*	S4	値オブジェクトなどの群の case が無い
-corpus-coverage:ValueObject.Ordering/*	S4	値オブジェクトなどの群の case が無い
-corpus-coverage:ValueObject.ParseSignature/*	S4	値オブジェクトなどの群の case が無い
-corpus-coverage:ValueObject.Shape/*	S4	値オブジェクトなどの群の case が無い
-corpus-coverage:ValueObject.Struct/*	S4	値オブジェクトなどの群の case が無い
-corpus-coverage:ValueObject.UnitOfMeasure/*	S4	値オブジェクトなどの群の case が無い
