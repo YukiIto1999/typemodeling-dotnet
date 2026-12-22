@@ -5,5 +5,3 @@ codefix:TypeModeling.UseUnionValueExpression	S4	移行の群(TYPMOD027 の { Val
 codefix:TypeModeling.AddNullArm	S4	移行の群(TYPMOD028 の null の arm を足す書き換え)の provider が無い
 codefix:TypeModeling.MigrateUnionMatching	S4	移行の群(Value への照合から union の照合)の provider が無い
 codefix:TypeModeling.MigrateNestedUnionMatching	S4	移行の群(入れ子の Value への照合)の provider が無い
-codefix:TypeModeling.MigrateValueObjectRecordForm	S4	移行の群([ValueObject<T>] の record から class の形)の provider が無い
-codefix:TypeModeling.MigrateEquatableClass	S4	移行の群([Equatable] の class から record)の provider が無い

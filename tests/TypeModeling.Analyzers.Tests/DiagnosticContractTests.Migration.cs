@@ -45,4 +45,24 @@ public sealed partial class DiagnosticContractTests
                 "TYPMOD304 | Warning | 廃止を予告中の partial コンストラクタの union 宣言の形 | partial コンストラクタで case 型 '{0}' を宣言する形は 0.6.0 から廃止を予告中で、次の minor の版で消える。partial void Case の宣言に書き換える。",
             ]
         );
+
+    /// <summary>ValueObjectRecordFormAnalyzer が公開する診断</summary>
+    [Test]
+    public Task ValueObjectRecordFormAnalyzer_publishes_its_diagnostics() =>
+        AssertDiagnostics(
+            new ValueObjectRecordFormAnalyzer(),
+            [
+                "TYPMOD305 | Warning | 廃止を予告中の [ValueObject<T>] の record の値オブジェクトの形 | [ValueObject<T>] の record で値オブジェクト '{0}' を宣言する形は 0.6.0 から廃止を予告中で、次の minor の版で消える。[ValueObject] の sealed partial class に書き換える。",
+            ]
+        );
+
+    /// <summary>EquatableClassAnalyzer が公開する診断</summary>
+    [Test]
+    public Task EquatableClassAnalyzer_publishes_its_diagnostics() =>
+        AssertDiagnostics(
+            new EquatableClassAnalyzer(),
+            [
+                "TYPMOD325 | Info | C# 9 の record に書き換えられる [Equatable] の class | [Equatable] の class '{0}' は、get だけの property を位置引数にした C# 9 の sealed record に書き換えられる。生成した With の method の呼び出しは with 式になる。",
+            ]
+        );
 }

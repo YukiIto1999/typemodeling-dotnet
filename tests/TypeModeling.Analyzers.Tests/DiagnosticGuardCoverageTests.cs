@@ -62,6 +62,7 @@ public sealed class DiagnosticGuardCoverageTests
             new ClosedTypeDeclarationAnalyzer(),
             new DerivationAnalyzer(),
             new DiagnosticGuardAnalyzer(),
+            new EquatableClassAnalyzer(),
             new ExhaustiveStatementAnalyzer(),
             new ExplicitCaseAnalyzer(),
             new IncomparableOrderingAnalyzer(),
@@ -79,6 +80,7 @@ public sealed class DiagnosticGuardCoverageTests
             new UnionPartialConstructorFormAnalyzer(),
             new UnreachableArmAnalyzer(),
             new ValueObjectConstructionAnalyzer(),
+            new ValueObjectRecordFormAnalyzer(),
             new ValueObjectShapeAnalyzer(),
             new ValueObjectStructDefaultAnalyzer(),
         ];
