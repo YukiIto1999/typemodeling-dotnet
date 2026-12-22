@@ -21,3 +21,4 @@ TYPMOD057 | TypeModeling | Warning | [Equatable] の型が参照で比べる mem
 TYPMOD059 | TypeModeling | Error | 閉じた型の中の、generator が sealed と基底型を補えない入れ子の partial の宣言の禁止(F# の union の型の中に並べる case に対応)
 TYPMOD303 | TypeModeling | Info | C# 15 の closed に書き換えられる [Closed] abstract の宣言(code fix が [Closed] と abstract を外して closed を付ける)
 TYPMOD304 | TypeModeling | Warning | 廃止を予告中の partial コンストラクタの union 宣言の形(code fix が partial void Case の宣言に書き換える)
+TYPMOD307 | TypeModeling | Info | C# 15 の union 変換に書き換えられる interface の case からの new による構築(code fix が new を外す)
