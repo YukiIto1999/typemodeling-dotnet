@@ -105,6 +105,24 @@ internal static class ValueObjectContract
         return found;
     }
 
+    /// <summary>[Quantity] の基底値にできる数の型かの判定</summary>
+    /// <param name="underlying">値オブジェクトの基底型</param>
+    /// <returns>整数、浮動小数点、decimal の組み込みの型なら true</returns>
+    /// <remarks>F# の単位を付けられる型に当たる。演算子の生成は組み込みの算術の演算子と checked の変換に頼る</remarks>
+    internal static bool IsQuantityNumber(ITypeSymbol underlying) =>
+        underlying.SpecialType
+            is SpecialType.System_SByte
+                or SpecialType.System_Byte
+                or SpecialType.System_Int16
+                or SpecialType.System_UInt16
+                or SpecialType.System_Int32
+                or SpecialType.System_UInt32
+                or SpecialType.System_Int64
+                or SpecialType.System_UInt64
+                or SpecialType.System_Single
+                or SpecialType.System_Double
+                or SpecialType.System_Decimal;
+
     /// <summary>generator が出力する private コンストラクタと同じ署名かの判定</summary>
     /// <param name="constructor">判定対象の instance コンストラクタ</param>
     /// <param name="underlying">値オブジェクトの基底型</param>

@@ -70,9 +70,10 @@ internal static partial class ValueObjectShape
     /// <summary>基底型を持つ宣言の理由</summary>
     /// <param name="type">値オブジェクト型</param>
     /// <returns>基底型に関する理由</returns>
+    /// <remarks>struct が常に持つ System.ValueType は宣言した基底型ではない</remarks>
     private static IEnumerable<string> InheritanceViolations(INamedTypeSymbol type)
     {
-        if (type.BaseType is { SpecialType: not SpecialType.System_Object } baseType)
+        if (type.BaseType is { SpecialType: not (SpecialType.System_Object or SpecialType.System_ValueType) } baseType)
         {
             yield return "基底型 "
                 + baseType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)

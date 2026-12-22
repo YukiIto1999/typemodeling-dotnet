@@ -17,9 +17,16 @@ internal static class ValueObjectGeneratorDiagnosticFixture
             [System.AttributeUsage(System.AttributeTargets.Class, Inherited = false, AllowMultiple = false)]
             public sealed class ValueObjectAttribute<T> : System.Attribute;
 
+            [System.AttributeUsage(System.AttributeTargets.Class | System.AttributeTargets.Struct, Inherited = false, AllowMultiple = false)]
+            public sealed class ValueObjectAttribute : System.Attribute;
+
+            public sealed record Failed<TFailure>(TFailure Failure);
+
             public abstract record Result<TValue, TFailure>
             {
                 public Result<TNext, TFailure> Map<TNext>(System.Func<TValue, TNext> selector) => throw null!;
+
+                public bool IsFailed(out Failed<TFailure> failed, out TValue value) => throw null!;
             }
         }
         """;
@@ -46,6 +53,7 @@ internal static class ValueObjectGeneratorDiagnosticFixture
         ImmutableArray<ISourceGenerator> generators =
         [
             new ValueObjectRecordGenerator().AsSourceGenerator(),
+            new ValueObjectGenerator().AsSourceGenerator(),
         ];
         if (otherGeneratorSource is not null)
             generators = generators.Add(
@@ -91,8 +99,13 @@ internal static class ValueObjectGeneratorDiagnosticFixture
     /// <summary>TYPMOD002 の内容検証</summary>
     /// <param name="result">generator 実行結果</param>
     /// <param name="reason">期待する不適合理由</param>
+    /// <param name="required">期待する、必要な Parse の署名。省けば旧形の record の署名</param>
     /// <returns>非同期 assertion</returns>
-    internal static async Task AssertTypmod002(ValueObjectGeneratorResult result, string reason)
+    internal static async Task AssertTypmod002(
+        ValueObjectGeneratorResult result,
+        string reason,
+        string required = "private static Result<int, TFailure> Parse(int raw)"
+    )
     {
         var diagnostic = result.GeneratorDiagnostics.Single(item => item.Id == "TYPMOD002");
         await Assert.That(diagnostic.Severity).IsEqualTo(DiagnosticSeverity.Error);
@@ -114,8 +127,7 @@ internal static class ValueObjectGeneratorDiagnosticFixture
         await Assert
             .That(diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture))
             .IsEqualTo(
-                "型 Positive には private static Result<int, TFailure> Parse(int raw) が必要。"
-                    + reason
+                $"型 Positive には {required} が必要。" + reason
             );
         await Assert.That(result.GeneratedSources).IsEmpty();
     }

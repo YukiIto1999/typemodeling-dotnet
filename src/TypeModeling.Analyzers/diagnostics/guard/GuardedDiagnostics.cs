@@ -119,8 +119,10 @@ internal static class GuardedDiagnostics
                 24,
                 26,
                 29,
+                32,
                 40,
                 50,
+                56,
                 59,
             }
         )

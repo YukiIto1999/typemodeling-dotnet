@@ -63,6 +63,7 @@ public sealed class DiagnosticGuardCoverageTests
             new IncomparableOrderingAnalyzer(),
             new MustUseAnalyzer(),
             new NestedCaseAnalyzer(),
+            new QuantityAnalyzer(),
             new ResultUsageAnalyzer(),
             new UninitializedUnionAnalyzer(),
             new UninhabitedValueAnalyzer(),
@@ -72,6 +73,7 @@ public sealed class DiagnosticGuardCoverageTests
             new UnreachableArmAnalyzer(),
             new ValueObjectConstructionAnalyzer(),
             new ValueObjectShapeAnalyzer(),
+            new ValueObjectStructDefaultAnalyzer(),
         ];
         var published = analyzers
             .SelectMany(analyzer => analyzer.SupportedDiagnostics.Select(rule => rule.Id))

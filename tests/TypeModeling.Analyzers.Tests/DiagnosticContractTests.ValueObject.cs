@@ -9,6 +9,16 @@ namespace TypeModeling.Analyzers.Tests;
 /// <summary>利用者へ公開する診断と抑止の ID、重大度、題、メッセージの契約</summary>
 public sealed partial class DiagnosticContractTests
 {
+    /// <summary>QuantityAnalyzer が公開する診断</summary>
+    [Test]
+    public Task QuantityAnalyzer_publishes_its_diagnostics() =>
+        AssertDiagnostics(
+            new QuantityAnalyzer(),
+            [
+                "TYPMOD056 | Error | 数でない基底値を持つ [Quantity] の値オブジェクト | '{0}' に [Quantity] を付けるには、数の型（整数、浮動小数点、decimal）の基底値を持つ [ValueObject] の sealed partial class か readonly partial struct にする。",
+            ]
+        );
+
     /// <summary>ValueObjectConstructionAnalyzer が公開する診断</summary>
     [Test]
     public Task ValueObjectConstructionAnalyzer_publishes_its_diagnostics() =>
@@ -26,6 +36,16 @@ public sealed partial class DiagnosticContractTests
             new ValueObjectShapeAnalyzer(),
             [
                 "TYPMOD023 | Error | ValueObject の宣言の形が不適合 | 型 {0} は検証を経ずに構築も書込もできない宣言にする。基底型のない sealed partial class か readonly partial struct とし、外側の型も partial にし、コンストラクタ、Value、書き込める field、property、indexer を宣言しない。{1}",
+            ]
+        );
+
+    /// <summary>ValueObjectStructDefaultAnalyzer が公開する診断</summary>
+    [Test]
+    public Task ValueObjectStructDefaultAnalyzer_publishes_its_diagnostics() =>
+        AssertDiagnostics(
+            new ValueObjectStructDefaultAnalyzer(),
+            [
+                "TYPMOD032 | Error | struct の値オブジェクトの default と引数なしの構築 | struct の値オブジェクト '{0}' の default と引数なしの構築は Parse の検証を経ない値を作り、その Value は InvalidOperationException を投げる。Parse で作る。",
             ]
         );
 
