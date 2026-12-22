@@ -19,4 +19,5 @@ TYPMOD055 | TypeModeling | Error | [Comparable] の型の、順序を持たな�
 TYPMOD056 | TypeModeling | Error | 数でない基底値を持つ型と、[ValueObject] の無い型への [Quantity] の禁止(F# の単位が数の型にだけ付くことに対応)
 TYPMOD057 | TypeModeling | Warning | [Equatable] の型が参照で比べる member を持つことの警告
 TYPMOD059 | TypeModeling | Error | 閉じた型の中の、generator が sealed と基底型を補えない入れ子の partial の宣言の禁止(F# の union の型の中に並べる case に対応)
+TYPMOD301 | TypeModeling | Info | C# 15 の union 宣言に書き換えられる [Union] の Case の宣言(code fix が union 宣言に書き換える)
 TYPMOD304 | TypeModeling | Warning | 廃止を予告中の partial コンストラクタの union 宣言の形(code fix が partial void Case の宣言に書き換える)

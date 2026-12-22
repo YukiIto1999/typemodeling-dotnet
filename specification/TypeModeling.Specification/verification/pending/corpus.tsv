@@ -1,7 +1,6 @@
 # corpus のセル(tests/TypeModeling.Corpus.Tests)。key は corpus:{コンパイラ}:{能力}/{case}/{形}@{版}/{実行時}で、差分の oracle は末尾に /oracle。
 # 各行は「key<TAB>段階<TAB>理由」。
 # corpus:Roslyn*: で始まる型は 3 つの host のそれぞれで当たるセルを持ち、その全てが失敗しなければならない。通ったら狭めるか消す。
-corpus:Roslyn512:*/CaseDeclaration>UnionDeclaration@*	S4	移行の群(TYPMOD301)の analyzer と code fix が無い
 corpus:Roslyn512:*/ValueMatching>UnionMatching@*	S4	移行の群(TYPMOD302)の analyzer と code fix が無い
 corpus:Roslyn512:*/ValueNullArm>UnionNullArm@*	S4	移行の群(TYPMOD302)の analyzer と code fix が無い
 corpus:Roslyn512:*/ValueSwitchWithoutNeverArm>UnionSwitchWithoutNeverArm@*	S4	移行の群(TYPMOD302)の analyzer と code fix が無い
