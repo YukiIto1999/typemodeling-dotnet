@@ -59,6 +59,30 @@ public sealed class SolutionClosureLoaderTests
         }
     }
 
+    /// <summary>複数の target framework を持つ project の、実行中の runtime に最も近い出力のロード</summary>
+    /// <returns>複数の target framework の project のロードの検証の完了</returns>
+    [Test]
+    public async Task A_multi_targeted_project_is_loaded_from_the_output_nearest_to_the_running_runtime()
+    {
+        using var fixture = new TemporarySolutionFixture();
+        fixture.UseMultiTargetedLibrary();
+
+        var closure = await SolutionClosureLoader.LoadAsync(Scan(fixture), CancellationToken.None);
+
+        // test host は net10.0 で走るので、SDK 11 以降で net11.0 の出力があっても net10.0 の出力を読む
+        var library = closure.Projects.Single(project => project.ProjectPath == "Library/Library.csproj");
+        await Assert
+            .That(Path.GetFileName(Path.GetDirectoryName(library.TargetPath)))
+            .IsEqualTo("net10.0");
+        await Assert
+            .That(closure.ReflectionTypes.Select(type => type.FullName ?? type.Name))
+            .IsEquivalentTo([
+                "Fixture.App.AppType",
+                "Fixture.External.ExternalType",
+                "Fixture.Library.LibraryType",
+            ]);
+    }
+
     /// <summary>build より先行する静的解決不能 ProjectReference の拒否</summary>
     [Test]
     public async Task A_statically_unresolvable_project_reference_is_rejected_before_build()

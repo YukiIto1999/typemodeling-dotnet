@@ -11,6 +11,7 @@ internal static class ClosureMsBuildQuery
     /// <param name="projectPath">repository root からの project 相対パス</param>
     /// <param name="configuration">build configuration</param>
     /// <param name="outputRoot">隔離した build output root</param>
+    /// <param name="targetFramework">評価する target framework。null は project の既定の評価</param>
     /// <param name="cancellationToken">処理中止 token</param>
     /// <returns>MSBuild 評価 JSON の非同期取得</returns>
     internal static Task<JsonDocument> EvaluateAsync(
@@ -18,18 +19,27 @@ internal static class ClosureMsBuildQuery
         string projectPath,
         string configuration,
         string outputRoot,
-        CancellationToken cancellationToken) =>
-        QueryAsync(
+        string? targetFramework,
+        CancellationToken cancellationToken)
+    {
+        string[] targetFrameworkArguments = targetFramework is null
+            ? []
+            : ["-property:TargetFramework=" + targetFramework];
+        return QueryAsync(
             repoRoot,
             projectPath,
             [
                 "-property:Configuration=" + configuration,
                 "-property:BaseOutputPath=" + outputRoot + Path.DirectorySeparatorChar,
+                .. targetFrameworkArguments,
+                "-getProperty:TargetFramework",
+                "-getProperty:TargetFrameworks",
                 "-getProperty:TargetPath",
                 "-getProperty:AssemblyName",
                 "-getItem:ProjectReference",
             ],
             cancellationToken);
+    }
 
     /// <summary>project の MSBuild 評価による property の値の取得</summary>
     /// <param name="repoRoot">repository root の絶対パス</param>
