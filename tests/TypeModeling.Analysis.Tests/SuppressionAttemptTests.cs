@@ -11,13 +11,16 @@ namespace TypeModeling.Analysis.Tests;
 [Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.UnweakenedDiagnostics))]
 public sealed class SuppressionAttemptTests
 {
-    /// <summary>restore のない #pragma warning disable が、build を TYPMOD022 で失敗させること</summary>
+    /// <summary>TypeModeling の診断を無効にする #pragma warning disable が、restore の有無によらず build を TYPMOD022 で失敗させること</summary>
     /// <param name="directive">source の末尾に足す directive</param>
     [Test]
     [Arguments("#pragma warning disable TYPMOD002")]
     [Arguments("#pragma warning disable TYPMOD003")]
     [Arguments("#pragma warning disable")]
-    public async Task An_unrestored_pragma_fails_the_build(string directive)
+    [Arguments(
+        "#pragma warning disable TYPMOD002\nnamespace Fixture.Consumer { internal sealed class Scoped; }\n#pragma warning restore TYPMOD002"
+    )]
+    public async Task A_disabling_pragma_fails_the_build(string directive)
     {
         using var fixture = new ConsumerFixture();
         fixture.WriteSource(
@@ -44,9 +47,9 @@ public sealed class SuppressionAttemptTests
         await Assert.That(result.Reports("TYPMOD003")).IsTrue().Because(result.Describe());
     }
 
-    /// <summary>同じ file の中で restore する #pragma と、コメントと無効な記述は許し、build が成功すること</summary>
+    /// <summary>コメントと無効な記述、TypeModeling 以外の診断の #pragma は許し、build が成功すること</summary>
     [Test]
-    public async Task A_scoped_pragma_and_inactive_lookalikes_are_accepted()
+    public async Task Inactive_lookalikes_and_other_pragmas_are_accepted()
     {
         using var fixture = new ConsumerFixture();
         fixture.WriteSource(
@@ -55,9 +58,9 @@ public sealed class SuppressionAttemptTests
             #if false
             #pragma warning disable TYPMOD003
             #endif
-            #pragma warning disable TYPMOD002
+            #pragma warning disable CS1591
             namespace Fixture.Consumer { internal sealed class Scoped; }
-            #pragma warning restore TYPMOD002
+            #pragma warning restore CS1591
             """
         );
         fixture.WriteFile(
@@ -70,15 +73,22 @@ public sealed class SuppressionAttemptTests
         await Assert.That(result.Succeeded).IsTrue().Because(result.Describe());
     }
 
-    /// <summary>assembly 全体を対象にする SuppressMessage が、build を TYPMOD022 で失敗させること</summary>
+    /// <summary>assembly に付けても member に付けても、TypeModeling の診断の SuppressMessage が build を TYPMOD022 で失敗させること</summary>
+    /// <param name="attribute">source の先頭に置く属性と、それを付ける宣言</param>
     [Test]
-    public async Task An_assembly_wide_SuppressMessage_fails_the_build()
+    [Arguments(
+        "[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage(\"TypeModeling\", \"TYPMOD003\")]"
+    )]
+    [Arguments(
+        "[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage(\"TypeModeling\", \"TYPMOD003\", Scope = \"type\", Target = \"~T:Fixture.Consumer.Scoped\")]"
+    )]
+    [Arguments(
+        "namespace Fixture.Consumer { [System.Diagnostics.CodeAnalysis.SuppressMessage(\"TypeModeling\", \"TYPMOD003\")] internal sealed class Scoped; }"
+    )]
+    public async Task A_SuppressMessage_fails_the_build(string attribute)
     {
         using var fixture = new ConsumerFixture();
-        fixture.WriteSource(
-            "[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage(\"TypeModeling\", \"TYPMOD003\")]\n"
-                + ConsumerFixture.CleanSource
-        );
+        fixture.WriteSource(attribute + "\n" + ConsumerFixture.CleanSource);
 
         var result = await fixture.BuildAsync();
 

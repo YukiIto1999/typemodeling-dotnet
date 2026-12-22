@@ -3,6 +3,8 @@ using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace TypeModeling.Analyzers.Diagnostics.Guard;
@@ -11,7 +13,8 @@ namespace TypeModeling.Analyzers.Diagnostics.Guard;
 /// <remarks>
 /// この診断は NotConfigurable で、NoWarn、editorconfig、ruleset、#pragma では抑止も重大度の変更もできない。
 /// 利用側が診断を無効にしても build は成功しない。assembly 全体を対象にする SuppressMessage だけは、compiler が
-/// NotConfigurable の診断にも適用するので、この診断の ID を明示した場合に限り抑止できる
+/// NotConfigurable の診断にも適用するので、この診断の ID を明示した場合に限り抑止できる。
+/// 範囲を絞った #pragma と SuppressMessage も、その範囲で約束を外すので報告する
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DiagnosticGuardAnalyzer : DiagnosticAnalyzer
@@ -43,6 +46,17 @@ public sealed class DiagnosticGuardAnalyzer : DiagnosticAnalyzer
         {
             var reported = new ConcurrentDictionary<string, byte>(StringComparer.Ordinal);
             start.RegisterSyntaxTreeAction(tree => ScanTree(tree, start.Compilation, reported));
+            start.RegisterSyntaxNodeAction(
+                node =>
+                    SuppressionAttributes.Scan(
+                        (AttributeSyntax)node.Node,
+                        node.SemanticModel,
+                        (location, message) =>
+                            node.ReportDiagnostic(Diagnostic.Create(Rule, location, message)),
+                        node.CancellationToken
+                    ),
+                SyntaxKind.Attribute
+            );
             start.RegisterCompilationEndAction(end => ScanCompilation(end, reported));
         });
     }
@@ -83,7 +97,12 @@ public sealed class DiagnosticGuardAnalyzer : DiagnosticAnalyzer
             top,
             Report
         );
-        PragmaGuard.Scan(context.Tree, Report, context.CancellationToken);
+        PragmaGuard.Scan(
+            context.Tree,
+            (location, message) =>
+                context.ReportDiagnostic(Diagnostic.Create(Rule, location, message)),
+            context.CancellationToken
+        );
     }
 
     /// <summary>compilation 全体の設定の検査</summary>
@@ -131,14 +150,14 @@ public sealed class DiagnosticGuardAnalyzer : DiagnosticAnalyzer
             Report
         );
         foreach (
-            var attribute in AssemblyWideSuppressions.Find(
+            var attribute in SuppressionAttributes.FindAssemblyWide(
                 context.Compilation,
                 context.CancellationToken
             )
         )
             Report(
                 attribute.Location,
-                $"assembly の SuppressMessage が '{attribute.Id}' を抑止している"
+                $"assembly の {attribute.Name} が '{attribute.Id}' を抑止している"
             );
     }
 

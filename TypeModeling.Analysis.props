@@ -6,7 +6,8 @@
       <Import Project="../typemodeling-dotnet/TypeModeling.Analysis.props" />
 
     取り込みが欠けても、analyzer が止まっても、build は error で失敗する。
-    診断の重大度を下げる設定、NoWarn、#pragma による抑止は analyzer の TYPMOD022 が error にする。
+    Roslyn 4.14 より古いコンパイラでの build も error で失敗する。
+    診断の重大度を下げる設定、NoWarn、#pragma、SuppressMessage による抑止は analyzer の TYPMOD022 が error にする。
   -->
   <PropertyGroup>
     <TypeModelingAnalyzerProject>$(MSBuildThisFileDirectory)src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj</TypeModelingAnalyzerProject>
@@ -76,5 +77,18 @@
     <Error Code="TYPMOD203"
            Condition="'@(Analyzer->WithMetadataValue('Filename', 'TypeModeling.Analyzers'))' == ''"
            Text="TypeModeling の analyzer がこの project に届いていない。ProjectReference や Analyzer を Remove せず、TypeModeling.Analysis.props を import した Directory.Build.props の下に置く。" />
+    <!--
+      Roslyn 4.14 より古いコンパイラは analyzer と generator を読み込まず、分析と生成が黙って欠ける。
+      コンパイラの targets が CompilerApiVersion を roslyn4.14 の形で決める。それより古い targets は決めないので、空も下限より古いとみなす。
+    -->
+    <PropertyGroup>
+      <_TypeModelingCompilerVersion Condition="'$(CompilerApiVersion.StartsWith(`roslyn`))' == 'true'">$(CompilerApiVersion.Substring(6))</_TypeModelingCompilerVersion>
+    </PropertyGroup>
+    <Error Code="TYPMOD205"
+           Condition="'$(_TypeModelingCompilerVersion)' == ''"
+           Text="コンパイラの版が分からない(CompilerApiVersion='$(CompilerApiVersion)')。TypeModeling は Roslyn 4.14 以降(Visual Studio 17.14、.NET SDK 9.0.300 以降)で build する。" />
+    <Error Code="TYPMOD205"
+           Condition="'$(_TypeModelingCompilerVersion)' != '' And $([MSBuild]::VersionLessThan('$(_TypeModelingCompilerVersion)', '4.14'))"
+           Text="コンパイラ Roslyn $(_TypeModelingCompilerVersion) は TypeModeling の下限 4.14 より古い。Visual Studio 17.14、.NET SDK 9.0.300 以降で build する。" />
   </Target>
 </Project>
