@@ -1,6 +1,8 @@
 using System.Diagnostics;
+using System.Runtime.Versioning;
 using TUnit.Core;
 using TypeModeling.Testing.Closure;
+using TypeModeling.Testing.Host;
 
 namespace TypeModeling.Testing.Tests.Closure;
 
@@ -9,20 +11,25 @@ namespace TypeModeling.Testing.Tests.Closure;
 [NotInParallel]
 public sealed class SolutionClosureConformanceGitEnvironmentTests
 {
+    /// <summary>棚卸しが終わるまで待つ上限</summary>
+    private static readonly TimeSpan InventoryTimeout = TimeSpan.FromSeconds(30);
+
     /// <summary>呼び出し元の GIT_ で始まる変数が別の repository を指しても、棚卸しは repoRoot の repository を読むこと</summary>
     /// <returns>git の変数の検証の完了</returns>
     [Test]
     public async Task Repo_project_paths_ignore_git_variables_of_the_calling_process()
     {
         var root = Directory.CreateTempSubdirectory("typemodeling-git-environment-").FullName;
-        var gitDirectory = Environment.GetEnvironmentVariable("GIT_DIR");
         try
         {
             await InitializeRepositoryAsync(root);
             var project = Path.Combine(root, "src", "App", "App.csproj");
             Directory.CreateDirectory(Path.GetDirectoryName(project)!);
             await File.WriteAllTextAsync(project, "<Project Sdk=\"Microsoft.NET.Sdk\" />");
-            Environment.SetEnvironmentVariable("GIT_DIR", Path.Combine(root, "missing"));
+            using var gitDirectory = new EnvironmentVariableOverride(
+                "GIT_DIR",
+                Path.Combine(root, "missing")
+            );
 
             await Assert
                 .That(SolutionClosureConformance.RepoProjectPaths(root))
@@ -30,7 +37,6 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable("GIT_DIR", gitDirectory);
             Directory.Delete(root, recursive: true);
         }
     }
@@ -41,11 +47,10 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
     public async Task Repo_project_paths_fail_when_PATH_has_no_git()
     {
         var root = Directory.CreateTempSubdirectory("typemodeling-git-missing-").FullName;
-        var path = Environment.GetEnvironmentVariable("PATH");
         try
         {
             Directory.CreateDirectory(Path.Combine(root, ".git"));
-            Environment.SetEnvironmentVariable("PATH", null);
+            using var path = new EnvironmentVariableOverride("PATH", null);
 
             await Assert
                 .That(() => SolutionClosureConformance.RepoProjectPaths(root))
@@ -54,7 +59,53 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable("PATH", path);
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    /// <summary>git が標準エラー出力へ pipe の容量を超えて書いてから標準出力を書くときも、棚卸しが期限内に終わること</summary>
+    /// <returns>出力の読み方の検証の完了</returns>
+    [Test]
+    [UnsupportedOSPlatform("windows")]
+    public async Task Repo_project_paths_finish_when_git_fills_the_error_pipe_before_writing_paths()
+    {
+        var root = Directory.CreateTempSubdirectory("typemodeling-git-stderr-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(root, ".git"));
+            var project = Path.Combine(root, "src", "App", "App.csproj");
+            Directory.CreateDirectory(Path.GetDirectoryName(project)!);
+            await File.WriteAllTextAsync(project, "<Project Sdk=\"Microsoft.NET.Sdk\" />");
+            var fakeBin = Directory.CreateDirectory(Path.Combine(root, "fake-bin")).FullName;
+            var fakeGit = Path.Combine(fakeBin, "git");
+            // 64 byte の行を 16384 行、計 1 MiB を標準エラー出力へ書く。shell の組み込みだけで動き、PATH を引かない
+            await File.WriteAllTextAsync(
+                fakeGit,
+                """
+                #!/bin/sh
+                line=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde
+                i=0
+                while [ "$i" -lt 16384 ]; do
+                  echo "$line" >&2
+                  i=$((i + 1))
+                done
+                printf 'src/App/App.csproj\0'
+                """
+            );
+            File.SetUnixFileMode(
+                fakeGit,
+                UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+            );
+            using var path = new EnvironmentVariableOverride("PATH", fakeBin);
+
+            var inventory = Task.Run(() => SolutionClosureConformance.RepoProjectPaths(root));
+            var finished = await Task.WhenAny(inventory, Task.Delay(InventoryTimeout)) == inventory;
+
+            await Assert.That(finished).IsTrue();
+            await Assert.That(await inventory).IsEquivalentTo(["src/App/App.csproj"]);
+        }
+        finally
+        {
             Directory.Delete(root, recursive: true);
         }
     }
@@ -64,13 +115,7 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
     /// <returns>git init の完了</returns>
     private static async Task InitializeRepositoryAsync(string root)
     {
-        var gitPath = (Environment.GetEnvironmentVariable("PATH") ?? "")
-            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-            .Select(directory =>
-                Path.Combine(directory, OperatingSystem.IsWindows() ? "git.exe" : "git")
-            )
-            .First(File.Exists);
-        var start = new ProcessStartInfo(gitPath)
+        var start = new ProcessStartInfo(HostExecutables.Git())
         {
             WorkingDirectory = root,
             ArgumentList = { "init", "-q" },

@@ -5,4 +5,9 @@
     <RootNamespace>TypeModeling.Testing</RootNamespace>
   </PropertyGroup>
 
+  <!-- 環境変数の読み取りは HostExecutables に限り、この project は root の BannedSymbols.txt で全てを禁止したまま使う -->
+  <ItemGroup>
+    <ProjectReference Include="../TypeModeling.Testing.Host/TypeModeling.Testing.Host.csproj" />
+  </ItemGroup>
+
 </Project>

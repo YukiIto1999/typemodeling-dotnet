@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
+using TypeModeling.Testing.Host;
 
 namespace TypeModeling.Testing.MsBuild;
 
@@ -19,7 +19,7 @@ internal static class DotnetProcess
         CancellationToken cancellationToken
     )
     {
-        var startInfo = new ProcessStartInfo(DotnetExecutable())
+        var startInfo = new ProcessStartInfo(HostExecutables.Dotnet())
         {
             WorkingDirectory = workingDirectory,
             RedirectStandardOutput = true,
@@ -53,31 +53,26 @@ internal static class DotnetProcess
         }
         catch (OperationCanceledException) when (linkedSource.IsCancellationRequested)
         {
-            process.Kill(entireProcessTree: true);
+            await StopAsync(process).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             throw new TimeoutException(
-                $"dotnet {string.Join(' ', arguments)} が {timeoutMilliseconds}ms 以内に終了しなかった");
+                $"dotnet {string.Join(' ', arguments)} が {timeoutMilliseconds}ms 以内に終了しなかった"
+            );
+        }
+        catch
+        {
+            await StopAsync(process).ConfigureAwait(false);
+            throw;
         }
     }
 
-    /// <summary>dotnet host 実行パスの解決</summary>
-    /// <returns>dotnet host 実行パス</returns>
-    private static string DotnetExecutable()
+    /// <summary>process の木ごとの停止と、子の終了の回収</summary>
+    /// <param name="process">止める dotnet process</param>
+    /// <returns>子が終了した時点で完了する task</returns>
+    /// <remarks>子が起こした MSBuild の node などの孫も止め、止めた子を回収せずに残さない</remarks>
+    private static async Task StopAsync(Process process)
     {
-        var configuredPath = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");
-        if (!string.IsNullOrWhiteSpace(configuredPath))
-            return configuredPath;
-
-        var runtimeDirectory = new DirectoryInfo(RuntimeEnvironment.GetRuntimeDirectory());
-        var dotnetRoot = runtimeDirectory.Parent?.Parent?.Parent;
-        if (dotnetRoot is not null)
-        {
-            var executableName = OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet";
-            var runtimeHostPath = Path.Combine(dotnetRoot.FullName, executableName);
-            if (File.Exists(runtimeHostPath))
-                return runtimeHostPath;
-        }
-
-        return "dotnet";
+        process.Kill(entireProcessTree: true);
+        await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
     }
 }

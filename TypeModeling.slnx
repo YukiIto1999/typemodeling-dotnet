@@ -3,6 +3,7 @@
     <Project Path="src/TypeModeling/TypeModeling.csproj" />
     <Project Path="src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj" />
     <Project Path="src/TypeModeling.Testing/TypeModeling.Testing.csproj" />
+    <Project Path="src/TypeModeling.Testing.Host/TypeModeling.Testing.Host.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/TypeModeling.Analysis.Tests/TypeModeling.Analysis.Tests.csproj" />
