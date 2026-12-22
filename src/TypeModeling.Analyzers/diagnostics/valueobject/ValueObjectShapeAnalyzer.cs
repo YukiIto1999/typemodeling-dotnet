@@ -17,7 +17,7 @@ public sealed class ValueObjectShapeAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rule = new(
         id: "TYPMOD023",
         title: "ValueObject の宣言の形が不適合",
-        messageFormat: "型 {0} は検証を経ずに構築も書込もできない宣言にする。基底型のない sealed partial record とし、コンストラクタ、Value、書き込める field、property、indexer を宣言しない。{1}",
+        messageFormat: "型 {0} は検証を経ずに構築も書込もできない宣言にする。基底型のない sealed partial class か readonly partial struct とし、外側の型も partial にし、コンストラクタ、Value、書き込める field、property、indexer を宣言しない。{1}",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true
@@ -36,16 +36,14 @@ public sealed class ValueObjectShapeAnalyzer : DiagnosticAnalyzer
         );
         context.RegisterCompilationStartAction(start =>
         {
-            if (
-                start.Compilation.GetTypeByMetadataName(ValueObjectContract.AttributeMetadataName)
-                is not { } attribute
-            )
-            {
+            var attribute = start.Compilation.GetTypeByMetadataName(ValueObjectContract.AttributeMetadataName);
+            var recordForm = start.Compilation.GetTypeByMetadataName(ValueObjectContract.RecordFormAttributeMetadataName);
+            if (attribute is null && recordForm is null)
                 return;
-            }
 
+            var result = start.Compilation.GetTypeByMetadataName(ValueObjectContract.ResultMetadataName);
             start.RegisterSymbolAction(
-                symbol => AnalyzeType(symbol, attribute),
+                symbol => AnalyzeType(symbol, attribute, recordForm, result),
                 SymbolKind.NamedType
             );
         });
@@ -53,29 +51,56 @@ public sealed class ValueObjectShapeAnalyzer : DiagnosticAnalyzer
 
     /// <summary>ValueObject 属性を付けた型の宣言の形の報告</summary>
     /// <param name="context">symbol 解析 context</param>
-    /// <param name="attribute">ValueObject 属性の定義</param>
-    private static void AnalyzeType(SymbolAnalysisContext context, INamedTypeSymbol attribute)
+    /// <param name="attribute">ValueObject 属性の定義。compilation が解決できなければ null</param>
+    /// <param name="recordForm">旧形の ValueObject 属性の定義。compilation が解決できなければ null</param>
+    /// <param name="result">Result の定義。compilation が解決できなければ null</param>
+    private static void AnalyzeType(
+        SymbolAnalysisContext context,
+        INamedTypeSymbol? attribute,
+        INamedTypeSymbol? recordForm,
+        INamedTypeSymbol? result
+    )
     {
-        if (
-            context.Symbol is not INamedTypeSymbol { TypeKind: TypeKind.Class } type
-            || ValueObjectContract.Marker(type, attribute) is not { } marker
-        )
-        {
+        if (context.Symbol is not INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } type)
             return;
-        }
 
-        var violations = ValueObjectShape.Violations(type, marker.Underlying);
+        if (Marker(type, attribute, recordForm, result) is not { } marker)
+            return;
+
+        var (application, underlying, isRecordForm) = marker;
+        var violations = ValueObjectShape.Violations(type, underlying, isRecordForm);
         if (violations.Length == 0)
             return;
 
         context.ReportDiagnostic(
             Diagnostic.Create(
                 Rule,
-                DeclarationLocation(type, marker.Application, context.CancellationToken),
+                DeclarationLocation(type, application, context.CancellationToken),
                 type.Name,
                 violations
             )
         );
+    }
+
+    /// <summary>型に付いた ValueObject 属性の適用と基底型の取得</summary>
+    /// <param name="type">属性を探す型</param>
+    /// <param name="attribute">ValueObject 属性の定義。compilation が解決できなければ null</param>
+    /// <param name="recordForm">旧形の ValueObject 属性の定義。compilation が解決できなければ null</param>
+    /// <param name="result">Result の定義。compilation が解決できなければ null</param>
+    /// <returns>属性の適用、基底型（Parse が定まらなければ null）、旧形かの組。どちらの属性も無ければ null</returns>
+    private static (AttributeData Application, ITypeSymbol? Underlying, bool RecordForm)? Marker(
+        INamedTypeSymbol type,
+        INamedTypeSymbol? attribute,
+        INamedTypeSymbol? recordForm,
+        INamedTypeSymbol? result
+    )
+    {
+        if (ValueObjectContract.Application(type, attribute) is { } declared)
+            return (declared, ValueObjectContract.Parse(type, result)?.Parameters[0].Type, false);
+
+        return recordForm is not null && ValueObjectContract.Marker(type, recordForm) is { } marker
+            ? (marker.Application, marker.Underlying, true)
+            : null;
     }
 
     /// <summary>ValueObject 属性を付けた宣言の型名の位置の取得</summary>

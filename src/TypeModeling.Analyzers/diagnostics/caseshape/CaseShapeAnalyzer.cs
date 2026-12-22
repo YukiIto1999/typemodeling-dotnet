@@ -99,7 +99,7 @@ public sealed class CaseShapeAnalyzer : DiagnosticAnalyzer
         if (!type.IsRecord || DeclaresEquality(type))
             return;
 
-        foreach (var field in type.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && !field.IsConst && ComparesByReference(field.Type)))
+        foreach (var field in type.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && !field.IsConst && ReferenceEquality.ComparesByReference(field.Type)))
         {
             var member = field.AssociatedSymbol ?? field;
             context.ReportDiagnostic(Diagnostic.Create(
@@ -131,38 +131,4 @@ public sealed class CaseShapeAnalyzer : DiagnosticAnalyzer
             !method.IsImplicitlyDeclared
             && method.Parameters.Length == 1
             && SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type.OriginalDefinition, record));
-
-    /// <summary>Equals が参照で比べる型かの判定</summary>
-    /// <param name="type">field の型</param>
-    /// <returns>配列か、System.Object の Equals を上書きせず IEquatable&lt;自身&gt; も実装しない class なら true</returns>
-    /// <remarks>object、string、delegate、record、型引数、interface、struct は値で比べるか、比べ方が分からないので報告しない</remarks>
-    private static bool ComparesByReference(ITypeSymbol type) =>
-        type switch
-        {
-            IArrayTypeSymbol => true,
-            INamedTypeSymbol { TypeKind: TypeKind.Class, IsRecord: false, SpecialType: SpecialType.None } named => !OverridesEquals(named) && !IsEquatableToItself(named),
-            _ => false,
-        };
-
-    /// <summary>System.Object より下の型が Equals(object) を上書きするかの判定</summary>
-    /// <param name="type">判定対象の class</param>
-    /// <returns>自身か System.Object より下の基底型が Equals(object) を上書きするなら true</returns>
-    private static bool OverridesEquals(INamedTypeSymbol type)
-    {
-        for (var current = type; current is not null && current.SpecialType != SpecialType.System_Object; current = current.BaseType)
-        {
-            if (current.GetMembers("Equals").OfType<IMethodSymbol>().Any(method => method is { IsOverride: true, Parameters.Length: 1 } && method.Parameters[0].Type.SpecialType == SpecialType.System_Object))
-                return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>IEquatable&lt;自身&gt; を実装するかの判定</summary>
-    /// <param name="type">判定対象の class</param>
-    /// <returns>IEquatable&lt;自身&gt; を実装するなら true</returns>
-    private static bool IsEquatableToItself(INamedTypeSymbol type) =>
-        type.AllInterfaces.Any(contract =>
-            contract is { Name: "IEquatable", IsGenericType: true, ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true } }
-            && SymbolEqualityComparer.Default.Equals(contract.TypeArguments[0], type));
 }

@@ -48,7 +48,7 @@ public sealed class ValueObjectGeneratorTests
             References(),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         GeneratorDriver driver = CSharpGeneratorDriver.Create(
-            [new ValueObjectGenerator().AsSourceGenerator()],
+            [new ValueObjectRecordGenerator().AsSourceGenerator()],
             parseOptions: parseOptions);
 
         driver = driver.RunGeneratorsAndUpdateCompilation(

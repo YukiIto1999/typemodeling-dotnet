@@ -74,7 +74,7 @@ internal static class ValueObjectConstructionFixture
             .That(diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture))
             .IsEqualTo(
                 "型 Positive は検証を経ずに構築も書込もできない宣言にする。"
-                    + "基底型のない sealed partial record とし、コンストラクタ、Value、書き込める field、property、indexer を宣言しない。"
+                    + "基底型のない sealed partial class か readonly partial struct とし、外側の型も partial にし、コンストラクタ、Value、書き込める field、property、indexer を宣言しない。"
                     + reasons
             );
     }

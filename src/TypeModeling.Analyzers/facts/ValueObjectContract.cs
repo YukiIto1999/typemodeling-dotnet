@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.CodeAnalysis;
 
 namespace TypeModeling.Analyzers.Facts;
@@ -6,8 +7,20 @@ namespace TypeModeling.Analyzers.Facts;
 /// <remarks>analyzer が見る最終の compilation では、generator の出力と、手書きや別の generator が足した宣言を source の出どころで区別できない。区別の根拠は署名だけであり、同じ署名の member は同じ型に二つ宣言できず compile error になるので、署名に当たる宣言を認めても同じ経路をもう一つ足す宣言は残らない</remarks>
 internal static class ValueObjectContract
 {
-    /// <summary>ValueObject 属性の metadata 名</summary>
-    internal const string AttributeMetadataName = "TypeModeling.Domain.ValueObjectAttribute`1";
+    /// <summary>sealed partial class と readonly partial struct に付ける ValueObject 属性の metadata 名</summary>
+    internal const string AttributeMetadataName = "TypeModeling.Domain.ValueObjectAttribute";
+
+    /// <summary>旧形の record に付ける、基底値の型を型引数に取る ValueObject 属性の metadata 名</summary>
+    internal const string RecordFormAttributeMetadataName = "TypeModeling.Domain.ValueObjectAttribute`1";
+
+    /// <summary>順序の生成を求める Comparable 属性の metadata 名</summary>
+    internal const string ComparableAttributeMetadataName = "TypeModeling.Domain.ComparableAttribute";
+
+    /// <summary>単位の演算の生成を求める Quantity 属性の metadata 名</summary>
+    internal const string QuantityAttributeMetadataName = "TypeModeling.Domain.QuantityAttribute";
+
+    /// <summary>構造の等価の生成を求める Equatable 属性の metadata 名</summary>
+    internal const string EquatableAttributeMetadataName = "TypeModeling.Domain.EquatableAttribute";
 
     /// <summary>Result 型の metadata 名</summary>
     internal const string ResultMetadataName = "TypeModeling.Domain.Result`2";
@@ -15,10 +28,13 @@ internal static class ValueObjectContract
     /// <summary>生成する検証済みの基底値を公開する property の名前</summary>
     internal const string ValueName = "Value";
 
-    /// <summary>型に付いた ValueObject 属性の適用と、その属性が指す基底型の取得</summary>
+    /// <summary>検証の入口の method の名前</summary>
+    internal const string ParseName = "Parse";
+
+    /// <summary>型に付いた旧形の ValueObject 属性の適用と、その属性が指す基底型の取得</summary>
     /// <param name="type">属性を探す型</param>
-    /// <param name="attribute">ValueObject 属性の定義</param>
-    /// <returns>ValueObject 属性を持たない型では null の、属性の適用と基底型</returns>
+    /// <param name="attribute">旧形の ValueObject 属性の定義</param>
+    /// <returns>旧形の ValueObject 属性を持たない型では null の、属性の適用と基底型</returns>
     internal static (AttributeData Application, ITypeSymbol Underlying)? Marker(
         INamedTypeSymbol type,
         INamedTypeSymbol attribute
@@ -36,6 +52,57 @@ internal static class ValueObjectContract
         }
 
         return null;
+    }
+
+    /// <summary>型に付いた属性の適用の取得</summary>
+    /// <param name="type">属性を探す型</param>
+    /// <param name="attribute">非 generic の属性の定義。compilation が解決できなければ null</param>
+    /// <returns>属性の適用。付いていなければ null</returns>
+    internal static AttributeData? Application(INamedTypeSymbol type, INamedTypeSymbol? attribute) =>
+        attribute is null
+            ? null
+            : type.GetAttributes().FirstOrDefault(data => SymbolEqualityComparer.Default.Equals(data.AttributeClass, attribute));
+
+    /// <summary>検証の入口の署名かの判定</summary>
+    /// <param name="method">判定対象の method</param>
+    /// <param name="type">値オブジェクトの型</param>
+    /// <param name="result">Result の定義。compilation が解決できなければ null</param>
+    /// <returns>public static で型引数を持たず、値渡しの引数を一つ取り、Result&lt;自身, 失敗&gt; を返す Parse なら true</returns>
+    internal static bool IsParse(IMethodSymbol method, INamedTypeSymbol type, INamedTypeSymbol? result) =>
+        method is
+        {
+            Name: ParseName,
+            MethodKind: MethodKind.Ordinary,
+            IsStatic: true,
+            Arity: 0,
+            DeclaredAccessibility: Accessibility.Public,
+            Parameters.Length: 1,
+            ReturnType: INamedTypeSymbol returned,
+        }
+        && method.Parameters[0].RefKind == RefKind.None
+        && result is not null
+        && SymbolEqualityComparer.Default.Equals(returned.OriginalDefinition, result)
+        && SymbolEqualityComparer.Default.Equals(returned.TypeArguments[0], type);
+
+    /// <summary>検証の入口の取得</summary>
+    /// <param name="type">値オブジェクトの型</param>
+    /// <param name="result">Result の定義。compilation が解決できなければ null</param>
+    /// <returns>検証の入口の署名に当たる method がちょうど一つならその method、0 個か 2 個以上なら null</returns>
+    internal static IMethodSymbol? Parse(INamedTypeSymbol type, INamedTypeSymbol? result)
+    {
+        IMethodSymbol? found = null;
+        foreach (var method in type.GetMembers(ParseName).OfType<IMethodSymbol>())
+        {
+            if (!IsParse(method, type, result))
+                continue;
+
+            if (found is not null)
+                return null;
+
+            found = method;
+        }
+
+        return found;
     }
 
     /// <summary>generator が出力する private コンストラクタと同じ署名かの判定</summary>

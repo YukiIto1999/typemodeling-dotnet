@@ -15,7 +15,7 @@ public sealed partial class DiagnosticContractTests
         AssertDiagnostics(
             new ValueObjectConstructionAnalyzer(),
             [
-                "TYPMOD024 | Error | 値オブジェクトの宣言の外での new による構築 | 値オブジェクト '{0}' を自身の宣言の外で new で構築すると Parse の検証を迂回する。Create を呼び、複製は with で作り、失敗しない組み立ては値オブジェクト自身の member に置く。",
+                "TYPMOD024 | Error | 値オブジェクトの宣言の外での new による構築 | 値オブジェクト '{0}' を自身の宣言の外で new で構築すると Parse の検証を迂回する。Parse を呼び（旧形の record では Create を呼び、複製を with で作り）、失敗しない組み立ては値オブジェクト自身の member に置く。",
             ]
         );
 
@@ -25,7 +25,7 @@ public sealed partial class DiagnosticContractTests
         AssertDiagnostics(
             new ValueObjectShapeAnalyzer(),
             [
-                "TYPMOD023 | Error | ValueObject の宣言の形が不適合 | 型 {0} は検証を経ずに構築も書込もできない宣言にする。基底型のない sealed partial record とし、コンストラクタ、Value、書き込める field、property、indexer を宣言しない。{1}",
+                "TYPMOD023 | Error | ValueObject の宣言の形が不適合 | 型 {0} は検証を経ずに構築も書込もできない宣言にする。基底型のない sealed partial class か readonly partial struct とし、外側の型も partial にし、コンストラクタ、Value、書き込める field、property、indexer を宣言しない。{1}",
             ]
         );
 

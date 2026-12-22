@@ -45,7 +45,7 @@ internal static class ValueObjectGeneratorDiagnosticFixture
         );
         ImmutableArray<ISourceGenerator> generators =
         [
-            new ValueObjectGenerator().AsSourceGenerator(),
+            new ValueObjectRecordGenerator().AsSourceGenerator(),
         ];
         if (otherGeneratorSource is not null)
             generators = generators.Add(
