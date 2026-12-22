@@ -6,6 +6,7 @@ using TUnit.Core;
 using TypeModeling.Analyzers.Diagnostics.CaseShape;
 using TypeModeling.Analyzers.Diagnostics.ClosedEnum;
 using TypeModeling.Analyzers.Diagnostics.ClosedType;
+using TypeModeling.Analyzers.Diagnostics.Derivation;
 using TypeModeling.Analyzers.Diagnostics.ExhaustiveStatement;
 using TypeModeling.Analyzers.Diagnostics.ExplicitCase;
 using TypeModeling.Analyzers.Diagnostics.Guard;
@@ -57,6 +58,7 @@ public sealed class DiagnosticGuardCoverageTests
             new ClosedClassInterfaceConversionAnalyzer(),
             new ClosedEnumAnalyzer(),
             new ClosedTypeDeclarationAnalyzer(),
+            new DerivationAnalyzer(),
             new DiagnosticGuardAnalyzer(),
             new ExhaustiveStatementAnalyzer(),
             new ExplicitCaseAnalyzer(),
