@@ -60,11 +60,12 @@ internal static class PartialDeclaration
 
     /// <summary>partial 宣言の型の種類の keyword</summary>
     /// <param name="type">宣言する型</param>
-    /// <returns>class、struct、record、record struct、interface のいずれか</returns>
+    /// <returns>class、struct、record、record struct、union、interface のいずれか</returns>
     internal static string Keyword(INamedTypeSymbol type) => (type.IsRecord, type.TypeKind) switch
     {
         (true, TypeKind.Struct) => "record struct",
         (true, _) => "record",
+        (false, TypeKind.Struct) when Facts.UnionTypeSet.IsLanguageUnion(type) => "union",
         (false, TypeKind.Struct) => "struct",
         (false, TypeKind.Interface) => "interface",
         _ => "class",

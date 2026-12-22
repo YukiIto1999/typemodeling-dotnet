@@ -15,5 +15,7 @@ TYPMOD031 | TypeModeling | Warning | 閉じた型と union の case の record �
 TYPMOD032 | TypeModeling | Error | struct の値オブジェクトの、Parse を経ない default と引数なしの構築の禁止
 TYPMOD040 | TypeModeling | Error | 閉じた階層のどの型も実装しない interface への明示の変換の禁止(C# 15 の閉じた class の仕様の CS0030 に対応)
 TYPMOD050 | TypeModeling | Error | 比較できない型引数を持つ Result と Option の順序の比較の禁止(F# の comparison の制約と Rust の Ord の境界に対応)
+TYPMOD055 | TypeModeling | Error | [Comparable] の型の、順序を持たない member と宣言の順を持たない case の禁止
 TYPMOD056 | TypeModeling | Error | 数でない基底値を持つ型と、[ValueObject] の無い型への [Quantity] の禁止(F# の単位が数の型にだけ付くことに対応)
+TYPMOD057 | TypeModeling | Warning | [Equatable] の型が参照で比べる member を持つことの警告
 TYPMOD059 | TypeModeling | Error | 閉じた型の中の、generator が sealed と基底型を補えない入れ子の partial の宣言の禁止(F# の union の型の中に並べる case に対応)

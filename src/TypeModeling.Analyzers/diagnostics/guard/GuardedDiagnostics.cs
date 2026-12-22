@@ -122,6 +122,7 @@ internal static class GuardedDiagnostics
                 32,
                 40,
                 50,
+                55,
                 56,
                 59,
             }
@@ -129,7 +130,7 @@ internal static class GuardedDiagnostics
             table[
                 IdPrefix + number.ToString("000", System.Globalization.CultureInfo.InvariantCulture)
             ] = DiagnosticSeverity.Error;
-        foreach (var id in new[] { "TYPMOD017", "TYPMOD025", "TYPMOD027", "TYPMOD028", "TYPMOD030", "TYPMOD031" })
+        foreach (var id in new[] { "TYPMOD017", "TYPMOD025", "TYPMOD027", "TYPMOD028", "TYPMOD030", "TYPMOD031", "TYPMOD057" })
             table[id] = DiagnosticSeverity.Warning;
         foreach (var id in new[] { "TYPMOD101", "TYPMOD102", "TYPMOD103" })
             table[id] = DiagnosticSeverity.Warning;

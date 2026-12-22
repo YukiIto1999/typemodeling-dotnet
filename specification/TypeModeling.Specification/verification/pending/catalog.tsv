@@ -1,7 +1,5 @@
 # 実装と AnalyzerReleases に現れない catalog の診断。key は catalog:{診断の ID}。各行は「key<TAB>段階<TAB>理由」。
 # 実装するときは記述子と AnalyzerReleases.Unshipped.md の New の行を同時に足し、この行を消す。
-catalog:TYPMOD055	S4	補助の群([Comparable])の analyzer が無い。属性も S3 で足す
-catalog:TYPMOD057	S4	補助の群([Equatable])の analyzer が無い。属性も S3 で足す
 catalog:TYPMOD205	S4	コンパイラの版の下限を確かめる MSBuild の target が無い
 catalog:TYPMOD301	S4	移行の群([Union] から union 宣言)の analyzer と code fix が無い
 catalog:TYPMOD302	S4	移行の群(Value への照合から union の照合)の analyzer と code fix が無い
