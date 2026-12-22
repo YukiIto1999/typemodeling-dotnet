@@ -1,5 +1,6 @@
 // union の宣言は引数一つの公開のコンストラクタを明示しない。TYPMOD009 は C# 15 の CS9374 に当たる
 //@ expect CS9374 #constructor
+//@ no-migration 引数一つの公開コンストラクタは union 宣言でも error なので、TYPMOD301 は報告しない
 //# shared
 using System.Runtime.CompilerServices;
 
