@@ -38,7 +38,11 @@ public static partial class Diagnostics
     );
 
     /// <summary>TYPMOD029</summary>
-    public static readonly DiagnosticSpec NeverValueCreated = Analyzer("TYPMOD029", "Never の値を null、default、cast で作ることの禁止", DiagnosticLevel.Error);
+    public static readonly DiagnosticSpec NeverValueCreated = Analyzer(
+        "TYPMOD029",
+        "Never と値を持たない struct の値を null、default、cast、引数なしの構築で作ることの禁止",
+        DiagnosticLevel.Error
+    );
 
     /// <summary>TYPMOD030</summary>
     public static readonly DiagnosticSpec CaseTypeMutable = Analyzer(

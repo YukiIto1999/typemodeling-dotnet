@@ -27,7 +27,6 @@ corpus-coverage:Result.Matching/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:Result.Ordering/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:Result.Type/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:Serialization.ValueObjectJson/*	S4	値オブジェクトなどの群の case が無い
-corpus-coverage:UnitAndNever.Never/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:ValueObject.Construction/*	S4	値オブジェクトなどの群の case が無い
 corpus-coverage:ValueObject.Declaration/*	S4	値オブジェクトなどの群の case が無い
 corpus-coverage:ValueObject.Equality/*	S4	値オブジェクトなどの群の case が無い

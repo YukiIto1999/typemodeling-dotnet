@@ -1,6 +1,5 @@
 # 実装と AnalyzerReleases に現れない catalog の診断。key は catalog:{診断の ID}。各行は「key<TAB>段階<TAB>理由」。
 # 実装するときは記述子と AnalyzerReleases.Unshipped.md の New の行を同時に足し、この行を消す。
-catalog:TYPMOD029	S4	Never の群の analyzer が無い。Never の型も S3 で足す
 catalog:TYPMOD030	S4	データ型の形の群(書き込める member)の analyzer が無い
 catalog:TYPMOD031	S4	データ型の形の群(参照で比べる member)の analyzer が無い
 catalog:TYPMOD032	S4	値オブジェクトの群(struct の default)の analyzer が無い。struct の値オブジェクトも S3 で足す

@@ -9,6 +9,7 @@ using TypeModeling.Analyzers.Diagnostics.ExplicitCase;
 using TypeModeling.Analyzers.Diagnostics.MustUse;
 using TypeModeling.Analyzers.Diagnostics.ResultUsage;
 using TypeModeling.Analyzers.Diagnostics.UninitializedUnion;
+using TypeModeling.Analyzers.Diagnostics.UninhabitedValue;
 using TypeModeling.Analyzers.Diagnostics.UnionNull;
 using TypeModeling.Analyzers.Diagnostics.UnionPattern;
 using TypeModeling.Analyzers.Diagnostics.UnionType;
@@ -98,6 +99,16 @@ public sealed class DiagnosticContractTests
             new UninitializedUnionAnalyzer(),
             [
                 "TYPMOD015 | Error | case を持たない union の値の構築 | default の '{0}' はどの case も持たない値になる。case の値から構築する。",
+            ]
+        );
+
+    /// <summary>UninhabitedValueAnalyzer が公開する診断</summary>
+    [Test]
+    public Task UninhabitedValueAnalyzer_publishes_its_diagnostics() =>
+        AssertDiagnostics(
+            new UninhabitedValueAnalyzer(),
+            [
+                "TYPMOD029 | Error | 値を持たない型の値の構築 | '{0}' は値を持たない型で、null、default、cast、引数なしの構築で値を作れない。完了しない式は throw 式で書く。",
             ]
         );
 

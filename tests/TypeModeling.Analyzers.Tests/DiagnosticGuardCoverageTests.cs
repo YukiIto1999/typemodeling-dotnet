@@ -11,6 +11,7 @@ using TypeModeling.Analyzers.Diagnostics.Guard;
 using TypeModeling.Analyzers.Diagnostics.MustUse;
 using TypeModeling.Analyzers.Diagnostics.ResultUsage;
 using TypeModeling.Analyzers.Diagnostics.UninitializedUnion;
+using TypeModeling.Analyzers.Diagnostics.UninhabitedValue;
 using TypeModeling.Analyzers.Diagnostics.UnionNull;
 using TypeModeling.Analyzers.Diagnostics.UnionPattern;
 using TypeModeling.Analyzers.Diagnostics.UnionType;
@@ -58,6 +59,7 @@ public sealed class DiagnosticGuardCoverageTests
             new MustUseAnalyzer(),
             new ResultUsageAnalyzer(),
             new UninitializedUnionAnalyzer(),
+            new UninhabitedValueAnalyzer(),
             new UnionNullAnalyzer(),
             new UnionPatternAnalyzer(),
             new UnionTypeAnalyzer(),
