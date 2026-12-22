@@ -33,7 +33,11 @@ internal static class UnionTypeSet
         type is INamedTypeSymbol { TypeKind: TypeKind.Struct or TypeKind.Class } named &&
         (named.OriginalDefinition.GetAttributes().Any(attribute =>
             attribute.AttributeClass?.ToDisplayString() == UnionAttributeMetadataName) ||
-         named.OriginalDefinition.GetMembers(ValuePropertyName).Any(member => member is IPropertySymbol { IsImplicitlyDeclared: true }));
+         IsLanguageUnion(named));
+
+    /// <summary>C# 15 の union 宣言では compiler が暗黙の Value を作る</summary>
+    internal static bool IsLanguageUnion(INamedTypeSymbol type) =>
+        type.OriginalDefinition.GetMembers(ValuePropertyName).Any(member => member is IPropertySymbol { IsImplicitlyDeclared: true });
 
     /// <summary>case 型を並べる宣言(C# 15 の union 宣言と [Union] の宣言の形)から作った union 型かの判定</summary>
     /// <param name="union">union 型</param>
