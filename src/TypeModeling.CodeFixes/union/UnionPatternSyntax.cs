@@ -65,6 +65,7 @@ internal static class UnionPatternSyntax
     /// <param name="pattern">member に当てる pattern</param>
     /// <param name="designation">値を束縛する変数。束縛しないなら null</param>
     /// <returns><c>T { M: P } d</c></returns>
+    /// <remarks>token は elastic でない trivia を持ち、code action の整形が一行の pattern を崩さない</remarks>
     private static RecursivePatternSyntax Property(TypeSyntax? type, string member, PatternSyntax pattern, VariableDesignationSyntax? designation) =>
         SyntaxFactory.RecursivePattern(
             type,
@@ -79,4 +80,9 @@ internal static class UnionPatternSyntax
                         pattern)),
                 Token(SyntaxKind.CloseBraceToken).WithLeadingTrivia(SyntaxFactory.Space)),
             designation?.WithoutTrivia().WithLeadingTrivia(SyntaxFactory.Space));
+
+    /// <summary>elastic でない空の trivia を持つ token</summary>
+    /// <param name="kind">token の種類</param>
+    /// <returns>前後に trivia の無い token</returns>
+    private static SyntaxToken Token(SyntaxKind kind) => SyntaxFactory.Token(SyntaxFactory.TriviaList(), kind, SyntaxFactory.TriviaList());
 }
