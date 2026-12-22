@@ -6,6 +6,16 @@ namespace TypeModeling.Analyzers.Tests;
 /// <summary>利用者へ公開する診断と抑止の ID、重大度、題、メッセージの契約</summary>
 public sealed partial class DiagnosticContractTests
 {
+    /// <summary>ClosedClassMigrationAnalyzer が公開する診断</summary>
+    [Test]
+    public Task ClosedClassMigrationAnalyzer_publishes_its_diagnostics() =>
+        AssertDiagnostics(
+            new ClosedClassMigrationAnalyzer(),
+            [
+                "TYPMOD303 | Info | C# 15 の closed に書き換えられる [Closed] abstract の宣言 | [Closed] abstract の '{0}' は C# 15 の closed で宣言できる。[Closed] と abstract を外し、closed を付ける。",
+            ]
+        );
+
     /// <summary>UnionPartialConstructorFormAnalyzer が公開する診断</summary>
     [Test]
     public Task UnionPartialConstructorFormAnalyzer_publishes_its_diagnostics() =>

@@ -6,6 +6,5 @@ corpus:Roslyn512:*/ValueMatching>UnionMatching@*	S4	移行の群(TYPMOD302)の a
 corpus:Roslyn512:*/ValueNullArm>UnionNullArm@*	S4	移行の群(TYPMOD302)の analyzer と code fix が無い
 corpus:Roslyn512:*/ValueSwitchWithoutNeverArm>UnionSwitchWithoutNeverArm@*	S4	移行の群(TYPMOD302)の analyzer と code fix が無い
 corpus:Roslyn512:*/ValueStatementWithoutNeverCase>UnionStatementWithoutNeverCase@*	S4	移行の群(TYPMOD302)の analyzer と code fix が無い
-corpus:Roslyn512:*/ClosedAttribute>ClosedModifier@*	S4	移行の群(TYPMOD303)の analyzer と code fix が無い
 corpus:Roslyn512:*/LayeredValueMatching>NestedUnionPattern@*	S4	移行の群(TYPMOD306)の analyzer と code fix が無い
 corpus:Roslyn512:*/InterfaceCaseConstructor>InterfaceCaseImplicitConversion@*	S4	移行の群(TYPMOD307)の analyzer と code fix が無い

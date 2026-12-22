@@ -57,6 +57,7 @@ public sealed class DiagnosticGuardCoverageTests
         [
             new CaseShapeAnalyzer(),
             new ClosedClassInterfaceConversionAnalyzer(),
+            new ClosedClassMigrationAnalyzer(),
             new ClosedEnumAnalyzer(),
             new ClosedTypeDeclarationAnalyzer(),
             new DerivationAnalyzer(),
