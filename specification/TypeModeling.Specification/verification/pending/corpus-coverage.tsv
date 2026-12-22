@@ -2,10 +2,6 @@
 # 各行は「key<TAB>段階<TAB>理由」。S4 の群ごとに case を書いたら、その能力の行を消す。
 corpus-coverage:*>*	S4	移行の code fix の assembly が無く、code fix を適用するセルを runner が作らない
 corpus-coverage:AnalysisIntegrity.UnweakenedDiagnostics/*	S4	analysis の健全性の群の case が無い
-corpus-coverage:ClosedEnum.Arithmetic/*	S4	closed enum の群の case が無い
-corpus-coverage:ClosedEnum.Conversion/*	S4	closed enum の群の case が無い
-corpus-coverage:ClosedEnum.Declaration/*	S4	closed enum の群の case が無い
-corpus-coverage:ClosedEnum.Exhaustiveness/*	S4	closed enum の群の case が無い
 corpus-coverage:DataTypeShape.CopyAndUpdate/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:DataTypeShape.Derivation/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:DataTypeShape.Immutability/*	S4	Result と F#/Rust の群の case が無い
