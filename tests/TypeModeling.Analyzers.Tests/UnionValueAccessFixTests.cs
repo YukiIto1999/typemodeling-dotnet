@@ -13,7 +13,7 @@ using SpecifiedFixes = TypeModeling.Specification.CodeFixes;
 namespace TypeModeling.Analyzers.Tests;
 
 /// <summary>TYPMOD026 と TYPMOD027 の code fix が、C# 15 より前の版の union への照合を Value への照合に書き換えること</summary>
-public sealed class UnionValueAccessFixTests
+public sealed partial class UnionValueAccessFixTests
 {
     private const string Declarations = """
         using System.Runtime.CompilerServices;
