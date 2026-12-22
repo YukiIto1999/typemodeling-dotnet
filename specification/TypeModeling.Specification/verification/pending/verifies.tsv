@@ -3,10 +3,5 @@
 verifies:RuntimeLaws:DataTypeShape.CopyAndUpdate	S4	[Equatable] の class の With の method を generator が作らない。record と union の写しの更新の法則のテストも無い
 verifies:RuntimeLaws:DataTypeShape.StructuralEquality	S4	[Equatable] の class の等価を generator が作らない。record と union の構造の等価の法則のテストも無い
 verifies:RuntimeLaws:DataTypeShape.StructuralOrdering	S4	[Comparable] の型の順序を generator が作らない
-verifies:RuntimeLaws:Serialization.ValueObjectJson	S4	値オブジェクトの JSON の converter を generator が作らない
-verifies:RuntimeLaws:ValueObject.Equality	S4	sealed partial class の形の値オブジェクトの ==、!= を generator が作らない
-verifies:RuntimeLaws:ValueObject.Ordering	S4	[Comparable] の値オブジェクトの順序を generator が作らない
-verifies:RuntimeLaws:ValueObject.UnitOfMeasure	S4	[Quantity] の値オブジェクトを generator が作らない
-verifies:RuntimeLaws:ValueObject.Struct	S4	readonly partial struct の値オブジェクトを generator が作らない
 verifies:BuildIntegration:AnalysisIntegrity.SeverityConfiguration	S4	重大度を上げる設定が build に効くことの統合のテストが無い
 verifies:BuildIntegration:AnalysisIntegrity.SupportedCompiler	S4	コンパイラの下限を確かめる診断が無い
