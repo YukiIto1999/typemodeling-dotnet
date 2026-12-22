@@ -1,5 +1,6 @@
 // 値を持たない派生を挙げない閉じた class の照合も網羅で、CS8509 を TYPMOD101 が抑止する
 //@ prints circle 2
+//@ no-migration 閉じた class の照合は Value を通さず、前の形と後の形が同じ
 //# shared
 using TypeModeling.Domain;
 
