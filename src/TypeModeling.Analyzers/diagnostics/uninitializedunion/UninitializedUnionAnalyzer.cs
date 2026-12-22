@@ -63,5 +63,5 @@ public sealed class UninitializedUnionAnalyzer : DiagnosticAnalyzer
     /// <returns>Result か、null を取る case 型の無い、case 型を並べて宣言した union なら true</returns>
     private static bool DefaultHasNoCase(INamedTypeSymbol type, INamedTypeSymbol? result) =>
         SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, result) ||
-        (UnionTypeSet.IsUnion(type) && UnionTypeSet.IsDeclaredUnion(type) && !UnionTypeSet.HasNullableCase(type));
+        (UnionTypeSet.IsUnion(type) && UnionTypeSet.IsDeclaredUnion(type) && !UnionTypeSet.HasDeclaredNullableCase(type));
 }

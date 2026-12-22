@@ -40,16 +40,6 @@ corpus-coverage:Result.Matching/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:Result.Ordering/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:Result.Type/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:Serialization.ValueObjectJson/*	S4	値オブジェクトなどの群の case が無い
-corpus-coverage:Union.Conversion/*	S4	union の群の case が無い
-corpus-coverage:Union.CustomUnion/*	S4	union の群の case が無い
-corpus-coverage:Union.Declaration/*	S4	union の群の case が無い
-corpus-coverage:Union.DeclarationConstraints/*	S4	union の群の case が無い
-corpus-coverage:Union.DefaultState/*	S4	union の群の case が無い
-corpus-coverage:Union.InterfaceCaseConversion/*	S4	union の群の case が無い
-corpus-coverage:Union.MemberProvider/*	S4	union の群の case が無い
-corpus-coverage:Union.NestedMatching/*	S4	union の群の case が無い
-corpus-coverage:Union.NonBoxingAccess/*	S4	union の群の case が無い
-corpus-coverage:Union.Polyfill/*	S4	union の群の case が無い
 corpus-coverage:UnitAndNever.Never/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:UnitAndNever.UninhabitedArmsInExpressions/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:UnitAndNever.UninhabitedArmsInStatements/*	S4	Result と F#/Rust の群の case が無い

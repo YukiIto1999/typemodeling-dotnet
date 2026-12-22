@@ -50,17 +50,7 @@ public static partial class UnionCapabilities
                 Runtimes = [Runtime.Net10, Runtime.Net11],
             },
             Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(ProviderForm)),
-            new(
-                CSharp8,
-                CSharp14,
-                new Provision.Impossible(
-                    "既定の実装の無い実行時(netstandard2.0)では、C# 14 までは interface に static の Create を書けない(Roslyn 4.14 と 5.0 は CS8701、5.12 は CS9327 で LangVersion 15 を求める)。代わりに union の型そのものにコンストラクタと Value を置く。C# 15 は既定の実装の無い実行時でも interface の static の member を許す。",
-                    new Detection.RejectedByCompiler(ProviderForm, ["CS8701", "CS9327"])
-                )
-            )
-            {
-                Runtimes = [Runtime.NetStandard20],
-            },
+            .. ProviderWithoutDefaultImplementation(),
         ],
         Verifications = [Verification.Corpus],
     };
@@ -106,6 +96,24 @@ public static partial class UnionCapabilities
         ],
         Verifications = [Verification.Corpus, Verification.RuntimeLaws],
     };
+
+    /// <summary>既定の実装の無い実行時(netstandard2.0)の C# 8〜14 で member provider を書けない、版ごとの帯</summary>
+    /// <returns>版ごとの帯</returns>
+    /// <remarks>Roslyn 4.14 と 5.0 は CS8701 を、5.12 はその版で使えない機能の error を出して LangVersion 15 を求める</remarks>
+    private static IEnumerable<Band> ProviderWithoutDefaultImplementation() =>
+        SupportRange
+            .LanguageVersions.Where(version => CSharp8 <= version && version <= CSharp14)
+            .Select(version => new Band(
+                version,
+                version,
+                new Provision.Impossible(
+                    "既定の実装の無い実行時(netstandard2.0)では、C# 14 までは interface に static の Create を書けない。代わりに union の型そのものにコンストラクタと Value を置く。C# 15 は既定の実装の無い実行時でも interface の static の member を許す。",
+                    new Detection.RejectedByCompiler(ProviderForm, ["CS8701", Spans.FeatureUnavailable(version)])
+                )
+            )
+            {
+                Runtimes = [Runtime.NetStandard20],
+            });
 
     private static Form CustomForm =>
         new(

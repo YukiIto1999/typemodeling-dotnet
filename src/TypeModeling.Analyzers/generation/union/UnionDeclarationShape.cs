@@ -39,13 +39,6 @@ internal static class UnionDeclarationShape
     internal static bool IsCaseConstructor(IMethodSymbol constructor) =>
         constructor is { Parameters.Length: 1, IsPartialDefinition: true };
 
-    /// <summary>C# 15 の union 変換を言語が持つかの判定</summary>
-    /// <param name="tree">union 型を宣言する tree</param>
-    /// <returns>言語版が C# 14 より後なら true</returns>
-    /// <remarks>analyzer が参照する Roslyn は C# 15 の版の名前を持たないので、C# 14 の版の値 1400 と比べる</remarks>
-    internal static bool LanguageHasUnions(SyntaxTree tree) =>
-        tree.Options is CSharpParseOptions options && (int)options.LanguageVersion > 1400;
-
     /// <summary>nullable の注釈を書ける版かの判定</summary>
     /// <param name="tree">union 型を宣言する tree</param>
     /// <returns>言語版が C# 8 以上なら true</returns>

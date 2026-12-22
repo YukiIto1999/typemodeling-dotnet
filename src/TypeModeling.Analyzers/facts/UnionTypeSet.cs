@@ -47,10 +47,23 @@ internal static class UnionTypeSet
             constructor.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == CompilerGeneratedAttributeMetadataName));
     }
 
-    /// <summary>default の値(Value が null)が case に当たるかの判定</summary>
+    /// <summary>Value が null を取りうるかの判定</summary>
     /// <param name="union">union 型</param>
     /// <returns>null を取りうる case 型を持つなら true</returns>
     internal static bool HasNullableCase(INamedTypeSymbol union) => CaseTypes(union).Any(CanBeNull);
+
+    /// <summary>default の値(Value が null)が case に当たるかの判定</summary>
+    /// <param name="union">union 型</param>
+    /// <returns>null を取ると宣言した case 型を持つなら true</returns>
+    /// <remarks>
+    /// nullable の注釈の無い文脈の参照型は null を取ると宣言していないとみなす。
+    /// C# 7.3 は全ての参照型が注釈を持たないので、それを数えると 7.3 の union の default を一つも禁止できない
+    /// </remarks>
+    internal static bool HasDeclaredNullableCase(INamedTypeSymbol union) =>
+        CaseTypes(union).Any(type =>
+            type is { IsReferenceType: true } and not ITypeParameterSymbol
+                ? type.NullableAnnotation == NullableAnnotation.Annotated
+                : CanBeNull(type));
 
     /// <summary>case 型の値が null になりうるかの判定</summary>
     /// <param name="type">case 型</param>
