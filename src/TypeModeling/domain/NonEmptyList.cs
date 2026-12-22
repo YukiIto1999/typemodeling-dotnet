@@ -117,7 +117,8 @@ public static class NonEmptyList
     /// <param name="head">先頭の要素</param>
     /// <param name="tail">残りの要素</param>
     /// <returns>先頭と残りを並べた空でない並び</returns>
-    public static NonEmptyList<T> Create<T>(T head, params IEnumerable<T> tail) => new([head, .. tail]);
+    /// <remarks>tail を params の配列にするのは、C# 13 より前の版が params の collection を params として読まないため</remarks>
+    public static NonEmptyList<T> Create<T>(T head, params T[] tail) => new([head, .. tail]);
 
     /// <summary>空でない場合だけの並びの構築</summary>
     /// <typeparam name="T">要素の型</typeparam>

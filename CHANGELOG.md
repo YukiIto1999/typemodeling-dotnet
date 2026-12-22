@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `NonEmptyList.Create` takes its tail as `params T[]` instead of `params IEnumerable<T>`, because compilers below C# 13 do not read a `params` collection as `params`: with `LangVersion` 12 or lower, `NonEmptyList.Create(1)` and `NonEmptyList.Create(1, 2, 3)` failed with CS7036 and CS1501. An overload without `params` still takes the tail as an `IEnumerable<T>`, so a call that passes a sequence as the tail keeps compiling and an assembly compiled against 0.5 keeps running.
 - `AnalyzerReleases.Shipped.md` lists each diagnostic under the release that shipped it (0.1.0, 0.3.0, 0.4.0, 0.5.0) instead of one release 1.0 that was never published, and `AnalyzerReleases.Unshipped.md` holds only diagnostics that are not released yet.
 - The mutation entries use mutation-dotnet `v0.8.0` instead of `v0.5.0` and declare the Git-ignored paths of the repository with `--omit-ignored`, so a mutant that needs source replay is judged instead of left without a verdict when the checkout holds `.devenv` or build outputs.
 

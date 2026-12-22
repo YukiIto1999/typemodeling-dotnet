@@ -9,6 +9,8 @@ override TypeModeling.Domain.Option<T>.ToString() -> string!
 override TypeModeling.Domain.Some<T>.GetHashCode() -> int
 static TypeModeling.Domain.None.operator !=(TypeModeling.Domain.None left, TypeModeling.Domain.None right) -> bool
 static TypeModeling.Domain.None.operator ==(TypeModeling.Domain.None left, TypeModeling.Domain.None right) -> bool
+*REMOVED*static TypeModeling.Domain.NonEmptyList.Create<T>(T head, params System.Collections.Generic.IEnumerable<T>! tail) -> TypeModeling.Domain.NonEmptyList<T>!
+static TypeModeling.Domain.NonEmptyList.Create<T>(T head, params T[]! tail) -> TypeModeling.Domain.NonEmptyList<T>!
 static TypeModeling.Domain.Option.None.get -> TypeModeling.Domain.None
 static TypeModeling.Domain.Option.Some<T>(T value) -> TypeModeling.Domain.Some<T>
 static TypeModeling.Domain.Option<T>.implicit operator TypeModeling.Domain.Option<T>(TypeModeling.Domain.None value) -> TypeModeling.Domain.Option<T>
