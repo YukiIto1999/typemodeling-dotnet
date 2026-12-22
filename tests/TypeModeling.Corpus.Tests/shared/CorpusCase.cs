@@ -24,6 +24,10 @@ internal sealed record FormSection(string FormId, LanguageVersion From, string T
     /// <summary>この節だけの Probe.Run の期待の戻り値。書ける条件は <see cref="Expectations"/> と同じ</summary>
     public string? Prints { get; init; }
 
+    /// <summary>セルが参照する別の assembly「Library」の source。null なら参照しない</summary>
+    /// <remarks>形の節に続く「//# library」の節。セルと同じ版、実行時、generator、analyzer で compile する</remarks>
+    public string? Library { get; init; }
+
     /// <summary>節が case の共通の期待を置き換えるか</summary>
     public bool Overrides => Expectations.Count > 0 || Prints is not null;
 }
@@ -31,6 +35,7 @@ internal sealed record FormSection(string FormId, LanguageVersion From, string T
 /// <summary>corpus の一つの case。埋め込みの resource「cases/{群}/{能力の field}/{名前}.cs」</summary>
 /// <remarks>
 /// 先頭の「//@」の行が共通の期待で、「//# shared」の節と「//# form {形の ID} [from {版}]」の節が続く。
+/// 形の節の後に「//# library」の節を置くと、その形のセルは節の source を別の assembly として参照する。
 /// セルの source は shared の節と形の節を連ねたもの
 /// </remarks>
 /// <param name="CapabilityId">case が確かめる能力の ID</param>

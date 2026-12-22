@@ -63,6 +63,7 @@ internal static class CorpusCases
         private readonly List<FormSection> _sections = [];
         private readonly StringBuilder _text = new();
         private string? _shared;
+        private string? _sectionText;
         private string? _prints;
         private LanguageVersion _requires = SupportRange.LanguageVersions[0];
         private FormSection? _section;
@@ -70,7 +71,11 @@ internal static class CorpusCases
 
         public void Read(string line)
         {
-            if (line.StartsWith(SectionMarker, StringComparison.Ordinal))
+            if (line.StartsWith(SectionMarker, StringComparison.Ordinal) && line[SectionMarker.Length..].Trim() == "library")
+            {
+                OpenLibrary();
+            }
+            else if (line.StartsWith(SectionMarker, StringComparison.Ordinal))
             {
                 Close();
                 Open(line[SectionMarker.Length..].Split(' ', StringSplitOptions.RemoveEmptyEntries));
@@ -114,8 +119,19 @@ internal static class CorpusCases
                 ["shared"] when _shared is null && _sections.Count == 0 => (true, null),
                 ["form", var id] => (false, new FormSection(id, SupportRange.LanguageVersions[0], "")),
                 ["form", var id, "from", var version] => (false, new FormSection(id, ParseVersion(version), "")),
-                _ => throw new FormatException($"{resource}: 節の見出しは「//# shared」(一度だけ、最初)か「//# form <形の ID> [from <版>]」: {string.Join(' ', words)}"),
+                _ => throw new FormatException($"{resource}: 節の見出しは「//# shared」(一度だけ、最初)、「//# form <形の ID> [from <版>]」、形の節に続く「//# library」: {string.Join(' ', words)}"),
             };
+        }
+
+        private void OpenLibrary()
+        {
+            if (_section is null || _sectionText is not null)
+            {
+                throw new FormatException($"{resource}: //# library の節は形の節の後に一度だけ置く");
+            }
+
+            _sectionText = _text.ToString();
+            _text.Clear();
         }
 
         private void Close()
@@ -126,11 +142,16 @@ internal static class CorpusCases
             }
             else if (_section is not null)
             {
-                _sections.Add(_section with { Text = _text.ToString() });
+                _sections.Add(
+                    _sectionText is null
+                        ? _section with { Text = _text.ToString() }
+                        : _section with { Text = _sectionText, Library = _text.ToString() }
+                );
             }
 
             _inShared = false;
             _section = null;
+            _sectionText = null;
         }
 
         private void ReadHeader(string[] words)

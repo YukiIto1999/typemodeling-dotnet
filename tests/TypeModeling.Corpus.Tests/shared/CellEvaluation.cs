@@ -9,7 +9,7 @@ internal static class CellEvaluation
     public static async Task<string?> Failure(Cell cell)
     {
         var (compiled, missing) = await CellCompilation
-            .Compile(cell.Case.Shared + cell.Section.Text, cell.Version, cell.Runtime, cell.Case.Enabled, withAnalyzers: cell.Expected is not CellExpectation.Reference)
+            .Compile(cell.Case.Shared + cell.Section.Text, cell.Section.Library, cell.Version, cell.Runtime, cell.Case.Enabled, withAnalyzers: cell.Expected is not CellExpectation.Reference)
             .ConfigureAwait(false);
         if (compiled is null)
         {
@@ -55,7 +55,7 @@ internal static class CellEvaluation
             return null;
         }
 
-        var printed = CellCompilation.Run(compiled.Compilation, runtime);
+        var printed = CellCompilation.Run(compiled, runtime);
         return printed == expected.Prints ? null : $"Probe.Run() が「{printed}」を返す。期待は「{expected.Prints}」";
     }
 
