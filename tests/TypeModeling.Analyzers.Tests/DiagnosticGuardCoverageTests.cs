@@ -12,6 +12,7 @@ using TypeModeling.Analyzers.Diagnostics.MustUse;
 using TypeModeling.Analyzers.Diagnostics.ResultUsage;
 using TypeModeling.Analyzers.Diagnostics.UninitializedUnion;
 using TypeModeling.Analyzers.Diagnostics.UnionNull;
+using TypeModeling.Analyzers.Diagnostics.UnionPattern;
 using TypeModeling.Analyzers.Diagnostics.UnionType;
 using TypeModeling.Analyzers.Diagnostics.UnreachableArm;
 using TypeModeling.Analyzers.Diagnostics.ValueObject;
@@ -57,6 +58,7 @@ public sealed class DiagnosticGuardCoverageTests
             new ResultUsageAnalyzer(),
             new UninitializedUnionAnalyzer(),
             new UnionNullAnalyzer(),
+            new UnionPatternAnalyzer(),
             new UnionTypeAnalyzer(),
             new UnreachableArmAnalyzer(),
             new ValueObjectConstructionAnalyzer(),

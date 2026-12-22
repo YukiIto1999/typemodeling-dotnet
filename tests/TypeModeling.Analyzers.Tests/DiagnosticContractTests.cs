@@ -10,6 +10,7 @@ using TypeModeling.Analyzers.Diagnostics.MustUse;
 using TypeModeling.Analyzers.Diagnostics.ResultUsage;
 using TypeModeling.Analyzers.Diagnostics.UninitializedUnion;
 using TypeModeling.Analyzers.Diagnostics.UnionNull;
+using TypeModeling.Analyzers.Diagnostics.UnionPattern;
 using TypeModeling.Analyzers.Diagnostics.UnionType;
 using TypeModeling.Analyzers.Diagnostics.UnreachableArm;
 using TypeModeling.Analyzers.Diagnostics.ValueObject;
@@ -97,6 +98,17 @@ public sealed class DiagnosticContractTests
             new UnionNullAnalyzer(),
             [
                 "TYPMOD028 | Warning | null を取りうる case 型を持つ union の照合で null を扱わないこと | union '{0}' は null を取りうる case 型を持つので、Value の照合は null を扱う。",
+            ]
+        );
+
+    /// <summary>UnionPatternAnalyzer が公開する診断</summary>
+    [Test]
+    public Task UnionPatternAnalyzer_publishes_its_diagnostics() =>
+        AssertDiagnostics(
+            new UnionPatternAnalyzer(),
+            [
+                "TYPMOD026 | Error | C# 15 より前の版での union の値への型の pattern の禁止 | union '{0}' の値への型の pattern は、C# 15 で Value に当たる意味に変わる。Value に当てる。",
+                "TYPMOD027 | Warning | C# 15 より前の版での union への Value の property pattern | union '{0}' への Value の property pattern は、Roslyn 5.12 が C# 15 より前の版で error にする。Value の式に pattern を当てる。",
             ]
         );
 

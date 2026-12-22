@@ -6,4 +6,6 @@
 Rule ID | Category | Severity | Notes
 --------|----------|----------|------
 TYPMOD025 | TypeModeling | Warning | default 節が throw だけの switch 文で、閉じた型の扱わない値を残すことの警告(C# の switch 式の CS8509 に対応)
+TYPMOD026 | TypeModeling | Error | C# 15 より前の版での union の値への型の pattern の禁止(C# 15 で Value に当たる意味に変わる)
+TYPMOD027 | TypeModeling | Warning | C# 15 より前の版での union への Value の property pattern の警告(Roslyn 5.12 が error にする)
 TYPMOD028 | TypeModeling | Warning | null を取りうる case 型を持つ union の Value の照合で、null を扱わないことの警告(C# 15 の union の照合の CS8655 に対応)
