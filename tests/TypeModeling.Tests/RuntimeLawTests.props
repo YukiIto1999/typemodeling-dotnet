@@ -10,6 +10,11 @@
     <RootNamespace>TypeModeling.Tests</RootNamespace>
     <!-- テスト名は仕様を表す一文。下線区切りを許し CA1707 を test だけ除外する。 -->
     <NoWarn>$(NoWarn);CA1707</NoWarn>
+    <!--
+      旧い形の [ValueObject<T>] の record の generator は廃止まで出荷するので、その実行時の法則を確かめる sample は旧い形のまま残し、
+      TYPMOD305 の廃止の予告を受ける。予告は警告として表示したまま、build を止める error にはしない。
+    -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);TYPMOD305</WarningsNotAsErrors>
     <_RuntimeLawSourceDirectory>$(MSBuildThisFileDirectory)</_RuntimeLawSourceDirectory>
   </PropertyGroup>
 
