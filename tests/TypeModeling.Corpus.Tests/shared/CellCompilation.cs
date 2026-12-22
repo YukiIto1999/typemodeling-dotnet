@@ -53,12 +53,7 @@ internal static partial class CellCompilation
             return (null, missing);
         }
 
-        var parseOptions = new CSharpParseOptions((RoslynVersion)(int)version, preprocessorSymbols: CorpusHost.PreprocessorSymbols(runtime));
-        var options = new CSharpCompilationOptions(
-            OutputKind.DynamicallyLinkedLibrary,
-            nullableContextOptions: version >= LanguageVersion.CSharp8 ? NullableContextOptions.Enable : NullableContextOptions.Disable,
-            specificDiagnosticOptions: enabled.Select(id => KeyValuePair.Create(id, ReportDiagnostic.Warn))
-        );
+        var (parseOptions, options) = Options(version, runtime, enabled);
         var labels = new Dictionary<string, string?[]>(StringComparer.Ordinal) { [SourcePath] = Labels(source) };
         Observed[] libraryObserved = [];
         byte[]? libraryImage = null;
@@ -80,6 +75,21 @@ internal static partial class CellCompilation
         var (compilation, sourceObserved) = await CompileOne("Probe", CSharpSyntaxTree.ParseText(source, parseOptions, SourcePath), references, options, parseOptions, withAnalyzers, labels).ConfigureAwait(false);
         return (new(compilation, [.. libraryObserved, .. sourceObserved], libraryImage), null);
     }
+
+    /// <summary>セルの言語の版と実行時の parse と compile の設定</summary>
+    /// <param name="version">言語の版</param>
+    /// <param name="runtime">実行時</param>
+    /// <param name="enabled">既定で無効のうち有効にする診断の ID</param>
+    /// <returns>parse の設定と compile の設定</returns>
+    public static (CSharpParseOptions Parse, CSharpCompilationOptions Compilation) Options(LanguageVersion version, Runtime runtime, IReadOnlyList<string> enabled) =>
+        (
+            new CSharpParseOptions((RoslynVersion)(int)version, preprocessorSymbols: CorpusHost.PreprocessorSymbols(runtime)),
+            new CSharpCompilationOptions(
+                OutputKind.DynamicallyLinkedLibrary,
+                nullableContextOptions: version >= LanguageVersion.CSharp8 ? NullableContextOptions.Enable : NullableContextOptions.Disable,
+                specificDiagnosticOptions: enabled.Select(id => KeyValuePair.Create(id, ReportDiagnostic.Warn))
+            )
+        );
 
     private static async Task<(Compilation Compilation, Observed[] Observed)> CompileOne(
         string assemblyName,

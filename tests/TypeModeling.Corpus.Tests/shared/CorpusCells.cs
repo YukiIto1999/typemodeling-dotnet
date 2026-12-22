@@ -26,12 +26,22 @@ internal abstract record CellExpectation
     /// </summary>
     /// <param name="Expected">case の期待のうち言語の診断だけのもの</param>
     public sealed record Reference(Semantics Expected) : CellExpectation;
+
+    /// <summary>
+    /// 移行。前の形の節に移行の code fix を診断が尽きるまで適用した source が、後の形の節の期待と同じ結果になる。
+    /// 期待が null なら、前の形の節に code fix が直す診断が出ない
+    /// </summary>
+    /// <param name="Migration">移行</param>
+    /// <param name="Expected">後の形の節の期待。case が移行しないなら null</param>
+    public sealed record Migrated(Migration Migration, Semantics? Expected) : CellExpectation;
 }
 
 /// <summary>corpus の一つのセル。case の形の節を一つの言語の版と実行時で compile する</summary>
-/// <param name="Key">台帳と照らす名前「corpus:{コンパイラ}:{能力}/{case}/{形}@{版}/{実行時}」。差分の oracle は末尾に「/oracle」</param>
+/// <param name="Key">
+/// 台帳と照らす名前「corpus:{コンパイラ}:{能力}/{case}/{形}@{版}/{実行時}」。差分の oracle は末尾に「/oracle」、移行は形が「{前の形}&gt;{後の形}」
+/// </param>
 /// <param name="Case">case</param>
-/// <param name="Section">使う形の節</param>
+/// <param name="Section">使う形の節。移行は前の形の節</param>
 /// <param name="Version">言語の版</param>
 /// <param name="Runtime">実行時</param>
 /// <param name="Expected">確かめること</param>
@@ -46,7 +56,9 @@ internal sealed record CellPlan(IReadOnlyList<Cell> Cells, IReadOnlyList<string>
 /// <remarks>
 /// 形 F の節について、F を提供する帯の最初の版以上の全ての版と、その帯の最も古い実行時以上の全ての実行時(現役と前方互換)で
 /// case の期待を確かめ、F を試行の形に名指す提供できない帯の版と実行時で検出を確かめる。版はコンパイラが受け付けるものに限る。
-/// 参照の版(C# 15)を受け付けるコンパイラは、その版と host の実行時で言語が F を提供するなら、差分の oracle も確かめる
+/// 参照の版(C# 15)を受け付けるコンパイラは、その版と host の実行時で言語が F を提供するなら、差分の oracle も確かめる。
+/// 移行は前と後の形の節を両方持つ case ごとに、後の形を提供する帯の最初の版(前の形と case が書ける版以上)と、
+/// その帯が覆うなら host の実行時、覆わなければ帯の最も古い実行時の一つのセルで確かめる。廃止を予告中の形の節は移行のセルだけを作る
 /// </remarks>
 internal static class CorpusCells
 {
@@ -70,13 +82,76 @@ internal static class CorpusCells
                 continue;
             }
 
-            foreach (var formId in @case.Sections.Select(section => section.FormId).Distinct(StringComparer.Ordinal))
+            var retired = capability.RetiredForms.Select(form => form.Migration.From.Id).ToHashSet(StringComparer.Ordinal);
+            foreach (var formId in @case.Sections.Select(section => section.FormId).Distinct(StringComparer.Ordinal).Where(formId => !retired.Contains(formId)))
             {
                 Place(compiler, capability, @case, formId, cells, errors);
+            }
+
+            foreach (var migration in Migrations(capability))
+            {
+                Migrate(compiler, capability, @case, migration, cells, errors);
             }
         }
 
         return new([.. cells.Values], errors);
+    }
+
+    /// <summary>能力の帯の境界の移行と、廃止を予告中の形の移行</summary>
+    /// <param name="capability">能力</param>
+    /// <returns>移行</returns>
+    public static IEnumerable<Migration> Migrations(Capability capability) =>
+        capability.Migrations.Concat(capability.RetiredForms.Select(retired => retired.Migration));
+
+    /// <summary>case が移行を確かめるか</summary>
+    /// <param name="case">case</param>
+    /// <param name="migration">移行</param>
+    /// <returns>前と後の形の節を両方持つなら true</returns>
+    public static bool Covers(CorpusCase @case, Migration migration) =>
+        @case.Sections.Any(section => section.FormId == migration.From.Id) && @case.Sections.Any(section => section.FormId == migration.To.Id);
+
+    private static void Migrate(Compiler compiler, Capability capability, CorpusCase @case, Migration migration, Dictionary<string, Cell> cells, List<string> errors)
+    {
+        var where = $"{capability.Id}/{@case.Name}/{migration.From.Id}>{migration.To.Id}";
+        if (!Covers(@case, migration))
+        {
+            if (capability.RetiredForms.Any(retired => retired.Migration.From.Id == migration.From.Id) && @case.Sections.Any(section => section.FormId == migration.From.Id))
+            {
+                errors.Add($"{where}: 廃止を予告中の形の節は、移行の後の形の節と並べる");
+            }
+
+            return;
+        }
+
+        var earliest = migration.From.Requires > @case.Requires ? migration.From.Requires : @case.Requires;
+        var place = capability
+            .Bands.Where(band => Provided(band) == migration.To.Id)
+            .SelectMany(band =>
+                SupportRange.LanguageVersions.Where(version => version >= earliest && band.From <= version && version <= band.To).Select(version => (Version: version, Band: band))
+            )
+            .OrderBy(candidate => candidate.Version)
+            .FirstOrDefault();
+        if (place.Band is null)
+        {
+            errors.Add($"{where}: 後の形を提供する帯が、前の形と case が書ける版を覆わない");
+            return;
+        }
+
+        if (place.Version > SupportRange.MaximumLanguageVersion(compiler))
+        {
+            return;
+        }
+
+        var runtime = place.Band.Runtimes.Contains(OracleRuntime) ? OracleRuntime : place.Band.Runtimes.Min();
+        if (@case.SectionFor(migration.From.Id, place.Version) is not { } from || @case.SectionFor(migration.To.Id, place.Version) is not { } to)
+        {
+            errors.Add($"{where}@{place.Version}: この版で使う前か後の形の節が無い");
+            return;
+        }
+
+        var expected = @case.Migrates ? new CellExpectation.Semantics(@case.ExpectationsFor(to, place.Version), @case.PrintsFor(to)) : null;
+        var cell = new Cell($"corpus:{compiler}:{where}@{place.Version}/{runtime}", @case, from, place.Version, runtime, new CellExpectation.Migrated(migration, expected));
+        cells.Add(cell.Key, cell);
     }
 
     /// <summary>能力が書ける形と試行の形の ID</summary>

@@ -1,6 +1,6 @@
 <Project InitialTargets="RequireTypeModelingAnalyzerProject">
   <!--
-    TypeModeling の analyzer を、利用側の全ての C# project へ 1 か所の取り込みで届ける。
+    TypeModeling の analyzer と code fix を、利用側の全ての C# project へ 1 か所の取り込みで届ける。
     利用側の Directory.Build.props から、この checkout の TypeModeling.Analysis.props を import する。
 
       <Import Project="../typemodeling-dotnet/TypeModeling.Analysis.props" />
@@ -10,11 +10,13 @@
   -->
   <PropertyGroup>
     <TypeModelingAnalyzerProject>$(MSBuildThisFileDirectory)src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj</TypeModelingAnalyzerProject>
-    <_TypeModelingAnalysisApplies Condition="'$(MSBuildProjectExtension)' == '.csproj' And '$(MSBuildProjectFullPath)' != '$(TypeModelingAnalyzerProject)'">true</_TypeModelingAnalysisApplies>
+    <!-- code fix はコンパイラが使わず、IDE と dotnet format が Analyzer の項目から読む -->
+    <TypeModelingCodeFixProject>$(MSBuildThisFileDirectory)src/TypeModeling.CodeFixes/TypeModeling.CodeFixes.csproj</TypeModelingCodeFixProject>
+    <_TypeModelingAnalysisApplies Condition="'$(MSBuildProjectExtension)' == '.csproj' And '$(MSBuildProjectFullPath)' != '$(TypeModelingAnalyzerProject)' And '$(MSBuildProjectFullPath)' != '$(TypeModelingCodeFixProject)'">true</_TypeModelingAnalysisApplies>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(_TypeModelingAnalysisApplies)' == 'true'">
-    <ProjectReference Include="$(TypeModelingAnalyzerProject)"
+    <ProjectReference Include="$(TypeModelingAnalyzerProject);$(TypeModelingCodeFixProject)"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"
                       PrivateAssets="all" />
@@ -24,6 +26,9 @@
     <Error Code="TYPMOD201"
            Condition="!Exists('$(TypeModelingAnalyzerProject)')"
            Text="TypeModeling の analyzer project '$(TypeModelingAnalyzerProject)' が無い。TypeModeling の checkout を欠けなく置く。" />
+    <Error Code="TYPMOD201"
+           Condition="!Exists('$(TypeModelingCodeFixProject)')"
+           Text="TypeModeling の code fix project '$(TypeModelingCodeFixProject)' が無い。TypeModeling の checkout を欠けなく置く。" />
   </Target>
 
   <!--

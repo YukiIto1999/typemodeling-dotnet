@@ -8,6 +8,11 @@ internal static class CellEvaluation
     /// <returns>失敗の説明。合格なら null</returns>
     public static async Task<string?> Failure(Cell cell)
     {
+        if (cell.Expected is CellExpectation.Migrated migrated)
+        {
+            return await MigrationEvaluation.Failure(cell, migrated).ConfigureAwait(false);
+        }
+
         var (compiled, missing) = await CellCompilation
             .Compile(cell.Case.Shared + cell.Section.Text, cell.Section.Library, cell.Version, cell.Runtime, cell.Case.Enabled, withAnalyzers: cell.Expected is not CellExpectation.Reference)
             .ConfigureAwait(false);

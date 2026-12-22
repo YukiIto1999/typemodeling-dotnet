@@ -21,6 +21,15 @@ public partial struct Pet
 
     public static string Describe(Pet pet) => (pet.Value is Cat ? "cat" : "dog") + ":" + Probe.SameValue(pet, pet.Value);
 }
+//# form PartialConstructorDeclaration from CSharp14
+[Union]
+public partial struct Pet
+{
+    public partial Pet(Cat value);
+    public partial Pet(Dog value);
+
+    public static string Describe(Pet pet) => (pet.Value is Cat ? "cat" : "dog") + ":" + Probe.SameValue(pet, pet.Value);
+}
 //# form UnionDeclaration
 public union Pet(Cat, Dog)
 {

@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj" />
+    <ProjectReference Include="../../src/TypeModeling.CodeFixes/TypeModeling.CodeFixes.csproj" />
     <!-- 実際の Result の Value を検査対象の source が参照する metadata として使う。 -->
     <ProjectReference Include="../../src/TypeModeling/TypeModeling.csproj" />
     <!-- 診断の catalog と保留の台帳。CatalogContractTests が実装と release の表と照らす -->
@@ -27,6 +28,12 @@
     <PackageReference Include="TUnit" />
     <!-- analyzer は利用側の SDK の compiler で動くよう 4.14 に置き、テストは C# 14 の partial コンストラクタを parse できる版で検証する -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.9.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" VersionOverride="5.9.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- code fix の適用は corpus の移行のセルと同じ手順を使う -->
+    <Compile Include="../TypeModeling.Corpus.Tests/shared/CodeFixApplication.cs" Link="shared/CodeFixApplication.cs" />
   </ItemGroup>
 
 </Project>

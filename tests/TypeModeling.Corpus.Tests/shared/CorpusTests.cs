@@ -8,7 +8,7 @@ namespace TypeModeling.Corpus.Tests;
 
 /// <summary>corpus の全てのセルを、この host のコンパイラで仕様と照らす</summary>
 /// <remarks>
-/// key は「corpus:{コンパイラ}:{能力}/{case}/{形}@{版}/{実行時}」(差分の oracle は末尾に「/oracle」)と「corpus-coverage:{能力}/{形か移行}」。
+/// key は「corpus:{コンパイラ}:{能力}/{case}/{形か移行}@{版}/{実行時}」(差分の oracle は末尾に「/oracle」)と「corpus-coverage:{能力}/{形か移行}」。
 /// まだ満たさないものは保留の台帳(verification/pending/corpus.tsv と corpus-coverage.tsv)に載せる
 /// </remarks>
 public sealed class CorpusTests

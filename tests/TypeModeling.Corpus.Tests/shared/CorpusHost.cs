@@ -1,9 +1,11 @@
 using System.Collections.Immutable;
 using System.Reflection;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using TypeModeling.Analyzers.Suppression.Exhaustiveness;
+using TypeModeling.CodeFixes.Union;
 using TypeModeling.Domain;
 using TypeModeling.Specification;
 
@@ -23,6 +25,15 @@ internal static class CorpusHost
 
     /// <summary>TypeModeling の全ての analyzer と suppressor</summary>
     public static ImmutableArray<DiagnosticAnalyzer> Analyzers { get; } = LoadAnalyzers();
+
+    /// <summary>TypeModeling の全ての code fix</summary>
+    public static ImmutableArray<CodeFixProvider> CodeFixes { get; } =
+        [
+            .. typeof(MigrateUnionPartialConstructorFormFix)
+                .Assembly.GetTypes()
+                .Where(type => !type.IsAbstract && type.GetCustomAttribute<ExportCodeFixProviderAttribute>() is not null)
+                .Select(type => (CodeFixProvider)Activator.CreateInstance(type)!),
+        ];
 
     /// <summary>言語に対応の診断がある TYPMOD の診断から、その言語の診断の ID への写し</summary>
     public static IReadOnlyDictionary<string, string> Counterparts { get; } =

@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `[Equatable]` on a concrete `partial class` seals the class and derives structural equality, a record-style `ToString()` and `WithX(value)` for each non-private get-only auto-property. TYPMOD057 (Warning) reports members that the derived equality compares by reference, including arrays, but not a member of a type that holds no value, such as `Never`.
 - `[Comparable]` derives `IComparable<T>`, `IComparable` and the four ordering operators on partial types. Values sort by nested case declaration order for closed classes, by case list order for unions and then by member declaration order, comparing strings ordinally. Ordinary classes and structs also get structural equality. TYPMOD055 (Error) reports types that cannot derive this order, such as a member without an order, a concrete case that is not `sealed`, or a case outside the closed class's file.
 - A `switch` expression or statement over a union or a closed class no longer needs an arm for a case that holds no value, such as `Failed<Never>` in `Result<int, Never>` or a closed subtype whose every constructor takes a `Never`. The exhaustiveness suppressions and TYPMOD025 count such a case as handled, and an arm that names it is still allowed, as Rust 1.82 allows. With `LangVersion` 11 or later, list patterns that cover one element and two or more elements of a `NonEmptyList<T>` make the `switch` exhaustive, because the list never has zero elements.
+- `TypeModeling.Analysis.props` also references `TypeModeling.CodeFixes`, a separate project of code fixes, as an analyzer, so IDEs and `dotnet format` offer the fixes. The compiler finds no analyzer in it, so a build needs no Workspaces assemblies, and a checkout without the project fails with TYPMOD201.
 
 ### Changed
 
@@ -40,6 +41,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - TYPMOD017 also reports a discarded `new` of a `[MustUse]` type, a call behind `?.`, a call to an override of a `[MustUse]` method, and a call to a method that implements a `[MustUse]` interface method, also when the call goes to the implementing type directly. It no longer reports a discarded `Result<Unit, E>` whose failure type holds no value, such as `Result<Unit, Never>`, because no failure can be lost, nor a call that returns no value, such as an awaited `Task`. The message includes the reason given to `[MustUse]`, and `Result<TValue, TFailure>` gives one.
 - `AnalyzerReleases.Shipped.md` lists each diagnostic under the release that shipped it (0.1.0, 0.3.0, 0.4.0, 0.5.0) instead of one release 1.0 that was never published, and `AnalyzerReleases.Unshipped.md` holds only diagnostics that are not released yet.
 - The mutation entries use mutation-dotnet `v0.8.0` instead of `v0.5.0` and declare the Git-ignored paths of the repository with `--omit-ignored`, so a mutant that needs source replay is judged instead of left without a verdict when the checkout holds `.devenv` or build outputs.
+
+### Deprecated
+
+- `[Union]` with partial constructors, which only C# 14 accepts, is deprecated from 0.6.0 and will be removed in the next minor version. TYPMOD304 (Warning) reports each case constructor, and its code fix rewrites `public partial Pet(Cat value);` to `partial void Case(Cat value);`, which declares the same union from C# 7.3.
 
 ### Fixed
 

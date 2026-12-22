@@ -65,6 +65,7 @@ internal static class CorpusCases
         private string? _shared;
         private string? _sectionText;
         private string? _prints;
+        private bool _migrates = true;
         private LanguageVersion _requires = SupportRange.LanguageVersions[0];
         private FormSection? _section;
         private bool _inShared;
@@ -105,6 +106,7 @@ internal static class CorpusCases
                 Expectations = _expectations,
                 Prints = _prints,
                 Enabled = _enabled,
+                Migrates = _migrates,
                 Requires = _requires,
                 Shared = _shared ?? throw new FormatException($"{resource}: //# shared の節が無い"),
                 Sections = _sections,
@@ -167,6 +169,9 @@ internal static class CorpusCases
                 case ["prints", ..]:
                     _prints = string.Join(' ', words[1..]);
                     break;
+                case ["no-migration", _, ..]:
+                    _migrates = false;
+                    break;
                 default:
                     _expectations.Add(ParseExpectation(words));
                     break;
@@ -192,7 +197,9 @@ internal static class CorpusCases
             {
                 ["expect", var id, ['#', .. var label]] => new(id, label, NullableOnly: false),
                 ["expect", var id, ['#', .. var label], "nullable"] => new(id, label, NullableOnly: true),
-                _ => throw new FormatException($"{resource}: 指示は expect <ID> #<label> [nullable]、prints <text>、enable <ID>、requires <版>: {string.Join(' ', words)}"),
+                _ => throw new FormatException(
+                    $"{resource}: 指示は expect <ID> #<label> [nullable]、prints <text>、enable <ID>、requires <版>、no-migration <理由>: {string.Join(' ', words)}"
+                ),
             };
 
         private LanguageVersion ParseVersion(string version) =>

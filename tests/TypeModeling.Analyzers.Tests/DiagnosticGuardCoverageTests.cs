@@ -10,6 +10,7 @@ using TypeModeling.Analyzers.Diagnostics.Derivation;
 using TypeModeling.Analyzers.Diagnostics.ExhaustiveStatement;
 using TypeModeling.Analyzers.Diagnostics.ExplicitCase;
 using TypeModeling.Analyzers.Diagnostics.Guard;
+using TypeModeling.Analyzers.Diagnostics.Migration;
 using TypeModeling.Analyzers.Diagnostics.MustUse;
 using TypeModeling.Analyzers.Diagnostics.NestedCase;
 using TypeModeling.Analyzers.Diagnostics.Ordering;
@@ -72,6 +73,7 @@ public sealed class DiagnosticGuardCoverageTests
             new UnionNullAnalyzer(),
             new UnionPatternAnalyzer(),
             new UnionTypeAnalyzer(),
+            new UnionPartialConstructorFormAnalyzer(),
             new UnreachableArmAnalyzer(),
             new ValueObjectConstructionAnalyzer(),
             new ValueObjectShapeAnalyzer(),

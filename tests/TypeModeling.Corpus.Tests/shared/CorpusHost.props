@@ -1,6 +1,6 @@
 <Project>
 
-  <!-- Roslyn ごとの host が共有する runner と corpus。host の csproj は Microsoft.CodeAnalysis.CSharp の版だけを決める -->
+  <!-- Roslyn ごとの host が共有する runner と corpus。host の csproj は Microsoft.CodeAnalysis.CSharp と Workspaces の版だけを決める -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>TypeModeling.Corpus.Tests</RootNamespace>
@@ -18,6 +18,8 @@
   <ItemGroup>
     <!-- generator、analyzer、suppressor を host の Roslyn で読み込む -->
     <ProjectReference Include="$(MSBuildThisFileDirectory)../../../src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj" />
+    <!-- 移行のセルが適用する code fix を、host の Roslyn の Workspaces で読み込む -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../../src/TypeModeling.CodeFixes/TypeModeling.CodeFixes.csproj" />
     <!-- case が参照する net10.0 の実行時のライブラリ -->
     <ProjectReference Include="$(MSBuildThisFileDirectory)../../../src/TypeModeling/TypeModeling.csproj" />
     <!-- netstandard2.0 と net11.0 の build は参照せず、出力の typemodeling/<TFM>/ に写し、runner が case の参照に使う。

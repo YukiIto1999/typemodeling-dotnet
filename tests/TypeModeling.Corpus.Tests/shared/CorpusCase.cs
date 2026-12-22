@@ -51,6 +51,13 @@ internal sealed record CorpusCase(string CapabilityId, string Name)
     /// <summary>既定で無効のうち、この case で有効にする診断の ID</summary>
     public required IReadOnlyList<string> Enabled { get; init; }
 
+    /// <summary>前と後の形の節を両方持つ移行を、code fix が直すか</summary>
+    /// <remarks>
+    /// 「//@ no-migration {理由}」の case は false で、前の形の節に code fix が直す診断が出ないことを確かめる。
+    /// 前の形の節が code fix の直さない書き方(error を含む書き方など)を確かめる case に書く
+    /// </remarks>
+    public bool Migrates { get; init; } = true;
+
     /// <summary>case が書ける最も古い言語の版。これより古い版のセルを作らない</summary>
     public LanguageVersion Requires { get; init; } = SupportRange.LanguageVersions[0];
 

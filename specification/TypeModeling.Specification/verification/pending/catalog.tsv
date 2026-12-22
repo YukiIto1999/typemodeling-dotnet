@@ -4,7 +4,6 @@ catalog:TYPMOD205	S4	コンパイラの版の下限を確かめる MSBuild の t
 catalog:TYPMOD301	S4	移行の群([Union] から union 宣言)の analyzer と code fix が無い
 catalog:TYPMOD302	S4	移行の群(Value への照合から union の照合)の analyzer と code fix が無い
 catalog:TYPMOD303	S4	移行の群([Closed] abstract から closed)の analyzer と code fix が無い
-catalog:TYPMOD304	S4	移行の群(partial コンストラクタの union 宣言の形の廃止の予告)の analyzer が無い
 catalog:TYPMOD305	S4	移行の群([ValueObject<T>] の record の形の廃止の予告)の analyzer が無い
 catalog:TYPMOD306	S4	移行の群(入れ子の Value への照合)の analyzer と code fix が無い
 catalog:TYPMOD307	S4	移行の群(interface の case からの new)の analyzer と code fix が無い
