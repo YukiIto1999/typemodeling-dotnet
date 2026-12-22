@@ -7,6 +7,7 @@ using TypeModeling.Analyzers.Diagnostics.ClosedEnum;
 using TypeModeling.Analyzers.Diagnostics.ClosedType;
 using TypeModeling.Analyzers.Diagnostics.ExplicitCase;
 using TypeModeling.Analyzers.Diagnostics.MustUse;
+using TypeModeling.Analyzers.Diagnostics.Ordering;
 using TypeModeling.Analyzers.Diagnostics.ResultUsage;
 using TypeModeling.Analyzers.Diagnostics.UninitializedUnion;
 using TypeModeling.Analyzers.Diagnostics.UninhabitedValue;
@@ -71,6 +72,16 @@ public sealed class DiagnosticContractTests
         await Assert.That(rule.Category).IsEqualTo("TypeModeling");
         await Assert.That(rule.IsEnabledByDefault).IsFalse();
     }
+
+    /// <summary>IncomparableOrderingAnalyzer が公開する診断</summary>
+    [Test]
+    public Task IncomparableOrderingAnalyzer_publishes_its_diagnostics() =>
+        AssertDiagnostics(
+            new IncomparableOrderingAnalyzer(),
+            [
+                "TYPMOD050 | Error | 比較できない型引数を持つ Result と Option の順序の比較 | '{0}' は比較できない型引数を持ち、順序を比べると実行時に ArgumentException を投げる。型引数に比較できる型を使うか、比べ方を IComparer で渡す。",
+            ]
+        );
 
     /// <summary>MustUseAnalyzer が公開する診断</summary>
     [Test]

@@ -10,8 +10,6 @@ corpus-coverage:DataTypeShape.NonExhaustive/*	S4	Result と F#/Rust の群の ca
 corpus-coverage:DataTypeShape.RecursiveTypes/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:DataTypeShape.StructuralEquality/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:DataTypeShape.StructuralOrdering/*	S4	Result と F#/Rust の群の case が無い
-corpus-coverage:Option.Ordering/*	S4	Result と F#/Rust の群の case が無い
-corpus-coverage:Result.Ordering/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:Serialization.ValueObjectJson/*	S4	値オブジェクトなどの群の case が無い
 corpus-coverage:ValueObject.Construction/*	S4	値オブジェクトなどの群の case が無い
 corpus-coverage:ValueObject.Declaration/*	S4	値オブジェクトなどの群の case が無い

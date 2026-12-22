@@ -9,6 +9,7 @@ using TypeModeling.Analyzers.Diagnostics.ExhaustiveStatement;
 using TypeModeling.Analyzers.Diagnostics.ExplicitCase;
 using TypeModeling.Analyzers.Diagnostics.Guard;
 using TypeModeling.Analyzers.Diagnostics.MustUse;
+using TypeModeling.Analyzers.Diagnostics.Ordering;
 using TypeModeling.Analyzers.Diagnostics.ResultUsage;
 using TypeModeling.Analyzers.Diagnostics.UninitializedUnion;
 using TypeModeling.Analyzers.Diagnostics.UninhabitedValue;
@@ -56,6 +57,7 @@ public sealed class DiagnosticGuardCoverageTests
             new DiagnosticGuardAnalyzer(),
             new ExhaustiveStatementAnalyzer(),
             new ExplicitCaseAnalyzer(),
+            new IncomparableOrderingAnalyzer(),
             new MustUseAnalyzer(),
             new ResultUsageAnalyzer(),
             new UninitializedUnionAnalyzer(),
