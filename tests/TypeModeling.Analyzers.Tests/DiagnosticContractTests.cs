@@ -88,7 +88,7 @@ public sealed class DiagnosticContractTests
         AssertDiagnostics(
             new ResultUsageAnalyzer(),
             [
-                "TYPMOD016 | Error | case 型への cast による Result の取り出し | Result の Value を case 型へ cast すると、他の case で例外になる。網羅した switch 式、IsFailed、Match で取り出す。",
+                "TYPMOD016 | Error | case 型への cast による Result と Option の取り出し | {0} の Value を case 型へ cast すると、他の case で例外になる。網羅した switch 式、TryGetValue、Match で取り出す。",
             ]
         );
 

@@ -13,19 +13,8 @@ corpus-coverage:DataTypeShape.StructuralOrdering/*	S4	Result と F#/Rust の群�
 corpus-coverage:MustUse.Attribute/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:MustUse.DiscardedValue/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:MustUse.ExplicitDiscard/*	S4	Result と F#/Rust の群の case が無い
-corpus-coverage:Option.CaseAccess/*	S4	Result と F#/Rust の群の case が無い
-corpus-coverage:Option.Construction/*	S4	Result と F#/Rust の群の case が無い
-corpus-coverage:Option.DefaultState/*	S4	Result と F#/Rust の群の case が無い
-corpus-coverage:Option.Matching/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:Option.Ordering/*	S4	Result と F#/Rust の群の case が無い
-corpus-coverage:Option.Type/*	S4	Result と F#/Rust の群の case が無い
-corpus-coverage:Result.CaseAccess/*	S4	Result と F#/Rust の群の case が無い
-corpus-coverage:Result.Construction/*	S4	Result と F#/Rust の群の case が無い
-corpus-coverage:Result.DefaultState/*	S4	Result と F#/Rust の群の case が無い
-corpus-coverage:Result.Infallible/*	S4	Result と F#/Rust の群の case が無い
-corpus-coverage:Result.Matching/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:Result.Ordering/*	S4	Result と F#/Rust の群の case が無い
-corpus-coverage:Result.Type/*	S4	Result と F#/Rust の群の case が無い
 corpus-coverage:Serialization.ValueObjectJson/*	S4	値オブジェクトなどの群の case が無い
 corpus-coverage:ValueObject.Construction/*	S4	値オブジェクトなどの群の case が無い
 corpus-coverage:ValueObject.Declaration/*	S4	値オブジェクトなどの群の case が無い
