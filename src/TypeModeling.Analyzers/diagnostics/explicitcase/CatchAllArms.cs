@@ -27,13 +27,18 @@ internal sealed class CatchAllArms
     /// <summary>下位の位置の暗黙の受理を判定する pattern</summary>
     private readonly List<Covering> _coverings = [];
 
+    /// <summary>言語が union 型の値への pattern を Value に当てる(C# 15 以上)か</summary>
+    private readonly bool _unionMatching;
+
     /// <summary>入力位置を起点とする判定の初期化</summary>
     /// <param name="conversions">型の重なりを判定する変換</param>
     /// <param name="root">switch の入力の位置の節</param>
-    private CatchAllArms(TypeConversions conversions, PositionNode root)
+    /// <param name="unionMatching">言語が union 型の値への pattern を Value に当てるなら true</param>
+    private CatchAllArms(TypeConversions conversions, PositionNode root, bool unionMatching)
     {
         _conversions = conversions;
         _root = root;
+        _unionMatching = unionMatching;
     }
 
     /// <summary>後から足す case を受け取る arm の探索</summary>
@@ -47,11 +52,13 @@ internal sealed class CatchAllArms
         TypeConversions conversions
     )
     {
+        var unionMatching = CSharp15.HasUnions(value.Syntax.SyntaxTree);
         var scan = new CatchAllArms(
             conversions,
-            new PositionNode(ScrutineePosition(value.Type, value), default, null)
+            new PositionNode(ScrutineePosition(value.Type, value, unionMatching), default, null),
+            unionMatching
         );
-        RegisterScrutinee(scan._root, value.Type, value);
+        RegisterScrutinee(scan._root, value.Type, value, unionMatching);
         foreach (var arm in arms.Where(candidate => candidate.Pattern is not null))
             scan.Scan(arm);
 
@@ -61,19 +68,39 @@ internal sealed class CatchAllArms
     /// <summary>入力から取り出す位置の閉じた case の特定</summary>
     /// <param name="type">判定対象の型か型を持たない式を表す null</param>
     /// <param name="operation">判定対象の式か不明な組要素を表す null</param>
+    /// <param name="unionMatching">言語が union 型の値への pattern を Value に当てるなら true</param>
     /// <returns>閉じた case を持つ位置か null</returns>
-    private static CasePosition? ScrutineePosition(ITypeSymbol? type, IOperation? operation) =>
-        CasePosition.At(type, PositionCollector.UnionOfValue(operation), isScrutinee: true);
+    private static CasePosition? ScrutineePosition(
+        ITypeSymbol? type,
+        IOperation? operation,
+        bool unionMatching
+    ) =>
+        CasePosition.At(
+            type,
+            PositionCollector.UnionOfValue(operation) ?? MatchedUnion(type, unionMatching),
+            isScrutinee: true
+        );
+
+    /// <summary>C# 15 の union の照合で、位置に当てた pattern が Value に当たる union 型</summary>
+    /// <param name="type">位置の型。型のない式なら null</param>
+    /// <param name="unionMatching">言語が union 型の値への pattern を Value に当てるなら true</param>
+    /// <returns>言語が union の照合を持ち、位置の型が union 型なら、その union 型。それ以外は null</returns>
+    private static INamedTypeSymbol? MatchedUnion(ITypeSymbol? type, bool unionMatching) =>
+        unionMatching && type is INamedTypeSymbol named && UnionTypeSet.IsUnion(named)
+            ? named
+            : null;
 
     /// <summary>switch の入力と、組の入力の各要素の位置の登録</summary>
     /// <param name="node">位置の節</param>
     /// <param name="type">位置の型。型のない式なら null</param>
     /// <param name="operation">位置の式。組の要素の式が分からなければ null</param>
+    /// <param name="unionMatching">言語が union 型の値への pattern を Value に当てるなら true</param>
     /// <remarks>組は式の形でなく型で辿るので、組を返す呼び出しや入れ子の組の要素も入力の位置になる</remarks>
     private static void RegisterScrutinee(
         PositionNode node,
         ITypeSymbol? type,
-        IOperation? operation
+        IOperation? operation,
+        bool unionMatching
     )
     {
         node.Reveal();
@@ -87,21 +114,18 @@ internal sealed class CatchAllArms
             var element = tuple.TupleElements[index];
             var elementOperation = elements is { } known ? known[index] : null;
             var child = node.Add(
-                ScrutineePosition(element.Type, elementOperation),
+                ScrutineePosition(element.Type, elementOperation, unionMatching),
                 PositionStep.TupleElement(index, tuple)
             );
-            RegisterScrutinee(child, element.Type, elementOperation);
+            RegisterScrutinee(child, element.Type, elementOperation, unionMatching);
         }
     }
 
     /// <summary>arm の pattern が当たる位置と、その位置の case の記録</summary>
     /// <param name="arm">pattern を持つ arm</param>
     private void Scan(MatchArm arm) =>
-        PatternWalk.Run(
-            arm.Pattern!,
-            PatternPath.Root,
-            intoOpaque: true,
-            visit => Record(visit, arm.Exempt)
+        PatternWalk.Run(arm.Pattern!, PatternPath.Root, intoOpaque: true, visit =>
+            Record(visit, arm.Exempt)
         );
 
     /// <summary>位置に当てた pattern の記録</summary>
@@ -146,7 +170,11 @@ internal sealed class CatchAllArms
             pattern,
             parent.Find(origin.Step)
                 ?? parent.Add(
-                    CasePosition.At(pattern.InputType, null, isScrutinee: false),
+                    CasePosition.At(
+                        pattern.InputType,
+                        MatchedUnion(pattern.InputType, _unionMatching),
+                        isScrutinee: false
+                    ),
                     origin.Step
                 )
         );
