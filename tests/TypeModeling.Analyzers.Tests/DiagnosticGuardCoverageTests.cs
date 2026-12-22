@@ -5,10 +5,13 @@ using TUnit.Assertions.Extensions;
 using TUnit.Core;
 using TypeModeling.Analyzers.Diagnostics.ClosedEnum;
 using TypeModeling.Analyzers.Diagnostics.ClosedType;
+using TypeModeling.Analyzers.Diagnostics.ExhaustiveStatement;
 using TypeModeling.Analyzers.Diagnostics.ExplicitCase;
 using TypeModeling.Analyzers.Diagnostics.Guard;
 using TypeModeling.Analyzers.Diagnostics.MustUse;
 using TypeModeling.Analyzers.Diagnostics.ResultUsage;
+using TypeModeling.Analyzers.Diagnostics.UninitializedUnion;
+using TypeModeling.Analyzers.Diagnostics.UnionNull;
 using TypeModeling.Analyzers.Diagnostics.UnionType;
 using TypeModeling.Analyzers.Diagnostics.UnreachableArm;
 using TypeModeling.Analyzers.Diagnostics.ValueObject;
@@ -48,9 +51,12 @@ public sealed class DiagnosticGuardCoverageTests
             new ClosedEnumAnalyzer(),
             new ClosedTypeDeclarationAnalyzer(),
             new DiagnosticGuardAnalyzer(),
+            new ExhaustiveStatementAnalyzer(),
             new ExplicitCaseAnalyzer(),
             new MustUseAnalyzer(),
             new ResultUsageAnalyzer(),
+            new UninitializedUnionAnalyzer(),
+            new UnionNullAnalyzer(),
             new UnionTypeAnalyzer(),
             new UnreachableArmAnalyzer(),
             new ValueObjectConstructionAnalyzer(),

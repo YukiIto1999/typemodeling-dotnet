@@ -2,7 +2,6 @@
 # 実装するときは記述子と AnalyzerReleases.Unshipped.md の New の行を同時に足し、この行を消す。
 catalog:TYPMOD026	S4	union の群(C# 15 より前の版の型の pattern)の analyzer が無い
 catalog:TYPMOD027	S4	union の群(C# 15 より前の版の Value の property pattern)の analyzer が無い
-catalog:TYPMOD028	S4	union の群(null を取りうる case 型の照合)の analyzer が無い
 catalog:TYPMOD029	S4	Never の群の analyzer が無い。Never の型も S3 で足す
 catalog:TYPMOD030	S4	データ型の形の群(書き込める member)の analyzer が無い
 catalog:TYPMOD031	S4	データ型の形の群(参照で比べる member)の analyzer が無い

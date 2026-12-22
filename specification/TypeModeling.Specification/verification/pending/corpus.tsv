@@ -1,14 +1,5 @@
 # corpus のセル(tests/TypeModeling.Corpus.Tests)。key は corpus:{コンパイラ}:{能力}/{case}/{形}@{版}/{実行時}で、差分の oracle は末尾に /oracle。
 # 各行は「key<TAB>段階<TAB>理由」。
 # corpus:Roslyn*: で始まる型は 3 つの host のそれぞれで当たるセルを持ち、その全てが失敗しなければならない。通ったら狭めるか消す。
-corpus:Roslyn*:Union.Matching/value-switch/*	S4	Case の形の union の宣言を generator が生成せず、polyfill の #nullable が C# 7.3 で error になる
-corpus:Roslyn*:Union.Nullability/null-arm/*	S4	Case の形の union の宣言を生成しない。部分 ctor の形では全ての case の後の null の arm を TYPMOD006 が到達できないと誤って報告する(A5)
-corpus:Roslyn*:Union.Nullability/nullable-case-unhandled/*	S4	Case の形の union の宣言を生成しない。部分 ctor の形でも null を扱わない .Value の照合を TYPMOD028(CS8655 に当たる)が報告しない(A5)
-corpus:Roslyn512:Union.Matching/value-switch-on-language-union/ValueMatching@CSharp15/*	S4	言語の union の .Value の switch の CS8509 を抑止しない(A5)
-corpus:Roslyn512:Union.Nullability/null-arm-on-language-union/ValueNullArm@CSharp15/*	S4	言語の union の .Value の switch の CS8509 を抑止しない(A5)
-corpus:Roslyn512:Union.Nullability/nullable-case-unhandled-on-language-union/ValueNullArm@CSharp15/*	S4	言語の union の .Value の switch の CS8509 を抑止せず、TYPMOD028 も無い(A5)
-corpus:Roslyn512:Union.Matching/value-switch/UnionMatching@CSharp15/Net10/oracle	S4	generator が Case の形の宣言から union の生成の member と Value を作らない
-corpus:Roslyn512:Union.Nullability/null-arm/UnionNullArm@CSharp15/Net10/oracle	S4	generator が Case の形の宣言から union の生成の member と Value を作らない
-corpus:Roslyn512:Union.Nullability/nullable-case-unhandled/UnionNullArm@CSharp15/Net10/oracle	S4	generator が Case の形の宣言から union の生成の member と Value を作らない
 corpus:Roslyn512:Exhaustiveness.CatchAllArm/language-union/CatchAllArm@CSharp15/*	S4	TYPMOD021 が言語の union の照合を検査しない(A5)
 corpus:Roslyn512:Exhaustiveness.CatchAllArm/language-closed-class/CatchAllArm@CSharp15/*	S4	TYPMOD021 が言語の closed の class を検査しない(A5)。.NET 11 より前は IsClosedTypeAttribute と CompilerFeatureRequiredAttribute の polyfill も無い(CS0656)

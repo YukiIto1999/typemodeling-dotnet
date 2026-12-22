@@ -22,6 +22,9 @@ internal sealed record ProbeOutcome(
     /// <summary>到達できない arm の compiler 診断の ID</summary>
     private const string UnreachableArmId = "CS8510";
 
+    /// <summary>null を扱わない switch 式の compiler 診断の ID</summary>
+    private const string NullUnhandledId = "CS8655";
+
     /// <summary>試験の switch 式が網羅しているかの判定</summary>
     /// <remarks>足した arm が compile できない場合、compiler は網羅を判定しないことがあるので網羅とみなさない</remarks>
     internal bool IsExhaustive => !Diagnostics.Any(diagnostic => IsNotExhaustive(diagnostic) || IsFillerError(diagnostic));
@@ -29,6 +32,12 @@ internal sealed record ProbeOutcome(
     /// <summary>足した arm が compile でき、それでも compiler が網羅でないと判定したか</summary>
     /// <remarks>足した arm が compile できない試験は網羅を判定しないので、値を残すとはみなさない</remarks>
     internal bool MissesValues => Diagnostics.Any(IsNotExhaustive) && !Diagnostics.Any(IsFillerError);
+
+    /// <summary>足した arm が compile でき、null の他の値を扱い、null だけを残したか</summary>
+    /// <remarks>nullable の警告を出さない文脈では compiler が null の扱いを調べないので、残したとはみなさない</remarks>
+    internal bool LeavesNull =>
+        Diagnostics.Any(diagnostic => diagnostic.Id == NullUnhandledId && diagnostic.Location.SourceSpan.Start == Probe.SwitchKeyword.SpanStart) &&
+        !Diagnostics.Any(IsFillerError);
 
     /// <summary>元の arm の位置ごとの到達の可否</summary>
     /// <param name="originalArmIndex">元の switch 式での arm の位置</param>

@@ -6,22 +6,13 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace TypeModeling.Analyzers.Diagnostics.ResultUsage;
 
-/// <summary>Result の未初期化の構築と、case 型への cast による部分的な取り出しの検出</summary>
+/// <summary>case 型への cast による Result の部分的な取り出しの検出</summary>
 /// <remarks>architecture-standard の connection と inspection が求める Result の規律</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ResultUsageAnalyzer : DiagnosticAnalyzer
 {
     /// <summary>Result 型の metadata 名</summary>
     private const string ResultMetadataName = "TypeModeling.Domain.Result`2";
-
-    /// <summary>未初期化の Result の構築の診断</summary>
-    private static readonly DiagnosticDescriptor UninitializedRule = new(
-        id: "TYPMOD015",
-        title: "未初期化の Result の構築",
-        messageFormat: "default の Result は成功でも失敗でもない未初期化の値になる。Result.Succeeded か Result.Failed で構築する。",
-        category: "TypeModeling",
-        defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
 
     /// <summary>case 型への cast による取り出しの診断</summary>
     private static readonly DiagnosticDescriptor CaseCastRule = new(
@@ -33,7 +24,7 @@ public sealed class ResultUsageAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true);
 
     /// <summary>対応する診断規則</summary>
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [UninitializedRule, CaseCastRule];
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [CaseCastRule];
 
     /// <summary>operation 解析の登録</summary>
     /// <param name="context">解析登録 context</param>
@@ -46,24 +37,8 @@ public sealed class ResultUsageAnalyzer : DiagnosticAnalyzer
             if (start.Compilation.GetTypeByMetadataName(ResultMetadataName) is not { } result)
                 return;
 
-            start.RegisterOperationAction(operation => AnalyzeDefault(operation, result), OperationKind.DefaultValue, OperationKind.ObjectCreation);
             start.RegisterOperationAction(operation => AnalyzeCast(operation, result), OperationKind.Conversion);
         });
-    }
-
-    /// <summary>default と引数なしの構築による Result の報告</summary>
-    /// <param name="context">operation 解析 context</param>
-    /// <param name="result">Result 型の定義</param>
-    private static void AnalyzeDefault(OperationAnalysisContext context, INamedTypeSymbol result)
-    {
-        var uninitialized = context.Operation switch
-        {
-            IDefaultValueOperation operation => IsResult(operation.Type, result),
-            IObjectCreationOperation { Constructor.Parameters.IsEmpty: true } operation => IsResult(operation.Type, result),
-            _ => false,
-        };
-        if (uninitialized)
-            context.ReportDiagnostic(Diagnostic.Create(UninitializedRule, context.Operation.Syntax.GetLocation()));
     }
 
     /// <summary>Result の Value から case 型への明示的な変換の報告</summary>

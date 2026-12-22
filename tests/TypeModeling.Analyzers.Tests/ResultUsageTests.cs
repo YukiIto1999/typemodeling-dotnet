@@ -7,6 +7,7 @@ using TUnit.Assertions.Extensions;
 using TUnit.Core;
 using TypeModeling.Analyzers.Diagnostics.MustUse;
 using TypeModeling.Analyzers.Diagnostics.ResultUsage;
+using TypeModeling.Analyzers.Diagnostics.UninitializedUnion;
 
 namespace TypeModeling.Analyzers.Tests;
 
@@ -153,7 +154,7 @@ public sealed class ResultUsageTests
             )
         );
         var diagnostics = await compilation
-            .WithAnalyzers([new ResultUsageAnalyzer(), new MustUseAnalyzer()])
+            .WithAnalyzers([new ResultUsageAnalyzer(), new UninitializedUnionAnalyzer(), new MustUseAnalyzer()])
             .GetAnalyzerDiagnosticsAsync()
             .WithoutAnalyzerFailures();
         return [.. diagnostics.Select(diagnostic => diagnostic.Id)];

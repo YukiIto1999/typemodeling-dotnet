@@ -5,11 +5,17 @@ using Microsoft.CodeAnalysis;
 namespace TypeModeling.Analyzers.Facts;
 
 /// <summary>C# 15 の union 型の判定規則</summary>
-/// <remarks>C# 15 と同じく、UnionAttribute を持つ class と struct を union 型とし、union 構築子の引数の型を case 型とする</remarks>
+/// <remarks>
+/// C# 15 と同じく、UnionAttribute を持つ class と struct を union 型とし、union 構築子の引数の型を case 型とする。
+/// C# 15 の union 宣言は UnionAttribute を metadata にだけ出し、source の symbol では Value と構築子を暗黙に宣言する
+/// </remarks>
 internal static class UnionTypeSet
 {
     /// <summary>union 型を示す属性の metadata 名</summary>
     internal const string UnionAttributeMetadataName = "System.Runtime.CompilerServices.UnionAttribute";
+
+    /// <summary>compiler や generator が作った member を示す属性の metadata 名</summary>
+    internal const string CompilerGeneratedAttributeMetadataName = "System.Runtime.CompilerServices.CompilerGeneratedAttribute";
 
     /// <summary>union の内容を参照する property の名前</summary>
     internal const string ValuePropertyName = "Value";
@@ -25,8 +31,37 @@ internal static class UnionTypeSet
     /// <returns>UnionAttribute を持つ class か struct なら true</returns>
     internal static bool IsUnion(ITypeSymbol? type) =>
         type is INamedTypeSymbol { TypeKind: TypeKind.Struct or TypeKind.Class } named &&
-        named.OriginalDefinition.GetAttributes().Any(attribute =>
-            attribute.AttributeClass?.ToDisplayString() == UnionAttributeMetadataName);
+        (named.OriginalDefinition.GetAttributes().Any(attribute =>
+            attribute.AttributeClass?.ToDisplayString() == UnionAttributeMetadataName) ||
+         named.OriginalDefinition.GetMembers(ValuePropertyName).Any(member => member is IPropertySymbol { IsImplicitlyDeclared: true }));
+
+    /// <summary>case 型を並べる宣言(C# 15 の union 宣言と [Union] の宣言の形)から作った union 型かの判定</summary>
+    /// <param name="union">union 型</param>
+    /// <returns>union 構築子が全て compiler か generator の作ったものなら true</returns>
+    /// <remarks>generator は構築子に CompilerGenerated を付け、別の assembly の宣言でも見分けられるようにする</remarks>
+    internal static bool IsDeclaredUnion(INamedTypeSymbol union)
+    {
+        var constructors = union.InstanceConstructors.Where(IsCreationMember).ToArray();
+        return constructors.Length > 0 && constructors.All(constructor =>
+            constructor.IsImplicitlyDeclared ||
+            constructor.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == CompilerGeneratedAttributeMetadataName));
+    }
+
+    /// <summary>default の値(Value が null)が case に当たるかの判定</summary>
+    /// <param name="union">union 型</param>
+    /// <returns>null を取りうる case 型を持つなら true</returns>
+    internal static bool HasNullableCase(INamedTypeSymbol union) => CaseTypes(union).Any(CanBeNull);
+
+    /// <summary>case 型の値が null になりうるかの判定</summary>
+    /// <param name="type">case 型</param>
+    /// <returns>null を取りうる場合に true。nullable の注釈の無い文脈の参照型も null を取る</returns>
+    /// <remarks>struct と unmanaged の制約を持つ型引数は値型として最初の分岐で扱う</remarks>
+    internal static bool CanBeNull(ITypeSymbol type) => type switch
+    {
+        { IsValueType: true } => type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T,
+        ITypeParameterSymbol parameter => !parameter.HasNotNullConstraint,
+        _ => type.NullableAnnotation != NullableAnnotation.NotAnnotated,
+    };
 
     /// <summary>union 型の case 型</summary>
     /// <param name="union">union 型</param>

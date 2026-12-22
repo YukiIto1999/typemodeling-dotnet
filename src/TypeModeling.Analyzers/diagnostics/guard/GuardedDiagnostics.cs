@@ -122,7 +122,8 @@ internal static class GuardedDiagnostics
             table[
                 IdPrefix + number.ToString("000", System.Globalization.CultureInfo.InvariantCulture)
             ] = DiagnosticSeverity.Error;
-        table["TYPMOD017"] = DiagnosticSeverity.Warning;
+        foreach (var id in new[] { "TYPMOD017", "TYPMOD025", "TYPMOD028" })
+            table[id] = DiagnosticSeverity.Warning;
         foreach (var id in new[] { "TYPMOD101", "TYPMOD102", "TYPMOD103" })
             table[id] = DiagnosticSeverity.Warning;
         return table.ToImmutable();

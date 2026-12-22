@@ -36,7 +36,7 @@ internal static class UnionDeclarationRules
     /// <param name="member">検査する member</param>
     /// <remarks>
     /// 自動実装 property と field キーワードの property は backing field を持つので、instance field として数える。
-    /// generator が足した Value の backing field は生成 source の位置にあり、生成 code を解析しない設定が報告から外す。
+    /// generator が足した Value の backing field と Case の形のコンストラクタは生成 source の位置にあり、生成 code を解析しない設定が報告から外す。
     /// </remarks>
     private static void CheckMember(SymbolAnalysisContext context, INamedTypeSymbol type, ISymbol member)
     {

@@ -1,22 +1,21 @@
-// 全ての case の後の null の arm は、default の union の Value(null)に当たり、到達できる(plan.md A5 の 1 つ目)
-//@ prints cat,dog,none
+// null を取りうる case 型を持つ union で、全ての case の後の null の arm は null の case の値に当たり、到達できる(plan.md A5 の 1 つ目)
+//@ prints cat,number,none
 //# shared
 using System;
 using System.Runtime.CompilerServices;
 
 public sealed class Cat { }
-public sealed class Dog { }
 
 [Union]
 public partial struct Pet
 {
     partial void Case(Cat value);
-    partial void Case(Dog value);
+    partial void Case(int? value);
 }
 
 public static partial class Probe
 {
-    public static string Run() => Describe(new Pet(new Cat())) + "," + Describe(new Pet(new Dog())) + "," + Describe(default(Pet));
+    public static string Run() => Describe(new Pet(new Cat())) + "," + Describe(new Pet(1)) + "," + Describe(new Pet((int?)null));
 }
 //# form ValueNullArm
 public static partial class Probe
@@ -27,8 +26,8 @@ public static partial class Probe
         {
             case Cat c:
                 return "cat";
-            case Dog d:
-                return "dog";
+            case int n:
+                return "number";
             case null: // #null
                 return "none";
         }
@@ -43,7 +42,7 @@ public static partial class Probe
         pet.Value switch
         {
             Cat c => "cat",
-            Dog d => "dog",
+            int n => "number",
             null => "none", // #null
         };
 }
@@ -54,7 +53,7 @@ public static partial class Probe
         pet switch
         {
             Cat c => "cat",
-            Dog d => "dog",
+            int n => "number",
             null => "none", // #null
         };
 }

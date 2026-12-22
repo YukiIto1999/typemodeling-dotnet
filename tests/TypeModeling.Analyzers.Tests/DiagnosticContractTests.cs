@@ -8,6 +8,8 @@ using TypeModeling.Analyzers.Diagnostics.ClosedType;
 using TypeModeling.Analyzers.Diagnostics.ExplicitCase;
 using TypeModeling.Analyzers.Diagnostics.MustUse;
 using TypeModeling.Analyzers.Diagnostics.ResultUsage;
+using TypeModeling.Analyzers.Diagnostics.UninitializedUnion;
+using TypeModeling.Analyzers.Diagnostics.UnionNull;
 using TypeModeling.Analyzers.Diagnostics.UnionType;
 using TypeModeling.Analyzers.Diagnostics.UnreachableArm;
 using TypeModeling.Analyzers.Diagnostics.ValueObject;
@@ -74,8 +76,27 @@ public sealed class DiagnosticContractTests
         AssertDiagnostics(
             new ResultUsageAnalyzer(),
             [
-                "TYPMOD015 | Error | 未初期化の Result の構築 | default の Result は成功でも失敗でもない未初期化の値になる。Result.Succeeded か Result.Failed で構築する。",
                 "TYPMOD016 | Error | case 型への cast による Result の取り出し | Result の Value を case 型へ cast すると、他の case で例外になる。網羅した switch 式、IsFailed、Match で取り出す。",
+            ]
+        );
+
+    /// <summary>UninitializedUnionAnalyzer が公開する診断</summary>
+    [Test]
+    public Task UninitializedUnionAnalyzer_publishes_its_diagnostics() =>
+        AssertDiagnostics(
+            new UninitializedUnionAnalyzer(),
+            [
+                "TYPMOD015 | Error | case を持たない union の値の構築 | default の '{0}' はどの case も持たない値になる。case の値から構築する。",
+            ]
+        );
+
+    /// <summary>UnionNullAnalyzer が公開する診断</summary>
+    [Test]
+    public Task UnionNullAnalyzer_publishes_its_diagnostics() =>
+        AssertDiagnostics(
+            new UnionNullAnalyzer(),
+            [
+                "TYPMOD028 | Warning | null を取りうる case 型を持つ union の照合で null を扱わないこと | union '{0}' は null を取りうる case 型を持つので、Value の照合は null を扱う。",
             ]
         );
 

@@ -1,15 +1,14 @@
-// 宣言を言語の union に移しても、全ての case の後の null の arm は到達できる(plan.md A5 の 1 つ目)
+// 宣言を言語の union に移しても、全ての case の後の null の arm は null の case の値に当たり、到達できる(plan.md A5 の 1 つ目)
 //@ requires CSharp15
-//@ prints cat,dog,none
+//@ prints cat,number,none
 //# shared
 public sealed class Cat { }
-public sealed class Dog { }
 
-public union Pet(Cat, Dog);
+public union Pet(Cat, int?);
 
 public static partial class Probe
 {
-    public static string Run() => Describe(new Pet(new Cat())) + "," + Describe(new Pet(new Dog())) + "," + Describe(default(Pet));
+    public static string Run() => Describe(new Pet(new Cat())) + "," + Describe(new Pet(1)) + "," + Describe(new Pet((int?)null));
 }
 //# form ValueNullArm
 public static partial class Probe
@@ -18,7 +17,7 @@ public static partial class Probe
         pet.Value switch
         {
             Cat c => "cat",
-            Dog d => "dog",
+            int n => "number",
             null => "none", // #null
         };
 }
@@ -29,7 +28,7 @@ public static partial class Probe
         pet switch
         {
             Cat c => "cat",
-            Dog d => "dog",
+            int n => "number",
             null => "none", // #null
         };
 }

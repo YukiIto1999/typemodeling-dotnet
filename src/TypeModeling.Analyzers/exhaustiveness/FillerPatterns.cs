@@ -37,7 +37,10 @@ internal static class FillerPatterns
     /// <param name="typeText">派生の参照の可否を判定する switch の位置の文脈</param>
     /// <param name="compilation">派生を探す compilation</param>
     /// <returns>Value に当てる pattern の文字列</returns>
-    /// <remarks>C# 15 の「Union exhaustiveness」と同じく、union 型は case 型で尽くされるとみなす</remarks>
+    /// <remarks>
+    /// C# 15 の「Union exhaustiveness」と同じく、union 型は case 型で尽くされるとみなす。
+    /// null は default の union の Value で取りうる値なので覆わず、null の arm を到達できるまま残す
+    /// </remarks>
     private static IEnumerable<string> UnionValueLeaves(
         INamedTypeSymbol union,
         TypeText typeText,
@@ -48,7 +51,7 @@ internal static class FillerPatterns
         var names = caseTypes.Select(TypeText.Render);
         return caseTypes
             .SelectMany(caseType => Leaves(caseType, typeText, compilation))
-            .Prepend($"not ({string.Join(" or ", names)})");
+            .Prepend($"not ({string.Join(" or ", names)} or null)");
     }
 
     /// <summary>部分値の位置に当てる、存在しない値の領域を覆う pattern</summary>

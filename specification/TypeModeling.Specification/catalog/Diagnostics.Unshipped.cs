@@ -29,7 +29,7 @@ public static partial class Diagnostics
         DiagnosticLevel.Warning
     );
 
-    /// <summary>TYPMOD028</summary>
+    /// <summary>TYPMOD028。C# 15 の union の照合の CS8655 と同じ判定を、C# 15 より前の版と言語の union の Value の照合に当てる</summary>
     public static readonly DiagnosticSpec UnionNullUnhandled = Analyzer(
         "TYPMOD028",
         "null を取りうる case 型を持つ union の照合で null を扱わないこと",
