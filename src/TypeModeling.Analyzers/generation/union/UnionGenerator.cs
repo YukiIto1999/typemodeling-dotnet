@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using TypeModeling.Analyzers.Facts;
 
@@ -17,6 +18,14 @@ public sealed class UnionGenerator : IIncrementalGenerator
             output.AddSource(UnionPolyfillSource.EmbeddedAttributeHintName, UnionPolyfillSource.EmbeddedAttributeText);
             output.AddSource(UnionPolyfillSource.HintName, UnionPolyfillSource.Text);
         });
+
+        var nullableAnnotations = context.ParseOptionsProvider.Select(static (options, _) =>
+            options is CSharpParseOptions { LanguageVersion: >= LanguageVersion.CSharp8 });
+        context.RegisterSourceOutput(
+            nullableAnnotations,
+            static (production, annotations) => production.AddSource(
+                UnionPolyfillSource.InterfaceHintName,
+                UnionPolyfillSource.InterfaceText(annotations)));
 
         var unions = context.SyntaxProvider.ForAttributeWithMetadataName(
             UnionTypeSet.UnionAttributeMetadataName,
