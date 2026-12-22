@@ -57,7 +57,7 @@ ignore file はこの repository のものを明示し、別 repository の無�
 | `verify-push`            | 受入         | 送る候補(`develop` への統合、リリース)に一度       | `verify`、TypeModeling.Testing.Tests の全件(自リポジトリへの検査の適用を含む)、TypeModeling.Analysis.Tests(利用側を模した repository の build で、props の取り込みと診断を弱める設定の拒否を確かめる)、`packages.lock.json` を変えた候補での `scan-dependencies` |
 | `scan-dependencies`      | 受入         | 依存を変えた候補(`verify-push` が走らせる)とリリースの前 | `packages.lock.json` の依存と OSV の既知脆弱性の照合                                                                                                                          |
 | `mutation-changed-lines` | 分析         | 作業の終わりに一度                                 | 統合先との分岐点から変更した行の mutation                                                                                                                                  |
-| `mutation-full <問い>`   | 分析         | 全量で答える問いがあるときだけ                     | 三つの source project 全量の mutation と、未検出 mutant の記録                                                                                                              |
+| `mutation-full <問い>`   | 分析         | 全量で答える問いがあるときだけ                     | 四つの source project 全量の mutation と、未検出 mutant の記録                                                                                                              |
 
 受入は `verify-push` が決める。
 受入は送る内容と同じ状態で走らせ、同じ内容で繰り返さない。

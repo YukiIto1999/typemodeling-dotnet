@@ -333,6 +333,7 @@ A directory that a killed process left behind is deleted by the next load in any
 ## Dependencies
 
 The runtime `src/TypeModeling/` and `src/TypeModeling.Testing/` depend on no other library.
+`src/TypeModeling.Testing/` references `src/TypeModeling.Testing.Host/` of this repository, the only project that reads environment variables (`PATH` and `DOTNET_HOST_PATH`, to find the `git` and `dotnet` it starts).
 
 ## Architecture standard
 

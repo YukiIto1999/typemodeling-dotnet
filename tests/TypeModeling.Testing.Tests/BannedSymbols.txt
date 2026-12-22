@@ -1,4 +1,4 @@
-// root の BannedSymbols.txt から、名前を指定した環境変数の読み取りを許す。検証の対象が、呼び出し元の process の環境変数(DOTNET_HOST_PATH、PATH、GIT_DIR)を読む振る舞いである
+// root の BannedSymbols.txt から、名前を指定した環境変数の読み取りを許す。検証の対象が呼び出し元の process の環境変数(DOTNET_HOST_PATH、PATH、GIT_DIR)を読む振る舞いで、テストはそれを上書きして戻す。戻すための上書きの前の値は EnvironmentVariableOverride だけが読み、起動する git と dotnet は TypeModeling.Testing.Host の HostExecutables で探す
 // 許可: M:System.Environment.GetEnvironmentVariable(System.String)
 // 同期ブロックを避け、呼び出し元まで async を伝播する
 M:System.Threading.Tasks.Task.Wait;同期ブロックを避け、await を使用する

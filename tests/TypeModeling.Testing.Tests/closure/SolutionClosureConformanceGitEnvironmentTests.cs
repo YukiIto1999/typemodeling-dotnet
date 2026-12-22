@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using TUnit.Core;
 using TypeModeling.Testing.Closure;
+using TypeModeling.Testing.Host;
 
 namespace TypeModeling.Testing.Tests.Closure;
 
@@ -15,14 +16,16 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
     public async Task Repo_project_paths_ignore_git_variables_of_the_calling_process()
     {
         var root = Directory.CreateTempSubdirectory("typemodeling-git-environment-").FullName;
-        var gitDirectory = Environment.GetEnvironmentVariable("GIT_DIR");
         try
         {
             await InitializeRepositoryAsync(root);
             var project = Path.Combine(root, "src", "App", "App.csproj");
             Directory.CreateDirectory(Path.GetDirectoryName(project)!);
             await File.WriteAllTextAsync(project, "<Project Sdk=\"Microsoft.NET.Sdk\" />");
-            Environment.SetEnvironmentVariable("GIT_DIR", Path.Combine(root, "missing"));
+            using var gitDirectory = new EnvironmentVariableOverride(
+                "GIT_DIR",
+                Path.Combine(root, "missing")
+            );
 
             await Assert
                 .That(SolutionClosureConformance.RepoProjectPaths(root))
@@ -30,7 +33,6 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable("GIT_DIR", gitDirectory);
             Directory.Delete(root, recursive: true);
         }
     }
@@ -41,11 +43,10 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
     public async Task Repo_project_paths_fail_when_PATH_has_no_git()
     {
         var root = Directory.CreateTempSubdirectory("typemodeling-git-missing-").FullName;
-        var path = Environment.GetEnvironmentVariable("PATH");
         try
         {
             Directory.CreateDirectory(Path.Combine(root, ".git"));
-            Environment.SetEnvironmentVariable("PATH", null);
+            using var path = new EnvironmentVariableOverride("PATH", null);
 
             await Assert
                 .That(() => SolutionClosureConformance.RepoProjectPaths(root))
@@ -54,7 +55,6 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable("PATH", path);
             Directory.Delete(root, recursive: true);
         }
     }
@@ -64,13 +64,7 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
     /// <returns>git init の完了</returns>
     private static async Task InitializeRepositoryAsync(string root)
     {
-        var gitPath = (Environment.GetEnvironmentVariable("PATH") ?? "")
-            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-            .Select(directory =>
-                Path.Combine(directory, OperatingSystem.IsWindows() ? "git.exe" : "git")
-            )
-            .First(File.Exists);
-        var start = new ProcessStartInfo(gitPath)
+        var start = new ProcessStartInfo(HostExecutables.Git())
         {
             WorkingDirectory = root,
             ArgumentList = { "init", "-q" },

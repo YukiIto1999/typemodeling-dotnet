@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using TypeModeling.Testing.Host;
 
 namespace TypeModeling.Testing.Closure;
 
@@ -43,7 +44,7 @@ internal static class RepoProjectInventory
     /// <returns>序数順の project 相対パス</returns>
     private static string[] GitProjectPaths(string repoRoot)
     {
-        var start = new ProcessStartInfo(GitExecutable())
+        var start = new ProcessStartInfo(HostExecutables.Git())
         {
             WorkingDirectory = repoRoot,
             RedirectStandardOutput = true,
@@ -82,15 +83,4 @@ internal static class RepoProjectInventory
             .Order(StringComparer.Ordinal)
             .ToArray();
     }
-
-    /// <summary>PATH 上の git 実行ファイルの解決</summary>
-    /// <returns>git 実行ファイルの絶対 path</returns>
-    private static string GitExecutable() =>
-        (Environment.GetEnvironmentVariable("PATH") ?? "")
-            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-            .Select(directory =>
-                Path.Combine(directory, OperatingSystem.IsWindows() ? "git.exe" : "git")
-            )
-            .FirstOrDefault(File.Exists)
-        ?? throw new InvalidOperationException("PATH から git を見つけられない");
 }

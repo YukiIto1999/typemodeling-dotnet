@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - The mutation entries use mutation-dotnet `v0.8.0` instead of `v0.5.0` and declare the Git-ignored paths of the repository with `--omit-ignored`, so a mutant that needs source replay is judged instead of left without a verdict when the checkout holds `.devenv` or build outputs.
+- `TypeModeling.Testing` reads the `PATH` and `DOTNET_HOST_PATH` variables only through `HostExecutables` in the new `TypeModeling.Testing.Host` project, whose own `BannedSymbols.txt` omits `Environment.GetEnvironmentVariable(string)` from the root list. `TypeModeling.Testing` now builds with the root list, so the rest of its code cannot read an environment variable. A project that references `TypeModeling.Testing` builds `TypeModeling.Testing.Host` through that reference, so a solution needs no new entry, and a repository that copies the checkout gets one more project.
+- `mutation-changed-lines` and `mutation-full` also mutate `TypeModeling.Testing.Host`, with the tests of `TypeModeling.Testing.Tests`.
 
 ## [0.5.1] - 2026-12-15
 

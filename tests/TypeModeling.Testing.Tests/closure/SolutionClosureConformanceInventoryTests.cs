@@ -1,5 +1,6 @@
 using TUnit.Core;
 using TypeModeling.Testing.Closure;
+using TypeModeling.Testing.Host;
 
 namespace TypeModeling.Testing.Tests.Closure;
 
@@ -51,13 +52,7 @@ public sealed class SolutionClosureConformanceInventoryTests
         var root = Directory.CreateTempSubdirectory("typemodeling-git-projects-").FullName;
         try
         {
-            var gitPath = (Environment.GetEnvironmentVariable("PATH") ?? "")
-                .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-                .Select(directory =>
-                    Path.Combine(directory, OperatingSystem.IsWindows() ? "git.exe" : "git")
-                )
-                .First(File.Exists);
-            var start = new System.Diagnostics.ProcessStartInfo(gitPath)
+            var start = new System.Diagnostics.ProcessStartInfo(HostExecutables.Git())
             {
                 WorkingDirectory = root,
                 ArgumentList = { "init", "-q" },

@@ -344,6 +344,8 @@ kill された process が残した directory は、どの process でも次の�
 ## 依存
 
 本体 `src/TypeModeling/` と `src/TypeModeling.Testing/` は他のライブラリに依存しない。
+`src/TypeModeling.Testing/` は、この repository の `src/TypeModeling.Testing.Host/` を参照し、環境変数を読むのはその project だけである。
+読むのは、起動する `git` と `dotnet` を探すための `PATH` と `DOTNET_HOST_PATH` である。
 
 ## アーキテクチャの標準
 

@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
+using TypeModeling.Testing.Host;
 
 namespace TypeModeling.Testing.MsBuild;
 
@@ -19,7 +19,7 @@ internal static class DotnetProcess
         CancellationToken cancellationToken
     )
     {
-        var startInfo = new ProcessStartInfo(DotnetExecutable())
+        var startInfo = new ProcessStartInfo(HostExecutables.Dotnet())
         {
             WorkingDirectory = workingDirectory,
             RedirectStandardOutput = true,
@@ -58,26 +58,5 @@ internal static class DotnetProcess
             throw new TimeoutException(
                 $"dotnet {string.Join(' ', arguments)} が {timeoutMilliseconds}ms 以内に終了しなかった");
         }
-    }
-
-    /// <summary>dotnet host 実行パスの解決</summary>
-    /// <returns>dotnet host 実行パス</returns>
-    private static string DotnetExecutable()
-    {
-        var configuredPath = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");
-        if (!string.IsNullOrWhiteSpace(configuredPath))
-            return configuredPath;
-
-        var runtimeDirectory = new DirectoryInfo(RuntimeEnvironment.GetRuntimeDirectory());
-        var dotnetRoot = runtimeDirectory.Parent?.Parent?.Parent;
-        if (dotnetRoot is not null)
-        {
-            var executableName = OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet";
-            var runtimeHostPath = Path.Combine(dotnetRoot.FullName, executableName);
-            if (File.Exists(runtimeHostPath))
-                return runtimeHostPath;
-        }
-
-        return "dotnet";
     }
 }
