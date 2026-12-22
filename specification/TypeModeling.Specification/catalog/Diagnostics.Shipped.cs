@@ -54,7 +54,7 @@ public static partial class Diagnostics
     /// <summary>TYPMOD016。0.3.0 の Result から Option へ広げる</summary>
     public static readonly DiagnosticSpec ResultValueCast = Shipped("TYPMOD016", "Result と Option の Value の case 型への cast による取り出しの禁止", "0.3.0");
 
-    /// <summary>TYPMOD017</summary>
+    /// <summary>TYPMOD017。0.3.0 の式文の呼び出しから、new と ?. の式、override した method と実装した interface の method の属性へ広げ、理由の文を示す</summary>
     public static readonly DiagnosticSpec MustUseDiscarded = Analyzer("TYPMOD017", "MustUse の型と method の値を式文で捨てること", DiagnosticLevel.Warning) with
     {
         Lifecycle = new Lifecycle.Shipped("0.3.0"),

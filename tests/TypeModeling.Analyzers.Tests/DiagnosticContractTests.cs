@@ -78,7 +78,7 @@ public sealed class DiagnosticContractTests
         AssertDiagnostics(
             new MustUseAnalyzer(),
             [
-                "TYPMOD017 | Warning | 使わずに捨てた値 | '{0}' の値は使う必要がある。失敗を無視する場合は discard に代入して明示する。",
+                "TYPMOD017 | Warning | 使わずに捨てた値 | '{0}' の値は使う必要がある。{1}捨てる場合は discard に代入して明示する。",
             ]
         );
 
