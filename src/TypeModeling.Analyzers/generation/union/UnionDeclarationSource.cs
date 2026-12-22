@@ -1,10 +1,10 @@
-using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using TypeModeling.Analyzers.Facts;
+using static TypeModeling.Analyzers.Generation.PartialDeclaration;
 
 namespace TypeModeling.Analyzers.Generation.Union;
 
@@ -20,7 +20,7 @@ internal static class UnionDeclarationSource
     /// <param name="declaration">union 型の宣言のうち属性を持つもの</param>
     /// <returns>hint 名と source。生成できない形なら null</returns>
     /// <remarks>出力は C# 7.3 で compile できる構文に限り、nullable の注釈は C# 8 以上でだけ書く</remarks>
-    internal static GeneratedUnion? Build(INamedTypeSymbol type, TypeDeclarationSyntax declaration)
+    internal static GeneratedSource? Build(INamedTypeSymbol type, TypeDeclarationSyntax declaration)
     {
         var constructors = UnionDeclarationShape.CaseConstructors(type)
             .Where(constructor => constructor.PartialImplementationPart is null)
@@ -36,26 +36,12 @@ internal static class UnionDeclarationSource
         if (annotations)
             builder.AppendLine("#nullable enable");
 
-        var inNamespace = !type.ContainingNamespace.IsGlobalNamespace;
-        if (inNamespace)
-            builder.AppendLine($"namespace {type.ContainingNamespace.ToDisplayString()}").AppendLine("{");
-
-        var containers = Containers(type);
-        foreach (var container in containers)
-            builder.AppendLine($"partial {Keyword(container)} {Name(container)}").AppendLine("{");
-
+        var depth = AppendOpening(builder, type);
         builder.AppendLine($"partial {Keyword(type)} {Name(type)} : global::System.Runtime.CompilerServices.IUnion").AppendLine("{");
         AppendMembers(builder, type, [.. constructors, .. methods], new(CSharp15.HasUnions(tree), annotations));
         builder.AppendLine("}");
-        foreach (var _ in containers)
-            builder.AppendLine("}");
-
-        if (inNamespace)
-            builder.AppendLine("}");
-
-        var hintName = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
-            .Replace("global::", "").Replace('<', '[').Replace('>', ']') + ".Union.g.cs";
-        return new GeneratedUnion(hintName, builder.ToString());
+        AppendClosing(builder, depth);
+        return new GeneratedSource(HintName(type, ".Union.g.cs"), builder.ToString());
     }
 
     /// <summary>Value、union 構築子、暗黙の変換の追記</summary>
@@ -107,63 +93,13 @@ internal static class UnionDeclarationSource
             .OfType<IMethodSymbol>()
             .Any(conversion => SymbolEqualityComparer.Default.Equals(conversion.Parameters[0].Type, caseType));
 
-    /// <summary>外側から並べた、入れ子の外側の型</summary>
-    /// <param name="type">入れ子の型</param>
-    /// <returns>外側の型</returns>
-    private static List<INamedTypeSymbol> Containers(INamedTypeSymbol type)
-    {
-        var containers = new List<INamedTypeSymbol>();
-        for (var container = type.ContainingType; container is not null; container = container.ContainingType)
-            containers.Insert(0, container);
-
-        return containers;
-    }
-
-    /// <summary>外側の型が全て partial かの判定</summary>
-    /// <param name="type">入れ子の型</param>
-    /// <returns>外側の型の全ての宣言が partial なら true</returns>
-    internal static bool AllContainersArePartial(INamedTypeSymbol type) =>
-        Containers(type).All(container => container.DeclaringSyntaxReferences
-            .Select(reference => reference.GetSyntax())
-            .OfType<TypeDeclarationSyntax>()
-            .All(syntax => syntax.Modifiers.Any(SyntaxKind.PartialKeyword)));
-
-    /// <summary>partial 宣言の型の種類の keyword</summary>
-    /// <param name="type">宣言する型</param>
-    /// <returns>class、struct、record、record struct、interface のいずれか</returns>
-    private static string Keyword(INamedTypeSymbol type) => (type.IsRecord, type.TypeKind) switch
-    {
-        (true, TypeKind.Struct) => "record struct",
-        (true, _) => "record",
-        (false, TypeKind.Struct) => "struct",
-        (false, TypeKind.Interface) => "interface",
-        _ => "class",
-    };
-
-    /// <summary>型引数を含む型の宣言名</summary>
-    /// <param name="type">宣言する型</param>
-    /// <returns>型引数の並びを含む名前</returns>
-    private static string Name(INamedTypeSymbol type) =>
-        type.TypeParameters.IsEmpty ? Escape(type.Name) : $"{Escape(type.Name)}<{string.Join(", ", type.TypeParameters.Select(parameter => Escape(parameter.Name)))}>";
-
     /// <summary>コンストラクタの宣言のアクセシビリティ</summary>
     /// <param name="constructor">コンストラクタ</param>
     /// <returns>宣言に書くアクセシビリティの keyword</returns>
     private static string Accessibility(IMethodSymbol constructor) => SyntaxFacts.GetText(constructor.DeclaredAccessibility);
-
-    /// <summary>keyword と衝突する識別子の escape</summary>
-    /// <param name="identifier">識別子</param>
-    /// <returns>keyword なら @ を付けた識別子</returns>
-    private static string Escape(string identifier) =>
-        SyntaxFacts.GetKeywordKind(identifier) == SyntaxKind.None ? identifier : "@" + identifier;
 }
 
 /// <summary>生成する source が使える言語の機能</summary>
 /// <param name="Unions">言語が union 変換を持つ(C# 15 以上)</param>
 /// <param name="NullableAnnotations">nullable の注釈を書ける(C# 8 以上)</param>
 internal readonly record struct LanguageFeatures(bool Unions, bool NullableAnnotations);
-
-/// <summary>生成する union の source</summary>
-/// <param name="HintName">生成 source の hint 名</param>
-/// <param name="Text">生成 source</param>
-internal sealed record GeneratedUnion(string HintName, string Text);

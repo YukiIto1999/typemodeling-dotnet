@@ -10,6 +10,7 @@ using TypeModeling.Analyzers.Diagnostics.ExhaustiveStatement;
 using TypeModeling.Analyzers.Diagnostics.ExplicitCase;
 using TypeModeling.Analyzers.Diagnostics.Guard;
 using TypeModeling.Analyzers.Diagnostics.MustUse;
+using TypeModeling.Analyzers.Diagnostics.NestedCase;
 using TypeModeling.Analyzers.Diagnostics.Ordering;
 using TypeModeling.Analyzers.Diagnostics.ResultUsage;
 using TypeModeling.Analyzers.Diagnostics.UninitializedUnion;
@@ -61,6 +62,7 @@ public sealed class DiagnosticGuardCoverageTests
             new ExplicitCaseAnalyzer(),
             new IncomparableOrderingAnalyzer(),
             new MustUseAnalyzer(),
+            new NestedCaseAnalyzer(),
             new ResultUsageAnalyzer(),
             new UninitializedUnionAnalyzer(),
             new UninhabitedValueAnalyzer(),

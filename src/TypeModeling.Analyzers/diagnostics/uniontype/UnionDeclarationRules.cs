@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using TypeModeling.Analyzers.Facts;
+using TypeModeling.Analyzers.Generation;
 using TypeModeling.Analyzers.Generation.Union;
 
 namespace TypeModeling.Analyzers.Diagnostics.UnionType;
@@ -20,7 +21,7 @@ internal static class UnionDeclarationRules
         if (type.TypeKind != TypeKind.Struct)
             context.ReportDiagnostic(Diagnostic.Create(UnionTypeRules.NotStruct, location, type.Name));
 
-        if (!UnionDeclarationSource.AllContainersArePartial(type))
+        if (!PartialDeclaration.AllContainersArePartial(type))
             context.ReportDiagnostic(Diagnostic.Create(UnionTypeRules.NonPartialContainer, location, type.Name));
 
         if (UnionTypeSet.MemberProvider(type) is not null)

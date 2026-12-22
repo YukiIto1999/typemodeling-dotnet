@@ -121,6 +121,7 @@ internal static class GuardedDiagnostics
                 29,
                 40,
                 50,
+                59,
             }
         )
             table[

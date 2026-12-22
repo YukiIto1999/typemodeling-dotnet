@@ -4,7 +4,6 @@ catalog:TYPMOD032	S4	値オブジェクトの群(struct の default)の analyzer
 catalog:TYPMOD055	S4	補助の群([Comparable])の analyzer が無い。属性も S3 で足す
 catalog:TYPMOD056	S4	補助の群([Quantity])の analyzer が無い。属性も S3 で足す
 catalog:TYPMOD057	S4	補助の群([Equatable])の analyzer が無い。属性も S3 で足す
-catalog:TYPMOD059	S4	閉じた型の群(入れ子の partial の case)の generator の診断が無い
 catalog:TYPMOD205	S4	コンパイラの版の下限を確かめる MSBuild の target が無い
 catalog:TYPMOD301	S4	移行の群([Union] から union 宣言)の analyzer と code fix が無い
 catalog:TYPMOD302	S4	移行の群(Value への照合から union の照合)の analyzer と code fix が無い

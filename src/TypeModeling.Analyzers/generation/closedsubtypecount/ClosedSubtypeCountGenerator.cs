@@ -2,6 +2,7 @@ using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using TypeModeling.Analyzers.Facts;
+using TypeModeling.Analyzers.Generation.NestedCase;
 
 namespace TypeModeling.Analyzers.Generation.ClosedSubtypeCount;
 
@@ -62,10 +63,12 @@ public sealed class ClosedSubtypeCountGenerator : IIncrementalGenerator
     /// <param name="closed">閉じた class</param>
     /// <param name="compilation">数える compilation</param>
     /// <returns>直接の派生の数</returns>
+    /// <remarks>generator は他の generator の出力の前の compilation を見るので、入れ子の case の generator が基底を補う宣言を足して数える</remarks>
     private static int DirectSubtypeCount(INamedTypeSymbol closed, Compilation compilation)
     {
         _ = ClosedSubtypes.TryGetDirectSubtypeDefinitions(closed, compilation, out var subtypes);
-        return subtypes.Length;
+        return subtypes.Length
+            + closed.GetTypeMembers().Count(nested => NestedCaseShape.Classify(nested) == NestedCaseKind.Completable);
     }
 
     /// <summary>assembly 属性の typeof に書ける型かの判定</summary>
