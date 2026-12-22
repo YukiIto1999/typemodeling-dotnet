@@ -2,10 +2,6 @@
 # 各行は「key<TAB>段階<TAB>理由」。S4 の群ごとに case を書いたら、その能力の行を消す。
 corpus-coverage:*>*	S4	移行の code fix の assembly が無く、code fix を適用するセルを runner が作らない
 corpus-coverage:AnalysisIntegrity.UnweakenedDiagnostics/*	S4	analysis の健全性の群の case が無い
-corpus-coverage:DataTypeShape.CopyAndUpdate/WithMethods	S4	[Equatable] の class の With の method を作る generator が無い
-corpus-coverage:DataTypeShape.Derivation/GenerationAttributes	S4	[Equatable] と [Comparable] の実装を作る generator が無い
-corpus-coverage:DataTypeShape.StructuralEquality/EquatableClass	S4	[Equatable] の class の等価を作る generator が無い
-corpus-coverage:DataTypeShape.StructuralOrdering/ComparableType	S4	[Comparable] の型の順序を作る generator が無い
 corpus-coverage:Serialization.ValueObjectJson/*	S4	値オブジェクトなどの群の case が無い
 corpus-coverage:ValueObject.Construction/*	S4	値オブジェクトなどの群の case が無い
 corpus-coverage:ValueObject.Declaration/*	S4	値オブジェクトなどの群の case が無い
