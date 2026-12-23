@@ -141,7 +141,7 @@ public static class RustOptionAndResultExclusions
         .. Excluding.Sections(
             RustSources.Result,
             NotTypeModeling,
-            "Poll と Try trait による非同期の poll への ? の伝播。C# の async は Task と ValueTask の await に従い、Result の非同期の組み合わせは Result.Async が扱う。",
+            "Poll と Try trait による非同期の poll への ? の伝播。C# の async は Task と ValueTask の await に従い、await で得た Result を同期の組み合わせ子で扱う。",
             "impl-FromResidual%3CResult%3C!,+E%3E%3E-for-Poll%3CResult%3CT,+F%3E%3E",
             "impl-FromResidual%3CResult%3C!,+E%3E%3E-for-Poll%3COption%3CResult%3CT,+F%3E%3E%3E"
         ),

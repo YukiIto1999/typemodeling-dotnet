@@ -63,8 +63,20 @@ public static partial class UnionCapabilities
             Unions("obsolete-clarify-rules-around-default-values-of-struct-union-types"),
         ],
         Semantics =
-            "union の値は必ずどれかの case を持ち、case を持たない値は作れない。default が case を持つ union(Option の None)の default はその case である。",
-        Bands = Spans.Everywhere(Library(CaseValueOnly, Diagnostics.UninitializedUnion)),
+            "union の値はどれかの case を持つ。default が case を持たない struct の union は、その default を作る式を診断で拒む。"
+            + "default が case を持つ union(Option の None)の default はその case である。",
+        Bands = Spans.Everywhere(
+            new Provision.ByAlternative(
+                CaseValueOnly,
+                "default 式と引数なしの構築は 015 が禁じるが、配列の要素と初期化子の無い field の default は検出できない。"
+                    + "その値の Value は null で、null の pattern に一致し、null の arm の無い switch 式は SwitchExpressionException を投げ、switch 文はどの case も実行しない。"
+                    + "Result はその値の HasValue 以外の観測で InvalidOperationException を投げる",
+                "C# の struct は全ての型に case を持たない default の値があり、言語はそれを禁じられない"
+            )
+            {
+                EnforcedBy = [Diagnostics.UninitializedUnion],
+            }
+        ),
         Verifications = [Verification.Corpus],
     };
 

@@ -1,17 +1,15 @@
 <Project>
   <!--
-    netstandard2.0 に無い BCL の型を足す package。JSON は LTS の .NET 10 の系列、ValueTask と IAsyncEnumerable と HashCode は公式の後付けの package。
+    netstandard2.0 に無い BCL の型を足す package。JSON は LTS の .NET 10 の系列、HashCode は公式の後付けの package。
     TypeModeling の netstandard2.0 の build と、その build を .NET の上で走らせる TypeModeling.Tests.NetStandard20 が同じ一覧を取り込む。
     .NET の上の project の restore は TypeModeling の net10.0 の依存をたどり、この一覧を推移で受け取らないため。
-    .NET 10 の共有の framework が持つ assembly(JSON と ValueTask)は、.NET の上では参照しない(NuGet が NU1510 で拒む)
+    .NET 10 の共有の framework が持つ assembly(JSON)は、.NET の上では参照しない(NuGet が NU1510 で拒む)
   -->
   <PropertyGroup>
     <_TypeModelingFrameworkProvidesBcl>$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))</_TypeModelingFrameworkProvidesBcl>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.Text.Json" Condition="'$(_TypeModelingFrameworkProvidesBcl)' != 'true'" />
-    <PackageReference Include="System.Threading.Tasks.Extensions" Condition="'$(_TypeModelingFrameworkProvidesBcl)' != 'true'" />
-    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" />
     <PackageReference Include="Microsoft.Bcl.HashCode" />
   </ItemGroup>
 </Project>

@@ -71,4 +71,28 @@ public sealed class ResultComparisonLaws
         _ = Expect.Throws<InvalidOperationException>(() => uninitialized.CompareTo(Make(true, 1)));
         _ = Expect.Throws<InvalidOperationException>(() => Make(true, 1).CompareTo(uninitialized));
     }
+
+    /// <summary>未初期化の Result を含む比較は、相手が null や Result 以外でも、どの経路でも InvalidOperationException を投げる</summary>
+    [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Ordering))]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.DefaultState))]
+    public void Every_comparison_path_rejects_an_uninitialized_result()
+    {
+        var uninitialized = new Result<int, int>[1].Single();
+        _ = Expect.Throws<InvalidOperationException>(() => uninitialized.CompareTo(null));
+        _ = Expect.Throws<InvalidOperationException>(() => uninitialized.CompareTo("other"));
+        _ = Expect.Throws<InvalidOperationException>(() => Comparer<Result<int, int>>.Default.Compare(uninitialized, uninitialized));
+        _ = Expect.Throws<InvalidOperationException>(() => new[] { Make(true, 1), uninitialized }.OrderBy(result => result).ToArray());
+        Result<int, int>[] others = [uninitialized, Make(true, 1), Make(false, 1)];
+        foreach (var other in others)
+        {
+            _ = Expect.Throws<InvalidOperationException>(() => uninitialized.CompareTo((object)other));
+            _ = Expect.Throws<InvalidOperationException>(() => other.CompareTo((object)uninitialized));
+            _ = Expect.Throws<InvalidOperationException>(() => Comparer<Result<int, int>>.Default.Compare(other, uninitialized));
+            _ = Expect.Throws<InvalidOperationException>(() => uninitialized < other);
+            _ = Expect.Throws<InvalidOperationException>(() => other <= uninitialized);
+            _ = Expect.Throws<InvalidOperationException>(() => uninitialized > other);
+            _ = Expect.Throws<InvalidOperationException>(() => other >= uninitialized);
+        }
+    }
 }

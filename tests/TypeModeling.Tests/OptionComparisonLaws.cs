@@ -86,4 +86,17 @@ public sealed class OptionComparisonLaws
         await Assert.That(() => left.CompareTo("other")).Throws<ArgumentException>();
         await Assert.That(left.CompareTo(null) > 0).IsTrue();
     }
+
+    /// <summary>default の Option は None として比べ、null より後に、Some より前に置く</summary>
+    /// <returns>確認の完了</returns>
+    [Test]
+    [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Ordering))]
+    [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.DefaultState))]
+    public async Task A_default_option_compares_as_None()
+    {
+        var unset = new Option<int>[1].Single();
+        await Assert.That(unset.CompareTo(null) > 0).IsTrue();
+        await Assert.That(unset.CompareTo((object)(Option<int>)Option.None) == 0 && unset.CompareTo(Option.Some(0)) < 0).IsTrue();
+        await Assert.That(unset == Option.None && unset.GetHashCode() == ((Option<int>)Option.None).GetHashCode()).IsTrue();
+    }
 }

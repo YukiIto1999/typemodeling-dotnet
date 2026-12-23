@@ -77,6 +77,19 @@ public sealed class NonEmptyList<T> : IReadOnlyList<T>, IEquatable<NonEmptyList<
     /// <returns>全ての要素から求めたハッシュ値</returns>
     public override int GetHashCode() => _items.Aggregate(new HashCode(), (hash, item) => { hash.Add(item); return hash; }).ToHashCode();
 
+    /// <summary>同じ要素を同じ順に持つかの等価演算</summary>
+    /// <param name="left">左辺</param>
+    /// <param name="right">右辺</param>
+    /// <returns>両方が同じ要素を同じ順に持つか、両方が null なら true</returns>
+    public static bool operator ==(NonEmptyList<T>? left, NonEmptyList<T>? right) =>
+        left is null ? right is null : left.Equals(right);
+
+    /// <summary>違う要素か違う順の要素を持つかの非等価演算</summary>
+    /// <param name="left">左辺</param>
+    /// <param name="right">右辺</param>
+    /// <returns>要素か順が違うか、一方だけが null なら true</returns>
+    public static bool operator !=(NonEmptyList<T>? left, NonEmptyList<T>? right) => !(left == right);
+
     /// <summary>要素の並びの文字列表現</summary>
     /// <returns>要素を並べた文字列</returns>
     public override string ToString() => "[" + string.Join(", ", _items) + "]";

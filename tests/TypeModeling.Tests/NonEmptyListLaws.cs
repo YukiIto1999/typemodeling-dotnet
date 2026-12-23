@@ -87,6 +87,57 @@ public sealed class NonEmptyListLaws
         });
     }
 
+    /// <summary>別の instance でも同じ要素を同じ順に持てば == が真、!= が偽になる等価演算</summary>
+    [Test]
+    [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.Equality))]
+    public void Equality_operators_compare_separate_lists_by_their_items()
+    {
+        Gen.Int.Select(Gen.Int.Array[0, 5]).Sample((head, tail) =>
+        {
+            var first = NonEmptyList.Create(head, tail);
+            var second = NonEmptyList.Create(head, [.. tail]);
+            return !ReferenceEquals(first, second) && Operators(first, second) == (true, false);
+        });
+    }
+
+    /// <summary>要素の値、数、順のどれかが違う並びの == が偽、!= が真になる等価演算</summary>
+    [Test]
+    [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.Equality))]
+    public async Task Equality_operators_separate_lists_with_other_items()
+    {
+        Gen.Int.Select(Gen.Int.Array[0, 5]).Sample((head, tail) =>
+        {
+            var list = NonEmptyList.Create(head, tail);
+            var otherHead = NonEmptyList.Create(unchecked(head + 1), tail);
+            var longer = list.Concat([head]);
+            return Operators(list, otherHead) == (false, true) && Operators(list, longer) == (false, true);
+        });
+        await Assert.That(Operators(NonEmptyList.Create(1, 2), NonEmptyList.Create(2, 1)) == (false, true)).IsTrue();
+    }
+
+    /// <summary>片側だけが null なら非等価、両側が null なら等価になる等価演算</summary>
+    [Test]
+    [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.Equality))]
+    public async Task Equality_operators_treat_null_as_equal_only_to_null()
+    {
+        Gen.Int.Select(Gen.Int.Array[0, 5]).Sample((head, tail) =>
+        {
+            var list = NonEmptyList.Create(head, tail);
+            var missing = NonEmptyList.FromSequence(Array.Empty<int>());
+            return Operators(list, missing) == (false, true) && Operators(missing, list) == (false, true);
+        });
+        var left = NonEmptyList.FromSequence(Array.Empty<int>());
+        var right = NonEmptyList.FromSequence(Enumerable.Empty<int>());
+        await Assert.That(Operators(left, right) == (true, false)).IsTrue();
+    }
+
+    /// <summary>二つの並びへの == と != の結果</summary>
+    /// <param name="left">左辺</param>
+    /// <param name="right">右辺</param>
+    /// <returns>== の結果と != の結果の組</returns>
+    private static (bool Equal, bool Unequal) Operators(NonEmptyList<int>? left, NonEmptyList<int>? right) =>
+        (left == right, left != right);
+
     /// <summary>要素を並べた文字列表現</summary>
     [Test]
     public void ToString_lists_the_items_in_order()

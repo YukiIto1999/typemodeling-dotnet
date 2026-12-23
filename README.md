@@ -264,6 +264,9 @@ string text = Place(cart).Value switch
 `Sequence` stops at the first failure, while `Accumulate` and `Zip` collect every failure in a `NonEmptyList<TFailure>`.
 The internal tag fixes 0 as uninitialized. `HasValue` is the only safe initialization-status query: it returns `false` for a `default` result, not a business failure or an absent payload. Every payload or case projection and semantic observation (`Value`, both `TryGetValue` overloads, `IsFailed`, `Match`, equality, hashing, and string conversion) throws `InvalidOperationException` on an uninitialized result. Equality checks both operands, even when their cases differ; an uninitialized result also rejects comparison with `null` or an unrelated object. A constructed success or failure with a permitted `null` payload remains initialized and keeps its distinct case.
 TYPMOD015 rejects `default` and a parameterless construction of a `Result`, and TYPMOD016 rejects a cast of its `Value` to a case type, which throws for the other case.
+C# cannot forbid the `default` of an array element or an uninitialized field, so TYPMOD015 does not report them, and observing such a result throws as above.
+In C# 15, the `null` pattern (`result is null` or a `null` arm) reads `HasValue` and matches an uninitialized result, while a case pattern and a `switch` with case arms throw, with or without a `_` arm.
+A case pattern applies only to an expression whose type is `Result`, so `boxed is Succeeded<int>` is `false` for a result stored in an `object`.
 
 ### Option
 
@@ -361,6 +364,7 @@ TYPMOD055 reports a type whose order cannot be derived, such as one with a membe
 ### Other types
 
 `NonEmptyList<T>` is an immutable list that has at least one item by construction, and `NonEmptyList.FromSequence` returns `null` for an empty sequence.
+`==` and `!=` compare two lists by their items in order, as `Equals` does.
 `var (head, tail) = list;` binds its first item and the rest, and from C# 11 list patterns for one item and for two or more items make a `switch` exhaustive.
 `Unit` is the type of a success without a value, and `Never` is a type that has no value.
 A `switch` needs no arm for a case that holds `Never`, such as `Failed<Never>` in `Result<int, Never>`, and TYPMOD029 rejects `null`, `default`, and casts that would make a `Never`.

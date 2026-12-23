@@ -71,6 +71,6 @@ public static class ResultSequencing
             values.Add(value);
         }
 
-        return Result.Succeeded<IReadOnlyList<TResult>>(values);
+        return Result.Succeeded<IReadOnlyList<TResult>>(values.AsReadOnly());
     }
 }

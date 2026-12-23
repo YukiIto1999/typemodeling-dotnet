@@ -275,6 +275,9 @@ payload や case の取り出しと意味的な観測（`Value`、両方の `Try
 等価比較は case が違っても両辺の初期化を確認し、未初期化の結果は `null` や無関係な型の object との比較も拒否する。
 型が許す `null` payload で構築した成功や失敗は初期化済みであり、それぞれの case を保つ。
 TYPMOD015 は `Result` の `default` と引数なしの構築を拒否し、TYPMOD016 は他方の case で例外を投げる、`Value` の case 型への cast を拒否する。
+C# は配列の要素と初期化しない field の `default` を禁じられないので、TYPMOD015 はそれらを報告せず、そのような結果の観測は上と同じく例外を投げる。
+C# 15 の `null` の pattern（`result is null` と `null` の arm）は `HasValue` を読んで未初期化の結果に一致し、case の pattern と case の arm を持つ `switch` は `_` の arm の有無によらず例外を投げる。
+case の pattern は型が `Result` の式にだけ当たるので、`object` に入れた結果への `boxed is Succeeded<int>` は `false` になる。
 
 ### Option
 
@@ -377,6 +380,7 @@ TYPMOD055 は、順序を持たない member を持つ型や、閉じた class �
 ### その他の型
 
 `NonEmptyList<T>` は構築の時点で少なくとも一つの要素を持つ不変の並びであり、`NonEmptyList.FromSequence` は空の並びに `null` を返す。
+`==` と `!=` は `Equals` と同じく、二つの並びを要素の順に比べる。
 `var (head, tail) = list;` は最初の要素と残りを束縛し、C# 11 からは要素一つと二つ以上の list pattern で `switch` が網羅になる。
 `Unit` は値のない成功の型であり、`Never` は値を持たない型である。
 `Result<int, Never>` の `Failed<Never>` のように `Never` を持つ case には `switch` の arm が要らず、TYPMOD029 は `Never` を作ることになる `null`、`default`、cast を拒否する。

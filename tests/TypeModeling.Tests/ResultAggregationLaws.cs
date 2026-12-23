@@ -132,6 +132,31 @@ public sealed class ResultAggregationLaws
         });
     }
 
+    /// <summary>Sequence、Traverse、Accumulate が返す成功値の並びは、書き換えられる collection の型へ cast しても書き換えられない</summary>
+    [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Sequence))]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Accumulate))]
+    public void Collected_successes_cannot_be_written_through_a_cast()
+    {
+        int[] values = [1, 2, 3];
+        IReadOnlyList<int>[] collected =
+        [
+            Successes(values.Select(Parse).Sequence()),
+            Successes(values.Traverse(Parse)),
+            Successes(values.Select(Parse).Accumulate()),
+            Successes(values.Accumulate(Parse)),
+        ];
+        foreach (var items in collected)
+        {
+            _ = ReadOnlyView.RejectsWrites(items);
+            if (!items.SequenceEqual(values))
+                throw new InvalidOperationException("束ねた成功値の並びが書き換えられた。");
+        }
+    }
+
+    private static IReadOnlyList<int> Successes<TFailure>(Result<IReadOnlyList<int>, TFailure> result) =>
+        result.IsFailed(out _, out var items) ? throw new InvalidOperationException("成功だけの並びの束ねが失敗を返した。") : items;
+
     private static bool CombinesOrCollects(Result<int, NonEmptyList<string>> result, int[] values)
     {
         var failures = values.Where(value => value < 0).Select(value => $"negative {value}").ToArray();

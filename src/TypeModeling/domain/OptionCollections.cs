@@ -18,7 +18,7 @@ public static class OptionCollections
             values.Add(value);
         }
 
-        return Option.Some<IReadOnlyList<T>>(values);
+        return Option.Some<IReadOnlyList<T>>(values.AsReadOnly());
     }
 
     /// <summary>要素を Option に写し、最初の None で止める束ね</summary>
@@ -40,7 +40,7 @@ public static class OptionCollections
             values.Add(value);
         }
 
-        return Option.Some<IReadOnlyList<TResult>>(values);
+        return Option.Some<IReadOnlyList<TResult>>(values.AsReadOnly());
     }
 
     /// <summary>Some なら値だけを、None なら何も含まない列</summary>

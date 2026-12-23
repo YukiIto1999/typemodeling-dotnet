@@ -13,7 +13,7 @@ public static partial class OptionCapabilities
             Rust("impl-Sum%3COption%3CU%3E%3E-for-Option%3CT%3E"),
             Rust("impl-Product%3COption%3CU%3E%3E-for-Option%3CT%3E"),
         ],
-        Semantics = "Sequence は Option の列を、全て Some なら値の列の Some に、そうでなければ None にまとめ、最初の None の後の要素を評価しない。Traverse は要素を関数で Option に写してから同じくまとめる。和と積は束ねた後の Map で求める。",
+        Semantics = "Sequence は Option の列を、全て Some なら値の列の Some に、そうでなければ None にまとめ、最初の None の後の要素を評価しない。Traverse は要素を関数で Option に写してから同じくまとめる。束ねた値の列は読み取り専用で、書き換えられる collection の型へ cast しても書き換えられない。和と積は束ねた後の Map で求める。",
         Bands = Library(
             "Sequence",
             "public static Option<IReadOnlyList<T>> Sequence(this IEnumerable<Option<T>> options); "
@@ -78,25 +78,6 @@ public static partial class OptionCapabilities
                 "式の途中から関数を抜けられないので、None の確かめを if 文と return に分けて書くか、続きを query 式の from に連ねる。",
                 "C# に式の中から囲む関数を抜ける演算子が無く、利用者の型に演算子の意味を与える仕組みも無い。"
             )
-        ),
-        Verifications = [Verification.RuntimeLaws],
-    };
-
-    /// <summary>非同期の Option の組み合わせ子</summary>
-    public static readonly Capability Async = new("Option.Async")
-    {
-        Group = Group.Option,
-        Aspect = Aspect.Api,
-        LibraryRationale =
-            "Rust と F# は非同期の中でも ? と computation expression で Option を連ねられる。C# の await と Option を組み合わせる操作は言語にも BCL にも無いので、Result と同じ名前の Task と ValueTask の組み合わせ子を TypeModeling が独自に持つ。",
-        Semantics = "非同期の組み合わせ子は、同期の組み合わせ子と同じ意味を、Option を返す Task と ValueTask と、Task と ValueTask を返す関数に与える。",
-        Bands = Library(
-            "AsyncCombinators",
-            "public static Task<Option<TResult>> MapAsync(this Task<Option<T>> option, Func<T, TResult> selector); "
-                + "public static Task<Option<TResult>> MapAsync(this Option<T> option, Func<T, Task<TResult>> selector); "
-                + "public static Task<Option<TResult>> BindAsync(this Task<Option<T>> option, Func<T, Task<Option<TResult>>> binder); "
-                + "OrElseAsync、FilterAsync、TapAsync、MatchAsync、ValueOrAsync、TraverseAsync と、query 式のための Task<Option> の Select と SelectMany も、Task と ValueTask の全ての組み合わせで同じ名前を持つ。netstandard2.0 は System.Threading.Tasks.Extensions の ValueTask を使う。"
-                + "var user = await FindUserAsync(id).BindAsync(LoadProfileAsync);"
         ),
         Verifications = [Verification.RuntimeLaws],
     };

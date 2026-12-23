@@ -7,7 +7,7 @@ using TUnit.Core;
 
 namespace TypeModeling.Tests;
 
-/// <summary>空でない並びが JSON の配列で往復し、空の配列を読まないことの検証</summary>
+/// <summary>空でない並びが JSON の配列で往復し、空の配列と要素の中の重複した項目名を読まないことの検証</summary>
 [Verifies(typeof(SerializationCapabilities), nameof(SerializationCapabilities.NonEmptyListJson))]
 public sealed class NonEmptyListJsonLaws
 {
@@ -42,6 +42,35 @@ public sealed class NonEmptyListJsonLaws
 
         if (nestedJson != "[[1],[2,3]]" || !nested.Equals(JsonSerializer.Deserialize<NonEmptyList<NonEmptyList<int>>>(nestedJson, Options)))
             throw new InvalidOperationException("入れ子の並びが往復しなかった: " + nestedJson);
+    }
+
+    /// <summary>既定の設定でも、要素の中の入れ子までの同じ object の重複した項目名は JsonException になる</summary>
+    /// <remarks>エスケープを戻すと同じになる名前も重複とする</remarks>
+    /// <param name="json">どこかの object に重複した項目名を持つ配列</param>
+    [Test]
+    [Arguments("""[{"n":1},{"n":1,"\u006e":2}]""")]
+    [Arguments("""[{"a":{"b":1,"b":2}}]""")]
+    [Arguments("""[[{"a":[{"b":{"c":1,"c":1}}]}]]""")]
+    public void Duplicate_property_names_at_any_depth_inside_items_throw_JsonException(string json) =>
+        _ = Expect.Throws<JsonException>(() => JsonSerializer.Deserialize<NonEmptyList<JsonElement>>(json, Options)!);
+
+    /// <summary>既定の設定でも、要素の型の property への重複した項目名は JsonException になる</summary>
+    [Test]
+    public void Duplicate_properties_of_an_item_type_throw_JsonException()
+    {
+        _ = Expect.Throws<JsonException>(() => JsonSerializer.Deserialize<NonEmptyList<Item>>("""[{"Count":1,"Count":2}]""", Options)!);
+        _ = Expect.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize<NonEmptyList<Dictionary<string, int>>>("""[{"n":1},{"n":1,"\u006e":2}]""", Options)!);
+    }
+
+    /// <summary>別の object の同じ項目名は重複でなく、読んだ値は同じ JSON に書き戻る</summary>
+    [Test]
+    public void The_same_name_in_different_objects_is_not_a_duplicate()
+    {
+        const string json = """[{"a":{"a":1},"b":[{"a":1},{"a":2}]},{"a":3}]""";
+        var list = JsonSerializer.Deserialize<NonEmptyList<JsonElement>>(json, Options)!;
+        if (JsonSerializer.Serialize(list, Options) != json)
+            throw new InvalidOperationException("別の object の同じ項目名を読めなかった: " + JsonSerializer.Serialize(list, Options));
     }
 
     /// <summary>空の配列と配列でない値は JsonException になる</summary>
