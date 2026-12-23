@@ -1,9 +1,9 @@
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
-using Microsoft.CodeAnalysis.Operations;
 using TypeModeling.Analyzers.Exhaustiveness;
 using TypeModeling.Analyzers.Facts;
 
@@ -12,11 +12,15 @@ namespace TypeModeling.Analyzers.Diagnostics.UnionNull;
 /// <summary>null を取りうる case 型を持つ union の Value の照合で、null を扱わない switch 式の検出</summary>
 /// <remarks>
 /// C# 15 が union の照合に出す CS8655 と同じ判定。Value の型は object なので、compiler は CS8509 を出し、網羅の抑止がそれを消す。
-/// 抑止の後にも null の扱いの抜けを残すため、存在しない値を覆う arm を足した試験の switch 式に compiler が CS8655 を出すかで判定する
+/// 抑止の後にも null の扱いの抜けを残すため、存在しない値を覆う arm を足した試験の switch 式に compiler が CS8655 を出すかで判定する。
+/// switch の入力そのものと組の式の要素にある Value の網羅の判定と同じ位置ごとの null の扱いの判定
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnionNullAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>扱わない null の値に当たる、入力全体への pattern を持つ診断の property の名前</summary>
+    internal const string NullPatternProperty = "NullPattern";
+
     /// <summary>null を扱わない union の Value の照合の診断</summary>
     private static readonly DiagnosticDescriptor Rule = new(
         id: "TYPMOD028",
@@ -45,34 +49,86 @@ public sealed class UnionNullAnalyzer : DiagnosticAnalyzer
     /// <summary>tree の、null を扱わない union の Value の switch 式の報告</summary>
     /// <param name="context">semantic model 解析 context</param>
     /// <param name="probeCompilation">試験の tree に差し替える元の compilation</param>
+    /// <remarks>
+    /// 足す arm だけの試験で null の他の値を扱い null だけを残した switch 式を選ぶ。
+    /// 残した null の位置は Value の位置ごとに、その位置が null でない値を全て扱う arm を後に足した試験で CS8655 が残るかで決める
+    /// </remarks>
     private static void Analyze(SemanticModelAnalysisContext context, ProbeCompilation probeCompilation)
     {
         var model = context.SemanticModel;
-        var targets = model.SyntaxTree.GetRoot(context.CancellationToken)
-            .DescendantNodes()
-            .OfType<SwitchExpressionSyntax>()
-            .Select(node => (Switch: node, Union: NullableUnionOf(model.GetOperation(node, context.CancellationToken))))
-            .Where(target => target.Union is not null)
-            .ToImmutableDictionary(target => target.Switch, target => target.Union!);
+        var targets = Targets(model, context.CancellationToken);
         if (targets.IsEmpty)
             return;
 
-        var plans = ExhaustivenessPlans.For(targets.Keys, model, context.CancellationToken);
-        var outcomes = ExhaustivenessProbe.Run(probeCompilation, model.SyntaxTree, plans, context.CancellationToken);
-        foreach (var (switchExpression, outcome) in outcomes.Select(pair => (pair.Key, pair.Value)))
+        var outcomes = ExhaustivenessProbe.Run(
+            probeCompilation,
+            model.SyntaxTree,
+            targets.ToImmutableDictionary(target => target.Key, target => target.Value.Plan),
+            context.CancellationToken);
+        var pending = outcomes.Where(outcome => outcome.Value.LeavesNull).ToDictionary(outcome => outcome.Key, _ => 0);
+        while (pending.Count > 0)
         {
-            if (outcome.LeavesNull)
-                context.ReportDiagnostic(Diagnostic.Create(Rule, switchExpression.SwitchKeyword.GetLocation(), targets[switchExpression].Name));
+            var probes = ExhaustivenessProbe.Run(
+                probeCompilation,
+                model.SyntaxTree,
+                pending.ToImmutableDictionary(entry => entry.Key, entry => targets[entry.Key].Isolating(entry.Value)),
+                context.CancellationToken);
+            var next = new Dictionary<SwitchExpressionSyntax, int>();
+            foreach (var (switchExpression, index) in pending.Select(entry => (entry.Key, entry.Value)))
+            {
+                var position = targets[switchExpression].Positions[index];
+                if (probes[switchExpression].LeavesNull)
+                    context.ReportDiagnostic(Diagnostic.Create(
+                        Rule,
+                        switchExpression.SwitchKeyword.GetLocation(),
+                        ImmutableDictionary<string, string?>.Empty.Add(NullPatternProperty, position.Path.Wrap("null")),
+                        position.Union!.Name));
+                else if (index + 1 < targets[switchExpression].Positions.Length)
+                    next.Add(switchExpression, index + 1);
+            }
+
+            pending = next;
         }
     }
 
-    /// <summary>switch 式が照合する Value の、null を取りうる case 型を持つ union</summary>
-    /// <param name="operation">switch 式の operation</param>
-    /// <returns>入力が union の Value で、union が null を取りうる case 型を持てばその union。それ以外は null</returns>
-    private static INamedTypeSymbol? NullableUnionOf(IOperation? operation) =>
-        operation is ISwitchExpressionOperation { Value: var value } &&
-        PositionCollector.UnionOfValue(value) is { } union &&
-        UnionTypeSet.HasNullableCase(union)
-            ? union
-            : null;
+    /// <summary>null を取りうる case 型を持つ union の Value を照合する switch 式</summary>
+    /// <param name="model">tree の semantic model</param>
+    /// <param name="cancellationToken">解析の cancellation token</param>
+    /// <returns>switch 式ごとの足す arm と Value の位置。入れ子が上限を超える switch 式は含めない</returns>
+    private static ImmutableDictionary<SwitchExpressionSyntax, Target> Targets(
+        SemanticModel model,
+        System.Threading.CancellationToken cancellationToken)
+    {
+        var targets = ImmutableDictionary.CreateBuilder<SwitchExpressionSyntax, Target>();
+        foreach (var node in model.SyntaxTree.GetRoot(cancellationToken).DescendantNodes().OfType<SwitchExpressionSyntax>())
+        {
+            if (PositionCollector.Collect(model.GetOperation(node, cancellationToken)) is not { } positions)
+                continue;
+
+            ImmutableArray<PatternPosition> values =
+            [
+                .. positions.Where(position =>
+                    position is { Union: { } union, MatchesUnion: false } && UnionTypeSet.HasNullableCase(union)),
+            ];
+            if (values.IsEmpty || FillerPatterns.For(positions, new TypeText(model, node.SpanStart), model.Compilation, opened: false) is not { } plan)
+                continue;
+
+            targets.Add(node, new Target(plan, values));
+        }
+
+        return targets.ToImmutable();
+    }
+
+    /// <summary>試験する switch 式の足す arm と Value の位置</summary>
+    /// <param name="Plan">存在しない値を覆う arm の pattern</param>
+    /// <param name="Positions">null を取りうる case 型を持つ union の Value の位置</param>
+    private sealed record Target(FillerPlan Plan, ImmutableArray<PatternPosition> Positions)
+    {
+        /// <summary>一つの Value の位置が null の値だけを残す arm の pattern</summary>
+        /// <param name="index">調べる Value の位置の番号</param>
+        /// <returns>その位置が null でない値を全て扱う arm を元の arm の後に足した pattern</returns>
+        /// <remarks>元の arm の後に置くので元の arm の到達の判定を変えず、残る値はその位置が null の値だけ</remarks>
+        internal FillerPlan Isolating(int index) =>
+            Plan with { Trailing = Plan.Trailing.Add(Positions[index].Path.Wrap("not null")) };
+    }
 }

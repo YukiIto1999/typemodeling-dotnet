@@ -17,6 +17,7 @@ internal static class ExhaustivenessPlans
     /// <returns>switch から足す pattern への対応</returns>
     /// <remarks>
     /// C# は switch 文の網羅を判定しないので、union 型を照合する文は足す pattern が無くても試験で case の欠けを判定する
+    /// 入れ子が NestingLimit.Depth を超える switch は計画を持たず網羅の抑止と診断の対象外
     /// </remarks>
     internal static ImmutableDictionary<TSwitch, FillerPlan> For<TSwitch>(
         IEnumerable<TSwitch> switches,
@@ -28,8 +29,12 @@ internal static class ExhaustivenessPlans
         var plans = ImmutableDictionary.CreateBuilder<TSwitch, FillerPlan>();
         foreach (var node in switches.Distinct())
         {
-            var positions = PositionCollector.Collect(model.GetOperation(node, cancellationToken));
-            var plan = FillerPatterns.For(positions, new TypeText(model, node.SpanStart), model.Compilation, opened: false);
+            if (
+                PositionCollector.Collect(model.GetOperation(node, cancellationToken)) is not { } positions
+                || FillerPatterns.For(positions, new TypeText(model, node.SpanStart), model.Compilation, opened: false) is not { } plan
+            )
+                continue;
+
             if (!plan.Leading.IsEmpty || !plan.Trailing.IsEmpty || positions.Any(position => position.Union is not null))
                 plans.Add(node, plan);
         }
@@ -56,10 +61,13 @@ internal static class ExhaustivenessPlans
         {
             var operation = model.GetOperation(node, cancellationToken);
             var (nodes, types) = OpenedCases.Find(operation, model.Compilation.Assembly);
-            if (types.IsEmpty)
+            if (
+                types.IsEmpty
+                || PositionCollector.Collect(operation) is not { } positions
+                || FillerPatterns.For(positions, new TypeText(model, node.SpanStart), model.Compilation, opened: true) is not { } fillers
+            )
                 continue;
 
-            var fillers = FillerPatterns.For(PositionCollector.Collect(operation), new TypeText(model, node.SpanStart), model.Compilation, opened: true);
             plans.Add(node, new OpenedPlan(fillers with { Opened = nodes }, string.Join(", ", types)));
         }
 

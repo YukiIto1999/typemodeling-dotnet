@@ -60,6 +60,16 @@ internal static class UnionFixture
             .SyntaxTrees.Skip(1)
             .Select(tree => Path.GetFileName(tree.FilePath));
 
+    /// <summary>compiler が UnionAttribute を持つ型を言語の版を問わず union 型として検査するか</summary>
+    /// <remarks>C# 15 を知る Roslyn(5.12 で観測)は CS9385 と CS9386 を出し、analyzer は同じ規則の TYPMOD012 と TYPMOD013 を出さない</remarks>
+    internal static bool CompilerChecksUnionTypes { get; } = Enum.IsDefined(typeof(LanguageVersion), (LanguageVersion)1500);
+
+    /// <summary>union 構築子の欠落を報告する診断の ID</summary>
+    internal static string MissingCreationMemberId => CompilerChecksUnionTypes ? "CS9385" : "TYPMOD012";
+
+    /// <summary>union の Value の欠落を報告する診断の ID</summary>
+    internal static string MissingValueId => CompilerChecksUnionTypes ? "CS9386" : "TYPMOD013";
+
     /// <summary>エラーの重大度の診断</summary>
     /// <param name="diagnostics">検査結果の診断</param>
     /// <returns>エラーの診断</returns>

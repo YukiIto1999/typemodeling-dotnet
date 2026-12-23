@@ -138,7 +138,7 @@ public static partial class UnionCapabilities
             FSharpPattern("null-pattern"),
         ],
         Semantics =
-            "Value の既定の null 状態は、どれかの case 型が null を取りうれば maybe null で、そのとき全ての case を扱っても null を扱わない照合は警告する。null の pattern は Value が null かを確かめる。",
+            "Value の既定の null 状態は、どれかの case 型が null を取りうれば maybe null で、そのとき全ての case を扱っても null を扱わない照合は警告する。組の式の要素に置いて照合する Value も、その要素の null を扱わなければ警告する。null の pattern は Value が null かを確かめる。",
         Bands =
         [
             Spans.Between(CSharp73, CSharp14, Library(ValueNullArmForm, Diagnostics.UnionNullUnhandled)),

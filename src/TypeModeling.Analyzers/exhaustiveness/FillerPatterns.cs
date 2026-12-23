@@ -15,8 +15,9 @@ internal static class FillerPatterns
     /// <param name="typeText">派生の参照の可否を判定する switch の位置の文脈</param>
     /// <param name="compilation">派生を探す compilation</param>
     /// <param name="opened">外の assembly で NonExhaustive を付けた enum の名前の無い値を覆わないなら true</param>
-    /// <returns>入力全体に当てる、元の arm の前と後に置く pattern の文字列</returns>
-    internal static FillerPlan For(
+    /// <returns>入力全体に当てる、元の arm の前と後に置く pattern の文字列で閉じた class の階層が NestingLimit.Depth より深ければ null</returns>
+    /// <remarks>覆う pattern の一部だけを足した試験は網羅でない値を誤って示すので null の switch は試験の対象外</remarks>
+    internal static FillerPlan? For(
         IEnumerable<PatternPosition> positions,
         TypeText typeText,
         Compilation compilation,
@@ -24,114 +25,135 @@ internal static class FillerPatterns
     )
     {
         var context = new Context(typeText, compilation, opened);
-        var leaves = positions
-            .SelectMany(position =>
-                PositionLeaves(position, context)
-                    .Select(leaf => leaf with { Pattern = position.Path.Wrap(leaf.Pattern) })
-            )
-            .Distinct()
-            .ToArray();
+        var leaves = new List<Leaf>();
+        var positionLeaves = new List<Leaf>();
+        foreach (var position in positions)
+        {
+            positionLeaves.Clear();
+            if (!PositionLeaves(position, context, positionLeaves))
+                return null;
+
+            leaves.AddRange(positionLeaves.Select(leaf => leaf with { Pattern = position.Path.Wrap(leaf.Pattern) }));
+        }
+
+        var distinct = leaves.Distinct().ToArray();
         return new(
-            [.. leaves.Where(leaf => !leaf.AfterArms).Select(leaf => leaf.Pattern)],
-            [.. leaves.Where(leaf => leaf.AfterArms).Select(leaf => leaf.Pattern)]
+            [.. distinct.Where(leaf => !leaf.AfterArms).Select(leaf => leaf.Pattern)],
+            [.. distinct.Where(leaf => leaf.AfterArms).Select(leaf => leaf.Pattern)]
         );
     }
 
-    /// <summary>一つの位置に当てる、存在しない値の領域を覆う pattern</summary>
+    /// <summary>一つの位置に当てる、存在しない値の領域を覆う pattern の追加</summary>
     /// <param name="position">pattern が型を調べる部分値の位置</param>
     /// <param name="context">pattern を作る switch の文脈</param>
-    /// <returns>部分値に当てる pattern</returns>
-    private static IEnumerable<Leaf> PositionLeaves(PatternPosition position, Context context) =>
+    /// <param name="leaves">部分値に当てる pattern を足す一覧</param>
+    /// <returns>全ての pattern を足したら true で閉じた class の階層が上限より深ければ false</returns>
+    private static bool PositionLeaves(PatternPosition position, Context context, List<Leaf> leaves) =>
         position.Union is { } union
-            ? UnionLeaves(union, position.MatchesUnion, context)
-            : Leaves(position.Type, context);
+            ? UnionLeaves(union, position.MatchesUnion, context, leaves)
+            : Leaves(position.Type, context, leaves, 0);
 
     /// <summary>union 型の位置に当てる、case 型でない値と値を持たない case 型を覆う pattern</summary>
     /// <param name="union">union 型</param>
     /// <param name="matchesUnion">言語が union 型の値への pattern を Value に当てる位置なら true</param>
     /// <param name="context">pattern を作る switch の文脈</param>
-    /// <returns>位置に当てる pattern</returns>
+    /// <param name="leaves">位置に当てる pattern を足す一覧</param>
+    /// <returns>全ての pattern を足したら true で case 型の閉じた class の階層が上限より深ければ false</returns>
     /// <remarks>
     /// C# 15 の「Union exhaustiveness」と同じく、union 型は case 型で尽くされるとみなす。
     /// 言語が union の照合を持つなら compiler が既にそうみなすので、case 型でない値を覆う pattern は足さない。
     /// null は default の union の Value で取りうる値なので覆わず、null の arm を到達できるまま残す
     /// </remarks>
-    private static IEnumerable<Leaf> UnionLeaves(
-        INamedTypeSymbol union,
-        bool matchesUnion,
-        Context context
-    )
+    private static bool UnionLeaves(INamedTypeSymbol union, bool matchesUnion, Context context, List<Leaf> leaves)
     {
         var caseTypes = UnionTypeSet.CaseTypes(union);
-        var leaves = caseTypes
-            .SelectMany(caseType => Leaves(caseType, context))
-            .Concat(caseTypes.Where(Uninhabited.Is).Select(caseType => new Leaf(TypeText.Render(caseType), AfterArms: true)));
-        if (matchesUnion)
-            return leaves;
+        if (!matchesUnion)
+            leaves.Add(new Leaf($"not ({string.Join(" or ", caseTypes.Select(TypeText.Render))} or null)", AfterArms: false));
 
-        var names = caseTypes.Select(TypeText.Render);
-        return leaves.Prepend(new Leaf($"not ({string.Join(" or ", names)} or null)", AfterArms: false));
+        if (!caseTypes.All(caseType => Leaves(caseType, context, leaves, 0)))
+            return false;
+
+        leaves.AddRange(caseTypes.Where(Uninhabited.Is).Select(caseType => new Leaf(TypeText.Render(caseType), AfterArms: true)));
+        return true;
     }
 
-    /// <summary>部分値の位置に当てる、存在しない値の領域を覆う pattern</summary>
+    /// <summary>部分値の位置に当てる、存在しない値の領域を覆う pattern の追加</summary>
     /// <param name="type">その位置で pattern が受け取る型</param>
     /// <param name="context">pattern を作る switch の文脈</param>
-    /// <returns>部分値に当てる pattern</returns>
+    /// <param name="leaves">部分値に当てる pattern を足す一覧</param>
+    /// <param name="depth">位置の型からたどった閉じた class の階層の深さ</param>
+    /// <returns>全ての pattern を足したら true で閉じた class の階層が上限より深ければ false</returns>
     /// <remarks>
     /// NonEmptyList は要素を必ず持つので、list pattern を持つ言語では空の list の pattern で覆う。
     /// 開いた試験では、外の assembly で NonExhaustive を付けた enum の名前の無い値を後から足す member とみなして残す
     /// </remarks>
-    private static IEnumerable<Leaf> Leaves(ITypeSymbol? type, Context context)
+    private static bool Leaves(ITypeSymbol? type, Context context, List<Leaf> leaves, int depth)
     {
         if (context.TypeText.HasListPatterns && DomainType.Is(type, DomainType.NonEmptyListMetadataName))
-            return [new Leaf("[]", AfterArms: false)];
+        {
+            leaves.Add(new Leaf("[]", AfterArms: false));
+            return true;
+        }
 
         if (ClosedTypeSet.EffectiveClosedType(type) is not { } closedType)
-            return [];
+            return true;
 
         var typeName = TypeText.Render(type!);
         if (closedType.TypeKind == TypeKind.Enum)
-            return context.Opened && NonExhaustiveTypes.IsForeign(closedType, context.Compilation.Assembly) ? [] : EnumLeaf(typeName, closedType);
+        {
+            if (!context.Opened || !NonExhaustiveTypes.IsForeign(closedType, context.Compilation.Assembly))
+                leaves.Add(EnumLeaf(typeName, closedType));
 
-        return ClassLeaves(typeName, closedType, context);
+            return true;
+        }
+
+        return ClassLeaves(typeName, closedType, context, leaves, depth);
     }
 
     /// <summary>閉じた enum の名前のない値を覆う pattern</summary>
     /// <param name="typeName">その位置の型の名前</param>
     /// <param name="closedEnum">閉じた enum</param>
     /// <returns>名前のない値を覆う pattern</returns>
-    private static IEnumerable<Leaf> EnumLeaf(string typeName, INamedTypeSymbol closedEnum)
+    private static Leaf EnumLeaf(string typeName, INamedTypeSymbol closedEnum)
     {
         var members = closedEnum
             .GetMembers()
             .OfType<IFieldSymbol>()
             .Where(field => field.HasConstantValue)
             .Select(TypeText.RenderEnumMember);
-        return [new Leaf($"{typeName} and not ({string.Join(" or ", members)})", AfterArms: false)];
+        return new Leaf($"{typeName} and not ({string.Join(" or ", members)})", AfterArms: false);
     }
 
-    /// <summary>閉じた class の、名前の挙がらない派生を覆う pattern</summary>
+    /// <summary>閉じた class の、名前の挙がらない派生を覆う pattern の追加</summary>
     /// <param name="typeName">その位置の型の名前</param>
     /// <param name="closedClass">閉じた class</param>
     /// <param name="context">pattern を作る switch の文脈</param>
-    /// <returns>この型と、閉じた派生の型ごとの pattern と、値を持たない派生の pattern。派生を挙げられない、または派生を持たないなら空</returns>
-    private static IEnumerable<Leaf> ClassLeaves(
+    /// <param name="leaves">この型と閉じた派生の型ごとの pattern と値を持たない派生の pattern を足す一覧で派生を挙げられないか派生を持たなければ足さない</param>
+    /// <param name="depth">位置の型からたどった閉じた class の階層の深さ</param>
+    /// <returns>全ての pattern を足したら true で閉じた class の階層が NestingLimit.Depth より深ければ false</returns>
+    /// <remarks>閉じた派生の階層を利用者が宣言した深さで再帰するための深さの上限</remarks>
+    private static bool ClassLeaves(
         string typeName,
         INamedTypeSymbol closedClass,
-        Context context
+        Context context,
+        List<Leaf> leaves,
+        int depth
     )
     {
+        if (depth > NestingLimit.Depth)
+            return false;
+
         var subtypes = PossibleSubtypes(closedClass, context.TypeText, context.Compilation);
         if (subtypes.IsEmpty)
-            return [];
+            return true;
 
         var names = subtypes.Select(subtype => TypeText.Render(subtype));
-        var own = new Leaf($"{typeName} and not ({string.Join(" or ", names)})", AfterArms: false);
-        return subtypes
-            .Where(ClosedTypeSet.IsClosedClass)
-            .SelectMany(subtype => Leaves(subtype, context))
-            .Concat(subtypes.Where(Uninhabited.Is).Select(subtype => new Leaf(TypeText.Render(subtype), AfterArms: true)))
-            .Prepend(own);
+        leaves.Add(new Leaf($"{typeName} and not ({string.Join(" or ", names)})", AfterArms: false));
+        if (!subtypes.Where(ClosedTypeSet.IsClosedClass).All(subtype => Leaves(subtype, context, leaves, depth + 1)))
+            return false;
+
+        leaves.AddRange(subtypes.Where(Uninhabited.Is).Select(subtype => new Leaf(TypeText.Render(subtype), AfterArms: true)));
+        return true;
     }
 
     /// <summary>switch の位置で取りうる、閉じた class の直接の派生</summary>

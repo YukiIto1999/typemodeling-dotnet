@@ -132,7 +132,7 @@ public sealed class UnionProviderTests
             }
             """);
 
-        await Assert.That(diagnostics.Select(diagnostic => diagnostic.Id)).Contains("TYPMOD013");
+        await Assert.That(diagnostics.Select(diagnostic => diagnostic.Id)).Contains(MissingValueId);
     }
 
     /// <summary>名前を解決できない case 型を持つ union の、網羅とみなさない判定と、同じ file の他の switch 式の抑止</summary>

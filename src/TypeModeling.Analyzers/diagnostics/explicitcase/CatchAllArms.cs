@@ -51,7 +51,8 @@ internal sealed class CatchAllArms
     /// <param name="arms">switch の全ての arm</param>
     /// <param name="conversions">型の重なりを判定する変換</param>
     /// <param name="assembly">解析する compilation の assembly</param>
-    /// <returns>報告する arm</returns>
+    /// <returns>報告する arm で入れ子が NestingLimit.Depth を超える switch なら空</returns>
+    /// <remarks>上限を超えた switch は位置の木の一部しか分からないので報告しない保守的な扱い</remarks>
     internal static ImmutableArray<CatchAll> Find(
         IOperation value,
         ImmutableArray<MatchArm> arms,
@@ -66,11 +67,10 @@ internal sealed class CatchAllArms
             unionMatching,
             assembly
         );
-        RegisterScrutinee(scan._root, value.Type, value, unionMatching, assembly);
-        foreach (var arm in arms.Where(candidate => candidate.Pattern is not null))
-            scan.Scan(arm);
-
-        return scan.Report(arms);
+        var complete =
+            RegisterScrutinee(scan._root, value.Type, value, unionMatching, assembly, 0)
+            && arms.Where(candidate => candidate.Pattern is not null).All(scan.Scan);
+        return complete ? scan.Report(arms) : [];
     }
 
     /// <summary>入力から取り出す位置の閉じた case の特定</summary>
@@ -98,19 +98,25 @@ internal sealed class CatchAllArms
     /// <param name="operation">位置の式。組の要素の式が分からなければ null</param>
     /// <param name="unionMatching">言語が union 型の値への pattern を Value に当てるなら true</param>
     /// <param name="assembly">解析する compilation の assembly</param>
+    /// <param name="depth">入力の組からの入れ子の深さ</param>
+    /// <returns>全ての要素を登録したら true で組の入れ子が NestingLimit.Depth を超えたら false</returns>
     /// <remarks>組は式の形でなく型で辿るので、組を返す呼び出しや入れ子の組の要素も入力の位置になる</remarks>
-    private static void RegisterScrutinee(
+    private static bool RegisterScrutinee(
         PositionNode node,
         ITypeSymbol? type,
         IOperation? operation,
         bool unionMatching,
-        IAssemblySymbol assembly
+        IAssemblySymbol assembly,
+        int depth
     )
     {
         node.Reveal();
 
         if (type is not INamedTypeSymbol { IsTupleType: true } tuple)
-            return;
+            return true;
+
+        if (depth > NestingLimit.Depth)
+            return false;
 
         var elements = (operation as ITupleOperation)?.Elements;
         for (var index = 0; index < tuple.TupleElements.Length; index++)
@@ -121,13 +127,17 @@ internal sealed class CatchAllArms
                 ScrutineePosition(element.Type, elementOperation, unionMatching, assembly),
                 PositionStep.TupleElement(index, tuple)
             );
-            RegisterScrutinee(child, element.Type, elementOperation, unionMatching, assembly);
+            if (!RegisterScrutinee(child, element.Type, elementOperation, unionMatching, assembly, depth + 1))
+                return false;
         }
+
+        return true;
     }
 
     /// <summary>arm の pattern が当たる位置と、その位置の case の記録</summary>
     /// <param name="arm">pattern を持つ arm</param>
-    private void Scan(MatchArm arm) =>
+    /// <returns>全ての部分 pattern を記録したら true で入れ子が NestingLimit.Depth を超えたら false</returns>
+    private bool Scan(MatchArm arm) =>
         PatternWalk.Run(arm.Pattern!, PatternPath.Root, intoOpaque: true, visit =>
             Record(visit, arm.Exempt)
         );

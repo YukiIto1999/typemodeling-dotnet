@@ -14,13 +14,14 @@ internal static class PositionCollector
 {
     /// <summary>switch 式か switch 文の入力と、全ての arm か case のラベルの pattern から集めた位置</summary>
     /// <param name="operation">位置を集める switch 式か switch 文</param>
-    /// <returns>pattern が型を調べる部分値の位置。重複は足す pattern の段階で除く。switch でなければ空</returns>
+    /// <returns>pattern が型を調べる部分値の位置。重複は足す pattern の段階で除く。switch でなければ空で入れ子が NestingLimit.Depth を超えれば null</returns>
     /// <remarks>
     /// 閉じた型の値を絞る部分 pattern は、その位置の型を入力の型に持つので、絞った後の型は位置に数えない。
     /// not の内側だけに現れる位置は他の arm が調べないので、そこに存在しない値を足しても網羅の判定は変わらない。
     /// 定数の case のラベルは型を調べないので、位置は入力だけになる。
+    /// null の switch は位置の一覧が一部だけなので呼び出し側での網羅の判定の対象外
     /// </remarks>
-    internal static ImmutableArray<PatternPosition> Collect(IOperation? operation) =>
+    internal static ImmutableArray<PatternPosition>? Collect(IOperation? operation) =>
         operation switch
         {
             ISwitchExpressionOperation switchExpression => Collect(
@@ -37,40 +38,67 @@ internal static class PositionCollector
             _ => [],
         };
 
-    private static ImmutableArray<PatternPosition> Collect(
+    /// <summary>switch の入力と arm の pattern から集めた位置</summary>
+    /// <param name="value">switch の入力の式</param>
+    /// <param name="patterns">全ての arm か case のラベルの pattern</param>
+    /// <returns>pattern が型を調べる部分値の位置で入れ子が NestingLimit.Depth を超えれば null</returns>
+    private static ImmutableArray<PatternPosition>? Collect(
         IOperation value,
         IEnumerable<IPatternOperation> patterns
     )
     {
         var unionMatching = CSharp15.HasUnions(value.Syntax.SyntaxTree);
         var positions = new List<PatternPosition> { At(PatternPath.Root, value.Type, value, unionMatching) };
-        if (value is ITupleOperation tuple)
-        {
-            for (var index = 0; index < tuple.Elements.Length; index++)
-            {
-                var element = tuple.Elements[index];
-                positions.Add(
-                    At(
-                        PatternPath.Root.Element(null, index, tuple.Elements.Length),
-                        element.Type,
-                        element,
-                        unionMatching
-                    )
-                );
-            }
-        }
+        if (!AddTupleElements(positions, value, PatternPath.Root, unionMatching, 0))
+            return null;
 
         foreach (var pattern in patterns)
         {
-            PatternWalk.Run(
+            var complete = PatternWalk.Run(
                 pattern,
                 PatternPath.Root,
                 intoOpaque: false,
                 visit => positions.Add(At(visit.Path, visit.Pattern.InputType, null, unionMatching))
             );
+            if (!complete)
+                return null;
         }
 
         return [.. positions];
+    }
+
+    /// <summary>組の式の入力の各要素と入れ子の組の要素の位置の追加</summary>
+    /// <param name="positions">位置を足す一覧</param>
+    /// <param name="value">位置の式</param>
+    /// <param name="path">入力から位置の式への経路</param>
+    /// <param name="unionMatching">言語が union 型の値への pattern を Value に当てるなら true</param>
+    /// <param name="depth">入力の組からの入れ子の深さ</param>
+    /// <returns>全ての要素を足したら true で組の入れ子が NestingLimit.Depth を超えたら false</returns>
+    /// <remarks>組の式の要素は式のまま残るので入れ子の組の中の union の Value の参照も位置になる</remarks>
+    private static bool AddTupleElements(
+        List<PatternPosition> positions,
+        IOperation value,
+        PatternPath path,
+        bool unionMatching,
+        int depth
+    )
+    {
+        if (value is not ITupleOperation tuple)
+            return true;
+
+        if (depth > NestingLimit.Depth)
+            return false;
+
+        for (var index = 0; index < tuple.Elements.Length; index++)
+        {
+            var element = tuple.Elements[index];
+            var elementPath = path.Element(null, index, tuple.Elements.Length);
+            positions.Add(At(elementPath, element.Type, element, unionMatching));
+            if (!AddTupleElements(positions, element, elementPath, unionMatching, depth + 1))
+                return false;
+        }
+
+        return true;
     }
 
     /// <summary>部分値の位置と、その位置の値が属する union 型</summary>

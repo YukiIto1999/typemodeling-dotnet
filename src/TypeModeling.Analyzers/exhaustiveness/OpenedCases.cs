@@ -20,7 +20,7 @@ internal static class OpenedCases
     /// <summary>switch の arm と case のラベルで、書き換える部分 pattern と、外の非網羅の型の名前</summary>
     /// <param name="operation">switch 式か switch 文</param>
     /// <param name="assembly">解析する compilation の assembly</param>
-    /// <returns>書き換える構文と型の名前。外の非網羅の型の位置が無ければ型の名前は空</returns>
+    /// <returns>書き換える構文と型の名前で外の非網羅の型の位置が無いか入れ子が NestingLimit.Depth を超えれば型の名前は空</returns>
     internal static (ImmutableArray<SyntaxNode> Nodes, ImmutableArray<string> Types) Find(IOperation? operation, IAssemblySymbol assembly)
     {
         var (value, patterns) = operation switch
@@ -35,34 +35,40 @@ internal static class OpenedCases
             return ([], []);
 
         var unionMatching = CSharp15.HasUnions(value.Syntax.SyntaxTree);
-        var nodes = new List<SyntaxNode>();
-        var types = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
-        foreach (var pattern in patterns)
-        {
-            var scrutineeUnion = PositionCollector.UnionOfValue(value);
-            PatternWalk.Run(
-                pattern,
-                PatternPath.Root,
-                intoOpaque: false,
-                visit =>
-                {
-                    if (!visit.IsPosition)
-                        return;
-
-                    var root = Root(visit.Pattern.InputType, ReferenceEquals(visit.Pattern, pattern) ? scrutineeUnion : null, unionMatching);
-                    if (root is null || !NonExhaustiveTypes.IsForeign(root, assembly))
-                        return;
-
-                    types.Add(root);
-                    nodes.AddRange(CaseNames(visit.Pattern, root).Select(Target));
-                });
-        }
+        var scan = new Scan(PositionCollector.UnionOfValue(value), unionMatching, assembly, [], new(SymbolEqualityComparer.Default));
+        if (!patterns.All(pattern => Collect(pattern, scan)))
+            return ([], []);
 
         foreach (var root in Roots(value, unionMatching).Where(root => NonExhaustiveTypes.IsForeign(root, assembly)))
-            types.Add(root);
+            scan.Types.Add(root);
 
-        return ([.. nodes.Distinct()], [.. types.Select(type => type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)).OrderBy(name => name, System.StringComparer.Ordinal)]);
+        return (
+            [.. scan.Nodes.Distinct()],
+            [.. scan.Types.Select(type => type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)).OrderBy(name => name, System.StringComparer.Ordinal)]
+        );
     }
+
+    /// <summary>一つの arm か case のラベルの pattern の記録</summary>
+    /// <param name="pattern">switch の入力に当てた pattern</param>
+    /// <param name="scan">記録する探索の状態</param>
+    /// <returns>全ての部分 pattern を記録したら true で入れ子が NestingLimit.Depth を超えたら false</returns>
+    private static bool Collect(IPatternOperation pattern, Scan scan) =>
+        PatternWalk.Run(
+            pattern,
+            PatternPath.Root,
+            intoOpaque: false,
+            visit =>
+            {
+                if (!visit.IsPosition)
+                    return;
+
+                var root = Root(visit.Pattern.InputType, ReferenceEquals(visit.Pattern, pattern) ? scan.ScrutineeUnion : null, scan.UnionMatching);
+                if (root is null || !NonExhaustiveTypes.IsForeign(root, scan.Assembly))
+                    return;
+
+                scan.Types.Add(root);
+                scan.Nodes.AddRange(CaseNames(visit.Pattern, root, 0).Select(Target));
+            });
 
     /// <summary>case を挙げる部分 pattern を、null にだけ当たる pattern にした構文</summary>
     /// <param name="node">pattern か、型を挙げる定数の case のラベル</param>
@@ -127,23 +133,38 @@ internal static class OpenedCases
     /// <summary>位置に当てた pattern のうち、case を挙げる部分 pattern</summary>
     /// <param name="pattern">位置に当てた pattern</param>
     /// <param name="root">位置の case を持つ閉じた class か union 型</param>
-    /// <returns>case を挙げる型の pattern と、それを含む and の pattern。enum の位置では空</returns>
+    /// <param name="depth">位置に当てた pattern からの and と or の入れ子の深さ</param>
+    /// <returns>case を挙げる型の pattern と、それを含む and の pattern。enum の位置と入れ子が NestingLimit.Depth を超える部分では空</returns>
     /// <remarks>enum は名前の無い値を compiler が既に残すので、足す pattern を省いて開く</remarks>
-    private static IEnumerable<IPatternOperation> CaseNames(IPatternOperation pattern, INamedTypeSymbol root)
+    private static IEnumerable<IPatternOperation> CaseNames(IPatternOperation pattern, INamedTypeSymbol root, int depth)
     {
-        if (root.TypeKind == TypeKind.Enum)
+        if (root.TypeKind == TypeKind.Enum || depth > NestingLimit.Depth)
             return [];
 
         return pattern switch
         {
-            IBinaryPatternOperation { OperatorKind: BinaryOperatorKind.Or } or => CaseNames(or.LeftPattern, root).Concat(CaseNames(or.RightPattern, root)),
-            IBinaryPatternOperation and => CaseNames(and.LeftPattern, root).Any() || CaseNames(and.RightPattern, root).Any() ? [and] : [],
+            IBinaryPatternOperation { OperatorKind: BinaryOperatorKind.Or } or => CaseNames(or.LeftPattern, root, depth + 1).Concat(CaseNames(or.RightPattern, root, depth + 1)),
+            IBinaryPatternOperation and => CaseNames(and.LeftPattern, root, depth + 1).Any() || CaseNames(and.RightPattern, root, depth + 1).Any() ? [and] : [],
             ITypePatternOperation type when NamesCase(type.MatchedType, type.InputType, root) => [pattern],
             IDeclarationPatternOperation { MatchedType: { } matched } declaration when NamesCase(matched, declaration.InputType, root) => [pattern],
             IRecursivePatternOperation recursive when NamesCase(recursive.MatchedType, recursive.InputType, root) => [pattern],
             _ => [],
         };
     }
+
+    /// <summary>switch の pattern から集める、書き換える部分 pattern と外の非網羅の型</summary>
+    /// <param name="ScrutineeUnion">switch の入力が union 型の Value の参照なら、その union 型</param>
+    /// <param name="UnionMatching">言語が union 型の値への pattern を Value に当てるなら true</param>
+    /// <param name="Assembly">解析する compilation の assembly</param>
+    /// <param name="Nodes">書き換える構文</param>
+    /// <param name="Types">外の非網羅の型</param>
+    private sealed record Scan(
+        INamedTypeSymbol? ScrutineeUnion,
+        bool UnionMatching,
+        IAssemblySymbol Assembly,
+        List<SyntaxNode> Nodes,
+        HashSet<INamedTypeSymbol> Types
+    );
 
     /// <summary>型が位置の case を挙げるかの判定</summary>
     /// <param name="tested">pattern が調べる型</param>

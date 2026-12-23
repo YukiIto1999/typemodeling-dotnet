@@ -113,8 +113,8 @@ public sealed class UnionRuleTests
             }
             """);
 
-        await Assert.That(diagnostics.Where(diagnostic => diagnostic.Id.StartsWith("TYPMOD", StringComparison.Ordinal)).Select(diagnostic => diagnostic.Id))
-            .IsEquivalentTo(["TYPMOD012", "TYPMOD013"]);
+        await Assert.That(diagnostics.Where(diagnostic => diagnostic.Id.StartsWith("TYPMOD", StringComparison.Ordinal) || diagnostic.Id is "CS9385" or "CS9386").Select(diagnostic => diagnostic.Id))
+            .IsEquivalentTo([MissingCreationMemberId, MissingValueId]);
         await Assert.That(diagnostics.Where(diagnostic => diagnostic.Id == "CS8509" && !diagnostic.IsSuppressed)).IsEmpty();
     }
 
