@@ -445,7 +445,7 @@ The Warning diagnostics report the forms that are deprecated from 0.6.0 and will
 | ID | From | Before | After |
 |---|---|---|---|
 | TYPMOD304 | C# 7.3 | `[Union]` with `public partial Pet(Cat value);` | `partial void Case(Cat value);` |
-| TYPMOD305 | C# 7.3 | `[ValueObject<Guid>] public sealed partial record OrderId` with a private `Parse` that returns a `Guid` | `[ValueObject] public sealed partial class OrderId` with a public `Parse` that returns an `OrderId`; calls of `Create` become calls of `Parse` |
+| TYPMOD305 | C# 7.3 | `[ValueObject<Guid>] public sealed partial record OrderId` with `private static Result<Guid, OrderIdFailure> Parse(Guid raw)` | `[ValueObject] public sealed partial class OrderId` with `public static Result<OrderId, OrderIdFailure> Parse(Guid raw)`, which wraps the old `Parse` renamed to `Validate`; calls of `Create` become calls of `Parse` |
 | TYPMOD325 | C# 9 | `[Equatable] public sealed partial class Line` with get-only properties and a constructor | `public sealed record Line(string Code, int Quantity);`; `line.WithQuantity(2)` becomes `line with { Quantity = 2 }` |
 | TYPMOD301 | C# 15 | `[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }` | `public partial union Pet(Cat, Dog);` |
 | TYPMOD302 | C# 15 | `pet.Value switch { Cat cat => ... }` | `pet switch { Cat cat => ... }` |

@@ -470,7 +470,7 @@ Warning の診断は、0.6.0 で廃止を予告し次の minor 版で取り除�
 | ID | 言語の版 | 前 | 後 |
 |---|---|---|---|
 | TYPMOD304 | C# 7.3 | `public partial Pet(Cat value);` を持つ `[Union]` | `partial void Case(Cat value);` |
-| TYPMOD305 | C# 7.3 | `Guid` を返す private の `Parse` を持つ `[ValueObject<Guid>] public sealed partial record OrderId` | `OrderId` を返す public の `Parse` を持つ `[ValueObject] public sealed partial class OrderId`。`Create` の呼び出しは `Parse` の呼び出しになる |
+| TYPMOD305 | C# 7.3 | `private static Result<Guid, OrderIdFailure> Parse(Guid raw)` を持つ `[ValueObject<Guid>] public sealed partial record OrderId` | `Validate` に名を変えた旧い `Parse` の結果を包む `public static Result<OrderId, OrderIdFailure> Parse(Guid raw)` を持つ `[ValueObject] public sealed partial class OrderId`。`Create` の呼び出しは `Parse` の呼び出しになる |
 | TYPMOD325 | C# 9 | get だけの property とコンストラクタを持つ `[Equatable] public sealed partial class Line` | `public sealed record Line(string Code, int Quantity);`。`line.WithQuantity(2)` は `line with { Quantity = 2 }` になる |
 | TYPMOD301 | C# 15 | `[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }` | `public partial union Pet(Cat, Dog);` |
 | TYPMOD302 | C# 15 | `pet.Value switch { Cat cat => ... }` | `pet switch { Cat cat => ... }` |

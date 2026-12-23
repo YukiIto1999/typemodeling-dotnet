@@ -98,7 +98,7 @@ public static partial class ValueObjectCapabilities
     private static Form RecordForm =>
         new(
             "ValueObjectRecord",
-            "[ValueObject<string>] public sealed partial record Email { public static Result<Email, EmailError> Parse(string value) … }",
+            "[ValueObject<string>] public sealed partial record Email { private static Result<string, EmailError> Parse(string value) … }。generator が Result<Email, EmailError> を返す Create を作る",
             LanguageVersion.CSharp11
         );
 
