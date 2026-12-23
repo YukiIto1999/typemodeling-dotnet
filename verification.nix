@@ -61,8 +61,10 @@ let
   # 超えた走行は取り消しで合格にはしない扱い
   # 2026-12-05 の 12 論理 core の WSL2 の作業機での完走の実測
   # verify は 26 秒
-  # verify-push は 403 秒(うち TypeModeling.Analysis.Tests が 362 秒)
-  # TypeModeling.Testing.Tests の全件は 55 秒
+  # 2026-12-24 の 24 論理 core の WSL2 の作業機での verify-push の完走の実測は 1595 秒
+  # うち TypeModeling.Analysis.Tests が 674 秒で TypeModeling.Testing.Tests が 330 秒
+  # 同じ木の別の走行は他のセッションの build との並走で 1800 秒でも途中(TypeModeling.Analysis.Tests の前まで全て合格)
+  # verify-push の上限は実測の 2 倍を超える 3600 秒
   # 変更した行の mutation は 2026-11-06 に二つの対で 701 秒で完走
   # 全量の mutation は完走の実測が無し
   # timeout は command を自分の process group で走らせ端末の中断がその group に届かないので受けた中断の受け渡し
@@ -763,7 +765,7 @@ in
   # 中身はその木の devenv での候補自身の verify-push-candidate の実行
   # 開発機での実行の場所は heavy-run accept の一時の worktree と scope（外からの heavy-run での包みは無し）
   scripts.verify-push.exec = ''
-    exec ${limit 1800} ${acceptCandidate}
+    exec ${limit 3600} ${acceptCandidate}
   '';
 
   # 受入の本体
