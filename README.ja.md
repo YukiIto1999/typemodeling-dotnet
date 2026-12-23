@@ -45,7 +45,6 @@ TypeModeling が提供するのは F# と Rust の型機能の一部である。
 | `ClosedClass.ForeignDerivation` | C# | 代替(C# 7.3–C# 14)、言語(C# 15) |
 | `DataTypeShape.CopyAndUpdate` | F# | 代替(C# 7.3–C# 15) |
 | `DataTypeShape.Derivation` | Rust | 代替(C# 7.3–C# 15) |
-| `DataTypeShape.NonExhaustive` | Rust | 代替(C# 7.3–C# 15) |
 | `Exhaustiveness.ActivePattern` | F# | 代替(C# 7.3–C# 15) |
 | `Exhaustiveness.Deconstruction` | F#, Rust | 不可能(C# 7.3)、ライブラリ(C# 8–C# 15) |
 | `Exhaustiveness.OrPattern` | C#, F#, Rust | 代替(C# 7.3–C# 15) |
@@ -67,6 +66,13 @@ TypeModeling が提供するのは F# と Rust の型機能の一部である。
 | `ValueObject.Struct` | F# | 代替(C# 7.3–C# 15) |
 | `ValueObject.UnitOfMeasure` | F# | 代替(C# 7.3–C# 15) |
 
+### C# の提案の変更
+
+TypeModeling が従う C# の意味は、`dotnet/csharplang` の C# 15 の union と閉じた class の階層の仕様、閉じた enum の提案である。
+対応の範囲が変わらないまま、そのどれかの意味が変わっても、公開した版は挙動を保ち、そのライブラリの形、診断、書き換えは公開したときの意味を変えない。
+C# 15 の仕様の変更は、対応する compiler がそれを実装した後の新しい版で取り込み、その版は仕様の意味、診断、書き換えをその compiler と照らして見直し、違いを CHANGELOG の Migration に書く。
+閉じた enum の提案の変更は、[閉じた enum](#閉じた-enum)に書くとおり、compiler が閉じた enum を実装したときに見直す。
+
 ## 取り込み
 
 同一 workspace に checkout する。
@@ -83,6 +89,7 @@ repository の全ての project を覆う `Directory.Build.props` から、analy
 
 この import は、その `Directory.Build.props` の下にある全ての C# project に analyzer を届けるので、project ごとに analyzer への参照を書かない。
 網羅の判定、生成、全ての診断は analyzer で動く。
+props は、値を取りこぼす switch 式に compiler が報告する CS8509、CS8524、CS8846 と、TYPMOD025 を error に上げるので、Rust で網羅しない `match` が error(E0004)になるのと同じく、扱わない case があると build が失敗する。
 ライブラリを使う project は、実行時のライブラリを従来どおり参照する。
 
 ```xml
@@ -221,6 +228,7 @@ string name = pet.Value switch
 `partial void Case(T value);` の一つ一つが C# 7.3 から書ける case 型の宣言であり、この宣言は C# 15 の union 宣言 `public union Pet(Cat, Dog);` に対応する。
 generator は、case ごとのコンストラクタ、`Value` property、`IUnion` という C# 15 の lowering の member を足す。
 生成する `Value` は、nullable の注釈が有効で case 型が `null` を取りうるときは `object?`、それ以外では `object` であり、C# 15 の lowering は常に `object?` を宣言する。
+値型の case は box せずに保持し、C# 15 と同じ形で `Value` を通して読み、照合する。
 C# 15 より前では、C# が変換を許す case 型からの暗黙の変換も足すので、interface の case からの union は `new Pet(animal)` で作る。
 等価もそれ以外の member も足さないので、union 宣言へ書き換えても型の member は変わらない。
 `netstandard2.0` と `net10.0` では、generator が `UnionAttribute` と `IUnion` を internal な埋め込みの型として assembly ごとに足し、`net11.0` では union は BCL の型を使う。
@@ -230,7 +238,7 @@ union そのものへの型の pattern は C# 15 で意味が変わるので、T
 `Value` への switch は、単独でもタプルの中でも、全ての case 型を扱えば網羅になる。
 TYPMOD028 は、case 型が `null` を取りうるのに `null` を扱わないそのような switch 式を、C# 15 が CS8655 を報告するのと同じく報告する。
 `default` の union の `Value` は `null` なので、全ての case 型の arm の後の `null` の arm は到達できるまま残り、C# 15 が受け入れるのと同じく TYPMOD006 は報告しない。
-`Case`、partial コンストラクタ、C# 15 の `union` のどれかで宣言した union は、case 型が `null` を取らなければ `default` がどの case も持たないので、TYPMOD015 がその `default` と `new Pet()` を拒否し、そのような union は case の値から作る。
+`Case` か C# 15 の `union` で宣言した union は、case 型が `null` を取らなければ `default` がどの case も持たないので、TYPMOD015 がその `default` と `new Pet()` を拒否し、そのような union は case の値から作る。
 C# 15 では同じ宣言と同じ照合が同じ意味で compile でき、TYPMOD301 と TYPMOD302 が書き換えを提示する。
 
 ### Result
@@ -287,11 +295,8 @@ string name = Find(id).Map(customer => customer.Name).ValueOr("guest");
 `Option<T>` は `Result` と同じく C# 15 の union 型であり、`Some<T>` と `None` を case 型に持つ。
 `default(Option<T>)` は `None` を持つので、option に未初期化の状態はない。
 `TryGetValue` と `IsNone(out var value)` は、case を確かめてから値を読む。
-組み合わせの method は `Result` にならい、`Map`、`Bind`、`Filter`、`Or`、`ValueOr`、`Match`、`Zip`、`Traverse`、query 式と、`Task` と `ValueTask` に対するそれぞれの `…Async` の形がある。
+組み合わせの method は `Result` にならい、`Map`、`Bind`、`Filter`、`Or`、`ValueOr`、`Match`、`Zip`、`Traverse`、query 式がある。
 `ToResult` は option を `Result` に変え、`ToOption` と `ToNullable` は null 許容の値との間で変換する。
-
-.NET の analyzer は、query が `ValueTask` を返すとき、`await` が一度だけ消費するにもかかわらず `await (from value in source select …)` に CA2012 を報告する。
-そのような `await` の周りでは CA2012 を無効にする。
 
 ### 値オブジェクト
 
@@ -338,7 +343,7 @@ reflection と unsafe code は、なお未初期化の instance を作れる。
 値オブジェクトになる結果はそれぞれ `Parse` を通るので、`Parse` が拒否した結果は `ArithmeticException` を投げる。
 TYPMOD056 は、値オブジェクトでない型と、基底値が数でない型に付けた `[Quantity]` を報告する。
 
-0.5 の `[ValueObject<T>]` の record の形は廃止を予告中であり、TYPMOD305 が書き換える([移行](#移行)を参照)。
+0.5 の `[ValueObject<T>]` の record の形は取り除いたので、TYPMOD305 が拒否して書き換える([移行](#移行)を参照)。
 
 ### 構造の等価と順序
 
@@ -430,8 +435,8 @@ TYPMOD055 は、順序を持たない member を持つ型や、閉じた class �
 | TYPMOD301 | Info | C# 15 の union 宣言に書き換えられる `[Union]` の宣言 | union 宣言 |
 | TYPMOD302 | Info | C# 15 の union の照合に書き換えられる `Value` への照合 | union の照合 |
 | TYPMOD303 | Info | C# 15 の `closed` に書き換えられる `[Closed]` `abstract` の宣言 | `closed` 修飾子 |
-| TYPMOD304 | Warning | 廃止を予告中の `partial` コンストラクタの union 宣言の形 | なし |
-| TYPMOD305 | Warning | 廃止を予告中の `[ValueObject<T>]` の record の値オブジェクトの形 | なし |
+| TYPMOD304 | Error | 取り除いた `partial` コンストラクタの union 宣言の形 | なし |
+| TYPMOD305 | Error | 取り除いた `[ValueObject<T>]` の record の値オブジェクトの形 | なし |
 | TYPMOD306 | Info | C# 15 の一つの pattern に書き換えられる入れ子の `Value` への照合 | union の照合 |
 | TYPMOD307 | Info | C# 15 の union 変換に書き換えられる interface の case からの `new` による構築 | union 変換 |
 | TYPMOD325 | Info | C# 9 の record に書き換えられる `[Equatable]` の class | 位置引数の record |
@@ -509,14 +514,14 @@ switch 文には compiler のその検査がないので、guard を持つ catch
 
 ## 移行
 
-ライブラリの形から言語の形への書き換えと、廃止を予告中の形から現在の形への書き換えは、それぞれ code fix を持つ診断である。
+ライブラリの形から言語の形への書き換えと、取り除いた形から現在の形への書き換えは、それぞれ code fix を持つ診断である。
 Info の診断は project の `LangVersion` が言語の形を持つと現れるので、`LangVersion` を上げると書き換えられる箇所が分かる。
-Warning の診断は、0.6.0 で廃止を予告し次の minor 版で取り除く形を報告し、その書き換えは言語の版を変えない。
+Error の診断は、0.6.0 が取り除いた 0.5 の形を報告し、その書き換えは言語の版を変えない。
 
 | ID | 言語の版 | 前 | 後 |
 |---|---|---|---|
 | TYPMOD304 | C# 7.3 | `public partial Pet(Cat value);` を持つ `[Union]` | `partial void Case(Cat value);` |
-| TYPMOD305 | C# 7.3 | `private static Result<Guid, OrderIdFailure> Parse(Guid raw)` を持つ `[ValueObject<Guid>] public sealed partial record OrderId` | `Validate` に名を変えた旧い `Parse` の結果を包む `public static Result<OrderId, OrderIdFailure> Parse(Guid raw)` を持つ `[ValueObject] public sealed partial class OrderId`。`Create` の呼び出しは `Parse` の呼び出しになる |
+| TYPMOD305 | C# 7.3 | `private static Result<Guid, OrderIdFailure> Parse(Guid raw)` を持つ `[ValueObject<Guid>] public sealed partial record OrderId` | `Validate` に名を変えた旧い `Parse` の結果を包む `public static Result<OrderId, OrderIdFailure> Parse(Guid raw) => Validate(raw).Map(validated => new OrderId(validated));` を持つ `[ValueObject] public sealed partial class OrderId`。`Create` の呼び出しは `Parse` の呼び出しになる |
 | TYPMOD325 | C# 9 | get だけの property とコンストラクタを持つ `[Equatable] public sealed partial class Line` | `public sealed record Line(string Code, int Quantity);`。`line.WithQuantity(2)` は `line with { Quantity = 2 }` になる |
 | TYPMOD301 | C# 15 | `[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }` | `public partial union Pet(Cat, Dog);` |
 | TYPMOD302 | C# 15 | `pet.Value switch { Cat cat => ... }` | `pet switch { Cat cat => ... }` |
@@ -554,7 +559,7 @@ var closure = await SolutionClosureLoader.LoadAsync(
     new SolutionClosureScan(repoRoot, "App.slnx", "Debug", excluded),
     CancellationToken.None);
 await Assert.That(SolutionClosureConformance.InventoryViolations(
-    closure, SolutionClosureConformance.RepoProjectPaths(repoRoot), excluded)).IsEmpty();
+    closure, await SolutionClosureConformance.RepoProjectPathsAsync(repoRoot, CancellationToken.None), excluded)).IsEmpty();
 await Assert.That(SolutionClosureConformance.ClosedHierarchyViolations(closure)).IsEmpty();
 ```
 
@@ -565,7 +570,7 @@ loader は、各 project の file に書かれた `ProjectReference` を読み�
 値が空の property と、単純な property でない式は、閉包から project が漏れるので拒否する。
 
 loader は、restore、build、MSBuild の評価、型のロードが失敗したとき、二つの project が同じ `AssemblyName` を持つとき、ロードした project が宣言された閉包と食い違うときに `InvalidOperationException` を投げる。
-`RepoProjectPaths` は、`PATH` に git が無いときと `git ls-files` が失敗したときに投げる。
+`RepoProjectPathsAsync` は、`PATH` に git が無いときと `git ls-files` が失敗したときに投げる。
 テストはこれらから回復できず、閉包が無ければ検査できないので、値として返さず、道具の出力を message に入れて投げる。
 restore か build が 30 分、MSBuild の評価が 1 分を超えると、loader は `dotnet` の process の木を止めてから `TimeoutException` を投げる。
 
@@ -576,7 +581,7 @@ kill された process が残した directory は、どの process でも次の�
 ## 依存
 
 本体 `src/TypeModeling/` は、`net10.0` と `net11.0` では他のライブラリに依存しない。
-`netstandard2.0` では、`netstandard2.0` に無い BCL の型を足す `System.Text.Json`、`System.Threading.Tasks.Extensions`、`Microsoft.Bcl.AsyncInterfaces`、`Microsoft.Bcl.HashCode` に依存する。
+`netstandard2.0` では、`netstandard2.0` に無い BCL の型を足す `System.Text.Json` と `Microsoft.Bcl.HashCode` に依存し、`System.Text.Json` は `System.Memory` や `Microsoft.Bcl.AsyncInterfaces` のような自身の依存を持ち込む。
 `src/TypeModeling.Testing/` が参照するのは、この repository の `src/TypeModeling.Testing.Host/` だけであり、環境変数を読むのはその project だけである。
 読むのは、起動する `git` と `dotnet` を探すための `PATH` と `DOTNET_HOST_PATH` である。
 
@@ -611,6 +616,11 @@ TypeModeling は自分のプロセスを持たず、利用側のプロセスと�
 自分のプロセスと UI を持たないので、実行形態、計画停止、テナント、ロケール、正本の所在の値を持たない。
 診断は利用側のコンパイラと IDE が表示する。
 閉包の loader の一時 directory は作った process のものであり、kill された process が残した directory の片付けは、共有の状態の同時更新に数えない。
+
+### 標準からの逸脱
+
+現行の逸脱はない。
+逸脱は、外した既定と代わりに採ったもの、理由、決めた者、見直しの契機とともにここに挙げる。
 
 ## セキュリティ
 

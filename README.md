@@ -44,7 +44,6 @@ The specification also excludes, each with a reason, what is not type modeling, 
 | `ClosedClass.ForeignDerivation` | C# | alternative (C# 7.3–C# 14); language (C# 15) |
 | `DataTypeShape.CopyAndUpdate` | F# | alternative (C# 7.3–C# 15) |
 | `DataTypeShape.Derivation` | Rust | alternative (C# 7.3–C# 15) |
-| `DataTypeShape.NonExhaustive` | Rust | alternative (C# 7.3–C# 15) |
 | `Exhaustiveness.ActivePattern` | F# | alternative (C# 7.3–C# 15) |
 | `Exhaustiveness.Deconstruction` | F#, Rust | impossible (C# 7.3); library (C# 8–C# 15) |
 | `Exhaustiveness.OrPattern` | C#, F#, Rust | alternative (C# 7.3–C# 15) |
@@ -66,6 +65,13 @@ The specification also excludes, each with a reason, what is not type modeling, 
 | `ValueObject.Struct` | F# | alternative (C# 7.3–C# 15) |
 | `ValueObject.UnitOfMeasure` | F# | alternative (C# 7.3–C# 15) |
 
+### Changes to the C# proposals
+
+The C# meaning that TypeModeling follows is the C# 15 specification of unions and closed hierarchies and the closed enum proposal in `dotnet/csharplang`.
+If one of them changes its meaning while the supported range stays the same, a released version keeps its behavior: its library forms, diagnostics, and rewrites keep the meaning that they were released with.
+A change to the C# 15 specification is followed in a new version once a supported compiler implements it, and that version reviews the meaning in the specification, the diagnostics, and the rewrites against the compiler and states each difference under Migration in the changelog.
+A change to the closed enum proposal is reviewed when a compiler implements closed enums, as [Closed enum](#closed-enum) describes.
+
 ## Installation
 
 Check out the repository into the same workspace.
@@ -82,6 +88,7 @@ Import the analysis props once, from the `Directory.Build.props` that covers eve
 
 The import attaches the analyzer to every C# project under that `Directory.Build.props`, so no project declares an analyzer reference of its own.
 Exhaustiveness, generation, and every diagnostic run in the analyzer.
+The props also raise CS8509, CS8524, and CS8846, which the compiler reports for a switch expression that misses a value, and TYPMOD025 to errors, so a missing case fails the build as a non-exhaustive `match` does in Rust (E0004).
 A project that uses the library references the runtime library as usual:
 
 ```xml
@@ -216,6 +223,7 @@ string name = pet.Value switch
 Each `partial void Case(T value);` names a case type, from C# 7.3, and the declaration corresponds to the C# 15 union declaration `public union Pet(Cat, Dog);`.
 The generator adds the members of the C# 15 lowering, which are a constructor for each case, the `Value` property, and `IUnion`.
 The generated `Value` is `object?` when nullable annotations are enabled and a case type can be `null`, and `object` otherwise, while the C# 15 lowering always declares `object?`.
+A case of a value type is held without boxing, and it is read and matched through `Value` in the same form as in C# 15.
 Before C# 15 it also adds an implicit conversion from each case type that C# allows a conversion from, so a union from an interface case is built with `new Pet(animal)`.
 It adds no equality and no other members, so the type keeps its members when it is rewritten to a union declaration.
 On `netstandard2.0` and `net10.0`, the generator adds `UnionAttribute` and `IUnion` to each assembly as internal embedded types, and on `net11.0` the union uses the types of the BCL.
@@ -224,7 +232,7 @@ Roslyn 5.12 rejects a property pattern on a union type before C# 15, so TYPMOD02
 A switch on `Value`, alone or inside a tuple, is exhaustive when it handles every case type.
 TYPMOD028 reports such a switch expression that does not handle `null` when a case type can be `null`, as C# 15 reports CS8655.
 A `null` arm after arms for every case type stays reachable, because the `Value` of a `default` union is `null`, so TYPMOD006 does not report it, as C# 15 accepts it.
-The `default` of a union declared with `Case`, with partial constructors, or with the C# 15 `union` keyword holds no case when none of its case types can be `null`, so TYPMOD015 rejects `default` and `new Pet()` of it; build such a union from a case value.
+The `default` of a union declared with `Case` or with the C# 15 `union` keyword holds no case when none of its case types can be `null`, so TYPMOD015 rejects `default` and `new Pet()` of it; build such a union from a case value.
 With C# 15 the same declaration and the same matches compile with the same meaning, and TYPMOD301 and TYPMOD302 offer the rewrite.
 
 ### Result
@@ -276,11 +284,8 @@ string name = Find(id).Map(customer => customer.Name).ValueOr("guest");
 `Option<T>` is a C# 15 union type like `Result`, whose case types are `Some<T>` and `None`.
 `default(Option<T>)` holds `None`, so an option has no uninitialized state.
 `TryGetValue` and `IsNone(out var value)` read the value only after they check the case.
-The combinators follow `Result`: `Map`, `Bind`, `Filter`, `Or`, `ValueOr`, `Match`, `Zip`, `Traverse`, query expressions, and their `…Async` forms over `Task` and `ValueTask`.
+The combinators follow `Result`: `Map`, `Bind`, `Filter`, `Or`, `ValueOr`, `Match`, `Zip`, `Traverse`, and query expressions.
 `ToResult` turns an option into a `Result`, and `ToOption` and `ToNullable` convert from and to nullable values.
-
-The .NET analyzers report CA2012 on `await (from value in source select …)` when the query returns a `ValueTask`, although the `await` consumes it once.
-Disable CA2012 around such an `await`.
 
 ### Value object
 
@@ -323,7 +328,7 @@ Reflection and unsafe code can still create an uninitialized instance.
 Each result that is a value object passes through `Parse`, which makes a rejected result throw `ArithmeticException`.
 TYPMOD056 reports `[Quantity]` on a type that is not a value object or whose underlying type is not a number.
 
-The `[ValueObject<T>]` record form of 0.5 is deprecated, and TYPMOD305 rewrites it (see [Migration](#migration)).
+The `[ValueObject<T>]` record form of 0.5 is removed; TYPMOD305 rejects it and rewrites it (see [Migration](#migration)).
 
 ### Structural equality and ordering
 
@@ -413,8 +418,8 @@ A `switch` needs no arm for a case that holds `Never`, such as `Failed<Never>` i
 | TYPMOD301 | Info | With C# 15, a `[Union]` struct that lists its cases with `Case` is written as a union declaration | Union declarations |
 | TYPMOD302 | Info | With C# 15, a match on the `Value` of a union is written as a match on the union | Union patterns |
 | TYPMOD303 | Info | With C# 15, a `[Closed]` abstract class is written with the `closed` modifier | `closed` modifier |
-| TYPMOD304 | Warning | A `[Union]` struct lists its cases with `partial void Case` instead of the deprecated partial constructors | None |
-| TYPMOD305 | Warning | A value object uses `[ValueObject]` instead of the deprecated `[ValueObject<T>]` record form | None |
+| TYPMOD304 | Error | A `[Union]` struct lists its cases with `partial void Case` instead of the removed partial constructors | None |
+| TYPMOD305 | Error | A value object uses `[ValueObject]` instead of the removed `[ValueObject<T>]` record form | None |
 | TYPMOD306 | Info | With C# 15, a match on the `Value` of a union inside a case is written as one nested pattern | Union patterns |
 | TYPMOD307 | Info | With C# 15, a union built with `new` from a value of an interface case is written as the value | Union conversions |
 | TYPMOD325 | Info | With C# 9, an `[Equatable]` class that a positional record can replace is written as one | Positional records |
@@ -484,14 +489,14 @@ The diagnostic does not examine `is` expressions and `if` chains, and it recogni
 
 ## Migration
 
-Each rewrite from a library form to a language form, or from a deprecated form to the current one, is a diagnostic with a code fix.
+Each rewrite from a library form to a language form, or from a removed form to the current one, is a diagnostic with a code fix.
 The Info diagnostics appear once the project's `LangVersion` has the language form, so raising `LangVersion` shows what can be rewritten.
-The Warning diagnostics report the forms that are deprecated from 0.6.0 and will be removed in the next minor version, and their rewrites keep the language version.
+The Error diagnostics report the forms of 0.5 that 0.6.0 removes, and their rewrites keep the language version.
 
 | ID | From | Before | After |
 |---|---|---|---|
 | TYPMOD304 | C# 7.3 | `[Union]` with `public partial Pet(Cat value);` | `partial void Case(Cat value);` |
-| TYPMOD305 | C# 7.3 | `[ValueObject<Guid>] public sealed partial record OrderId` with `private static Result<Guid, OrderIdFailure> Parse(Guid raw)` | `[ValueObject] public sealed partial class OrderId` with `public static Result<OrderId, OrderIdFailure> Parse(Guid raw)`, which wraps the old `Parse` renamed to `Validate`; calls of `Create` become calls of `Parse` |
+| TYPMOD305 | C# 7.3 | `[ValueObject<Guid>] public sealed partial record OrderId` with `private static Result<Guid, OrderIdFailure> Parse(Guid raw)` | `[ValueObject] public sealed partial class OrderId` with `public static Result<OrderId, OrderIdFailure> Parse(Guid raw) => Validate(raw).Map(validated => new OrderId(validated));`, which wraps the old `Parse` renamed to `Validate`; calls of `Create` become calls of `Parse` |
 | TYPMOD325 | C# 9 | `[Equatable] public sealed partial class Line` with get-only properties and a constructor | `public sealed record Line(string Code, int Quantity);`; `line.WithQuantity(2)` becomes `line with { Quantity = 2 }` |
 | TYPMOD301 | C# 15 | `[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }` | `public partial union Pet(Cat, Dog);` |
 | TYPMOD302 | C# 15 | `pet.Value switch { Cat cat => ... }` | `pet switch { Cat cat => ... }` |
@@ -527,7 +532,7 @@ var closure = await SolutionClosureLoader.LoadAsync(
     new SolutionClosureScan(repoRoot, "App.slnx", "Debug", excluded),
     CancellationToken.None);
 await Assert.That(SolutionClosureConformance.InventoryViolations(
-    closure, SolutionClosureConformance.RepoProjectPaths(repoRoot), excluded)).IsEmpty();
+    closure, await SolutionClosureConformance.RepoProjectPathsAsync(repoRoot, CancellationToken.None), excluded)).IsEmpty();
 await Assert.That(SolutionClosureConformance.ClosedHierarchyViolations(closure)).IsEmpty();
 ```
 
@@ -538,7 +543,7 @@ A reference through a property that a `Directory.Build.props` sets, such as the 
 The loader rejects a property with an empty value and an expression that is not a plain property, because the closure would miss a project.
 
 The loader throws `InvalidOperationException` when restore, build, MSBuild evaluation, or type loading fails, when two projects share an `AssemblyName`, and when the loaded projects differ from the declared closure.
-`RepoProjectPaths` throws it when git is not on `PATH` or `git ls-files` fails.
+`RepoProjectPathsAsync` throws it when git is not on `PATH` or `git ls-files` fails.
 The test cannot recover from these and cannot check without the closure, so they are thrown with the tool output in the message and are not returned as values.
 The loader throws `TimeoutException` when restore or build takes longer than 30 minutes or an MSBuild evaluation longer than 1 minute, after it stops the process tree of `dotnet`.
 
@@ -549,7 +554,7 @@ A directory that a killed process left behind is deleted by the next load in any
 ## Dependencies
 
 The runtime `src/TypeModeling/` depends on no other library on `net10.0` and `net11.0`.
-On `netstandard2.0` it depends on `System.Text.Json`, `System.Threading.Tasks.Extensions`, `Microsoft.Bcl.AsyncInterfaces`, and `Microsoft.Bcl.HashCode`, which add the BCL types that `netstandard2.0` lacks.
+On `netstandard2.0` it depends on `System.Text.Json` and `Microsoft.Bcl.HashCode`, which add the BCL types that `netstandard2.0` lacks; `System.Text.Json` brings its own dependencies, such as `System.Memory` and `Microsoft.Bcl.AsyncInterfaces`.
 `src/TypeModeling.Testing/` references only `src/TypeModeling.Testing.Host/` of this repository, the only project that reads environment variables (`PATH` and `DOTNET_HOST_PATH`, to find the `git` and `dotnet` it starts).
 
 ## Architecture standard
@@ -584,6 +589,11 @@ The values use the vocabulary of the standard's README.
 TypeModeling is a library and a set of analyzers without a process of their own; they run inside the consumer's process and compiler, and are distributed as release tags of this public repository.
 Having no process and no UI of its own, TypeModeling has no value for 実行形態, 計画停止, テナント, ロケール, and 正本の所在; its diagnostics are shown by the consumer's compiler and IDE.
 The temporary directories of the closure loader belong to the process that made them, and the cleanup of directories left by killed processes is not counted as a concurrent update of shared state.
+
+### Deviations from the standard
+
+There is no current deviation.
+A deviation is listed here with the default it leaves and what replaces it, the reason, who decided, and what triggers its review.
 
 ## Security
 
