@@ -21,7 +21,7 @@ public sealed class SolutionClosureConformanceGitFailureTests
             );
 
             await Assert
-                .That(() => SolutionClosureConformance.RepoProjectPaths(root))
+                .That(async () => await SolutionClosureConformance.RepoProjectPathsAsync(root, CancellationToken.None))
                 .ThrowsExactly<InvalidOperationException>()
                 .WithMessageContaining("git による project 棚卸しに失敗した: fatal:");
         }

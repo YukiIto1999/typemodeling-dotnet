@@ -34,7 +34,7 @@ public sealed class SolutionClosureConformanceInventoryTests
                 );
             }
 
-            var paths = SolutionClosureConformance.RepoProjectPaths(root);
+            var paths = await SolutionClosureConformance.RepoProjectPathsAsync(root, CancellationToken.None);
 
             await Assert
                 .That(paths)
@@ -75,7 +75,7 @@ public sealed class SolutionClosureConformanceInventoryTests
             }
 
             await Assert
-                .That(SolutionClosureConformance.RepoProjectPaths(root))
+                .That(await SolutionClosureConformance.RepoProjectPathsAsync(root, CancellationToken.None))
                 .IsEquivalentTo(["orphan/Orphan.csproj", "src/App/App.csproj"]);
         }
         finally

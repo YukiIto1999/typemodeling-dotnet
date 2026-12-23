@@ -30,7 +30,7 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
             );
 
             await Assert
-                .That(SolutionClosureConformance.RepoProjectPaths(root))
+                .That(await SolutionClosureConformance.RepoProjectPathsAsync(root, CancellationToken.None))
                 .IsEquivalentTo(["src/App/App.csproj"]);
         }
         finally
@@ -51,7 +51,7 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
             using var path = new EnvironmentVariableOverride("PATH", null);
 
             await Assert
-                .That(() => SolutionClosureConformance.RepoProjectPaths(root))
+                .That(async () => await SolutionClosureConformance.RepoProjectPathsAsync(root, CancellationToken.None))
                 .ThrowsExactly<InvalidOperationException>()
                 .WithMessage("PATH から git を見つけられない");
         }
@@ -97,7 +97,8 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
             using var path = new EnvironmentVariableOverride("PATH", fakeBin);
 
             // 時間内に終わらなければ WaitAsync が TimeoutException で失敗させる
-            var inventory = await Task.Run(() => SolutionClosureConformance.RepoProjectPaths(root))
+            var inventory = await SolutionClosureConformance
+                .RepoProjectPathsAsync(root, CancellationToken.None)
                 .WaitAsync(InventoryTimeout);
 
             await Assert.That(inventory).IsEquivalentTo(["src/App/App.csproj"]);
