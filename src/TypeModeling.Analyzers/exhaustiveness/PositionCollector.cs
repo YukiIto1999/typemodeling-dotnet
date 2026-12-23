@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 using TypeModeling.Analyzers.Facts;
 
@@ -99,15 +101,37 @@ internal static class PositionCollector
     internal static INamedTypeSymbol? MatchedUnion(ITypeSymbol? type, bool unionMatching) =>
         unionMatching && type is INamedTypeSymbol named && UnionTypeSet.IsUnion(named) ? named : null;
 
+    /// <summary>switch の入力が閉じた型の値か union の値かの判定</summary>
+    /// <param name="value">switch の入力の operation</param>
+    /// <returns>union の Value の参照、言語が照合する union 型、閉じた型、閉じた class に制約された型引数のいずれかなら true</returns>
+    internal static bool IsClosedScrutinee(IOperation value) =>
+        UnionOfValue(value) is not null
+        || MatchedUnion(value.Type, CSharp15.HasUnions(value.Syntax.SyntaxTree)) is not null
+        || ClosedTypeSet.EffectiveClosedType(value.Type) is not null;
+
     /// <summary>union 型の Value を参照する operation の union 型</summary>
     /// <param name="operation">参照を調べる operation。式が分からなければ null</param>
-    /// <returns>union 型か、その union member provider の Value の参照なら、その union 型。それ以外は null</returns>
+    /// <returns>
+    /// union 型か、その union member provider の Value の参照、または Value で初期化して以後書き込まないローカルの参照なら、その union 型。それ以外は null
+    /// </returns>
     internal static INamedTypeSymbol? UnionOfValue(IOperation? operation)
     {
-        if (
-            operation
-            is not IPropertyReferenceOperation { Property: { ContainingType: { } owner } property }
-        )
+        if (operation is ILocalReferenceOperation)
+        {
+            var followed = new HashSet<ILocalSymbol>(SymbolEqualityComparer.Default);
+            while (operation is ILocalReferenceOperation reference && followed.Add(reference.Local))
+                operation = UnchangedInitializer(reference);
+        }
+
+        return operation is IPropertyReferenceOperation property ? UnionOfValueProperty(property) : null;
+    }
+
+    /// <summary>union 型の Value の property の参照の union 型</summary>
+    /// <param name="reference">property の参照</param>
+    /// <returns>union 型か、その union member provider の Value の参照なら、その union 型。それ以外は null</returns>
+    private static INamedTypeSymbol? UnionOfValueProperty(IPropertyReferenceOperation reference)
+    {
+        if (reference.Property is not { ContainingType: { } owner } property)
             return null;
 
         var union = UnionTypeSet.IsUnion(owner) ? owner : owner.ContainingType;
@@ -116,5 +140,71 @@ internal static class PositionCollector
             && SymbolEqualityComparer.Default.Equals(UnionTypeSet.ValueProperty(union), property)
             ? union
             : null;
+    }
+
+    /// <summary>宣言の初期化子の値を保つローカルの、その初期化子</summary>
+    /// <param name="reference">ローカルの参照</param>
+    /// <returns>
+    /// ref でないローカルが宣言で初期化され、有効範囲のどこでも書き込み、ref の取得、address の取得を受けなければ初期化子の operation。それ以外は null
+    /// </returns>
+    /// <remarks>readonly のローカルに相当するので、参照の値は初期化子の値と同じ</remarks>
+    private static IOperation? UnchangedInitializer(ILocalReferenceOperation reference)
+    {
+        var local = reference.Local;
+        if (
+            local.RefKind != RefKind.None
+            || reference.SemanticModel is not { } model
+            || local.DeclaringSyntaxReferences is not { Length: 1 } declarations
+            || declarations[0] is not { } declaration
+            || declaration.SyntaxTree != model.SyntaxTree
+            || declaration.GetSyntax() is not VariableDeclaratorSyntax { Initializer.Value: { } initializer } declarator
+            || declaration.Span.Start >= reference.Syntax.SpanStart
+            || LocalScope(declarator) is not { } scope
+        )
+            return null;
+
+        var written = scope
+            .DescendantNodes()
+            .OfType<IdentifierNameSyntax>()
+            .Any(name =>
+                name.Identifier.ValueText == local.Name
+                && IsWritten(name)
+                && SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(name).Symbol, local)
+            );
+        return written ? null : model.GetOperation(initializer);
+    }
+
+    /// <summary>宣言したローカルの有効範囲の構文</summary>
+    /// <param name="declarator">ローカルの宣言子</param>
+    /// <returns>ローカルの宣言文を含む block、switch 文、compilation unit か、宣言を持つ for、using、fixed の文。それ以外は null</returns>
+    private static SyntaxNode? LocalScope(VariableDeclaratorSyntax declarator) =>
+        declarator.Parent?.Parent switch
+        {
+            LocalDeclarationStatementSyntax statement => statement.Ancestors().FirstOrDefault(ancestor =>
+                ancestor is BlockSyntax or SwitchStatementSyntax or CompilationUnitSyntax
+            ),
+            ForStatementSyntax or UsingStatementSyntax or FixedStatementSyntax => declarator.Parent.Parent,
+            _ => null,
+        };
+
+    /// <summary>名前の参照が書き込みか、ref か address の取得かの判定</summary>
+    /// <param name="name">ローカルの名前の参照</param>
+    /// <returns>代入の左辺、増減、ref か out の引数、ref の式、address の取得、分解の代入の左辺の要素なら true</returns>
+    private static bool IsWritten(ExpressionSyntax name)
+    {
+        var node = name;
+        while (node.Parent is ParenthesizedExpressionSyntax or PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression })
+            node = (ExpressionSyntax)node.Parent;
+
+        return node.Parent switch
+        {
+            AssignmentExpressionSyntax assignment => assignment.Left == node,
+            PrefixUnaryExpressionSyntax prefix => prefix.Kind() is SyntaxKind.PreIncrementExpression or SyntaxKind.PreDecrementExpression or SyntaxKind.AddressOfExpression,
+            PostfixUnaryExpressionSyntax postfix => postfix.Kind() is SyntaxKind.PostIncrementExpression or SyntaxKind.PostDecrementExpression,
+            RefExpressionSyntax => true,
+            ArgumentSyntax argument => argument.RefKindKeyword.Kind() is SyntaxKind.RefKeyword or SyntaxKind.OutKeyword
+                || argument.Parent is TupleExpressionSyntax tuple && IsWritten(tuple),
+            _ => false,
+        };
     }
 }

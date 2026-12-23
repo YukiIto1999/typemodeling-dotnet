@@ -18,6 +18,16 @@ public static partial class Diagnostics
         Lifecycle = new Lifecycle.Shipped("0.6.0"),
     };
 
+    /// <summary>TYPMOD033。C# の switch 文は網羅を確かめないので、default 節の無い閉じた型の値の文を F# と Rust の match と同じく網羅として確かめる</summary>
+    public static readonly DiagnosticSpec ClosedSwitchStatementNotExhaustive = Analyzer(
+        "TYPMOD033",
+        "default 節の無い閉じた型の値の switch 文で、扱わない case を残すこと",
+        DiagnosticLevel.Error
+    ) with
+    {
+        Lifecycle = new Lifecycle.Shipped("0.6.0"),
+    };
+
     /// <summary>TYPMOD026。C# 15 で union の case の値に当たる意味へ変わる</summary>
     public static readonly DiagnosticSpec UnionTypePatternBeforeCSharp15 = Analyzer(
         "TYPMOD026",

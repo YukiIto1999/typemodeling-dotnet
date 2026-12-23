@@ -19,11 +19,10 @@ public static partial class CodeFixes
     );
 
     /// <summary>網羅の意図の switch 文に扱わない値の節を足す</summary>
-    public static readonly CodeFixSpec AddMissingCases = Fix(
-        "TypeModeling.AddMissingCases",
-        "扱わない case の節を throw の default 節の前に足す",
-        Diagnostics.ExhaustiveStatementMissesCase
-    );
+    public static readonly CodeFixSpec AddMissingCases = new("TypeModeling.AddMissingCases", "扱わない case の節を足す")
+    {
+        Fixes = [Diagnostics.ExhaustiveStatementMissesCase, Diagnostics.ClosedSwitchStatementNotExhaustive],
+    };
 
     /// <summary>null の arm を足す</summary>
     public static readonly CodeFixSpec AddNullArm = Fix("TypeModeling.AddNullArm", "null の arm を足す", Diagnostics.UnionNullUnhandled);

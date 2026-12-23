@@ -1,6 +1,7 @@
-// 内側の switch 文に合わない値は外側の switch を抜けるので、外側の後の節がその値に合いうる層は一つの入れ子の pattern にしない
-//@ prints cat,none,other
-//@ no-migration FallThroughLaterSection 一つの入れ子の pattern にすると、内側に合わない Dog が外側の default に進むので、TYPMOD306 は報告しない
+// 外側の後の節が内側の switch 文に合わない値に合いうる層の一つの入れ子の pattern への不変換
+// default 節の無い内側の文の case の欠けへの TYPMOD033 の報告
+//@ expect TYPMOD033 #inner
+//@ no-migration FallThroughLaterSection 内側に合わない Dog が外側の default に進む入れ子の pattern への TYPMOD306 の不報告
 //# shared
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -85,7 +86,7 @@ public static partial class Probe
         switch (outcome.Value)
         {
             case Adopted adopted:
-                switch (adopted.Pet.Value)
+                switch (adopted.Pet.Value) // #inner
                 {
                     case Cat c:
                         text = "cat";
@@ -110,7 +111,7 @@ public static partial class Probe
         switch (outcome.Value)
         {
             case Adopted adopted:
-                switch (adopted.Pet.Value)
+                switch (adopted.Pet.Value) // #inner
                 {
                     case Cat c:
                         text = "cat";

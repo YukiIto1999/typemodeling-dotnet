@@ -13,7 +13,7 @@ namespace TypeModeling.Analyzers.Tests;
 /// <summary>TYPMOD025 の code fix が、扱わない case の節を throw の default 節の前に足すこと</summary>
 public sealed class AddMissingCasesFixTests
 {
-    private static readonly FixEnvironment Probe = new(
+    internal static readonly FixEnvironment Probe = new(
         new CSharpParseOptions(LanguageVersion.CSharp14),
         new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable),
         CompilationReferences.Platform,
@@ -23,7 +23,7 @@ public sealed class AddMissingCasesFixTests
     );
 
     /// <summary>閉じた class の階層の宣言。switch 文の前に置く</summary>
-    private const string Shapes = """
+    internal const string Shapes = """
         using System;
         using TypeModeling.Domain;
 

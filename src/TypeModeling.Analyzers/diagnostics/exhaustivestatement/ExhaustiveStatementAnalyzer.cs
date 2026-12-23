@@ -4,6 +4,7 @@ using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Operations;
 using TypeModeling.Analyzers.Diagnostics.UnreachableArm;
 using TypeModeling.Analyzers.Exhaustiveness;
 
@@ -12,7 +13,8 @@ namespace TypeModeling.Analyzers.Diagnostics.ExhaustiveStatement;
 /// <summary>閉じた型を判別する switch 文の網羅と到達の判定</summary>
 /// <remarks>
 /// C# は switch 文の網羅を判定しないので、case のラベルを arm に写した switch 式の判定を使う。
-/// default 節が throw だけの文を網羅の意図とみなして扱わない値を報告し、到達できないラベルは switch 式の arm と同じ規則で報告する
+/// default 節の無い文と default 節が throw だけの文を網羅の意図とみなして扱わない値を報告し、throw でない default 節は一部の case だけを扱う意図として報告しない。
+/// 到達できないラベルは switch 式の arm と同じ規則で報告する
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ExhaustiveStatementAnalyzer : DiagnosticAnalyzer
@@ -29,8 +31,17 @@ public sealed class ExhaustiveStatementAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
 
+    /// <summary>default 節の無い switch 文が閉じた型の case を残すことの診断</summary>
+    private static readonly DiagnosticDescriptor NotExhaustiveRule = new(
+        id: "TYPMOD033",
+        title: "default 節の無い閉じた型の値の switch 文で、扱わない case を残すこと",
+        messageFormat: "閉じた型の値の switch 文が扱わない case を残す。全ての case の節を足すか、一部の case だけを扱う意図なら default 節を書く。",
+        category: "TypeModeling",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     /// <summary>対応する診断規則</summary>
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [MissesCaseRule, UnreachableArmAnalyzer.Rule];
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [MissesCaseRule, NotExhaustiveRule, UnreachableArmAnalyzer.Rule];
 
     /// <summary>tree ごとの解析の登録</summary>
     /// <param name="context">解析登録 context</param>
@@ -58,8 +69,8 @@ public sealed class ExhaustiveStatementAnalyzer : DiagnosticAnalyzer
         var outcomes = StatementProbe.Run(probeCompilation, model.SyntaxTree, plans, context.CancellationToken);
         foreach (var (statement, outcome) in outcomes.Select(pair => (pair.Key, pair.Value)))
         {
-            if (outcome.MissesValues && HasThrowingDefault(statement))
-                context.ReportDiagnostic(Diagnostic.Create(MissesCaseRule, statement.SwitchKeyword.GetLocation()));
+            if (outcome.MissesValues && MissedCaseRule(statement, model, context.CancellationToken) is { } rule)
+                context.ReportDiagnostic(Diagnostic.Create(rule, statement.SwitchKeyword.GetLocation()));
 
             var labels = StatementProbe.Labels(statement).ToArray();
             for (var index = 0; index < labels.Length; index++)
@@ -70,14 +81,21 @@ public sealed class ExhaustiveStatementAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    /// <summary>default 節が throw だけの switch 文かの判定</summary>
-    /// <param name="statement">switch 文</param>
-    /// <returns>default のラベルの節の文が throw の文一つか、throw の文一つだけの block なら true</returns>
-    private static bool HasThrowingDefault(SwitchStatementSyntax statement) =>
-        statement.Sections
-            .FirstOrDefault(section => section.Labels.Any(label => label is DefaultSwitchLabelSyntax))
-            ?.Statements is { Count: 1 } statements
-        && IsSingleThrow(statements[0]);
+    /// <summary>値を残す switch 文に当てる診断</summary>
+    /// <param name="statement">case のラベルが値を残す switch 文</param>
+    /// <param name="model">元の semantic model</param>
+    /// <param name="cancellationToken">解析の cancellation token</param>
+    /// <returns>default 節が throw だけなら TYPMOD025、default 節が無く入力が閉じた型か union の値なら TYPMOD033、それ以外は null</returns>
+    private static DiagnosticDescriptor? MissedCaseRule(SwitchStatementSyntax statement, SemanticModel model, CancellationToken cancellationToken)
+    {
+        var fallback = statement.Sections.FirstOrDefault(section => section.Labels.Any(label => label is DefaultSwitchLabelSyntax));
+        if (fallback is not null)
+            return fallback.Statements is { Count: 1 } statements && IsSingleThrow(statements[0]) ? MissesCaseRule : null;
+
+        return model.GetOperation(statement, cancellationToken) is ISwitchOperation { Value: var value } && PositionCollector.IsClosedScrutinee(value)
+            ? NotExhaustiveRule
+            : null;
+    }
 
     /// <summary>throw の文一つかの判定</summary>
     /// <param name="statement">default の節の唯一の文</param>

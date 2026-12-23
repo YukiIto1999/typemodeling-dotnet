@@ -7,20 +7,22 @@ using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Simplification;
 
 namespace TypeModeling.CodeFixes.Exhaustiveness;
 
-/// <summary>default 節が throw だけの switch 文に、扱わない case の節を足す</summary>
+/// <summary>網羅の意図の switch 文に、扱わない case の節を足す</summary>
 /// <remarks>
-/// 入力の位置の葉ごとに <c>case Cat _: throw new global::System.NotImplementedException();</c>(enum は <c>case Color.Red:</c>)を
-/// default 節の前に足す。型と member の名前は位置で簡約し、節の並びと字下げは default 節に合わせる
+/// 入力の位置の葉ごとに <c>case Cat _: throw new global::System.NotImplementedException();</c>(enum は <c>case Color.Red:</c>)を、
+/// default 節が throw だけの文は default 節の前に、default 節の無い文は最後の節の後に足す。
+/// 型と member の名前は位置で簡約し、節の並びと字下げは default 節か最後の節に合わせ、節の無い文は整形に任せる
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(AddMissingCasesFix)), Shared]
 public sealed class AddMissingCasesFix : CodeFixProvider
 {
     /// <summary>書き換えの一文</summary>
-    private const string Title = "扱わない case の節を throw の default 節の前に足す";
+    private const string Title = "扱わない case の節を足す";
 
     /// <summary>書き換えの equivalence key</summary>
     private const string EquivalenceKey = "TypeModeling.AddMissingCases";
@@ -29,7 +31,7 @@ public sealed class AddMissingCasesFix : CodeFixProvider
     private static readonly StatementSyntax Throw = SyntaxFactory.ParseStatement("throw new global::System.NotImplementedException();");
 
     /// <summary>直す診断</summary>
-    public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["TYPMOD025"];
+    public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["TYPMOD025", "TYPMOD033"];
 
     /// <summary>文書と solution の全ての診断を一度に直す</summary>
     /// <returns>診断ごとの書き換えをまとめる既定の FixAll</returns>
@@ -42,34 +44,40 @@ public sealed class AddMissingCasesFix : CodeFixProvider
     {
         var root = await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
         var model = await context.Document.GetSemanticModelAsync(context.CancellationToken).ConfigureAwait(false);
-        if (model is null ||
-            root?.FindNode(context.Span).FirstAncestorOrSelf<SwitchStatementSyntax>() is not { } statement ||
-            statement.Sections.FirstOrDefault(section => section.Labels.Any(label => label is DefaultSwitchLabelSyntax)) is not { } fallback)
+        if (model is null || root?.FindNode(context.Span).FirstAncestorOrSelf<SwitchStatementSyntax>() is not { } statement)
             return;
 
         var missing = MissingCases.Of(statement, model, context.CancellationToken);
         if (missing.IsEmpty)
             return;
 
-        var layout = SectionLayout.Of(statement, fallback);
-        var sections = statement.Sections.InsertRange(
-            statement.Sections.IndexOf(fallback),
-            missing.Select(leaf => SyntaxFactory.SwitchSection(
-                SyntaxFactory.SingletonList(Label(leaf, layout)),
-                SyntaxFactory.SingletonList(Throw.WithLeadingTrivia(layout.StatementLeading).WithTrailingTrivia(layout.StatementTrailing)))));
+        var fallback = statement.Sections.FirstOrDefault(section => section.Labels.Any(label => label is DefaultSwitchLabelSyntax));
+        var neighbour = fallback ?? statement.Sections.LastOrDefault();
+        var layout = neighbour is null ? null : SectionLayout.Of(statement, neighbour);
+        var added = missing.Select(leaf => SyntaxFactory.SwitchSection(
+            SyntaxFactory.SingletonList(Label(leaf, layout)),
+            SyntaxFactory.SingletonList(layout is null ? Throw : Throw.WithLeadingTrivia(layout.StatementLeading).WithTrailingTrivia(layout.StatementTrailing))));
+        var sections = fallback is null
+            ? statement.Sections.AddRange(added)
+            : statement.Sections.InsertRange(statement.Sections.IndexOf(fallback), added);
+        var rewritten = layout is null
+            ? statement.WithSections(sections).WithAdditionalAnnotations(Formatter.Annotation)
+            : statement.WithSections(sections);
         context.RegisterCodeFix(
-            CodeAction.Create(Title, _ => Task.FromResult(context.Document.WithSyntaxRoot(root.ReplaceNode(statement, statement.WithSections(sections)))), EquivalenceKey),
+            CodeAction.Create(Title, _ => Task.FromResult(context.Document.WithSyntaxRoot(root.ReplaceNode(statement, rewritten))), EquivalenceKey),
             context.Diagnostics);
     }
 
     /// <summary>葉の case のラベル</summary>
     /// <param name="leaf">足す葉</param>
-    /// <param name="layout">default 節に合わせた trivia</param>
+    /// <param name="layout">default 節か最後の節に合わせた trivia。節の無い文なら null</param>
     /// <returns>型の葉は捨てる宣言の pattern、enum の member は定数のラベル。名前は簡約の対象にする</returns>
-    private static SwitchLabelSyntax Label(MissingCase leaf, SectionLayout layout)
+    private static SwitchLabelSyntax Label(MissingCase leaf, SectionLayout? layout)
     {
-        var keyword = SyntaxFactory.Token(layout.LabelLeading, SyntaxKind.CaseKeyword, SyntaxFactory.TriviaList(SyntaxFactory.Space));
-        var colon = SyntaxFactory.Token(default, SyntaxKind.ColonToken, layout.ColonTrailing);
+        var keyword = layout is null
+            ? SyntaxFactory.Token(SyntaxKind.CaseKeyword).WithTrailingTrivia(SyntaxFactory.Space)
+            : SyntaxFactory.Token(layout.LabelLeading, SyntaxKind.CaseKeyword, SyntaxFactory.TriviaList(SyntaxFactory.Space));
+        var colon = layout is null ? SyntaxFactory.Token(SyntaxKind.ColonToken) : SyntaxFactory.Token(default, SyntaxKind.ColonToken, layout.ColonTrailing);
         if (leaf.IsConstant)
             return SyntaxFactory.CaseSwitchLabel(keyword, SyntaxFactory.ParseExpression(leaf.Name).WithAdditionalAnnotations(Simplifier.Annotation), colon);
 
