@@ -1,6 +1,4 @@
-using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using System.Text;
 using System.Text.RegularExpressions;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
@@ -35,15 +33,19 @@ public sealed partial class SentenceEndingTests
             var text = await File.ReadAllTextAsync(Path.Combine(root, path));
             breaches.AddRange(
                 from comment in Comments(path, text)
-                where JapaneseText().IsMatch(comment.Text)
-                    && (LabelBreach().IsMatch(comment.Text)
-                        || PredicateEnding().IsMatch(comment.Text)
-                        || SpaceBetweenJapanese().IsMatch(comment.Text))
+                where LabelBreaches(comment.Text)
                 select $"{path}:{comment.Line}: {comment.Text.Trim()}");
         }
 
         await Assert.That(string.Join('\n', breaches)).IsEmpty();
     }
+
+    /// <summary>日本語のコメントの一行の体言止めのラベルの規則への違反の判定</summary>
+    /// <param name="text">コメントの記号を除いた一行の本文</param>
+    /// <returns>日本語を含み句点か読点か束ねる語か述語の語尾か節をつなぐ空白を持つ場合の true</returns>
+    private static bool LabelBreaches(string text) =>
+        JapaneseText().IsMatch(text)
+        && (LabelBreach().IsMatch(text) || PredicateEnding().IsMatch(text) || SpaceBetweenJapanese().IsMatch(text));
 
     /// <summary>
     /// 日本語の文書の段落と箇条書きの各行は句点で終わる一つの文
@@ -144,21 +146,7 @@ public sealed partial class SentenceEndingTests
                 .Where(path => !path.Split('/').Any(segment => segment is "bin" or "obj"))];
         }
 
-        var start = new ProcessStartInfo(GitRepository.GitPath(), ["ls-files", "-z"])
-        {
-            WorkingDirectory = root,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8,
-        };
-        using var git = Process.Start(start) ?? throw new InvalidOperationException("git を起動できない");
-        var output = git.StandardOutput.ReadToEndAsync();
-        var error = git.StandardError.ReadToEndAsync();
-        await git.WaitForExitAsync();
-        if (git.ExitCode != 0)
-            throw new InvalidOperationException($"git ls-files が {git.ExitCode} で終了: {await error}");
-
-        return [.. (await output).Split('\0', StringSplitOptions.RemoveEmptyEntries)
+        return [.. (await GitRepository.ListFilesAsync(root))
             .Where(path => File.Exists(Path.Combine(root, path)))];
     }
 
