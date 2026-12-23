@@ -44,6 +44,7 @@ The specification also excludes, each with a reason, what is not type modeling, 
 | `ClosedClass.ForeignDerivation` | C# | alternative (C# 7.3–C# 14); language (C# 15) |
 | `DataTypeShape.CopyAndUpdate` | F# | alternative (C# 7.3–C# 15) |
 | `DataTypeShape.Derivation` | Rust | alternative (C# 7.3–C# 15) |
+| `DataTypeShape.NonExhaustive` | Rust | alternative (C# 7.3–C# 15) |
 | `Exhaustiveness.ActivePattern` | F# | alternative (C# 7.3–C# 15) |
 | `Exhaustiveness.Deconstruction` | F#, Rust | impossible (C# 7.3); library (C# 8–C# 15) |
 | `Exhaustiveness.OrPattern` | C#, F#, Rust | alternative (C# 7.3–C# 15) |
