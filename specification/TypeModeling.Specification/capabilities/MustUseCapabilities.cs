@@ -11,11 +11,26 @@ public static partial class MustUseCapabilities
         References =
         [
             new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.must_use"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.must_use.intro"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.must_use.syntax"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.must_use.allowed-positions"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.must_use.duplicates"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.must_use.message"),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.must_use.intro"
+            ),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.must_use.syntax"
+            ),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.must_use.allowed-positions"
+            ),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.must_use.duplicates"
+            ),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.must_use.message"
+            ),
         ],
         Semantics = "型か関数に、その値を使うべきことと、任意の理由の文を一度だけ付ける",
         Bands = Spans.Everywhere(new Provision.ByLibrary(AttributeForm)),
@@ -29,14 +44,38 @@ public static partial class MustUseCapabilities
         Aspect = Aspect.Analysis,
         References =
         [
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.must_use.type"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.must_use.type-uninhabited"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.must_use.fn"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.must_use.trait"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.must_use.trait-function"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.must_use.trait-impl-function"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.must_use.wrapping-suppression"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.must_use.block-expr"),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.must_use.type"
+            ),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.must_use.type-uninhabited"
+            ),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.must_use.fn"
+            ),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.must_use.trait"
+            ),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.must_use.trait-function"
+            ),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.must_use.trait-impl-function"
+            ),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.must_use.wrapping-suppression"
+            ),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.must_use.block-expr"
+            ),
             new SectionRef(RustSources.Statements, "r-statement.expr"),
             new SectionRef(RustSources.Statements, "r-statement.expr.intro"),
         ],
@@ -60,9 +99,20 @@ public static partial class MustUseCapabilities
     {
         Group = Group.MustUse,
         Aspect = Aspect.Analysis,
-        References = [new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.must_use.underscore-idiom")],
+        References =
+        [
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.must_use.underscore-idiom"
+            ),
+        ],
         Semantics = "使うべき値を _ への代入で受けると、捨てる意図を示したことになり報告しない",
-        Bands = Spans.Everywhere(new Provision.ByLibrary(ExplicitDiscardForm) { EnforcedBy = [Diagnostics.MustUseDiscarded] }),
+        Bands = Spans.Everywhere(
+            new Provision.ByLibrary(ExplicitDiscardForm)
+            {
+                EnforcedBy = [Diagnostics.MustUseDiscarded],
+            }
+        ),
         Verifications = [Verification.Corpus],
     };
 
@@ -74,7 +124,12 @@ public static partial class MustUseCapabilities
         );
 
     private static Form DiscardForm =>
-        new("DiscardedValue", "order.Place(cart); は 017 の警告で、理由の文を診断の文に含める", LanguageVersion.CSharp73);
+        new(
+            "DiscardedValue",
+            "order.Place(cart); は 017 の警告で、理由の文を診断の文に含める",
+            LanguageVersion.CSharp73
+        );
 
-    private static Form ExplicitDiscardForm => new("Discard", "_ = order.Place(cart);", LanguageVersion.CSharp73);
+    private static Form ExplicitDiscardForm =>
+        new("Discard", "_ = order.Place(cart);", LanguageVersion.CSharp73);
 }

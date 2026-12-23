@@ -18,17 +18,24 @@ public static class CSharp15
     private const int Version = 1500;
 
     /// <summary>実行中のコンパイラが union 宣言の構文を持つか</summary>
-    private static readonly bool CompilerHasUnions = Enum.IsDefined(typeof(SyntaxKind), "UnionDeclaration");
+    private static readonly bool CompilerHasUnions = Enum.IsDefined(
+        typeof(SyntaxKind),
+        "UnionDeclaration"
+    );
 
     /// <summary>実行中のコンパイラが closed の修飾子を持つか</summary>
-    private static readonly bool CompilerHasClosed = Enum.IsDefined(typeof(SyntaxKind), "ClosedKeyword");
+    private static readonly bool CompilerHasClosed = Enum.IsDefined(
+        typeof(SyntaxKind),
+        "ClosedKeyword"
+    );
 
     /// <summary>コンパイラが言語の版によらず union 型の作成の member と Value を検査するか</summary>
     /// <remarks>
     /// C# 15 を知る Roslyn(5.12 で観測)の C# 7.3 の版でも UnionAttribute を持つ型への CS9385 と CS9386
     /// 言語の版の enum が値 1500 を持つかでのそのコンパイラかの判定
     /// </remarks>
-    internal static bool CompilerChecksUnionTypes { get; } = Enum.IsDefined(typeof(LanguageVersion), (LanguageVersion)Version);
+    internal static bool CompilerChecksUnionTypes { get; } =
+        Enum.IsDefined(typeof(LanguageVersion), (LanguageVersion)Version);
 
     /// <summary>tree の言語が C# 15 の union を持つかの判定</summary>
     /// <param name="tree">判定する tree</param>

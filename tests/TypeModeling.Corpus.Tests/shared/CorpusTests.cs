@@ -25,18 +25,18 @@ public sealed class CorpusTests
     {
         var plan = CorpusCells.Plan(CorpusHost.Compiler, CorpusCases.All);
         var failures = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
-        await Parallel.ForEachAsync(
-            plan.Cells,
-            async (cell, _) =>
+        await Parallel.ForEachAsync(plan.Cells, async (cell, _) =>
+        {
+            if (await CellEvaluation.Failure(cell).ConfigureAwait(false) is { } failure)
             {
-                if (await CellEvaluation.Failure(cell).ConfigureAwait(false) is { } failure)
-                {
-                    failures[cell.Key] = failure;
-                }
+                failures[cell.Key] = failure;
             }
-        );
+        });
 
-        var mismatches = Pending.Reconcile(CorpusHost.Scope, new CheckOutcome([.. plan.Cells.Select(cell => cell.Key)], failures));
+        var mismatches = Pending.Reconcile(
+            CorpusHost.Scope,
+            new CheckOutcome([.. plan.Cells.Select(cell => cell.Key)], failures)
+        );
 
         await Assert.That(string.Join("\n", plan.Errors.Concat(mismatches))).IsEmpty();
     }
@@ -46,7 +46,10 @@ public sealed class CorpusTests
     [Test]
     public async Task Every_form_and_migration_of_the_specification_is_covered()
     {
-        var mismatches = Pending.Reconcile(CorpusCoverage.Scope, CorpusCoverage.Outcome(CorpusCases.All));
+        var mismatches = Pending.Reconcile(
+            CorpusCoverage.Scope,
+            CorpusCoverage.Outcome(CorpusCases.All)
+        );
 
         await Assert.That(string.Join("\n", mismatches)).IsEmpty();
     }

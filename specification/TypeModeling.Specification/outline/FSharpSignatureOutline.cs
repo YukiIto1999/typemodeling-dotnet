@@ -30,7 +30,9 @@ public static partial class FSharpSignatureOutline
             else if (Value().Match(line) is { Success: true } value)
             {
                 var name = value.Groups["name"].Value;
-                sections.Add(new(module.Length == 0 ? name : $"{module}.{name}", Declaration(lines, index)));
+                sections.Add(
+                    new(module.Length == 0 ? name : $"{module}.{name}", Declaration(lines, index))
+                );
             }
         }
 
@@ -41,8 +43,13 @@ public static partial class FSharpSignatureOutline
     private static string Declaration(string[] lines, int index)
     {
         var depth = Depth(lines[index]);
-        var continuation = lines.Skip(index + 1).TakeWhile(line => line.Trim().Length > 0 && Depth(line) > depth);
-        return string.Join(" ", lines.Skip(index).Take(1).Concat(continuation).Select(line => line.Trim()));
+        var continuation = lines
+            .Skip(index + 1)
+            .TakeWhile(line => line.Trim().Length > 0 && Depth(line) > depth);
+        return string.Join(
+            " ",
+            lines.Skip(index).Take(1).Concat(continuation).Select(line => line.Trim())
+        );
     }
 
     private static int Depth(string line) => line.Length - line.TrimStart().Length;
@@ -50,6 +57,8 @@ public static partial class FSharpSignatureOutline
     [GeneratedRegex(@"^module\s+(?<name>[\w.]+)\s*=")]
     private static partial Regex Module();
 
-    [GeneratedRegex(@"^\s+val\s+(?:inline\s+)?(?:mutable\s+)?(?<name>``[^`]+``|\([^)]*\)|[A-Za-z_][\w']*)")]
+    [GeneratedRegex(
+        @"^\s+val\s+(?:inline\s+)?(?:mutable\s+)?(?<name>``[^`]+``|\([^)]*\)|[A-Za-z_][\w']*)"
+    )]
     private static partial Regex Value();
 }

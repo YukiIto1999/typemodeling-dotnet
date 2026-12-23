@@ -5,5 +5,9 @@ namespace TypeModeling.Domain;
 /// abstract class での直接の派生の同じ assembly への閉じ
 /// enum での値の名前付きの member への閉じ
 /// </remarks>
-[AttributeUsage(AttributeTargets.Class | AttributeTargets.Enum, Inherited = false, AllowMultiple = false)]
+[AttributeUsage(
+    AttributeTargets.Class | AttributeTargets.Enum,
+    Inherited = false,
+    AllowMultiple = false
+)]
 public sealed class ClosedAttribute : Attribute;

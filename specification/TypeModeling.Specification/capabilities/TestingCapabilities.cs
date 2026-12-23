@@ -17,7 +17,9 @@ public static partial class TestingCapabilities
     };
 
     /// <summary>閉じた class の assembly をまたぐ派生の検出</summary>
-    public static readonly Capability ClosedHierarchyAcrossAssemblies = new("Testing.ClosedHierarchyAcrossAssemblies")
+    public static readonly Capability ClosedHierarchyAcrossAssemblies = new(
+        "Testing.ClosedHierarchyAcrossAssemblies"
+    )
     {
         Group = Group.Testing,
         Aspect = Aspect.ExhaustivenessAndReachability,
@@ -29,13 +31,16 @@ public static partial class TestingCapabilities
     };
 
     /// <summary>多態の JSON の派生の登録の網羅</summary>
-    public static readonly Capability JsonDerivedTypeRegistration = new("Testing.JsonDerivedTypeRegistration")
+    public static readonly Capability JsonDerivedTypeRegistration = new(
+        "Testing.JsonDerivedTypeRegistration"
+    )
     {
         Group = Group.Testing,
         Aspect = Aspect.ExhaustivenessAndReachability,
         LibraryRationale =
             "JsonPolymorphic の基底は登録の無い派生を直列化の実行の時に初めて拒む。派生が別の project にあると compilation の中では見えないので、閉包の全ての型で登録の漏れを探す",
-        Semantics = "JsonPolymorphic を付けた型に代入できる閉包の全ての具象型は、その型の JsonDerivedType に登録されている",
+        Semantics =
+            "JsonPolymorphic を付けた型に代入できる閉包の全ての具象型は、その型の JsonDerivedType に登録されている",
         Bands = Spans.Everywhere(new Provision.ByLibrary(JsonRegistrationForm)),
         Verifications = [Verification.TestingSupport],
     };

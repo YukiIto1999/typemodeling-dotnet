@@ -34,31 +34,58 @@ internal sealed class DocumentPlan
     /// <returns>書き換えた構文木の根</returns>
     internal SyntaxNode Apply(SyntaxNode root)
     {
-        var declarations = Declarations.Select(span => (SyntaxNode)MigrationSyntax.Find<RecordDeclarationSyntax>(root, span)).ToList();
-        var attributes = Attributes.Select(span => (SyntaxNode)MigrationSyntax.Find<AttributeSyntax>(root, span)).ToList();
-        var validate = Parse is { } parse ? MigrationSyntax.Find<MethodDeclarationSyntax>(root, parse.Validate) : null;
+        var declarations = Declarations
+            .Select(span => (SyntaxNode)MigrationSyntax.Find<RecordDeclarationSyntax>(root, span))
+            .ToList();
+        var attributes = Attributes
+            .Select(span => (SyntaxNode)MigrationSyntax.Find<AttributeSyntax>(root, span))
+            .ToList();
+        var validate = Parse is { } parse
+            ? MigrationSyntax.Find<MethodDeclarationSyntax>(root, parse.Validate)
+            : null;
         var tracked = declarations.Concat(attributes);
         if (validate is not null)
             tracked = tracked.Append(validate);
 
         // 追跡の印が位置を変えないための追跡した構文木での範囲からの with 式と識別子の探索
         root = root.TrackNodes(tracked);
-        var copies = Copies.Select(span => MigrationSyntax.Find<WithExpressionSyntax>(root, span)).Where(copy => copy.Initializer.Expressions.Count == 0).ToArray();
-        var tokens = Renames.Keys.Select(position => root.FindToken(position)).Where(token => Renames.ContainsKey(token.SpanStart)).ToArray();
+        var copies = Copies
+            .Select(span => MigrationSyntax.Find<WithExpressionSyntax>(root, span))
+            .Where(copy => copy.Initializer.Expressions.Count == 0)
+            .ToArray();
+        var tokens = Renames
+            .Keys.Select(position => root.FindToken(position))
+            .Where(token => Renames.ContainsKey(token.SpanStart))
+            .ToArray();
         root = root.ReplaceSyntax(
             copies,
-            (_, rewritten) => ((WithExpressionSyntax)rewritten).Expression.WithTriviaFrom(rewritten),
+            (_, rewritten) =>
+                ((WithExpressionSyntax)rewritten).Expression.WithTriviaFrom(rewritten),
             tokens,
-            (original, _) => Identifier(original.LeadingTrivia, Renames[original.SpanStart], original.TrailingTrivia),
+            (original, _) =>
+                Identifier(
+                    original.LeadingTrivia,
+                    Renames[original.SpanStart],
+                    original.TrailingTrivia
+                ),
             [],
-            (trivia, _) => trivia);
+            (trivia, _) => trivia
+        );
 
         foreach (var declaration in declarations)
         {
             var record = root.GetCurrentNode((RecordDeclarationSyntax)declaration)!;
-            var current = attributes.Select(attribute => root.GetCurrentNode(attribute)).Where(attribute => attribute is not null).ToList();
+            var current = attributes
+                .Select(attribute => root.GetCurrentNode(attribute))
+                .Where(attribute => attribute is not null)
+                .ToList();
             var method = validate is null ? null : root.GetCurrentNode(validate);
-            var migrated = ValueObjectClassDeclaration.Class(record, current!, method is not null && record.Members.Contains(method) ? method : null, Parse?.Parse ?? null!);
+            var migrated = ValueObjectClassDeclaration.Class(
+                record,
+                current!,
+                method is not null && record.Members.Contains(method) ? method : null,
+                Parse?.Parse ?? null!
+            );
             root = root.ReplaceNode(record, migrated);
         }
 

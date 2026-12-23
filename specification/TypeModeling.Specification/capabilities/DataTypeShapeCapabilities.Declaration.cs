@@ -17,16 +17,29 @@ public static partial class DataTypeShapeCapabilities
             new SectionRef(RustSources.Derive, "r-attributes.derive.duplicates"),
             new SectionRef(RustSources.Derive, "r-attributes.derive.stdlib"),
             new SectionRef(RustSources.Derive, "r-attributes.derive.built-in"),
-            new SectionRef(RustSources.Derive, "r-attributes.derive.built-in-automatically_derived"),
+            new SectionRef(
+                RustSources.Derive,
+                "r-attributes.derive.built-in-automatically_derived"
+            ),
             new SectionRef(RustSources.Derive, "r-attributes.derive.behavior"),
             new SectionRef(RustSources.Derive, "r-attributes.derive.automatically_derived"),
             new SectionRef(RustSources.Derive, "r-attributes.derive.automatically_derived.intro"),
             new SectionRef(RustSources.Derive, "r-attributes.derive.automatically_derived.syntax"),
-            new SectionRef(RustSources.Derive, "r-attributes.derive.automatically_derived.allowed-positions"),
-            new SectionRef(RustSources.Derive, "r-attributes.derive.automatically_derived.duplicates"),
-            new SectionRef(RustSources.Derive, "r-attributes.derive.automatically_derived.behavior"),
+            new SectionRef(
+                RustSources.Derive,
+                "r-attributes.derive.automatically_derived.allowed-positions"
+            ),
+            new SectionRef(
+                RustSources.Derive,
+                "r-attributes.derive.automatically_derived.duplicates"
+            ),
+            new SectionRef(
+                RustSources.Derive,
+                "r-attributes.derive.automatically_derived.behavior"
+            ),
         ],
-        Semantics = "型の宣言に付けた属性が、等価、hash、順序、表示などの実装を宣言から生成し、生成した実装は生成物の印を持つ",
+        Semantics =
+            "型の宣言に付けた属性が、等価、hash、順序、表示などの実装を宣言から生成し、生成した実装は生成物の印を持つ",
         Bands = Spans.Everywhere(
             new Provision.ByAlternative(
                 DerivationForm,
@@ -34,7 +47,11 @@ public static partial class DataTypeShapeCapabilities
                 "C# に所有と move が無いので不変の値は共有で足り、複製の実装が要らない。参照型の default は null で、union の default は TYPMOD015 が禁じるので、既定の値の生成は意味を持たない"
             )
             {
-                EnforcedBy = [Diagnostics.ComparableWithoutOrder, Diagnostics.EquatableMemberByReference],
+                EnforcedBy =
+                [
+                    Diagnostics.ComparableWithoutOrder,
+                    Diagnostics.EquatableMemberByReference,
+                ],
             }
         ),
         Verifications = [Verification.Corpus],
@@ -49,20 +66,49 @@ public static partial class DataTypeShapeCapabilities
         [
             new SectionRef(RustSources.TypeSystemAttributes, "r-attributes.type-system"),
             new SectionRef(RustSources.TypeSystemAttributes, "r-attributes.type-system.intro"),
-            new SectionRef(RustSources.TypeSystemAttributes, "r-attributes.type-system.non_exhaustive"),
-            new SectionRef(RustSources.TypeSystemAttributes, "r-attributes.type-system.non_exhaustive.intro"),
-            new SectionRef(RustSources.TypeSystemAttributes, "r-attributes.type-system.non_exhaustive.allowed-positions"),
-            new SectionRef(RustSources.TypeSystemAttributes, "r-attributes.type-system.non_exhaustive.syntax"),
-            new SectionRef(RustSources.TypeSystemAttributes, "r-attributes.type-system.non_exhaustive.same-crate"),
-            new SectionRef(RustSources.TypeSystemAttributes, "r-attributes.type-system.non_exhaustive.external-crate"),
-            new SectionRef(RustSources.TypeSystemAttributes, "r-attributes.type-system.non_exhaustive.construction"),
-            new SectionRef(RustSources.TypeSystemAttributes, "r-attributes.type-system.non_exhaustive.match"),
+            new SectionRef(
+                RustSources.TypeSystemAttributes,
+                "r-attributes.type-system.non_exhaustive"
+            ),
+            new SectionRef(
+                RustSources.TypeSystemAttributes,
+                "r-attributes.type-system.non_exhaustive.intro"
+            ),
+            new SectionRef(
+                RustSources.TypeSystemAttributes,
+                "r-attributes.type-system.non_exhaustive.allowed-positions"
+            ),
+            new SectionRef(
+                RustSources.TypeSystemAttributes,
+                "r-attributes.type-system.non_exhaustive.syntax"
+            ),
+            new SectionRef(
+                RustSources.TypeSystemAttributes,
+                "r-attributes.type-system.non_exhaustive.same-crate"
+            ),
+            new SectionRef(
+                RustSources.TypeSystemAttributes,
+                "r-attributes.type-system.non_exhaustive.external-crate"
+            ),
+            new SectionRef(
+                RustSources.TypeSystemAttributes,
+                "r-attributes.type-system.non_exhaustive.construction"
+            ),
+            new SectionRef(
+                RustSources.TypeSystemAttributes,
+                "r-attributes.type-system.non_exhaustive.match"
+            ),
         ],
-        Semantics = "後から case か member を足せると宣言した型は、定義の外で網羅の照合に残りの arm を要り、定義の外で構築できない",
+        Semantics =
+            "後から case か member を足せると宣言した型は、定義の外で網羅の照合に残りの arm を要り、定義の外で構築できない",
         Bands = Spans.Everywhere(
             new Provision.ByLibrary(NonExhaustiveForm)
             {
-                EnforcedBy = [Diagnostics.NonExhaustiveMatchWithoutRemainder, Diagnostics.NonExhaustiveConstruction],
+                EnforcedBy =
+                [
+                    Diagnostics.NonExhaustiveMatchWithoutRemainder,
+                    Diagnostics.NonExhaustiveConstruction,
+                ],
             }
         ),
         Verifications = [Verification.Corpus],
@@ -76,11 +122,19 @@ public static partial class DataTypeShapeCapabilities
         References =
         [
             new SectionRef(FSharpSources.DiscriminatedUnions, "syntax"),
-            new SectionRef(FSharpSources.DiscriminatedUnions, "using-discriminated-unions-instead-of-object-hierarchies"),
+            new SectionRef(
+                FSharpSources.DiscriminatedUnions,
+                "using-discriminated-unions-instead-of-object-hierarchies"
+            ),
             new SectionRef(FSharpSources.DiscriminatedUnions, "common-attributes"),
         ],
         Semantics = "case は型の宣言の中に名前と payload で並べ、型の名前で修飾して参照する",
-        Bands = Spans.Everywhere(new Provision.ByLibrary(NestedCaseForm) { EnforcedBy = [Diagnostics.NestedCaseNotCompletable] }),
+        Bands = Spans.Everywhere(
+            new Provision.ByLibrary(NestedCaseForm)
+            {
+                EnforcedBy = [Diagnostics.NestedCaseNotCompletable],
+            }
+        ),
         Verifications = [Verification.Corpus],
     };
 

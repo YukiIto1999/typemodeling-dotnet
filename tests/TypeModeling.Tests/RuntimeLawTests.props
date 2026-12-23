@@ -12,21 +12,31 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(TypeModelingAsset)' != ''">
-    <Compile Include="$(_RuntimeLawSourceDirectory)**/*.cs"
-             Exclude="$(_RuntimeLawSourceDirectory)bin/**;$(_RuntimeLawSourceDirectory)obj/**" />
+    <Compile
+      Include="$(_RuntimeLawSourceDirectory)**/*.cs"
+      Exclude="$(_RuntimeLawSourceDirectory)bin/**;$(_RuntimeLawSourceDirectory)obj/**"
+    />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../../src/TypeModeling/TypeModeling.csproj"
-                      SetTargetFramework="TargetFramework=$(TypeModelingAsset)"
-                      Condition="'$(TypeModelingAsset)' != ''" />
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../../src/TypeModeling/TypeModeling.csproj"
-                      Condition="'$(TypeModelingAsset)' == ''" />
+    <ProjectReference
+      Include="$(MSBuildThisFileDirectory)../../src/TypeModeling/TypeModeling.csproj"
+      SetTargetFramework="TargetFramework=$(TypeModelingAsset)"
+      Condition="'$(TypeModelingAsset)' != ''"
+    />
+    <ProjectReference
+      Include="$(MSBuildThisFileDirectory)../../src/TypeModeling/TypeModeling.csproj"
+      Condition="'$(TypeModelingAsset)' == ''"
+    />
     <!-- テストが確かめる能力の [Verifies] での名指しと仕様との照合 -->
     <ProjectReference Include="$(MSBuildThisFileDirectory)../../specification/TypeModeling.Specification/TypeModeling.Specification.csproj" />
     <!-- テストメソッドの名前は仕様を表すスネークケースの文
          抑止はその名前の CA1707 だけ -->
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../TypeModeling.TestNames/TypeModeling.TestNames.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference
+      Include="$(MSBuildThisFileDirectory)../TypeModeling.TestNames/TypeModeling.TestNames.csproj"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+    />
   </ItemGroup>
 
   <ItemGroup>
@@ -40,20 +50,26 @@
   <ItemGroup>
     <!-- compile-time engine のテストコードへの適用 -->
     <!-- TypeModeling 経由の推移参照に依存しない analyzer-only edge -->
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../../src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj"
-                      OutputItemType="Analyzer"
-                      ReferenceOutputAssembly="false"
-                      ExposeAsReference="true" />
+    <ProjectReference
+      Include="$(MSBuildThisFileDirectory)../../src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+      ExposeAsReference="true"
+    />
   </ItemGroup>
 
   <!-- analyzer 実出力から生成器の実装型を直接検証するテスト用参照 -->
-  <Target Name="AddTypeModelingAnalyzerImplementationReference"
-          AfterTargets="ResolveProjectReferences"
-          Condition="'$(MSBuildIsRestoring)' != 'true'">
+  <Target
+    Name="AddTypeModelingAnalyzerImplementationReference"
+    AfterTargets="ResolveProjectReferences"
+    Condition="'$(MSBuildIsRestoring)' != 'true'"
+  >
     <ItemGroup>
-      <Reference Include="%(Analyzer.FullPath)"
-                 Condition="'%(Analyzer.ExposeAsReference)' == 'true' and
-                            '%(Analyzer.Extension)' == '.dll'">
+      <Reference
+        Include="%(Analyzer.FullPath)"
+        Condition="'%(Analyzer.ExposeAsReference)' == 'true' and
+                            '%(Analyzer.Extension)' == '.dll'"
+      >
         <Private>true</Private>
       </Reference>
     </ItemGroup>

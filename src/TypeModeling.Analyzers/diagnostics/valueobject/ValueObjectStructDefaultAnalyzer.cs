@@ -36,7 +36,9 @@ public sealed class ValueObjectStructDefaultAnalyzer : DiagnosticAnalyzer
         );
         context.RegisterCompilationStartAction(start =>
         {
-            var attribute = start.Compilation.GetTypeByMetadataName(ValueObjectContract.AttributeMetadataName);
+            var attribute = start.Compilation.GetTypeByMetadataName(
+                ValueObjectContract.AttributeMetadataName
+            );
             if (attribute is null)
                 return;
 
@@ -61,10 +63,13 @@ public sealed class ValueObjectStructDefaultAnalyzer : DiagnosticAnalyzer
         };
         if (
             type is INamedTypeSymbol { TypeKind: TypeKind.Struct } valueObject
-            && ValueObjectContract.Application(valueObject.OriginalDefinition, attribute) is not null
+            && ValueObjectContract.Application(valueObject.OriginalDefinition, attribute)
+                is not null
         )
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rule, context.Operation.Syntax.GetLocation(), valueObject.Name));
+            context.ReportDiagnostic(
+                Diagnostic.Create(Rule, context.Operation.Syntax.GetLocation(), valueObject.Name)
+            );
         }
     }
 }

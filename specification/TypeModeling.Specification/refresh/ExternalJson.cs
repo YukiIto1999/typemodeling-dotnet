@@ -10,17 +10,30 @@ namespace TypeModeling.Specification;
 /// </remarks>
 public static class ExternalJson
 {
-    private static readonly JsonDocumentOptions Options = new() { AllowDuplicateProperties = false };
+    private static readonly JsonDocumentOptions Options = new()
+    {
+        AllowDuplicateProperties = false,
+    };
 
     /// <summary>JSON の object の読み取り</summary>
     /// <param name="text">JSON の本文</param>
     /// <param name="known">読み手が知っている最上位の項目の名前</param>
     /// <returns>最上位の値と known に無い最上位の項目の名前(本文の中の順)</returns>
     /// <exception cref="JsonException">JSON でないときかどこかの object に同じ名前の項目が二つ以上あるとき</exception>
-    public static (JsonElement Root, IReadOnlyList<string> UnknownMembers) Read(string text, IReadOnlyCollection<string> known)
+    public static (JsonElement Root, IReadOnlyList<string> UnknownMembers) Read(
+        string text,
+        IReadOnlyCollection<string> known
+    )
     {
         using var document = JsonDocument.Parse(text, Options);
         var root = document.RootElement.Clone();
-        return (root, [.. root.EnumerateObject().Select(member => member.Name).Where(name => !known.Contains(name))]);
+        return (
+            root,
+            [
+                .. root.EnumerateObject()
+                    .Select(member => member.Name)
+                    .Where(name => !known.Contains(name)),
+            ]
+        );
     }
 }

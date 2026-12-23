@@ -5,7 +5,11 @@ namespace TypeModeling.Specification;
 /// <param name="holder">能力の置き場の static class(「{群}Capabilities」)</param>
 /// <param name="field">能力の field の名前
 /// nameof での記述</param>
-[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true, Inherited = false)]
+[AttributeUsage(
+    AttributeTargets.Class | AttributeTargets.Method,
+    AllowMultiple = true,
+    Inherited = false
+)]
 public sealed class VerifiesAttribute(Type holder, string field) : Attribute
 {
     /// <summary>能力の置き場の static class</summary>

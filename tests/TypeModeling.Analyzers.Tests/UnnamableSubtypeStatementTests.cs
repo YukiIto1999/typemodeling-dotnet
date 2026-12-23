@@ -49,7 +49,10 @@ public sealed class UnnamableSubtypeStatementTests
     [Test]
     [Arguments(AttributeShape, LanguageVersion.CSharp14)]
     [Arguments(ModifierShape, LanguageVersion.Preview)]
-    public async Task Reports_a_statement_without_default_that_cannot_name_a_subtype(string declaration, LanguageVersion version)
+    public async Task Reports_a_statement_without_default_that_cannot_name_a_subtype(
+        string declaration,
+        LanguageVersion version
+    )
     {
         var reported = await Reported(declaration + Describer(""), version);
 
@@ -63,9 +66,15 @@ public sealed class UnnamableSubtypeStatementTests
     [Test]
     [Arguments(AttributeShape, LanguageVersion.CSharp14)]
     [Arguments(ModifierShape, LanguageVersion.Preview)]
-    public async Task Reports_a_throwing_default_statement_that_cannot_name_a_subtype(string declaration, LanguageVersion version)
+    public async Task Reports_a_throwing_default_statement_that_cannot_name_a_subtype(
+        string declaration,
+        LanguageVersion version
+    )
     {
-        var reported = await Reported(declaration + Describer("default: throw new System.InvalidOperationException();"), version);
+        var reported = await Reported(
+            declaration + Describer("default: throw new System.InvalidOperationException();"),
+            version
+        );
 
         await Assert.That(Ids(reported)).IsEquivalentTo(["TYPMOD025"]);
     }
@@ -77,7 +86,10 @@ public sealed class UnnamableSubtypeStatementTests
     [Test]
     [Arguments(AttributeShape, LanguageVersion.CSharp14)]
     [Arguments(ModifierShape, LanguageVersion.Preview)]
-    public async Task Reports_nothing_for_a_default_section_that_does_not_throw(string declaration, LanguageVersion version)
+    public async Task Reports_nothing_for_a_default_section_that_does_not_throw(
+        string declaration,
+        LanguageVersion version
+    )
     {
         var reported = await Reported(declaration + Describer("default: break;"), version);
 
@@ -110,7 +122,11 @@ public sealed class UnnamableSubtypeStatementTests
         CodeFixApplication.Reported(
             new FixSources(source, null),
             SpecifiedFixes.AddMissingCases,
-            Probe with { ParseOptions = new CSharpParseOptions(version) });
+            Probe with
+            {
+                ParseOptions = new CSharpParseOptions(version),
+            }
+        );
 
     /// <summary>診断の本文の ID</summary>
     /// <param name="reported">診断の本文</param>

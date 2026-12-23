@@ -13,10 +13,12 @@ namespace TypeModeling.Analyzers.Generation.ValueObject;
 internal static partial class ValueObjectClassSource
 {
     /// <summary>JSON の converter の基底型の metadata 名</summary>
-    private const string JsonConverterMetadataName = "System.Text.Json.Serialization.JsonConverter`1";
+    private const string JsonConverterMetadataName =
+        "System.Text.Json.Serialization.JsonConverter`1";
 
     /// <summary>JSON の converter を指す属性の metadata 名</summary>
-    private const string JsonConverterAttributeMetadataName = "System.Text.Json.Serialization.JsonConverterAttribute";
+    private const string JsonConverterAttributeMetadataName =
+        "System.Text.Json.Serialization.JsonConverterAttribute";
 
     /// <summary>値オブジェクトの生成 source</summary>
     /// <param name="target">値オブジェクトの型と field</param>
@@ -25,8 +27,13 @@ internal static partial class ValueObjectClassSource
     internal static GeneratedSource Build(ValueObjectTarget target, Compilation compilation)
     {
         var type = target.Type;
-        var comparable = Has(type, compilation, ValueObjectContract.ComparableAttributeMetadataName);
-        var quantity = Has(type, compilation, ValueObjectContract.QuantityAttributeMetadataName)
+        var comparable = Has(
+            type,
+            compilation,
+            ValueObjectContract.ComparableAttributeMetadataName
+        );
+        var quantity =
+            Has(type, compilation, ValueObjectContract.QuantityAttributeMetadataName)
             && !target.IsComposite
             && ValueObjectContract.IsQuantityNumber(target.Underlying);
         var json = UsesGeneratedJson(type, compilation);
@@ -38,13 +45,20 @@ internal static partial class ValueObjectClassSource
 
         var depth = AppendOpening(builder, type);
         if (json)
-            builder.AppendLine($"[global::System.Text.Json.Serialization.JsonConverter(typeof({target.OpenName()}.{JsonConverterName}))]");
+            builder.AppendLine(
+                $"[global::System.Text.Json.Serialization.JsonConverter(typeof({target.OpenName()}.{JsonConverterName}))]"
+            );
 
         var interfaces = new List<string> { $"global::System.IEquatable<{target.Self}>" };
         if (comparable)
-            interfaces.AddRange([$"global::System.IComparable<{target.Self}>", "global::System.IComparable"]);
+            interfaces.AddRange([
+                $"global::System.IComparable<{target.Self}>",
+                "global::System.IComparable",
+            ]);
 
-        builder.AppendLine($"partial {Keyword(type)} {target.Self} : {string.Join(", ", interfaces)}").AppendLine("{");
+        builder
+            .AppendLine($"partial {Keyword(type)} {target.Self} : {string.Join(", ", interfaces)}")
+            .AppendLine("{");
         AppendValue(builder, target);
         AppendEquality(builder, target);
         if (comparable)
@@ -67,7 +81,8 @@ internal static partial class ValueObjectClassSource
     /// <param name="metadataName">属性の metadata 名</param>
     /// <returns>属性が解決でき型に付いているときの true</returns>
     private static bool Has(INamedTypeSymbol type, Compilation compilation, string metadataName) =>
-        ValueObjectContract.Application(type, compilation.GetTypeByMetadataName(metadataName)) is not null;
+        ValueObjectContract.Application(type, compilation.GetTypeByMetadataName(metadataName))
+            is not null;
 
     /// <summary>JSON の converter を生成するかの判定</summary>
     /// <param name="type">値オブジェクトの型</param>
@@ -89,7 +104,11 @@ internal static partial class ValueObjectClassSource
     /// <returns>型が基底型そのものか派生なら true</returns>
     private static bool InheritsFrom(INamedTypeSymbol? type, INamedTypeSymbol? baseType)
     {
-        for (var current = type; current is not null && baseType is not null; current = current.BaseType)
+        for (
+            var current = type;
+            current is not null && baseType is not null;
+            current = current.BaseType
+        )
         {
             if (SymbolEqualityComparer.Default.Equals(current, baseType))
                 return true;
@@ -132,22 +151,31 @@ internal static partial class ValueObjectClassSource
     /// <param name="target">値オブジェクトの型と field</param>
     private static void AppendConstructor(StringBuilder builder, ValueObjectTarget target)
     {
-        builder.AppendLine(target.IsComposite
-            ? "    /// <summary>Parse の検証を経た field による構築</summary>"
-            : "    /// <summary>Parse の検証を経た基底値による構築</summary>");
+        builder.AppendLine(
+            target.IsComposite
+                ? "    /// <summary>Parse の検証を経た field による構築</summary>"
+                : "    /// <summary>Parse の検証を経た基底値による構築</summary>"
+        );
         foreach (var field in target.Fields)
         {
-            builder.AppendLine(target.IsComposite
-                ? $"    /// <param name=\"{field.Parameter.Name}\">検証を経た {field.Name}</param>"
-                : "    /// <param name=\"value\">検証を経た基底値</param>");
+            builder.AppendLine(
+                target.IsComposite
+                    ? $"    /// <param name=\"{field.Parameter.Name}\">検証を経た {field.Name}</param>"
+                    : "    /// <param name=\"value\">検証を経た基底値</param>"
+            );
         }
 
         builder.AppendLine(ValueObjectTarget.Generated);
-        var parameters = string.Join(", ", target.Fields.Select(static field => $"{field.TypeName} {field.ParameterName}"));
+        var parameters = string.Join(
+            ", ",
+            target.Fields.Select(static field => $"{field.TypeName} {field.ParameterName}")
+        );
         builder.AppendLine($"    private {Escape(target.Type.Name)}({parameters})");
         builder.AppendLine("    {");
         foreach (var field in target.Fields)
-            builder.AppendLine($"        this.{(target.IsStruct ? field.Storage : field.Name)} = {field.ParameterName};");
+            builder.AppendLine(
+                $"        this.{(target.IsStruct ? field.Storage : field.Name)} = {field.ParameterName};"
+            );
 
         if (target.IsStruct)
             builder.AppendLine("        this.typeModelingParsed = true;");
@@ -159,7 +187,11 @@ internal static partial class ValueObjectClassSource
     /// <param name="builder">source の書き込み先</param>
     /// <param name="target">値オブジェクトの型と field</param>
     /// <param name="field">公開する field</param>
-    private static void AppendProperty(StringBuilder builder, ValueObjectTarget target, ValueObjectField field)
+    private static void AppendProperty(
+        StringBuilder builder,
+        ValueObjectTarget target,
+        ValueObjectField field
+    )
     {
         var subject = target.IsComposite ? field.Name : "基底値";
         builder.AppendLine();
@@ -172,14 +204,18 @@ internal static partial class ValueObjectClassSource
         }
 
         builder.AppendLine($"    /// <summary>Parse の検証を経た{subject}</summary>");
-        builder.AppendLine("    /// <exception cref=\"global::System.InvalidOperationException\">Parse を経ない default の値からの読み出し</exception>");
+        builder.AppendLine(
+            "    /// <exception cref=\"global::System.InvalidOperationException\">Parse を経ない default の値からの読み出し</exception>"
+        );
         builder.AppendLine(ValueObjectTarget.Generated);
         builder.AppendLine($"    public {field.TypeName} {field.Name}");
         builder.AppendLine("    {");
         builder.AppendLine("        get");
         builder.AppendLine("        {");
         builder.AppendLine("            if (!this.typeModelingParsed)");
-        builder.AppendLine($"                throw new global::System.InvalidOperationException(\"default の {target.Type.Name} は Parse を経た値を持たない。\");");
+        builder.AppendLine(
+            $"                throw new global::System.InvalidOperationException(\"default の {target.Type.Name} は Parse を経た値を持たない。\");"
+        );
         builder.AppendLine();
         builder.AppendLine($"            return this.{field.Storage};");
         builder.AppendLine("        }");
@@ -195,10 +231,15 @@ internal static partial class ValueObjectClassSource
         builder.AppendLine();
         builder.AppendLine("    /// <summary>field の Parse の引数の順の取り出し</summary>");
         foreach (var field in target.Fields)
-            builder.AppendLine($"    /// <param name=\"{field.Parameter.Name}\">{field.Name}</param>");
+            builder.AppendLine(
+                $"    /// <param name=\"{field.Parameter.Name}\">{field.Name}</param>"
+            );
 
         builder.AppendLine(ValueObjectTarget.Generated);
-        var parameters = string.Join(", ", target.Fields.Select(static field => $"out {field.TypeName} {field.ParameterName}"));
+        var parameters = string.Join(
+            ", ",
+            target.Fields.Select(static field => $"out {field.TypeName} {field.ParameterName}")
+        );
         builder.AppendLine($"    public void Deconstruct({parameters})");
         builder.AppendLine("    {");
         foreach (var field in target.Fields)

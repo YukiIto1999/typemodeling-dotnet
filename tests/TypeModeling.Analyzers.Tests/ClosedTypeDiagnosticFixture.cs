@@ -48,13 +48,20 @@ internal static class ClosedTypeDiagnosticFixture
         string diagnosticId
     )
     {
-        var compilation = Compilation(ProbeAssemblyName, [source, ClosedAttributeSource], [], languageVersion);
+        var compilation = Compilation(
+            ProbeAssemblyName,
+            [source, ClosedAttributeSource],
+            [],
+            languageVersion
+        );
         var diagnostics = await Analyze(compilation);
         return
         [
             .. diagnostics
                 .Where(diagnostic => diagnostic.Id == diagnosticId && diagnostic.IsSuppressed)
-                .SelectMany(diagnostic => diagnostic.GetSuppressionInfo(compilation)!.ProgrammaticSuppressions)
+                .SelectMany(diagnostic =>
+                    diagnostic.GetSuppressionInfo(compilation)!.ProgrammaticSuppressions
+                )
                 .Select(suppression => suppression.Descriptor.Id),
         ];
     }
@@ -95,7 +102,13 @@ internal static class ClosedTypeDiagnosticFixture
     internal static CSharpCompilation ClosedCompilation(
         string source,
         MetadataReference[] references
-    ) => Compilation(ProbeAssemblyName, [source, ClosedAttributeSource], references, LanguageVersion.Latest);
+    ) =>
+        Compilation(
+            ProbeAssemblyName,
+            [source, ClosedAttributeSource],
+            references,
+            LanguageVersion.Latest
+        );
 
     /// <summary>閉じた型を宣言する別 assembly の構築</summary>
     /// <param name="source">別 assembly の C# source</param>

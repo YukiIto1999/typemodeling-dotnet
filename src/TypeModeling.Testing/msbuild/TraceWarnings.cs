@@ -26,7 +26,11 @@ internal static class TraceWarnings
 
     /// <summary>書き手の thread の開始</summary>
     static TraceWarnings() =>
-        new Thread(WriteAll) { IsBackground = true, Name = "TypeModeling.Testing trace warnings" }.Start();
+        new Thread(WriteAll)
+        {
+            IsBackground = true,
+            Name = "TypeModeling.Testing trace warnings",
+        }.Start();
 
     /// <summary>警告の書き出しの依頼</summary>
     /// <param name="message">警告の本文</param>
@@ -46,7 +50,9 @@ internal static class TraceWarnings
             try
             {
                 if (dropped > 0)
-                    Trace.TraceWarning($"TypeModeling.Testing の書き出せなかった警告: {dropped} 件");
+                    Trace.TraceWarning(
+                        $"TypeModeling.Testing の書き出せなかった警告: {dropped} 件"
+                    );
                 Trace.TraceWarning(message);
             }
             catch (Exception)

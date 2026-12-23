@@ -15,8 +15,7 @@ public static class OptionNullableReferences
     /// 他は値の Some
     /// </returns>
     public static Option<T> ToOption<T>(this T? value)
-        where T : class =>
-        value is null ? Option.None : Option.Some(value);
+        where T : class => value is null ? Option.None : Option.Some(value);
 
     /// <summary>None を null に Some を値に写す変換</summary>
     /// <typeparam name="T">参照型の値の型</typeparam>
@@ -26,6 +25,5 @@ public static class OptionNullableReferences
     /// Some なら値
     /// </returns>
     public static T? ToNullable<T>(this Option<T> option)
-        where T : class =>
-        option.IsNone(out var value) ? null : value;
+        where T : class => option.IsNone(out var value) ? null : value;
 }

@@ -19,7 +19,10 @@ public sealed class UnionCustomFormFixTests
 {
     private static readonly FixEnvironment Probe = new(
         new CSharpParseOptions(LanguageVersion.CSharp14),
-        new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable),
+        new CSharpCompilationOptions(
+            OutputKind.DynamicallyLinkedLibrary,
+            nullableContextOptions: NullableContextOptions.Enable
+        ),
         CompilationReferences.Platform,
         [new UnionGenerator().AsSourceGenerator()],
         [new UnionPartialConstructorFormAnalyzer()],
@@ -105,19 +108,49 @@ public sealed class UnionCustomFormFixTests
                 public string Describe() => Value is Cat ? "cat" : "dog";
             }
             """;
-        var (migrated, failure) = await CodeFixApplication.Apply(new FixSources(ConstructorOnlySource, null), SpecifiedFixes.MigrateUnionPartialConstructorForm, Probe);
+        var (migrated, failure) = await CodeFixApplication.Apply(
+            new FixSources(ConstructorOnlySource, null),
+            SpecifiedFixes.MigrateUnionPartialConstructorForm,
+            Probe
+        );
 
         await Assert.That(failure).IsNull();
         await Assert.That(migrated!.Source).IsEqualTo(expected);
         await Assert.That(Errors(await Run(migrated.Source + Use))).IsEmpty();
-        await Assert.That(Errors(await Run(migrated.Source + Use, LanguageVersion.Preview))).IsEmpty();
-        var pet = Generate(migrated.Source, LanguageVersion.CSharp14).GetTypeByMetadataName("Probe.Pet")!;
-        var attributes = pet.InstanceConstructors
-            .Single(constructor => constructor.Parameters is [{ Type.Name: "Cat" }])
+        await Assert
+            .That(Errors(await Run(migrated.Source + Use, LanguageVersion.Preview)))
+            .IsEmpty();
+        var pet = Generate(migrated.Source, LanguageVersion.CSharp14)
+            .GetTypeByMetadataName("Probe.Pet")!;
+        var attributes = pet
+            .InstanceConstructors.Single(constructor =>
+                constructor.Parameters is [{ Type.Name: "Cat" }]
+            )
             .GetAttributes()
             .Select(attribute => attribute.AttributeClass!.Name);
         await Assert.That(attributes).IsEquivalentTo(["DerivedConstructorOnlyAttribute"]);
     }
+
+    /// <summary>コンストラクタにだけ付けられる属性を持つ case のコンストラクタと IEquatable の Pet</summary>
+    private const string LanguageUnionSource = """
+        using System.Runtime.CompilerServices;
+
+        namespace Probe;
+
+        public sealed class Cat { }
+
+        [System.AttributeUsage(System.AttributeTargets.Constructor)]
+        public sealed class ConstructorOnlyAttribute : System.Attribute;
+
+        [Union]
+        public partial struct Pet : System.IEquatable<Pet>
+        {
+            [ConstructorOnly]
+            public partial Pet(Cat? value);
+
+            public bool Equals(Pet other) => Equals(Value, other.Value);
+        }
+        """;
 
     /// <summary>C# 15 の文書での case 型からの暗黙の変換の省略
     /// 理由: 言語の union 変換の存在</summary>
@@ -125,25 +158,6 @@ public sealed class UnionCustomFormFixTests
     [Test]
     public async Task Custom_union_in_csharp_15_relies_on_the_language_union_conversion()
     {
-        const string source = """
-            using System.Runtime.CompilerServices;
-
-            namespace Probe;
-
-            public sealed class Cat { }
-
-            [System.AttributeUsage(System.AttributeTargets.Constructor)]
-            public sealed class ConstructorOnlyAttribute : System.Attribute;
-
-            [Union]
-            public partial struct Pet : System.IEquatable<Pet>
-            {
-                [ConstructorOnly]
-                public partial Pet(Cat? value);
-
-                public bool Equals(Pet other) => Equals(Value, other.Value);
-            }
-            """;
         const string expected = """
             using System.Runtime.CompilerServices;
 
@@ -167,16 +181,30 @@ public sealed class UnionCustomFormFixTests
             """;
         var preview = Probe with { ParseOptions = new CSharpParseOptions(LanguageVersion.Preview) };
 
-        var (migrated, failure) = await CodeFixApplication.Apply(new FixSources(source, null), SpecifiedFixes.MigrateUnionPartialConstructorForm, preview);
+        var (migrated, failure) = await CodeFixApplication.Apply(
+            new FixSources(LanguageUnionSource, null),
+            SpecifiedFixes.MigrateUnionPartialConstructorForm,
+            preview
+        );
 
         await Assert.That(failure).IsNull();
         await Assert.That(migrated!.Source).IsEqualTo(expected);
-        await Assert.That(Errors(await Run(migrated.Source + """
+        await Assert
+            .That(
+                Errors(
+                    await Run(
+                        migrated.Source
+                            + """
 
-            internal static class Use
-            {
-                internal static Pet FromCat() => new Cat();
-            }
-            """, LanguageVersion.Preview))).IsEmpty();
+                            internal static class Use
+                            {
+                                internal static Pet FromCat() => new Cat();
+                            }
+                            """,
+                        LanguageVersion.Preview
+                    )
+                )
+            )
+            .IsEmpty();
     }
 }

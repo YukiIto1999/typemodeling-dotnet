@@ -28,7 +28,9 @@ public static partial class UnionCapabilities
             Unions("union-exhaustiveness"),
             Unions("resolved-the-is-type-operator"),
             Unions("resolved-list-pattern"),
-            Unions("resolved-confirm-that-a-type-parameter-is-never-a-union-type-even-when-constrained-to-one"),
+            Unions(
+                "resolved-confirm-that-a-type-parameter-is-never-a-union-type-even-when-constrained-to-one"
+            ),
             Unions("should-direct-value-property-matching-follow-union-rules"),
             FSharpPattern("constant-patterns"),
             FSharpPattern("type-test-pattern"),
@@ -90,9 +92,13 @@ public static partial class UnionCapabilities
             Unions("property-pattern"),
             Unions("positional-pattern"),
             new(RustSources.Patterns, "r-patterns.tuple-struct"),
-            new(FSharpSources.DiscriminatedUnions, "using-discriminated-unions-for-tree-data-structures"),
+            new(
+                FSharpSources.DiscriminatedUnions,
+                "using-discriminated-unions-for-tree-data-structures"
+            ),
         ],
-        Semantics = "入れ子の union の値は一つの pattern で外側と内側の case を同時に照合し、網羅は入れ子の case の組で判定する。",
+        Semantics =
+            "入れ子の union の値は一つの pattern で外側と内側の case を同時に照合し、網羅は入れ子の case の組で判定する。",
         Bands =
         [
             Spans.Between(
@@ -104,7 +110,11 @@ public static partial class UnionCapabilities
                     "C# 15 より前の pattern は union を unwrap せず、{ Value: … } の入れ子は Roslyn 5.12 の 15 より前の版で error になる。"
                 )
                 {
-                    EnforcedBy = [Diagnostics.UnionValuePatternBeforeCSharp15, Diagnostics.ClosedSwitchNotExhaustive],
+                    EnforcedBy =
+                    [
+                        Diagnostics.UnionValuePatternBeforeCSharp15,
+                        Diagnostics.ClosedSwitchNotExhaustive,
+                    ],
                 }
             ),
             Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(NestedPatternForm)),
@@ -137,7 +147,9 @@ public static partial class UnionCapabilities
             Unions("resolved-nullable-value-types-as-union-case-types"),
             Unions("resolved-default-nullable-state-of-value-property"),
             Unions("resolved-union-matching-for-nullable-of-a-union-value-type"),
-            Unions("resolved-should-post-condition-attributes-affect-default-nullability-of-a-union-instance"),
+            Unions(
+                "resolved-should-post-condition-attributes-affect-default-nullability-of-a-union-instance"
+            ),
             Unions("resolved-checking-instance-itself-for-null"),
             FSharpPattern("null-pattern"),
         ],
@@ -145,7 +157,11 @@ public static partial class UnionCapabilities
             "Value の既定の null 状態は、どれかの case 型が null を取りうれば maybe null で、そのとき全ての case を扱っても null を扱わない照合は警告する。組の式の要素に置いて照合する Value も、その要素の null を扱わなければ警告する。null の pattern は Value が null かを確かめる。",
         Bands =
         [
-            Spans.Between(CSharp73, CSharp14, Library(ValueNullArmForm, Diagnostics.UnionNullUnhandled)),
+            Spans.Between(
+                CSharp73,
+                CSharp14,
+                Library(ValueNullArmForm, Diagnostics.UnionNullUnhandled)
+            ),
             Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(UnionNullArmForm)),
         ],
         Migrations = [new(ValueNullArmForm, UnionNullArmForm, CodeFixes.MigrateUnionMatching)],
@@ -160,7 +176,8 @@ public static partial class UnionCapabilities
             CSharp73
         );
 
-    private static Form UnionMatchingForm => new("UnionMatching", "pet switch { Cat c => …, Dog d => … }", CSharp15);
+    private static Form UnionMatchingForm =>
+        new("UnionMatching", "pet switch { Cat c => …, Dog d => … }", CSharp15);
 
     private static Form LayeredForm =>
         new(
@@ -169,9 +186,20 @@ public static partial class UnionCapabilities
             CSharp73
         );
 
-    private static Form NestedPatternForm => new("NestedUnionPattern", "result switch { Ok<Pet>(Cat c) => …, Ok<Pet>(Dog d) => …, Error e => … }", CSharp15);
+    private static Form NestedPatternForm =>
+        new(
+            "NestedUnionPattern",
+            "result switch { Ok<Pet>(Cat c) => …, Ok<Pet>(Dog d) => …, Error e => … }",
+            CSharp15
+        );
 
-    private static Form ValueNullArmForm => new("ValueNullArm", "pet.Value switch { Cat c => …, Dog d => …, null => … }(7.3 は case null:)", CSharp73);
+    private static Form ValueNullArmForm =>
+        new(
+            "ValueNullArm",
+            "pet.Value switch { Cat c => …, Dog d => …, null => … }(7.3 は case null:)",
+            CSharp73
+        );
 
-    private static Form UnionNullArmForm => new("UnionNullArm", "pet switch { Cat c => …, Dog d => …, null => … }", CSharp15);
+    private static Form UnionNullArmForm =>
+        new("UnionNullArm", "pet switch { Cat c => …, Dog d => …, null => … }", CSharp15);
 }

@@ -40,7 +40,10 @@ internal static class ValueObjectFieldNames
     /// <param name="parse">検証の入口</param>
     /// <returns>診断の位置と文の引数
     /// 基底値一つの形か全ての引数が property の名前になるときの null</returns>
-    internal static (Location Location, object[] MessageArguments)? Problem(INamedTypeSymbol type, IMethodSymbol parse)
+    internal static (Location Location, object[] MessageArguments)? Problem(
+        INamedTypeSymbol type,
+        IMethodSymbol parse
+    )
     {
         if (parse.Parameters.Length == 1)
             return null;
@@ -50,7 +53,10 @@ internal static class ValueObjectFieldNames
         {
             var name = ValueObjectContract.FieldName(parameter);
             if (Reason(type, name, seen) is { } reason)
-                return (parameter.Locations.Length == 0 ? Location.None : parameter.Locations[0], [type.Name, parameter.Name, name, reason]);
+                return (
+                    parameter.Locations.Length == 0 ? Location.None : parameter.Locations[0],
+                    [type.Name, parameter.Name, name, reason]
+                );
 
             seen.Add(name, parameter);
         }
@@ -64,7 +70,11 @@ internal static class ValueObjectFieldNames
     /// <param name="seen">前の引数から作った property の名前と引数</param>
     /// <returns>型の名前・生成するか継ぐ member・前の引数と衝突する理由
     /// 衝突しなければ null</returns>
-    private static string? Reason(INamedTypeSymbol type, string name, Dictionary<string, IParameterSymbol> seen)
+    private static string? Reason(
+        INamedTypeSymbol type,
+        string name,
+        Dictionary<string, IParameterSymbol> seen
+    )
     {
         if (name == type.Name)
             return "型の名前と同じ";
@@ -72,6 +82,8 @@ internal static class ValueObjectFieldNames
         if (Reserved.Contains(name))
             return "生成するか object から継ぐ member と同じ名前";
 
-        return seen.TryGetValue(name, out var earlier) ? $"引数 '{earlier.Name}' の property と同じ名前" : null;
+        return seen.TryGetValue(name, out var earlier)
+            ? $"引数 '{earlier.Name}' の property と同じ名前"
+            : null;
     }
 }

@@ -90,10 +90,12 @@ public static class SupportRange
     ];
 
     /// <summary>対応する実行時のライブラリの target framework</summary>
-    public static IReadOnlyList<Runtime> Runtimes { get; } = [Runtime.NetStandard20, Runtime.Net10, Runtime.Net11];
+    public static IReadOnlyList<Runtime> Runtimes { get; } =
+    [Runtime.NetStandard20, Runtime.Net10, Runtime.Net11];
 
     /// <summary>対応するコンパイラ</summary>
-    public static IReadOnlyList<Compiler> Compilers { get; } = [Compiler.Roslyn414, Compiler.Roslyn50, Compiler.Roslyn512];
+    public static IReadOnlyList<Compiler> Compilers { get; } =
+    [Compiler.Roslyn414, Compiler.Roslyn50, Compiler.Roslyn512];
 
     /// <summary>コンパイラが受け付ける最も新しい言語の版(preview は対象外)</summary>
     /// <param name="compiler">コンパイラ</param>

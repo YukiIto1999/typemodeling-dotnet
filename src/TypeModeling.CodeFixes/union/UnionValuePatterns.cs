@@ -30,7 +30,11 @@ internal sealed class UnionValuePatterns
     /// <param name="model">元の tree の semantic model</param>
     /// <param name="union">照合する union</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    internal UnionValuePatterns(SemanticModel model, INamedTypeSymbol union, CancellationToken cancellationToken)
+    internal UnionValuePatterns(
+        SemanticModel model,
+        INamedTypeSymbol union,
+        CancellationToken cancellationToken
+    )
     {
         this.model = model;
         this.union = union;
@@ -46,13 +50,25 @@ internal sealed class UnionValuePatterns
     internal PatternSyntax? Unwrap(PatternSyntax pattern, bool operand) =>
         pattern switch
         {
-            ParenthesizedPatternSyntax parenthesized => Unwrap(parenthesized.Pattern, operand: false) is { } inner ? parenthesized.WithPattern(inner) : null,
-            UnaryPatternSyntax unary => Unwrap(unary.Pattern, operand: true) is { } inner ? unary.WithPattern(inner) : null,
-            BinaryPatternSyntax binary => Unwrap(binary.Left, operand: true) is { } left && Unwrap(binary.Right, operand: true) is { } right
+            ParenthesizedPatternSyntax parenthesized => Unwrap(
+                parenthesized.Pattern,
+                operand: false
+            )
+                is { } inner
+                ? parenthesized.WithPattern(inner)
+                : null,
+            UnaryPatternSyntax unary => Unwrap(unary.Pattern, operand: true) is { } inner
+                ? unary.WithPattern(inner)
+                : null,
+            BinaryPatternSyntax binary => Unwrap(binary.Left, operand: true) is { } left
+            && Unwrap(binary.Right, operand: true) is { } right
                 ? binary.WithLeft(left).WithRight(right)
                 : null,
-            RecursivePatternSyntax recursive when ValueOf(recursive) is { } value =>
-                (operand && value is BinaryPatternSyntax ? SyntaxFactory.ParenthesizedPattern(value.WithoutTrivia()) : value.WithoutTrivia()).WithTriviaFrom(recursive),
+            RecursivePatternSyntax recursive when ValueOf(recursive) is { } value => (
+                operand && value is BinaryPatternSyntax
+                    ? SyntaxFactory.ParenthesizedPattern(value.WithoutTrivia())
+                    : value.WithoutTrivia()
+            ).WithTriviaFrom(recursive),
             _ => Leaf(pattern),
         };
 
@@ -60,8 +76,13 @@ internal sealed class UnionValuePatterns
     /// <param name="arms">元の tree の arm</param>
     /// <returns>pattern を戻した arm
     /// どれかを戻せないときの null</returns>
-    internal SeparatedSyntaxList<SwitchExpressionArmSyntax>? Unwrap(SeparatedSyntaxList<SwitchExpressionArmSyntax> arms) =>
-        Every(arms, arm => Unwrap(arm.Pattern, operand: false) is { } pattern ? arm.WithPattern(pattern) : null) is { } unwrapped
+    internal SeparatedSyntaxList<SwitchExpressionArmSyntax>? Unwrap(
+        SeparatedSyntaxList<SwitchExpressionArmSyntax> arms
+    ) =>
+        Every(arms, arm =>
+            Unwrap(arm.Pattern, operand: false) is { } pattern ? arm.WithPattern(pattern) : null
+        )
+            is { } unwrapped
             ? SyntaxFactory.SeparatedList(unwrapped, arms.GetSeparators())
             : null;
 
@@ -70,7 +91,10 @@ internal sealed class UnionValuePatterns
     /// <returns>ラベルを戻した節
     /// どれかを戻せないときの null</returns>
     internal SyntaxList<SwitchSectionSyntax>? Unwrap(SyntaxList<SwitchSectionSyntax> sections) =>
-        Every(sections, section => Unwrap(section.Labels) is { } labels ? section.WithLabels(labels) : null) is { } unwrapped
+        Every(sections, section =>
+            Unwrap(section.Labels) is { } labels ? section.WithLabels(labels) : null
+        )
+            is { } unwrapped
             ? SyntaxFactory.List(unwrapped)
             : null;
 
@@ -78,8 +102,8 @@ internal sealed class UnionValuePatterns
     /// <param name="type">元の tree の型か型の名前の式</param>
     /// <returns>型を表して union 型と union 型の nullable でないときの true</returns>
     internal bool TestsCase(ExpressionSyntax type) =>
-        model.GetSymbolInfo(type, cancellationToken).Symbol is ITypeSymbol tested &&
-        !SymbolEqualityComparer.Default.Equals(TypeLineage.WithoutNullable(tested), union);
+        model.GetSymbolInfo(type, cancellationToken).Symbol is ITypeSymbol tested
+        && !SymbolEqualityComparer.Default.Equals(TypeLineage.WithoutNullable(tested), union);
 
     /// <summary>全ての要素を写した列</summary>
     /// <param name="sources">写す要素</param>
@@ -87,7 +111,10 @@ internal sealed class UnionValuePatterns
     /// 写せないときの null</param>
     /// <returns>写した列
     /// どれかを写せないときの null</returns>
-    private static List<TNode>? Every<TSource, TNode>(IEnumerable<TSource> sources, Func<TSource, TNode?> map)
+    private static List<TNode>? Every<TSource, TNode>(
+        IEnumerable<TSource> sources,
+        Func<TSource, TNode?> map
+    )
         where TNode : class
     {
         var nodes = new List<TNode>();
@@ -106,12 +133,21 @@ internal sealed class UnionValuePatterns
     /// <returns>戻したラベル
     /// どれかを戻せないときの null</returns>
     private SyntaxList<SwitchLabelSyntax>? Unwrap(SyntaxList<SwitchLabelSyntax> labels) =>
-        Every(labels, label => label switch
-        {
-            CasePatternSwitchLabelSyntax casePattern => Unwrap(casePattern.Pattern, operand: false) is { } pattern ? casePattern.WithPattern(pattern) : null,
-            CaseSwitchLabelSyntax caseLabel => TestsCase(caseLabel.Value) ? label : null,
-            _ => label,
-        }) is { } unwrapped
+        Every(labels, label =>
+            label switch
+            {
+                CasePatternSwitchLabelSyntax casePattern => Unwrap(
+                    casePattern.Pattern,
+                    operand: false
+                )
+                    is { } pattern
+                    ? casePattern.WithPattern(pattern)
+                    : null,
+                CaseSwitchLabelSyntax caseLabel => TestsCase(caseLabel.Value) ? label : null,
+                _ => label,
+            }
+        )
+            is { } unwrapped
             ? SyntaxFactory.List(unwrapped)
             : null;
 
@@ -124,7 +160,10 @@ internal sealed class UnionValuePatterns
         {
             DiscardPatternSyntax => pattern,
             TypePatternSyntax typePattern => TestsCase(typePattern.Type) ? pattern : null,
-            DeclarationPatternSyntax declaration => !declaration.Type.IsVar && TestsCase(declaration.Type) ? pattern : null,
+            DeclarationPatternSyntax declaration => !declaration.Type.IsVar
+            && TestsCase(declaration.Type)
+                ? pattern
+                : null,
             RecursivePatternSyntax { Type: { } type } => TestsCase(type) ? pattern : null,
             ConstantPatternSyntax constant => TestsCase(constant.Expression) ? pattern : null,
             _ => null,
@@ -135,8 +174,20 @@ internal sealed class UnionValuePatterns
     /// <returns>型と位置と変数を持たずに Value の一つの member だけを持つときの P
     /// それ以外での null</returns>
     private static PatternSyntax? ValueOf(RecursivePatternSyntax recursive) =>
-        recursive is { Type: null, PositionalPatternClause: null, Designation: null, PropertyPatternClause.Subpatterns: { Count: 1 } subpatterns } &&
-        subpatterns[0] is { ExpressionColon: NameColonSyntax { Name.Identifier.ValueText: UnionTypeSet.ValuePropertyName } } subpattern
+        recursive
+            is {
+                Type: null,
+                PositionalPatternClause: null,
+                Designation: null,
+                PropertyPatternClause.Subpatterns: { Count: 1 } subpatterns
+            }
+        && subpatterns[0]
+            is {
+                ExpressionColon: NameColonSyntax
+                {
+                    Name.Identifier.ValueText: UnionTypeSet.ValuePropertyName
+                }
+            } subpattern
             ? subpattern.Pattern
             : null;
 }

@@ -25,24 +25,39 @@ internal static class UnionCustomMembers
         INamedTypeSymbol type,
         SemanticModel model,
         bool conversions,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        var parameters = member is ConstructorDeclarationSyntax constructor ? constructor.ParameterList : ((MethodDeclarationSyntax)member).ParameterList;
+        var parameters = member is ConstructorDeclarationSyntax constructor
+            ? constructor.ParameterList
+            : ((MethodDeclarationSyntax)member).ParameterList;
         var parameter = parameters.Parameters[0];
         var body = SyntaxFactory.ArrowExpressionClause(
-            SyntaxFactory.Token(SyntaxKind.EqualsGreaterThanToken).WithTrailingTrivia(SyntaxFactory.Space),
-            SyntaxFactory.ParseExpression($"this.Value = {parameter.Identifier.Text}"));
-        var written = member as ConstructorDeclarationSyntax ?? FromCaseMethod((MethodDeclarationSyntax)member, declaration);
+            SyntaxFactory
+                .Token(SyntaxKind.EqualsGreaterThanToken)
+                .WithTrailingTrivia(SyntaxFactory.Space),
+            SyntaxFactory.ParseExpression($"this.Value = {parameter.Identifier.Text}")
+        );
+        var written =
+            member as ConstructorDeclarationSyntax
+            ?? FromCaseMethod((MethodDeclarationSyntax)member, declaration);
         yield return written
             .WithModifiers(WithoutPartial(written.Modifiers))
             .WithParameterList(parameters.WithTrailingTrivia(SyntaxFactory.Space))
             .WithExpressionBody(body);
 
-        if (!conversions || model.GetTypeInfo(parameter.Type!, cancellationToken).Type is not { } caseType || !AllowsConversion(type, caseType))
+        if (
+            !conversions
+            || model.GetTypeInfo(parameter.Type!, cancellationToken).Type is not { } caseType
+            || !AllowsConversion(type, caseType)
+        )
             yield break;
 
         var union = UnionTypeName(declaration);
-        yield return Added(member, $"public static implicit operator {union}({parameter.Type!.WithoutTrivia()} value) => new {union}(value);");
+        yield return Added(
+            member,
+            $"public static implicit operator {union}({parameter.Type!.WithoutTrivia()} value) => new {union}(value);"
+        );
     }
 
     /// <summary>partial void Case の宣言と同じ属性と trivia の公開のコンストラクタ</summary>
@@ -50,10 +65,20 @@ internal static class UnionCustomMembers
     /// <param name="declaration">union 型の宣言</param>
     /// <returns>partial を public に置き換えたコンストラクタ
     /// 生成の形と同じ公開のコンストラクタ</returns>
-    private static ConstructorDeclarationSyntax FromCaseMethod(MethodDeclarationSyntax method, TypeDeclarationSyntax declaration)
+    private static ConstructorDeclarationSyntax FromCaseMethod(
+        MethodDeclarationSyntax method,
+        TypeDeclarationSyntax declaration
+    )
     {
         var partial = method.Modifiers[method.Modifiers.IndexOf(SyntaxKind.PartialKeyword)];
-        var modifiers = method.Modifiers.Replace(partial, SyntaxFactory.Token(partial.LeadingTrivia, SyntaxKind.PublicKeyword, partial.TrailingTrivia));
+        var modifiers = method.Modifiers.Replace(
+            partial,
+            SyntaxFactory.Token(
+                partial.LeadingTrivia,
+                SyntaxKind.PublicKeyword,
+                partial.TrailingTrivia
+            )
+        );
         return SyntaxFactory.ConstructorDeclaration(
             method.AttributeLists,
             modifiers,
@@ -62,7 +87,8 @@ internal static class UnionCustomMembers
             initializer: null,
             body: null,
             expressionBody: null,
-            method.SemicolonToken);
+            method.SemicolonToken
+        );
     }
 
     /// <summary>case の宣言の後に足す member</summary>
@@ -71,11 +97,22 @@ internal static class UnionCustomMembers
     /// <returns>宣言と同じ字下げで空行を挟んで置く member</returns>
     private static MemberDeclarationSyntax Added(MemberDeclarationSyntax constructor, string text)
     {
-        var endOfLine = constructor.GetTrailingTrivia().LastOrDefault(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
-        var newLine = endOfLine.IsKind(SyntaxKind.EndOfLineTrivia) ? endOfLine : SyntaxFactory.CarriageReturnLineFeed;
-        var indentation = constructor.GetLeadingTrivia().LastOrDefault(trivia => trivia.IsKind(SyntaxKind.WhitespaceTrivia));
-        var leading = indentation.IsKind(SyntaxKind.WhitespaceTrivia) ? SyntaxFactory.TriviaList(newLine, indentation) : SyntaxFactory.TriviaList(newLine);
-        return SyntaxFactory.ParseMemberDeclaration(text)!.WithLeadingTrivia(leading).WithTrailingTrivia(newLine);
+        var endOfLine = constructor
+            .GetTrailingTrivia()
+            .LastOrDefault(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
+        var newLine = endOfLine.IsKind(SyntaxKind.EndOfLineTrivia)
+            ? endOfLine
+            : SyntaxFactory.CarriageReturnLineFeed;
+        var indentation = constructor
+            .GetLeadingTrivia()
+            .LastOrDefault(trivia => trivia.IsKind(SyntaxKind.WhitespaceTrivia));
+        var leading = indentation.IsKind(SyntaxKind.WhitespaceTrivia)
+            ? SyntaxFactory.TriviaList(newLine, indentation)
+            : SyntaxFactory.TriviaList(newLine);
+        return SyntaxFactory
+            .ParseMemberDeclaration(text)!
+            .WithLeadingTrivia(leading)
+            .WithTrailingTrivia(newLine);
     }
 
     /// <summary>partial を外した修飾子</summary>
@@ -89,16 +126,29 @@ internal static class UnionCustomMembers
 
         var leading = modifiers[index].LeadingTrivia;
         var removed = modifiers.RemoveAt(index);
-        return index < removed.Count ? removed.Replace(removed[index], removed[index].WithLeadingTrivia(leading.AddRange(removed[index].LeadingTrivia))) : removed;
+        return index < removed.Count
+            ? removed.Replace(
+                removed[index],
+                removed[index].WithLeadingTrivia(leading.AddRange(removed[index].LeadingTrivia))
+            )
+            : removed;
     }
 
     /// <summary>型の宣言に書く union 型の名前</summary>
     /// <param name="declaration">union 型の宣言</param>
     /// <returns>型引数の並びを含む名前</returns>
     private static string UnionTypeName(TypeDeclarationSyntax declaration) =>
-        declaration.Identifier.Text + (declaration.TypeParameterList is { } parameters
-            ? "<" + string.Join(", ", parameters.Parameters.Select(parameter => parameter.Identifier.Text)) + ">"
-            : "");
+        declaration.Identifier.Text
+        + (
+            declaration.TypeParameterList is { } parameters
+                ? "<"
+                    + string.Join(
+                        ", ",
+                        parameters.Parameters.Select(parameter => parameter.Identifier.Text)
+                    )
+                    + ">"
+                : ""
+        );
 
     /// <summary>case 型からの暗黙の変換を宣言できるかの判定</summary>
     /// <param name="union">union 型</param>
@@ -107,12 +157,16 @@ internal static class UnionCustomMembers
     /// 生成の形と同じ規則
     /// partial void Case から generator が足した変換の利用者の宣言からの除外</returns>
     private static bool AllowsConversion(INamedTypeSymbol union, ITypeSymbol caseType) =>
-        caseType.TypeKind != TypeKind.Interface &&
-        caseType.SpecialType is not (SpecialType.System_Object or SpecialType.System_ValueType) &&
-        !SymbolEqualityComparer.Default.Equals(caseType, union) &&
-        !union.GetMembers(WellKnownMemberNames.ImplicitConversionName)
+        caseType.TypeKind != TypeKind.Interface
+        && caseType.SpecialType is not (SpecialType.System_Object or SpecialType.System_ValueType)
+        && !SymbolEqualityComparer.Default.Equals(caseType, union)
+        && !union
+            .GetMembers(WellKnownMemberNames.ImplicitConversionName)
             .OfType<IMethodSymbol>()
-            .Any(conversion => SymbolEqualityComparer.Default.Equals(conversion.Parameters[0].Type, caseType) && conversion.DeclaringSyntaxReferences.Any(IsWritten));
+            .Any(conversion =>
+                SymbolEqualityComparer.Default.Equals(conversion.Parameters[0].Type, caseType)
+                && conversion.DeclaringSyntaxReferences.Any(IsWritten)
+            );
 
     /// <summary>利用者が書いた宣言かの判定</summary>
     /// <param name="reference">宣言の位置</param>
@@ -124,6 +178,12 @@ internal static class UnionCustomMembers
     /// <param name="constructor">前に置く case の宣言</param>
     /// <param name="model">宣言の文書の semantic model</param>
     /// <returns>nullable の注釈が有効なときの C# 15 の union 宣言の lowering と生成の形と同じ object? か他の object の get だけの自動 property</returns>
-    internal static MemberDeclarationSyntax ValueProperty(MemberDeclarationSyntax constructor, SemanticModel model) =>
-        Added(constructor, $"public {(model.GetNullableContext(constructor.SpanStart).AnnotationsEnabled() ? "object?" : "object")} Value {{ get; }}");
+    internal static MemberDeclarationSyntax ValueProperty(
+        MemberDeclarationSyntax constructor,
+        SemanticModel model
+    ) =>
+        Added(
+            constructor,
+            $"public {(model.GetNullableContext(constructor.SpanStart).AnnotationsEnabled() ? "object?" : "object")} Value {{ get; }}"
+        );
 }

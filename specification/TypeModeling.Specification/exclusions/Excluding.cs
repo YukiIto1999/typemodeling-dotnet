@@ -9,6 +9,10 @@ internal static class Excluding
     /// <param name="reason">その類に当たる具体</param>
     /// <param name="anchors">節の anchor</param>
     /// <returns>除外</returns>
-    internal static IEnumerable<Exclusion> Sections(Source source, ExclusionKind kind, string reason, params string[] anchors) =>
-        anchors.Select(anchor => new Exclusion(new SectionRef(source, anchor), kind, reason));
+    internal static IEnumerable<Exclusion> Sections(
+        Source source,
+        ExclusionKind kind,
+        string reason,
+        params string[] anchors
+    ) => anchors.Select(anchor => new Exclusion(new SectionRef(source, anchor), kind, reason));
 }

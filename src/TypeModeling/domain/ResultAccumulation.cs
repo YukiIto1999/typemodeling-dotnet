@@ -15,8 +15,10 @@ public static partial class ResultAccumulation
     /// 全て成功なら成功値の並び
     /// それ以外は全ての失敗
     /// </returns>
-    public static Result<IReadOnlyList<TValue>, NonEmptyList<TFailure>> Accumulate<TValue, TFailure>(
-        this IEnumerable<Result<TValue, TFailure>> results) =>
+    public static Result<IReadOnlyList<TValue>, NonEmptyList<TFailure>> Accumulate<
+        TValue,
+        TFailure
+    >(this IEnumerable<Result<TValue, TFailure>> results) =>
         results.Accumulate(static result => result);
 
     /// <summary>要素ごとの変換の結果の全ての失敗を集める束ね</summary>
@@ -29,9 +31,11 @@ public static partial class ResultAccumulation
     /// 全て成功なら成功値の並び
     /// それ以外は全ての失敗
     /// </returns>
-    public static Result<IReadOnlyList<TResult>, NonEmptyList<TFailure>> Accumulate<TSource, TResult, TFailure>(
-        this IEnumerable<TSource> source,
-        Func<TSource, Result<TResult, TFailure>> selector)
+    public static Result<IReadOnlyList<TResult>, NonEmptyList<TFailure>> Accumulate<
+        TSource,
+        TResult,
+        TFailure
+    >(this IEnumerable<TSource> source, Func<TSource, Result<TResult, TFailure>> selector)
     {
         var values = new List<TResult>();
         List<TFailure>? failures = null;
@@ -62,7 +66,8 @@ public static partial class ResultAccumulation
     public static Result<TResult, NonEmptyList<TFailure>> Zip<TFailure, TFirst, TSecond, TResult>(
         this Result<TFirst, TFailure> first,
         Result<TSecond, TFailure> second,
-        Func<TFirst, TSecond, TResult> combine)
+        Func<TFirst, TSecond, TResult> combine
+    )
     {
         var firstFailed = first.IsFailed(out var firstFailure, out var firstValue);
         var secondFailed = second.IsFailed(out var secondFailure, out var secondValue);
@@ -71,7 +76,9 @@ public static partial class ResultAccumulation
             (false, false) => Result.Succeeded(combine(firstValue!, secondValue!)),
             (true, false) => Result.Failed(NonEmptyList.Create(firstFailure.Failure)),
             (false, true) => Result.Failed(NonEmptyList.Create(secondFailure.Failure)),
-            (true, true) => Result.Failed(NonEmptyList.Create(firstFailure.Failure, secondFailure.Failure)),
+            (true, true) => Result.Failed(
+                NonEmptyList.Create(firstFailure.Failure, secondFailure.Failure)
+            ),
         };
     }
 
@@ -87,7 +94,10 @@ public static partial class ResultAccumulation
     /// 成功値
     /// 失敗なら既定値
     /// </returns>
-    private static TValue? Take<TValue, TFailure>(Result<TValue, TFailure> result, ref List<TFailure>? failures)
+    private static TValue? Take<TValue, TFailure>(
+        Result<TValue, TFailure> result,
+        ref List<TFailure>? failures
+    )
     {
         if (!result.IsFailed(out var failed, out var value))
             return value;
@@ -101,6 +111,7 @@ public static partial class ResultAccumulation
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <param name="failures">一つ以上の失敗</param>
     /// <returns>失敗を並べた空でない列の失敗</returns>
-    private static Result<TValue, NonEmptyList<TFailure>> Collected<TValue, TFailure>(List<TFailure> failures) =>
-        Result.Failed(NonEmptyList.FromSequence(failures)!);
+    private static Result<TValue, NonEmptyList<TFailure>> Collected<TValue, TFailure>(
+        List<TFailure> failures
+    ) => Result.Failed(NonEmptyList.FromSequence(failures)!);
 }

@@ -29,7 +29,11 @@ public sealed partial class SolutionClosureMsBuildOutputTests
             {
                 lock (_gate)
                 {
-                    if (_messages.Exists(message => message.Contains(text, StringComparison.Ordinal)))
+                    if (
+                        _messages.Exists(message =>
+                            message.Contains(text, StringComparison.Ordinal)
+                        )
+                    )
                         return true;
                 }
 
@@ -61,10 +65,12 @@ public sealed partial class SolutionClosureMsBuildOutputTests
     private sealed class ThrowingListener : TraceListener
     {
         /// <inheritdoc />
-        public override void Write(string? message) => throw new InvalidOperationException("listener の故障");
+        public override void Write(string? message) =>
+            throw new InvalidOperationException("listener の故障");
 
         /// <inheritdoc />
-        public override void WriteLine(string? message) => throw new InvalidOperationException("listener の故障");
+        public override void WriteLine(string? message) =>
+            throw new InvalidOperationException("listener の故障");
     }
 
     /// <summary>解放まで書き込みを止める listener</summary>

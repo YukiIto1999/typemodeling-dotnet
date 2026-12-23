@@ -15,8 +15,7 @@ public static class OptionNullableValues
     /// 他は値の Some
     /// </returns>
     public static Option<T> ToOption<T>(this T? value)
-        where T : struct =>
-        value is { } some ? Option.Some(some) : Option.None;
+        where T : struct => value is { } some ? Option.Some(some) : Option.None;
 
     /// <summary>None を null に Some を値に写す変換</summary>
     /// <typeparam name="T">値型の値の型</typeparam>
@@ -26,6 +25,5 @@ public static class OptionNullableValues
     /// Some なら値
     /// </returns>
     public static T? ToNullable<T>(this Option<T> option)
-        where T : struct =>
-        option.IsNone(out var value) ? null : value;
+        where T : struct => option.IsNone(out var value) ? null : value;
 }

@@ -19,7 +19,10 @@ public sealed partial class UnionMixedFormFixTests
 {
     private static readonly FixEnvironment Probe = new(
         new CSharpParseOptions(LanguageVersion.CSharp14),
-        new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable),
+        new CSharpCompilationOptions(
+            OutputKind.DynamicallyLinkedLibrary,
+            nullableContextOptions: NullableContextOptions.Enable
+        ),
         CompilationReferences.Platform,
         [new UnionGenerator().AsSourceGenerator()],
         [new UnionPartialConstructorFormAnalyzer()],
@@ -68,43 +71,54 @@ public sealed partial class UnionMixedFormFixTests
     [Test]
     public async Task Constructor_with_a_constructor_only_attribute_and_case_methods_become_one_custom_union()
     {
-        const string source = Declarations + """
-            [Union]
-            public readonly partial struct Pet
-            {
-                [ConstructorOnly]
-                public partial Pet(Cat value);
+        const string source =
+            Declarations
+            + """
+                [Union]
+                public readonly partial struct Pet
+                {
+                    [ConstructorOnly]
+                    public partial Pet(Cat value);
 
-                /// <summary>犬</summary>
-                [Traced]
-                partial void Case(Dog value);
-            }
-            """;
-        const string expected = Declarations + """
-            [Union]
-            public readonly partial struct Pet : IUnion
-            {
-                [ConstructorOnly]
-                public Pet(Cat value) => this.Value = value;
+                    /// <summary>犬</summary>
+                    [Traced]
+                    partial void Case(Dog value);
+                }
+                """;
+        const string expected =
+            Declarations
+            + """
+                [Union]
+                public readonly partial struct Pet : IUnion
+                {
+                    [ConstructorOnly]
+                    public Pet(Cat value) => this.Value = value;
 
-                public static implicit operator Pet(Cat value) => new Pet(value);
+                    public static implicit operator Pet(Cat value) => new Pet(value);
 
-                /// <summary>犬</summary>
-                [Traced]
-                public Pet(Dog value) => this.Value = value;
+                    /// <summary>犬</summary>
+                    [Traced]
+                    public Pet(Dog value) => this.Value = value;
 
-                public static implicit operator Pet(Dog value) => new Pet(value);
+                    public static implicit operator Pet(Dog value) => new Pet(value);
 
-                public object? Value { get; }
-            }
-            """;
-        var (migrated, failure) = await CodeFixApplication.Apply(new FixSources(source, null), SpecifiedFixes.MigrateUnionPartialConstructorForm, Probe);
+                    public object? Value { get; }
+                }
+                """;
+        var (migrated, failure) = await CodeFixApplication.Apply(
+            new FixSources(source, null),
+            SpecifiedFixes.MigrateUnionPartialConstructorForm,
+            Probe
+        );
 
         await Assert.That(failure).IsNull();
         await Assert.That(migrated!.Source).IsEqualTo(expected);
         await Assert.That(Errors(await Run(migrated.Source + Use))).IsEmpty();
-        await Assert.That(Errors(await Run(migrated.Source + Use, LanguageVersion.Preview))).IsEmpty();
-        var pet = Generate(migrated.Source, LanguageVersion.CSharp14).GetTypeByMetadataName("Probe.Pet")!;
+        await Assert
+            .That(Errors(await Run(migrated.Source + Use, LanguageVersion.Preview)))
+            .IsEmpty();
+        var pet = Generate(migrated.Source, LanguageVersion.CSharp14)
+            .GetTypeByMetadataName("Probe.Pet")!;
         await Assert.That(AttributesOf(pet, "Dog")).IsEquivalentTo(["TracedAttribute"]);
     }
 
@@ -114,18 +128,24 @@ public sealed partial class UnionMixedFormFixTests
     [Test]
     public async Task Case_method_with_a_method_only_attribute_is_left_for_the_user()
     {
-        const string source = Declarations + """
-            [Union]
-            public readonly partial struct Pet
-            {
-                [ConstructorOnly]
-                public partial Pet(Cat value);
+        const string source =
+            Declarations
+            + """
+                [Union]
+                public readonly partial struct Pet
+                {
+                    [ConstructorOnly]
+                    public partial Pet(Cat value);
 
-                [MethodOnly]
-                partial void Case(Dog value);
-            }
-            """;
-        var (migrated, failure) = await CodeFixApplication.Apply(new FixSources(source, null), SpecifiedFixes.MigrateUnionPartialConstructorForm, Probe);
+                    [MethodOnly]
+                    partial void Case(Dog value);
+                }
+                """;
+        var (migrated, failure) = await CodeFixApplication.Apply(
+            new FixSources(source, null),
+            SpecifiedFixes.MigrateUnionPartialConstructorForm,
+            Probe
+        );
 
         await Assert.That(migrated).IsNull();
         await Assert.That(failure).Contains("提示しない");
@@ -133,8 +153,10 @@ public sealed partial class UnionMixedFormFixTests
 
     /// <summary>case 型を引数に取るコンストラクタの属性の名前</summary>
     private static IEnumerable<string> AttributesOf(INamedTypeSymbol union, string caseType) =>
-        union.InstanceConstructors
-            .Single(constructor => constructor.Parameters is [{ Type.Name: var name }] && name == caseType)
+        union
+            .InstanceConstructors.Single(constructor =>
+                constructor.Parameters is [{ Type.Name: var name }] && name == caseType
+            )
             .GetAttributes()
             .Select(attribute => attribute.AttributeClass!.Name);
 }

@@ -10,7 +10,7 @@ namespace TypeModeling.Analyzers.Diagnostics.ExplicitCase;
 
 /// <summary>switch の arm からの後から足す case を受け取るものの探索</summary>
 /// <remarks>明示した位置と暗黙に受理する下位の位置を対象とする将来の case の保護</remarks>
-internal sealed class CatchAllArms
+internal sealed partial class CatchAllArms
 {
     /// <summary>型の重なりを判定する変換</summary>
     private readonly TypeConversions _conversions;
@@ -35,7 +35,12 @@ internal sealed class CatchAllArms
     /// <param name="root">switch の入力の位置の節</param>
     /// <param name="unionMatching">言語が union 型の値への pattern を Value に当てるなら true</param>
     /// <param name="assembly">解析する compilation の assembly</param>
-    private CatchAllArms(TypeConversions conversions, PositionNode root, bool unionMatching, IAssemblySymbol assembly)
+    private CatchAllArms(
+        TypeConversions conversions,
+        PositionNode root,
+        bool unionMatching,
+        IAssemblySymbol assembly
+    )
     {
         _conversions = conversions;
         _root = root;
@@ -63,7 +68,11 @@ internal sealed class CatchAllArms
         var unionMatching = CSharp15.HasUnions(value.Syntax.SyntaxTree);
         var scan = new CatchAllArms(
             conversions,
-            new PositionNode(ScrutineePosition(value.Type, value, unionMatching, assembly), default, null),
+            new PositionNode(
+                ScrutineePosition(value.Type, value, unionMatching, assembly),
+                default,
+                null
+            ),
             unionMatching,
             assembly
         );
@@ -87,7 +96,8 @@ internal sealed class CatchAllArms
     ) =>
         CasePosition.At(
             type,
-            PositionCollector.UnionOfValue(operation) ?? PositionCollector.MatchedUnion(type, unionMatching),
+            PositionCollector.UnionOfValue(operation)
+                ?? PositionCollector.MatchedUnion(type, unionMatching),
             isScrutinee: true,
             assembly
         );
@@ -130,7 +140,16 @@ internal sealed class CatchAllArms
                 ScrutineePosition(element.Type, elementOperation, unionMatching, assembly),
                 PositionStep.TupleElement(index, tuple)
             );
-            if (!RegisterScrutinee(child, element.Type, elementOperation, unionMatching, assembly, depth + 1))
+            if (
+                !RegisterScrutinee(
+                    child,
+                    element.Type,
+                    elementOperation,
+                    unionMatching,
+                    assembly,
+                    depth + 1
+                )
+            )
                 return false;
         }
 
@@ -241,66 +260,5 @@ internal sealed class CatchAllArms
             );
 
         return [.. reports.Distinct()];
-    }
-
-    /// <summary>明示した位置の将来の case の受理を判定する候補</summary>
-    /// <param name="Node">pattern が当たる位置の節</param>
-    /// <param name="Position">pattern が当たる位置</param>
-    /// <param name="Pattern">位置に当てた pattern の最上位</param>
-    /// <param name="Opaque">not か list pattern の内側の位置なら true</param>
-    /// <param name="Conversions">型の重なりを判定する変換</param>
-    private readonly record struct Candidate(
-        PositionNode Node,
-        CasePosition Position,
-        IPatternOperation Pattern,
-        bool Opaque,
-        TypeConversions Conversions
-    )
-    {
-        /// <summary>pattern が後から足す case を受け取る場合の報告</summary>
-        /// <returns>保護対象の将来の case を受理する pattern の報告か null</returns>
-        /// <remarks>別経路で共有する値の保護を含む不透明な pattern の保守的な判定</remarks>
-        internal CatchAll? Report()
-        {
-            var pattern = Pattern;
-            var families = Position.Families(
-                Node.Overlapping(Conversions).Select(peer => peer.Position).OfType<CasePosition>()
-            );
-            var family = Opaque
-                ? families.FirstOrDefault()
-                : families.FirstOrDefault(candidate =>
-                    candidate.Accepts(pattern) != Acceptance.Never
-                );
-            return family is null ? null : new CatchAll(pattern.Syntax, family.Name);
-        }
-    }
-
-    /// <summary>下位の位置を暗黙に受理する pattern の判定候補</summary>
-    /// <param name="Node">pattern が当たる位置の節</param>
-    /// <param name="Pattern">位置に当てた pattern の最上位</param>
-    /// <param name="Conversions">型の重なりを判定する変換</param>
-    private readonly record struct Covering(
-        PositionNode Node,
-        IPatternOperation Pattern,
-        TypeConversions Conversions
-    )
-    {
-        /// <summary>暗黙に受理される保護対象の位置の報告</summary>
-        /// <returns>この pattern の構文に対応付けた保護対象の型ごとの報告</returns>
-        /// <remarks>同じ値を取り出す別経路の下位位置を含む判定</remarks>
-        internal IEnumerable<CatchAll> Report()
-        {
-            var pattern = Pattern;
-            var conversions = Conversions;
-            return Node.Overlapping(conversions)
-                .Prepend(Node)
-                .SelectMany(owner => owner.Children)
-                .Where(part =>
-                    PatternSilence.Toward(pattern, part, conversions) != Acceptance.Never
-                )
-                .SelectMany(part => part.ProtectedNames())
-                .Distinct()
-                .Select(name => new CatchAll(pattern.Syntax, name));
-        }
     }
 }

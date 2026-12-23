@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <AssemblyName>TypeModeling.Testing.Host</AssemblyName>
     <RootNamespace>TypeModeling.Testing.Host</RootNamespace>
@@ -12,5 +11,4 @@
   <ItemGroup>
     <InternalsVisibleTo Include="TypeModeling.Testing" />
   </ItemGroup>
-
 </Project>

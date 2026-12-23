@@ -4,22 +4,43 @@ namespace TypeModeling.Specification;
 public static partial class AnalysisIntegrityCapabilities
 {
     /// <summary>診断を弱めることの禁止</summary>
-    public static readonly Capability UnweakenedDiagnostics = new("AnalysisIntegrity.UnweakenedDiagnostics")
+    public static readonly Capability UnweakenedDiagnostics = new(
+        "AnalysisIntegrity.UnweakenedDiagnostics"
+    )
     {
         Group = Group.AnalysisIntegrity,
         Aspect = Aspect.Analysis,
         References =
         [
             new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.lint.allow"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.lint.forbid"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.lint.override"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.lint.expect"),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.lint.forbid"
+            ),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.lint.override"
+            ),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.lint.expect"
+            ),
             new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.expect"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.expect.intro"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.expect.fulfillment"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.expect.independent"),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.expect.intro"
+            ),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.expect.fulfillment"
+            ),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.expect.independent"
+            ),
         ],
-        Semantics = "forbid にした lint は、後の allow、expect、warn で下げられず、deny は受け入れても効かない",
+        Semantics =
+            "forbid にした lint は、後の allow、expect、warn で下げられず、deny は受け入れても効かない",
         Bands = Spans.Everywhere(
             new Provision.ByAlternative(
                 GuardForm,
@@ -34,7 +55,9 @@ public static partial class AnalysisIntegrityCapabilities
     };
 
     /// <summary>診断の重大度を上げる設定</summary>
-    public static readonly Capability SeverityConfiguration = new("AnalysisIntegrity.SeverityConfiguration")
+    public static readonly Capability SeverityConfiguration = new(
+        "AnalysisIntegrity.SeverityConfiguration"
+    )
     {
         Group = Group.AnalysisIntegrity,
         Aspect = Aspect.Analysis,
@@ -47,13 +70,26 @@ public static partial class AnalysisIntegrityCapabilities
             new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.lint.level"),
             new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.lint.warn"),
             new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.lint.deny"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.lint.reason"),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.lint.reason"
+            ),
             new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.lint.group"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.lint.group.intro"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.lint.group.equivalence"),
-            new SectionRef(RustSources.DiagnosticAttributes, "r-attributes.diagnostics.lint.group.warnings"),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.lint.group.intro"
+            ),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.lint.group.equivalence"
+            ),
+            new SectionRef(
+                RustSources.DiagnosticAttributes,
+                "r-attributes.diagnostics.lint.group.warnings"
+            ),
         ],
-        Semantics = "lint の重大度を、名前か群の名前で、範囲を決めて warn か deny に上げ、理由の文を添えられる",
+        Semantics =
+            "lint の重大度を、名前か群の名前で、範囲を決めて warn か deny に上げ、理由の文を添えられる",
         Bands = Spans.Everywhere(
             new Provision.ByAlternative(
                 SeverityForm,

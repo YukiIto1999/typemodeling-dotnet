@@ -10,7 +10,11 @@ namespace TypeModeling.Specification;
 public static class CSharpSources
 {
     /// <summary>C# 15 の union</summary>
-    public static readonly Source Unions = Proposal("csharp-unions", "C# 15 の union の仕様", "proposals/csharp-15.0/unions.md");
+    public static readonly Source Unions = Proposal(
+        "csharp-unions",
+        "C# 15 の union の仕様",
+        "proposals/csharp-15.0/unions.md"
+    );
 
     /// <summary>C# 15 の閉じた class の階層</summary>
     public static readonly Source ClosedHierarchies = Proposal(
@@ -20,8 +24,16 @@ public static class CSharpSources
     );
 
     /// <summary>閉じた enum(C# 16 の予定)</summary>
-    public static readonly Source ClosedEnums = Proposal("csharp-closed-enums", "閉じた enum の提案", "proposals/closed-enums.md");
+    public static readonly Source ClosedEnums = Proposal(
+        "csharp-closed-enums",
+        "閉じた enum の提案",
+        "proposals/closed-enums.md"
+    );
 
     private static Source Proposal(string id, string title, string path) =>
-        new(id, title, new Origin.GitHubFile("dotnet/csharplang", "main", path, Outline.MarkdownHeadings));
+        new(
+            id,
+            title,
+            new Origin.GitHubFile("dotnet/csharplang", "main", path, Outline.MarkdownHeadings)
+        );
 }

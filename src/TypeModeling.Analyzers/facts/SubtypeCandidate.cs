@@ -15,10 +15,12 @@ internal readonly struct SubtypeCandidate
     }
 
     /// <summary>どの構築形も閉じた class の使用位置の型に一致しない派生</summary>
-    internal static SubtypeCandidate Impossible { get; } = new(SubtypeCandidateKind.Impossible, null);
+    internal static SubtypeCandidate Impossible { get; } =
+        new(SubtypeCandidateKind.Impossible, null);
 
     /// <summary>使用位置の型引数によって存在が変わり名前で網羅できない派生</summary>
-    internal static SubtypeCandidate Unspeakable { get; } = new(SubtypeCandidateKind.Unspeakable, null);
+    internal static SubtypeCandidate Unspeakable { get; } =
+        new(SubtypeCandidateKind.Unspeakable, null);
 
     /// <summary>構築の可否</summary>
     internal SubtypeCandidateKind Kind { get; }
@@ -29,7 +31,8 @@ internal readonly struct SubtypeCandidate
     /// <summary>構築できる派生</summary>
     /// <param name="type">使用位置の型に合わせた構築形</param>
     /// <returns>構築できる派生の候補</returns>
-    internal static SubtypeCandidate Possible(INamedTypeSymbol type) => new(SubtypeCandidateKind.Possible, type);
+    internal static SubtypeCandidate Possible(INamedTypeSymbol type) =>
+        new(SubtypeCandidateKind.Possible, type);
 }
 
 /// <summary>直接の派生の構築の可否の区分</summary>

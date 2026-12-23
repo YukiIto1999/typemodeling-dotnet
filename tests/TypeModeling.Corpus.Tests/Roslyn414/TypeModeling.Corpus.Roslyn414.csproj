@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <!-- 対応の下限のコンパイラ(.NET SDK 9.0.300)で corpus を走らせる host -->
   <PropertyGroup>
     <AssemblyName>TypeModeling.Corpus.Roslyn414</AssemblyName>
@@ -11,5 +10,4 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="4.14.0" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" VersionOverride="4.14.0" />
   </ItemGroup>
-
 </Project>

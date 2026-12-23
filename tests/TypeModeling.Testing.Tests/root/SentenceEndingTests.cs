@@ -34,7 +34,8 @@ public sealed partial class SentenceEndingTests
             breaches.AddRange(
                 from comment in Comments(path, text)
                 where LabelBreaches(comment.Text)
-                select $"{path}:{comment.Line}: {comment.Text.Trim()}");
+                select $"{path}:{comment.Line}: {comment.Text.Trim()}"
+            );
         }
 
         await Assert.That(string.Join('\n', breaches)).IsEmpty();
@@ -45,7 +46,11 @@ public sealed partial class SentenceEndingTests
     /// <returns>日本語を含み句点か読点か束ねる語か述語の語尾か節をつなぐ空白を持つ場合の true</returns>
     private static bool LabelBreaches(string text) =>
         JapaneseText().IsMatch(text)
-        && (LabelBreach().IsMatch(text) || PredicateEnding().IsMatch(text) || SpaceBetweenJapanese().IsMatch(text));
+        && (
+            LabelBreach().IsMatch(text)
+            || PredicateEnding().IsMatch(text)
+            || SpaceBetweenJapanese().IsMatch(text)
+        );
 
     /// <summary>
     /// 日本語の文書の段落と箇条書きの各行は句点で終わる一つの文
@@ -57,17 +62,25 @@ public sealed partial class SentenceEndingTests
     {
         var root = RepositoryRoot();
         var breaches = new List<string>();
-        foreach (var path in (await TrackedFiles(root)).Where(path => path.EndsWith(".md", StringComparison.Ordinal)))
+        foreach (
+            var path in (await TrackedFiles(root)).Where(path =>
+                path.EndsWith(".md", StringComparison.Ordinal)
+            )
+        )
         {
-            var lines = (await File.ReadAllTextAsync(Path.Combine(root, path))).ReplaceLineEndings("\n").Split('\n');
+            var lines = (await File.ReadAllTextAsync(Path.Combine(root, path)))
+                .ReplaceLineEndings("\n")
+                .Split('\n');
             if (!JapaneseDocument(lines))
                 continue;
 
             breaches.AddRange(
                 from line in SentenceLines(lines)
-                where JapaneseText().IsMatch(line.Text)
+                where
+                    JapaneseText().IsMatch(line.Text)
                     && (!SentenceEnd().IsMatch(line.Text) || InnerFullStop().IsMatch(line.Text))
-                select $"{path}:{line.Line}: {line.Text.Trim()}");
+                select $"{path}:{line.Line}: {line.Text.Trim()}"
+            );
         }
 
         await Assert.That(string.Join('\n', breaches)).IsEmpty();
@@ -84,7 +97,12 @@ public sealed partial class SentenceEndingTests
             var trimmed = lines[index].TrimStart();
             var inFence = fence is not null;
             fence = NextFence(fence, trimmed);
-            if (!inFence && fence is null && trimmed.Length > 0 && !NonSentenceLine().IsMatch(trimmed))
+            if (
+                !inFence
+                && fence is null
+                && trimmed.Length > 0
+                && !NonSentenceLine().IsMatch(trimmed)
+            )
                 yield return new CommentLine(index + 1, InlineCode().Replace(trimmed, "c"));
         }
     }
@@ -95,9 +113,11 @@ public sealed partial class SentenceEndingTests
     /// <returns>行の後で開いている fence の記号か開いていないときの null</returns>
     private static string? NextFence(string? fence, string trimmed)
     {
-        string? marker = trimmed.StartsWith("```", StringComparison.Ordinal) || trimmed.StartsWith("~~~", StringComparison.Ordinal)
-            ? trimmed[..3]
-            : null;
+        string? marker =
+            trimmed.StartsWith("```", StringComparison.Ordinal)
+            || trimmed.StartsWith("~~~", StringComparison.Ordinal)
+                ? trimmed[..3]
+                : null;
         if (fence is null)
             return marker;
 
@@ -128,7 +148,9 @@ public sealed partial class SentenceEndingTests
     /// <returns>TypeModeling.slnx を持つ directory の絶対 path</returns>
     private static string RepositoryRoot([CallerFilePath] string sourcePath = "")
     {
-        var root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourcePath) ?? "", "..", "..", ".."));
+        var root = Path.GetFullPath(
+            Path.Combine(Path.GetDirectoryName(sourcePath) ?? "", "..", "..", "..")
+        );
         return File.Exists(Path.Combine(root, "TypeModeling.slnx"))
             ? root
             : throw new InvalidOperationException($"{root} に TypeModeling.slnx が無い");
@@ -139,15 +161,26 @@ public sealed partial class SentenceEndingTests
     /// <returns>根からの相対の path git の無い写し(mutation の原文の再生)では写しの全ての file</returns>
     private static async Task<IReadOnlyList<string>> TrackedFiles(string root)
     {
-        if (!Directory.Exists(Path.Combine(root, ".git")) && !File.Exists(Path.Combine(root, ".git")))
+        if (
+            !Directory.Exists(Path.Combine(root, ".git"))
+            && !File.Exists(Path.Combine(root, ".git"))
+        )
         {
-            return [.. Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
-                .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))
-                .Where(path => !path.Split('/').Any(segment => segment is "bin" or "obj"))];
+            return
+            [
+                .. Directory
+                    .EnumerateFiles(root, "*", SearchOption.AllDirectories)
+                    .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))
+                    .Where(path => !path.Split('/').Any(segment => segment is "bin" or "obj")),
+            ];
         }
 
-        return [.. (await GitRepository.ListFilesAsync(root))
-            .Where(path => File.Exists(Path.Combine(root, path)))];
+        return
+        [
+            .. (await GitRepository.ListFilesAsync(root)).Where(path =>
+                File.Exists(Path.Combine(root, path))
+            ),
+        ];
     }
 
     /// <summary>平仮名・片仮名・漢字のどれかを含む文字列</summary>
@@ -163,11 +196,15 @@ public sealed partial class SentenceEndingTests
     /// 一つ・二つ・ずつ・いくつの「つ」は名詞の語尾
     /// 行末の閉じ括弧・コロン・空白は語尾の後に続いてよい記号
     /// </summary>
-    [GeneratedRegex(@"(?:[うくぐすぬぶむるただ]|(?<![一二三四五六七八九十幾くず])つ|ない|たい|しい|よい|いい)[)）」』\]:：\s]*$")]
+    [GeneratedRegex(
+        @"(?:[うくぐすぬぶむるただ]|(?<![一二三四五六七八九十幾くず])つ|ない|たい|しい|よい|いい)[)）」』\]:：\s]*$"
+    )]
     private static partial Regex PredicateEnding();
 
     /// <summary>読点の代わりの空白で日本語の節をつないだ文字列</summary>
-    [GeneratedRegex(@"[\p{IsHiragana}\p{IsKatakana}\p{IsCJKUnifiedIdeographs}][ \t\u3000]+[\p{IsHiragana}\p{IsKatakana}\p{IsCJKUnifiedIdeographs}]")]
+    [GeneratedRegex(
+        @"[\p{IsHiragana}\p{IsKatakana}\p{IsCJKUnifiedIdeographs}][ \t\u3000]+[\p{IsHiragana}\p{IsKatakana}\p{IsCJKUnifiedIdeographs}]"
+    )]
     private static partial Regex SpaceBetweenJapanese();
 
     /// <summary>平仮名か片仮名を含む文字列</summary>
@@ -179,7 +216,9 @@ public sealed partial class SentenceEndingTests
     private static partial Regex AsciiLetter();
 
     /// <summary>文を置かない Markdown の行(見出し・表・HTML・link の定義・ラベルで始まる箇条・link だけの箇条)</summary>
-    [GeneratedRegex(@"^(?:#|\||<|\[[^\]]+\]:|.*\s\|\s|[-*+]\s+[^:：。、]{1,24}[:：]\s|[-*+]\s+\[[^\]]+\]\([^)]+\)$)")]
+    [GeneratedRegex(
+        @"^(?:#|\||<|\[[^\]]+\]:|.*\s\|\s|[-*+]\s+[^:：。、]{1,24}[:：]\s|[-*+]\s+\[[^\]]+\]\([^)]+\)$)"
+    )]
     private static partial Regex NonSentenceLine();
 
     /// <summary>inline の code</summary>

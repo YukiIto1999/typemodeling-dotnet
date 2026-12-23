@@ -21,9 +21,7 @@ public sealed partial class SampleIdentifier
 public abstract record SampleIdentifierFailure
 {
     /// <summary>空以外の失敗理由の追加を閉じる基底の構築</summary>
-    private SampleIdentifierFailure()
-    {
-    }
+    private SampleIdentifierFailure() { }
 
     /// <summary>識別子が空であることを表す失敗</summary>
     public sealed record Empty : SampleIdentifierFailure;

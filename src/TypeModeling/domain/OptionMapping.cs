@@ -12,8 +12,10 @@ public static class OptionMapping
     /// Some なら変換した値の Some
     /// None なら None
     /// </returns>
-    public static Option<TResult> Map<T, TResult>(this Option<T> option, Func<T, TResult> selector) =>
-        option.IsNone(out var value) ? Option.None : Option.Some(selector(value));
+    public static Option<TResult> Map<T, TResult>(
+        this Option<T> option,
+        Func<T, TResult> selector
+    ) => option.IsNone(out var value) ? Option.None : Option.Some(selector(value));
 
     /// <summary>query 式の select に当たる値の変換</summary>
     /// <typeparam name="T">変換前の値の型</typeparam>
@@ -24,8 +26,10 @@ public static class OptionMapping
     /// Some なら変換した値の Some
     /// None なら None
     /// </returns>
-    public static Option<TResult> Select<T, TResult>(this Option<T> option, Func<T, TResult> selector) =>
-        option.Map(selector);
+    public static Option<TResult> Select<T, TResult>(
+        this Option<T> option,
+        Func<T, TResult> selector
+    ) => option.Map(selector);
 
     /// <summary>Some のときだけ次の Option へ進む連結</summary>
     /// <typeparam name="T">前段の値の型</typeparam>
@@ -36,8 +40,10 @@ public static class OptionMapping
     /// Some なら次の Option
     /// None なら次を評価しない None
     /// </returns>
-    public static Option<TResult> Bind<T, TResult>(this Option<T> option, Func<T, Option<TResult>> binder) =>
-        option.IsNone(out var value) ? Option.None : binder(value);
+    public static Option<TResult> Bind<T, TResult>(
+        this Option<T> option,
+        Func<T, Option<TResult>> binder
+    ) => option.IsNone(out var value) ? Option.None : binder(value);
 
     /// <summary>Some のときだけ与えた Option へ移る連結</summary>
     /// <typeparam name="T">前段の値の型</typeparam>
@@ -62,7 +68,8 @@ public static class OptionMapping
     public static Option<TResult> SelectMany<T, TIntermediate, TResult>(
         this Option<T> option,
         Func<T, Option<TIntermediate>> binder,
-        Func<T, TIntermediate, TResult> project) =>
+        Func<T, TIntermediate, TResult> project
+    ) =>
         option.IsNone(out var value) || binder(value).IsNone(out var intermediate)
             ? Option.None
             : Option.Some(project(value, intermediate));

@@ -47,8 +47,15 @@ public static partial class OptionCapabilities
     {
         Group = Group.Option,
         Aspect = Aspect.Nullability,
-        References = [.. FSharp("ofObj"), .. FSharp("toObj"), .. FSharp("ofNullable"), .. FSharp("toNullable")],
-        Semantics = "null を取りうる値は null を None に、他の値を Some に写し、Option は None を null に、Some を値に写す。",
+        References =
+        [
+            .. FSharp("ofObj"),
+            .. FSharp("toObj"),
+            .. FSharp("ofNullable"),
+            .. FSharp("toNullable"),
+        ],
+        Semantics =
+            "null を取りうる値は null を None に、他の値を Some に写し、Option は None を null に、Some を値に写す。",
         Bands = Library(
             "NullableConversion",
             "public static Option<T> ToOption(this T? value) where T : class; public static Option<T> ToOption(this T? value) where T : struct; "
@@ -65,8 +72,12 @@ public static partial class OptionCapabilities
         Group = Group.Option,
         Aspect = Aspect.Api,
         References = [Rust("method.flatten"), .. FSharp("flatten")],
-        Semantics = "Flatten は Option の Option を、外側と内側がともに Some のときだけ Some の一段の Option にまとめる。",
-        Bands = Library("Flatten", "public static Option<T> Flatten(this Option<Option<T>> option); Option<int> flat = nested.Flatten();"),
+        Semantics =
+            "Flatten は Option の Option を、外側と内側がともに Some のときだけ Some の一段の Option にまとめる。",
+        Bands = Library(
+            "Flatten",
+            "public static Option<T> Flatten(this Option<Option<T>> option); Option<int> flat = nested.Flatten();"
+        ),
         Verifications = [Verification.RuntimeLaws],
     };
 
@@ -76,7 +87,8 @@ public static partial class OptionCapabilities
         Group = Group.Option,
         Aspect = Aspect.Api,
         References = [Rust("method.transpose")],
-        Semantics = "Transpose は Result を値に持つ Option を、Option を成功の値に持つ Result へ入れ替える。None は Succeeded(None) に、Some(Succeeded(x)) は Succeeded(Some(x)) に、Some(Failed(e)) は Failed(e) に写す。",
+        Semantics =
+            "Transpose は Result を値に持つ Option を、Option を成功の値に持つ Result へ入れ替える。None は Succeeded(None) に、Some(Succeeded(x)) は Succeeded(Some(x)) に、Some(Failed(e)) は Failed(e) に写す。",
         Bands = Library(
             "Transpose",
             "public static Result<Option<T>, TFailure> Transpose(this Option<Result<T, TFailure>> option); Result<Option<int>, string> swapped = maybeParsed.Transpose();"
@@ -91,7 +103,10 @@ public static partial class OptionCapabilities
         Aspect = Aspect.RuntimeBehavior,
         References = [Rust("impl-Debug-for-Option%3CT%3E")],
         Semantics = "Option の文字列表現は、持つ case の名前と値を示す。",
-        Bands = Library("CaseText", "Option.Some(1) を持つ Option<int> の ToString() は \"Some { Value = 1 }\"、None なら \"None\""),
+        Bands = Library(
+            "CaseText",
+            "Option.Some(1) を持つ Option<int> の ToString() は \"Some { Value = 1 }\"、None なら \"None\""
+        ),
         Verifications = [Verification.RuntimeLaws],
     };
 }

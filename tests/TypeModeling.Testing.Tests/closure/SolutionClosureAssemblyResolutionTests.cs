@@ -63,17 +63,25 @@ public sealed class SolutionClosureAssemblyResolutionTests
     private static void UsePrebuiltDependency(TemporarySolutionFixture fixture, bool copied)
     {
         var dll = Path.GetFullPath(
-            Path.Combine(fixture.RepoRoot, "..", "prebuilt", "Fixture.Prebuilt.dll"));
+            Path.Combine(fixture.RepoRoot, "..", "prebuilt", "Fixture.Prebuilt.dll")
+        );
         Directory.CreateDirectory(Path.GetDirectoryName(dll)!);
         var emitted = CSharpCompilation
             .Create(
                 "Fixture.Prebuilt",
-                [CSharpSyntaxTree.ParseText("namespace Fixture.Prebuilt; public class PrebuiltType;")],
+                [
+                    CSharpSyntaxTree.ParseText(
+                        "namespace Fixture.Prebuilt; public class PrebuiltType;"
+                    ),
+                ],
                 ReferenceAssemblies(),
-                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
+            )
             .Emit(dll);
         if (!emitted.Success)
-            throw new InvalidOperationException(string.Join(Environment.NewLine, emitted.Diagnostics));
+            throw new InvalidOperationException(
+                string.Join(Environment.NewLine, emitted.Diagnostics)
+            );
 
         fixture.WriteRepositoryFile(
             "App/App.csproj",
@@ -115,7 +123,10 @@ public sealed class SolutionClosureAssemblyResolutionTests
     private static IEnumerable<MetadataReference> ReferenceAssemblies()
     {
         var dotnetRoot = new DirectoryInfo(RuntimeEnvironment.GetRuntimeDirectory())
-            .Parent!.Parent!.Parent!.FullName;
+            .Parent!
+            .Parent!
+            .Parent!
+            .FullName;
         var framework = $"net{Environment.Version.Major}.{Environment.Version.Minor}";
         var referenceDirectory = Directory
             .GetDirectories(Path.Combine(dotnetRoot, "packs", "Microsoft.NETCore.App.Ref"))

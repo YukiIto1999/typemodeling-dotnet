@@ -30,7 +30,8 @@ public sealed class UnionNullAnalyzer : DiagnosticAnalyzer
         messageFormat: "union '{0}' は null を取りうる case 型を持つので、Value の照合は null を扱う。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>対応する診断規則</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
@@ -56,7 +57,10 @@ public sealed class UnionNullAnalyzer : DiagnosticAnalyzer
     /// 残した null の位置の Value の位置ごとの決定
     /// 決め方: その位置が null でない値を全て扱う arm を後に足した試験での CS8655 の残り
     /// </remarks>
-    private static void Analyze(SemanticModelAnalysisContext context, ProbeCompilation probeCompilation)
+    private static void Analyze(
+        SemanticModelAnalysisContext context,
+        ProbeCompilation probeCompilation
+    )
     {
         var model = context.SemanticModel;
         var targets = Targets(model, context.CancellationToken);
@@ -67,25 +71,40 @@ public sealed class UnionNullAnalyzer : DiagnosticAnalyzer
             probeCompilation,
             model.SyntaxTree,
             targets.ToImmutableDictionary(target => target.Key, target => target.Value.Plan),
-            context.CancellationToken);
-        var pending = outcomes.Where(outcome => outcome.Value.LeavesNull).ToDictionary(outcome => outcome.Key, _ => 0);
+            context.CancellationToken
+        );
+        var pending = outcomes
+            .Where(outcome => outcome.Value.LeavesNull)
+            .ToDictionary(outcome => outcome.Key, _ => 0);
         while (pending.Count > 0)
         {
             var probes = ExhaustivenessProbe.Run(
                 probeCompilation,
                 model.SyntaxTree,
-                pending.ToImmutableDictionary(entry => entry.Key, entry => targets[entry.Key].Isolating(entry.Value)),
-                context.CancellationToken);
+                pending.ToImmutableDictionary(
+                    entry => entry.Key,
+                    entry => targets[entry.Key].Isolating(entry.Value)
+                ),
+                context.CancellationToken
+            );
             var next = new Dictionary<SwitchExpressionSyntax, int>();
-            foreach (var (switchExpression, index) in pending.Select(entry => (entry.Key, entry.Value)))
+            foreach (
+                var (switchExpression, index) in pending.Select(entry => (entry.Key, entry.Value))
+            )
             {
                 var position = targets[switchExpression].Positions[index];
                 if (probes[switchExpression].LeavesNull)
-                    context.ReportDiagnostic(Diagnostic.Create(
-                        Rule,
-                        switchExpression.SwitchKeyword.GetLocation(),
-                        ImmutableDictionary<string, string?>.Empty.Add(NullPatternProperty, position.Path.Wrap("null")),
-                        position.Union!.Name));
+                    context.ReportDiagnostic(
+                        Diagnostic.Create(
+                            Rule,
+                            switchExpression.SwitchKeyword.GetLocation(),
+                            ImmutableDictionary<string, string?>.Empty.Add(
+                                NullPatternProperty,
+                                position.Path.Wrap("null")
+                            ),
+                            position.Union!.Name
+                        )
+                    );
                 else if (index + 1 < targets[switchExpression].Positions.Length)
                     next.Add(switchExpression, index + 1);
             }
@@ -101,20 +120,40 @@ public sealed class UnionNullAnalyzer : DiagnosticAnalyzer
     /// 入れ子が上限を超える switch 式は含めない対象</returns>
     private static ImmutableDictionary<SwitchExpressionSyntax, Target> Targets(
         SemanticModel model,
-        System.Threading.CancellationToken cancellationToken)
+        System.Threading.CancellationToken cancellationToken
+    )
     {
         var targets = ImmutableDictionary.CreateBuilder<SwitchExpressionSyntax, Target>();
-        foreach (var node in model.SyntaxTree.GetRoot(cancellationToken).DescendantNodes().OfType<SwitchExpressionSyntax>())
+        foreach (
+            var node in model
+                .SyntaxTree.GetRoot(cancellationToken)
+                .DescendantNodes()
+                .OfType<SwitchExpressionSyntax>()
+        )
         {
-            if (PositionCollector.Collect(model.GetOperation(node, cancellationToken)) is not { } positions)
+            if (
+                PositionCollector.Collect(model.GetOperation(node, cancellationToken))
+                is not { } positions
+            )
                 continue;
 
             ImmutableArray<PatternPosition> values =
             [
                 .. positions.Where(position =>
-                    position is { Union: { } union, MatchesUnion: false } && UnionTypeSet.HasNullableCase(union)),
+                    position is { Union: { } union, MatchesUnion: false }
+                    && UnionTypeSet.HasNullableCase(union)
+                ),
             ];
-            if (values.IsEmpty || FillerPatterns.For(positions, new TypeText(model, node.SpanStart), model.Compilation, opened: false) is not { } plan)
+            if (
+                values.IsEmpty
+                || FillerPatterns.For(
+                    positions,
+                    new TypeText(model, node.SpanStart),
+                    model.Compilation,
+                    opened: false
+                )
+                    is not { } plan
+            )
                 continue;
 
             targets.Add(node, new Target(plan, values));
@@ -134,6 +173,9 @@ public sealed class UnionNullAnalyzer : DiagnosticAnalyzer
         /// <remarks>元の arm の到達の判定を変えない元の arm の後の配置
         /// 残る値: その位置が null の値だけ</remarks>
         internal FillerPlan Isolating(int index) =>
-            Plan with { Trailing = Plan.Trailing.Add(Positions[index].Path.Wrap("not null")) };
+            Plan with
+            {
+                Trailing = Plan.Trailing.Add(Positions[index].Path.Wrap("not null")),
+            };
     }
 }

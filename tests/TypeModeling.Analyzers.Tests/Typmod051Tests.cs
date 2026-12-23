@@ -15,8 +15,16 @@ public sealed class Typmod051Tests
     /// <param name="reason">期待する理由</param>
     [Test]
     [Arguments("int range, int high", "range", "property 'Range' は型の名前と同じ")]
-    [Arguments("int low, int equals", "equals", "property 'Equals' は生成するか object から継ぐ member と同じ名前")]
-    [Arguments("int low, int deconstruct", "deconstruct", "property 'Deconstruct' は生成するか object から継ぐ member と同じ名前")]
+    [Arguments(
+        "int low, int equals",
+        "equals",
+        "property 'Equals' は生成するか object から継ぐ member と同じ名前"
+    )]
+    [Arguments(
+        "int low, int deconstruct",
+        "deconstruct",
+        "property 'Deconstruct' は生成するか object から継ぐ member と同じ名前"
+    )]
     [Arguments("int low, int Low", "Low", "property 'Low' は引数 'low' の property と同じ名前")]
     public async Task Typmod051_reports_a_parameter_that_cannot_be_a_property(
         string parameters,
@@ -39,17 +47,24 @@ public sealed class Typmod051Tests
         );
 
         var diagnostic = result.GeneratorDiagnostics.Single();
-        var tree = diagnostic.Location.SourceTree ?? throw new InvalidOperationException("TYPMOD051 が引数の宣言を指していない。");
+        var tree = diagnostic.Location.SourceTree
+            ?? throw new InvalidOperationException("TYPMOD051 が引数の宣言を指していない。");
         var text = await tree.GetTextAsync(CancellationToken.None);
         await Assert.That(diagnostic.Id).IsEqualTo("TYPMOD051");
         await Assert.That(diagnostic.Severity).IsEqualTo(DiagnosticSeverity.Error);
         await Assert
-            .That(diagnostic.Descriptor.Title.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .That(
+                diagnostic.Descriptor.Title.ToString(
+                    System.Globalization.CultureInfo.InvariantCulture
+                )
+            )
             .IsEqualTo("複数 field の値オブジェクトの、property の名前にならない Parse の引数");
         await Assert.That(text.ToString(diagnostic.Location.SourceSpan)).IsEqualTo(parameter);
         await Assert
             .That(diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture))
-            .IsEqualTo($"値オブジェクト 'Range' の Parse の引数 '{parameter}' から作る {reason}。引数の名前を変える。");
+            .IsEqualTo(
+                $"値オブジェクト 'Range' の Parse の引数 '{parameter}' から作る {reason}。引数の名前を変える。"
+            );
         await Assert.That(result.GeneratedSources).IsEmpty();
     }
 
@@ -58,7 +73,9 @@ public sealed class Typmod051Tests
     [Test]
     [Arguments("public sealed partial class Range")]
     [Arguments("public readonly partial struct Range")]
-    public async Task Typmod051_does_not_report_and_generates_for_distinct_field_names(string declaration)
+    public async Task Typmod051_does_not_report_and_generates_for_distinct_field_names(
+        string declaration
+    )
     {
         var result = RunGenerator(
             $$"""

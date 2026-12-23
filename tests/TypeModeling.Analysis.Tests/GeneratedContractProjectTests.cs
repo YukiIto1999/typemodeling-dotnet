@@ -10,7 +10,10 @@ namespace TypeModeling.Analysis.Tests;
 /// props の取り込みが届くときの通過
 /// 届かないときのどこから参照されても起きる TYPMOD204 の失敗</remarks>
 [NotInParallel]
-[Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.SolutionCoverage))]
+[Verifies(
+    typeof(AnalysisIntegrityCapabilities),
+    nameof(AnalysisIntegrityCapabilities.SolutionCoverage)
+)]
 public sealed class GeneratedContractProjectTests
 {
     /// <summary>solution に載る生成 project の props が届くときの build の成功</summary>

@@ -17,23 +17,35 @@
   -->
   <Target Name="RequireTypeModelingAnalysisReach" BeforeTargets="Build;Rebuild">
     <ItemGroup>
-      <_TypeModelingSolutionProject Include="@(ProjectReference->'%(FullPath)')" Condition="'%(Extension)' == '.csproj'" />
+      <_TypeModelingSolutionProject
+        Include="@(ProjectReference->'%(FullPath)')"
+        Condition="'%(Extension)' == '.csproj'"
+      />
     </ItemGroup>
-    <MSBuild Projects="@(_TypeModelingSolutionProject)"
-             Targets="TypeModelingAnalysisState"
-             SkipNonexistentTargets="true">
+    <MSBuild
+      Projects="@(_TypeModelingSolutionProject)"
+      Targets="TypeModelingAnalysisState"
+      SkipNonexistentTargets="true"
+    >
       <Output TaskParameter="TargetOutputs" ItemName="_TypeModelingProjectState" />
     </MSBuild>
     <ItemGroup>
       <_TypeModelingReachedProject Include="@(_TypeModelingProjectState->WithMetadataValue('Reached', 'true')->'%(FullPath)')" />
-      <_TypeModelingUnreachedProject Include="@(_TypeModelingSolutionProject)" Exclude="@(_TypeModelingReachedProject)" />
+      <_TypeModelingUnreachedProject
+        Include="@(_TypeModelingSolutionProject)"
+        Exclude="@(_TypeModelingReachedProject)"
+      />
       <_TypeModelingUnreachedReference Include="@(_TypeModelingProjectState->WithMetadataValue('Reached', 'false'))" />
     </ItemGroup>
-    <Error Code="TYPMOD204"
-           Condition="'@(_TypeModelingUnreachedProject)' != ''"
-           Text="TypeModeling.Analysis.props が届いていない project がある: @(_TypeModelingUnreachedProject, ', ')。ImportDirectoryBuildProps を false にせず、親を import しない Directory.Build.props の下に置かない。" />
-    <Error Code="TYPMOD204"
-           Condition="'@(_TypeModelingUnreachedReference)' != ''"
-           Text="solution の project が ProjectReference で参照する project に、TypeModeling.Analysis.props が届いていない: @(_TypeModelingUnreachedReference->'%(FullPath)(参照元 %(ReferencedBy))', ', ')。参照される project も、ImportDirectoryBuildProps を false にせず、親を import しない Directory.Build.props の下に置かない。" />
+    <Error
+      Code="TYPMOD204"
+      Condition="'@(_TypeModelingUnreachedProject)' != ''"
+      Text="TypeModeling.Analysis.props が届いていない project がある: @(_TypeModelingUnreachedProject, ', ')。ImportDirectoryBuildProps を false にせず、親を import しない Directory.Build.props の下に置かない。"
+    />
+    <Error
+      Code="TYPMOD204"
+      Condition="'@(_TypeModelingUnreachedReference)' != ''"
+      Text="solution の project が ProjectReference で参照する project に、TypeModeling.Analysis.props が届いていない: @(_TypeModelingUnreachedReference->'%(FullPath)(参照元 %(ReferencedBy))', ', ')。参照される project も、ImportDirectoryBuildProps を false にせず、親を import しない Directory.Build.props の下に置かない。"
+    />
   </Target>
 </Project>

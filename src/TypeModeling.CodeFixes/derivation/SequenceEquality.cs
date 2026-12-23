@@ -40,14 +40,21 @@ internal sealed class SequenceEquality
     private readonly bool _annotations;
     private readonly bool _notPattern;
 
-    private SequenceEquality(INamedTypeSymbol type, IReadOnlyList<Member> members, bool annotations, bool notPattern)
+    private SequenceEquality(
+        INamedTypeSymbol type,
+        IReadOnlyList<Member> members,
+        bool annotations,
+        bool notPattern
+    )
     {
         _type = type;
         _members = members;
         _annotations = annotations;
         _notPattern = notPattern;
         _format = annotations
-            ? SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier)
+            ? SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(
+                SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier
+            )
             : SymbolDisplayFormat.FullyQualifiedFormat;
     }
 
@@ -59,13 +66,22 @@ internal sealed class SequenceEquality
     /// <param name="cancellationToken">取り消しの token</param>
     /// <returns>本文
     /// 参照で比べる member に列でないものがあるか利用者が GetHashCode を書いたか member が上限を超えるときの null</returns>
-    internal static SequenceEquality? Of(INamedTypeSymbol type, SemanticModel model, int position, CancellationToken cancellationToken)
+    internal static SequenceEquality? Of(
+        INamedTypeSymbol type,
+        SemanticModel model,
+        int position,
+        CancellationToken cancellationToken
+    )
     {
         if (type.GetMembers("GetHashCode").Any(IsWrittenByUser))
             return null;
 
         var members = new List<Member>();
-        foreach (var field in type.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && !field.IsConst))
+        foreach (
+            var field in type.GetMembers()
+                .OfType<IFieldSymbol>()
+                .Where(field => !field.IsStatic && !field.IsConst)
+        )
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (members.Count == MemberBudget)
@@ -85,7 +101,9 @@ internal sealed class SequenceEquality
             return null;
 
         var annotations = model.GetNullableContext(position).AnnotationsEnabled();
-        var notPattern = ((CSharpParseOptions)model.SyntaxTree.Options).LanguageVersion >= LanguageVersion.CSharp9;
+        var notPattern =
+            ((CSharpParseOptions)model.SyntaxTree.Options).LanguageVersion
+            >= LanguageVersion.CSharp9;
         return new SequenceEquality(type, members, annotations, notPattern);
     }
 
@@ -108,10 +126,21 @@ internal sealed class SequenceEquality
         }
 
         conditions.AddRange(_members.Select(MemberEquality));
-        var lines = new List<SequenceEqualityLine> { new(0, $"public {modifier}bool Equals({operand} other) =>") };
-        lines.AddRange(conditions.Select((condition, index) => new SequenceEqualityLine(
-            1,
-            (index == 0 ? "" : "&& ") + condition + (index == conditions.Count - 1 ? ";" : ""))));
+        var lines = new List<SequenceEqualityLine>
+        {
+            new(0, $"public {modifier}bool Equals({operand} other) =>"),
+        };
+        lines.AddRange(
+            conditions.Select(
+                (condition, index) =>
+                    new SequenceEqualityLine(
+                        1,
+                        (index == 0 ? "" : "&& ")
+                            + condition
+                            + (index == conditions.Count - 1 ? ";" : "")
+                    )
+            )
+        );
         return lines;
     }
 
@@ -171,13 +200,15 @@ internal sealed class SequenceEquality
     /// null の値は 0</summary>
     private static string Combine(string value, ITypeSymbol type)
     {
-        var hash = type.IsValueType && type.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T
-            ? $"{value}.GetHashCode()"
-            : $"({value} is null ? 0 : {value}.GetHashCode())";
+        var hash =
+            type.IsValueType && type.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T
+                ? $"{value}.GetHashCode()"
+                : $"({value} is null ? 0 : {value}.GetHashCode())";
         return $"hash = unchecked(hash * 31 + {hash});";
     }
 
-    private string NotNull(string value) => _notPattern ? $"{value} is not null" : $"!({value} is null)";
+    private string NotNull(string value) =>
+        _notPattern ? $"{value} is not null" : $"!({value} is null)";
 
     private string Display(ITypeSymbol type) => type.ToDisplayString(_format);
 
@@ -190,8 +221,11 @@ internal sealed class SequenceEquality
         if (type is IArrayTypeSymbol array)
             return array.IsSZArray ? array.ElementType : null;
 
-        var elements = type.AllInterfaces
-            .Where(contract => contract is { Name: "IList" or "IReadOnlyList", Arity: 1 } && contract.ContainingNamespace.ToDisplayString() == "System.Collections.Generic")
+        var elements = type
+            .AllInterfaces.Where(contract =>
+                contract is { Name: "IList" or "IReadOnlyList", Arity: 1 }
+                && contract.ContainingNamespace.ToDisplayString() == "System.Collections.Generic"
+            )
             .Select(contract => contract.TypeArguments[0])
             .Distinct<ITypeSymbol>(SymbolEqualityComparer.Default)
             .ToArray();
@@ -202,7 +236,12 @@ internal sealed class SequenceEquality
     /// compiler の合成と generator の生成の除外</summary>
     private static bool IsWrittenByUser(ISymbol member) =>
         !member.IsImplicitlyDeclared
-        && !member.GetAttributes().Any(data => data.AttributeClass?.ToDisplayString() == "System.CodeDom.Compiler.GeneratedCodeAttribute");
+        && !member
+            .GetAttributes()
+            .Any(data =>
+                data.AttributeClass?.ToDisplayString()
+                == "System.CodeDom.Compiler.GeneratedCodeAttribute"
+            );
 
     /// <summary>field を読む名前
     /// 自動実装の property と field 風の event での宣言の名前</summary>

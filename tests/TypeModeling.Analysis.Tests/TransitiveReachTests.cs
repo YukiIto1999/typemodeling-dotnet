@@ -9,7 +9,10 @@ namespace TypeModeling.Analysis.Tests;
 /// <remarks>旧 inventory の solution の推移閉包の全ての project の検査
 /// 直接載る project だけの検査での閉包の中の届かない project の analyzer なしの compile の恐れ</remarks>
 [NotInParallel]
-[Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.SolutionCoverage))]
+[Verifies(
+    typeof(AnalysisIntegrityCapabilities),
+    nameof(AnalysisIntegrityCapabilities.SolutionCoverage)
+)]
 public sealed class TransitiveReachTests
 {
     /// <summary>複数の framework を build する取り込みが届く project の framework の宣言</summary>
@@ -52,13 +55,12 @@ public sealed class TransitiveReachTests
     /// <param name="body">project に足す ItemGroup</param>
     /// <param name="frameworks">TargetFramework か TargetFrameworks の宣言</param>
     /// <returns>csproj の内容</returns>
-    private static string Project(string body, string frameworks) =>
-        $"""
-            <Project Sdk="Microsoft.NET.Sdk">
-              <PropertyGroup>{frameworks}</PropertyGroup>
-              {body}
-            </Project>
-            """;
+    private static string Project(string body, string frameworks) => $"""
+        <Project Sdk="Microsoft.NET.Sdk">
+          <PropertyGroup>{frameworks}</PropertyGroup>
+          {body}
+        </Project>
+        """;
 
     /// <summary>ProjectReference の ItemGroup</summary>
     /// <param name="include">参照先の参照元からの相対 path</param>

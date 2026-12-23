@@ -10,7 +10,9 @@ public sealed partial class SampleLabel
     /// <param name="value">検証していない文字列</param>
     /// <returns>ラベルか空白だけの失敗</returns>
     public static Result<SampleLabel, string> Parse(string value) =>
-        string.IsNullOrWhiteSpace(value) ? Result.Failed("blank") : Result.Succeeded(new SampleLabel(value));
+        string.IsNullOrWhiteSpace(value)
+            ? Result.Failed("blank")
+            : Result.Succeeded(new SampleLabel(value));
 }
 
 /// <summary>任意の整数を包む比較できる struct の値オブジェクト</summary>
@@ -20,7 +22,8 @@ public readonly partial struct SampleLevel
     /// <summary>整数の受け入れ</summary>
     /// <param name="value">水準の整数</param>
     /// <returns>常に成功する水準</returns>
-    public static Result<SampleLevel, string> Parse(int value) => Result.Succeeded(new SampleLevel(value));
+    public static Result<SampleLevel, string> Parse(int value) =>
+        Result.Succeeded(new SampleLevel(value));
 }
 
 /// <summary>負でない整数を包む単位の付いた struct の値オブジェクト</summary>
@@ -56,7 +59,9 @@ public readonly partial struct SampleEntry
     /// 無いときは null</param>
     /// <returns>項目か空白だけの名前の失敗</returns>
     public static Result<SampleEntry, string> Parse(string name, int? rank) =>
-        string.IsNullOrWhiteSpace(name) ? Result.Failed("blank") : Result.Succeeded(new SampleEntry(name, rank));
+        string.IsNullOrWhiteSpace(name)
+            ? Result.Failed("blank")
+            : Result.Succeeded(new SampleEntry(name, rank));
 }
 
 /// <summary>JSON の object として読み書きする座標</summary>
@@ -71,7 +76,8 @@ public sealed partial class SampleSpot
     /// <summary>座標の受け入れ</summary>
     /// <param name="value">地点の座標</param>
     /// <returns>常に成功する地点</returns>
-    public static Result<SampleSpot, string> Parse(SampleCoordinates value) => Result.Succeeded(new SampleSpot(value));
+    public static Result<SampleSpot, string> Parse(SampleCoordinates value) =>
+        Result.Succeeded(new SampleSpot(value));
 }
 
 /// <summary>名前と JSON の object の座標を持つ複数 field の class の値オブジェクト</summary>
@@ -83,5 +89,7 @@ public sealed partial class SamplePin
     /// <param name="at">座標</param>
     /// <returns>目印か空白だけの名前の失敗</returns>
     public static Result<SamplePin, string> Parse(string name, SampleCoordinates at) =>
-        string.IsNullOrWhiteSpace(name) ? Result.Failed("blank") : Result.Succeeded(new SamplePin(name, at));
+        string.IsNullOrWhiteSpace(name)
+            ? Result.Failed("blank")
+            : Result.Succeeded(new SamplePin(name, at));
 }

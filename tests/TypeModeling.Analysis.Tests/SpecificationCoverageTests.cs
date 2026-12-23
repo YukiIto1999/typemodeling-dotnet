@@ -13,5 +13,15 @@ public sealed class SpecificationCoverageTests
     /// <returns>確認の完了</returns>
     [Test]
     public async Task Every_capability_this_project_verifies_is_named_by_a_test() =>
-        await Assert.That(string.Join("\n", VerificationCoverage.Reconcile(typeof(SpecificationCoverageTests).Assembly, Verification.BuildIntegration))).IsEmpty();
+        await Assert
+            .That(
+                string.Join(
+                    "\n",
+                    VerificationCoverage.Reconcile(
+                        typeof(SpecificationCoverageTests).Assembly,
+                        Verification.BuildIntegration
+                    )
+                )
+            )
+            .IsEmpty();
 }

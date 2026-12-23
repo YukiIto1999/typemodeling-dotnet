@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <!-- TypeModeling.Tests の source の TypeModeling の netstandard2.0 の build に対する実行 -->
   <PropertyGroup>
     <AssemblyName>TypeModeling.Tests.NetStandard20</AssemblyName>
@@ -9,5 +8,4 @@
 
   <Import Project="../TypeModeling.Tests/RuntimeLawTests.props" />
   <Import Project="../../src/TypeModeling/NetStandard20Dependencies.props" />
-
 </Project>

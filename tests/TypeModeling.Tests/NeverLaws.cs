@@ -34,8 +34,12 @@ public sealed class NeverLaws
     {
         Result<int, Never> always = Result.Succeeded(3);
         Result<Never, string> never = Result.Failed("e");
-        await Assert.That(always.Match(value => value, failure => failure.Absurd<int>())).IsEqualTo(3);
-        await Assert.That(never.Match(value => value.Absurd<string>(), failure => failure)).IsEqualTo("e");
+        await Assert
+            .That(always.Match(value => value, failure => failure.Absurd<int>()))
+            .IsEqualTo(3);
+        await Assert
+            .That(never.Match(value => value.Absurd<string>(), failure => failure))
+            .IsEqualTo("e");
 
         if (RuntimeHelpers.GetUninitializedObject(typeof(Never)) is not Never forged)
             throw new InvalidOperationException("構築を経ない Never の値を作れなかった。");

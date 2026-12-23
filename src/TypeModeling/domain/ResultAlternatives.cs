@@ -19,8 +19,8 @@ public static class ResultAlternatives
     /// </returns>
     public static Result<TValue, TFailureNext> Or<TValue, TFailure, TFailureNext>(
         this Result<TValue, TFailure> result,
-        Result<TValue, TFailureNext> alternative) =>
-        result.IsFailed(out _, out var value) ? alternative : Result.Succeeded(value);
+        Result<TValue, TFailureNext> alternative
+    ) => result.IsFailed(out _, out var value) ? alternative : Result.Succeeded(value);
 
     /// <summary>
     /// 選択
@@ -41,6 +41,9 @@ public static class ResultAlternatives
     /// </returns>
     public static Result<TValue, TFailureNext> OrElse<TValue, TFailure, TFailureNext>(
         this Result<TValue, TFailure> result,
-        Func<TFailure, Result<TValue, TFailureNext>> alternative) =>
-        result.IsFailed(out var failed, out var value) ? alternative(failed.Failure) : Result.Succeeded(value);
+        Func<TFailure, Result<TValue, TFailureNext>> alternative
+    ) =>
+        result.IsFailed(out var failed, out var value)
+            ? alternative(failed.Failure)
+            : Result.Succeeded(value);
 }

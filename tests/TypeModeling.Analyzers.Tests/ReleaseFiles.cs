@@ -133,9 +133,9 @@ internal static class ReleaseFiles
 
     private static string Load(string name)
     {
-        using var stream =
-            typeof(ReleaseFiles).Assembly.GetManifestResourceStream($"releases/{name}")
-            ?? throw new InvalidOperationException($"releases/{name} が埋め込まれていない");
+        using var stream = typeof(ReleaseFiles).Assembly.GetManifestResourceStream(
+            $"releases/{name}"
+        ) ?? throw new InvalidOperationException($"releases/{name} が埋め込まれていない");
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
     }

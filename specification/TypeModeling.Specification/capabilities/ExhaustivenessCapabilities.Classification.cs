@@ -30,12 +30,21 @@ public static partial class ExhaustivenessCapabilities
                 "C# は利用者が定義する pattern を持たない。"
             )
             {
-                EnforcedBy = [Diagnostics.ExhaustiveStatementMissesCase, Diagnostics.ClosedSwitchNotExhaustive, Diagnostics.ClosedEnumUnnamedValue],
+                EnforcedBy =
+                [
+                    Diagnostics.ExhaustiveStatementMissesCase,
+                    Diagnostics.ClosedSwitchNotExhaustive,
+                    Diagnostics.ClosedEnumUnnamedValue,
+                ],
             }
         ),
         Verifications = [Verification.Corpus],
     };
 
     private static Form Classifier =>
-        new("ClassifierFunction", "Classify(n) switch { Parity.Even => …, Parity.Odd => … }(分類の関数は [Closed] enum、閉じた型、Option を返す。7.3 は switch 文)", CSharp73);
+        new(
+            "ClassifierFunction",
+            "Classify(n) switch { Parity.Even => …, Parity.Odd => … }(分類の関数は [Closed] enum、閉じた型、Option を返す。7.3 は switch 文)",
+            CSharp73
+        );
 }

@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>TypeModeling.Analyzers.Tests</AssemblyName>
@@ -17,13 +16,23 @@
     <ProjectReference Include="../../specification/TypeModeling.Specification/TypeModeling.Specification.csproj" />
     <!-- テストメソッドの名前は仕様を表すスネークケースの文
          抑止はその名前の CA1707 だけ -->
-    <ProjectReference Include="../TypeModeling.TestNames/TypeModeling.TestNames.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference
+      Include="../TypeModeling.TestNames/TypeModeling.TestNames.csproj"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+    />
   </ItemGroup>
 
   <!-- 照合の対象の release の表と build の診断を出す MSBuild のファイル -->
   <ItemGroup>
-    <EmbeddedResource Include="../../src/TypeModeling.Analyzers/AnalyzerReleases.*.md" LogicalName="releases/%(Filename)%(Extension)" />
-    <EmbeddedResource Include="../../TypeModeling.Analysis.props;../../TypeModeling.Solution.targets" LogicalName="build/%(Filename)%(Extension)" />
+    <EmbeddedResource
+      Include="../../src/TypeModeling.Analyzers/AnalyzerReleases.*.md"
+      LogicalName="releases/%(Filename)%(Extension)"
+    />
+    <EmbeddedResource
+      Include="../../TypeModeling.Analysis.props;../../TypeModeling.Solution.targets"
+      LogicalName="build/%(Filename)%(Extension)"
+    />
   </ItemGroup>
 
   <ItemGroup>
@@ -38,7 +47,9 @@
 
   <ItemGroup>
     <!-- corpus の移行のセルと同じ手順での code fix の適用 -->
-    <Compile Include="../TypeModeling.Corpus.Tests/shared/CodeFixApplication.cs" Link="shared/CodeFixApplication.cs" />
+    <Compile
+      Include="../TypeModeling.Corpus.Tests/shared/CodeFixApplication*.cs"
+      Link="shared/%(Filename)%(Extension)"
+    />
   </ItemGroup>
-
 </Project>

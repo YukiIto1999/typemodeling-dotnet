@@ -30,10 +30,13 @@ public sealed class AddMissingCasesFix : CodeFixProvider
     private const string EquivalenceKey = "TypeModeling.AddMissingCases";
 
     /// <summary>足す節の本体</summary>
-    private static readonly StatementSyntax Throw = SyntaxFactory.ParseStatement("throw new global::System.NotImplementedException();");
+    private static readonly StatementSyntax Throw = SyntaxFactory.ParseStatement(
+        "throw new global::System.NotImplementedException();"
+    );
 
     /// <summary>直す診断</summary>
-    public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["TYPMOD025", "TYPMOD033"];
+    public override ImmutableArray<string> FixableDiagnosticIds { get; } =
+    ["TYPMOD025", "TYPMOD033"];
 
     /// <summary>文書と solution の全ての診断の一度での修正</summary>
     /// <returns>診断ごとの書き換えをまとめる既定の FixAll</returns>
@@ -45,21 +48,40 @@ public sealed class AddMissingCasesFix : CodeFixProvider
     /// 足す葉が無いときの登録の省略</returns>
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
-        var root = await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
-        var model = await context.Document.GetSemanticModelAsync(context.CancellationToken).ConfigureAwait(false);
-        if (model is null || root?.FindNode(context.Span).FirstAncestorOrSelf<SwitchStatementSyntax>() is not { } statement)
+        var root = await context
+            .Document.GetSyntaxRootAsync(context.CancellationToken)
+            .ConfigureAwait(false);
+        var model = await context
+            .Document.GetSemanticModelAsync(context.CancellationToken)
+            .ConfigureAwait(false);
+        if (
+            model is null
+            || root?.FindNode(context.Span).FirstAncestorOrSelf<SwitchStatementSyntax>()
+                is not { } statement
+        )
             return;
 
         var missing = MissingCases.Of(statement, model, context.CancellationToken);
         if (missing.IsEmpty)
             return;
 
-        var fallback = statement.Sections.FirstOrDefault(section => section.Labels.Any(label => label is DefaultSwitchLabelSyntax));
+        var fallback = statement.Sections.FirstOrDefault(section =>
+            section.Labels.Any(label => label is DefaultSwitchLabelSyntax)
+        );
         var neighbour = fallback ?? statement.Sections.LastOrDefault();
         var layout = neighbour is null ? null : SectionLayout.Of(statement, neighbour);
-        var added = missing.Select(leaf => SyntaxFactory.SwitchSection(
-            SyntaxFactory.SingletonList(Label(leaf, layout)),
-            SyntaxFactory.SingletonList(layout is null ? Throw : Throw.WithLeadingTrivia(layout.StatementLeading).WithTrailingTrivia(layout.StatementTrailing))));
+        var added = missing.Select(leaf =>
+            SyntaxFactory.SwitchSection(
+                SyntaxFactory.SingletonList(Label(leaf, layout)),
+                SyntaxFactory.SingletonList(
+                    layout is null
+                        ? Throw
+                        : Throw
+                            .WithLeadingTrivia(layout.StatementLeading)
+                            .WithTrailingTrivia(layout.StatementTrailing)
+                )
+            )
+        );
         var sections = fallback is null
             ? statement.Sections.AddRange(added)
             : statement.Sections.InsertRange(statement.Sections.IndexOf(fallback), added);
@@ -67,8 +89,16 @@ public sealed class AddMissingCasesFix : CodeFixProvider
             ? statement.WithSections(sections).WithAdditionalAnnotations(Formatter.Annotation)
             : statement.WithSections(sections);
         context.RegisterCodeFix(
-            CodeAction.Create(Title, _ => Task.FromResult(context.Document.WithSyntaxRoot(root.ReplaceNode(statement, rewritten))), EquivalenceKey),
-            context.Diagnostics);
+            CodeAction.Create(
+                Title,
+                _ =>
+                    Task.FromResult(
+                        context.Document.WithSyntaxRoot(root.ReplaceNode(statement, rewritten))
+                    ),
+                EquivalenceKey
+            ),
+            context.Diagnostics
+        );
     }
 
     /// <summary>葉の case のラベル</summary>
@@ -81,12 +111,32 @@ public sealed class AddMissingCasesFix : CodeFixProvider
     {
         var keyword = layout is null
             ? SyntaxFactory.Token(SyntaxKind.CaseKeyword).WithTrailingTrivia(SyntaxFactory.Space)
-            : SyntaxFactory.Token(layout.LabelLeading, SyntaxKind.CaseKeyword, SyntaxFactory.TriviaList(SyntaxFactory.Space));
-        var colon = layout is null ? SyntaxFactory.Token(SyntaxKind.ColonToken) : SyntaxFactory.Token(default, SyntaxKind.ColonToken, layout.ColonTrailing);
+            : SyntaxFactory.Token(
+                layout.LabelLeading,
+                SyntaxKind.CaseKeyword,
+                SyntaxFactory.TriviaList(SyntaxFactory.Space)
+            );
+        var colon = layout is null
+            ? SyntaxFactory.Token(SyntaxKind.ColonToken)
+            : SyntaxFactory.Token(default, SyntaxKind.ColonToken, layout.ColonTrailing);
         if (leaf.IsConstant)
-            return SyntaxFactory.CaseSwitchLabel(keyword, SyntaxFactory.ParseExpression(leaf.Name).WithAdditionalAnnotations(Simplifier.Annotation), colon);
+            return SyntaxFactory.CaseSwitchLabel(
+                keyword,
+                SyntaxFactory
+                    .ParseExpression(leaf.Name)
+                    .WithAdditionalAnnotations(Simplifier.Annotation),
+                colon
+            );
 
-        var type = SyntaxFactory.ParseTypeName(leaf.Name).WithTrailingTrivia(SyntaxFactory.Space).WithAdditionalAnnotations(Simplifier.Annotation);
-        return SyntaxFactory.CasePatternSwitchLabel(keyword, SyntaxFactory.DeclarationPattern(type, SyntaxFactory.DiscardDesignation()), whenClause: null, colon);
+        var type = SyntaxFactory
+            .ParseTypeName(leaf.Name)
+            .WithTrailingTrivia(SyntaxFactory.Space)
+            .WithAdditionalAnnotations(Simplifier.Annotation);
+        return SyntaxFactory.CasePatternSwitchLabel(
+            keyword,
+            SyntaxFactory.DeclarationPattern(type, SyntaxFactory.DiscardDesignation()),
+            whenClause: null,
+            colon
+        );
     }
 }

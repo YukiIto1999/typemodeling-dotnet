@@ -32,7 +32,10 @@ public sealed class AddNullArmFixTests
 
     private static readonly FixEnvironment Probe = new(
         new CSharpParseOptions(LanguageVersion.CSharp14),
-        new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable),
+        new CSharpCompilationOptions(
+            OutputKind.DynamicallyLinkedLibrary,
+            nullableContextOptions: NullableContextOptions.Enable
+        ),
         CompilationReferences.Platform,
         [new UnionGenerator().AsSourceGenerator()],
         [new UnionNullAnalyzer()],
@@ -59,7 +62,8 @@ public sealed class AddNullArmFixTests
                     Dog d => "dog",
                     null => throw new global::System.NotImplementedException(),
                 };
-        """)]
+        """
+    )]
     [Arguments(
         """
 
@@ -75,13 +79,19 @@ public sealed class AddNullArmFixTests
                     Dog d => "dog",
                     null => throw new global::System.NotImplementedException()
                 };
-        """)]
+        """
+    )]
     [Arguments(
         " { Cat c => \"cat\", Dog d => \"dog\" };",
-        " { Cat c => \"cat\", Dog d => \"dog\", null => throw new global::System.NotImplementedException() };")]
+        " { Cat c => \"cat\", Dog d => \"dog\", null => throw new global::System.NotImplementedException() };"
+    )]
     public async Task Null_arm_is_appended_in_the_layout_of_the_arms(string arms, string fixedArms)
     {
-        var (migrated, failure) = await CodeFixApplication.Apply(new FixSources(Source(arms), null), SpecifiedFixes.AddNullArm, Probe);
+        var (migrated, failure) = await CodeFixApplication.Apply(
+            new FixSources(Source(arms), null),
+            SpecifiedFixes.AddNullArm,
+            Probe
+        );
 
         await Assert.That(failure).IsNull();
         await Assert.That(migrated!.Source).IsEqualTo(Source(fixedArms));
@@ -96,34 +106,57 @@ public sealed class AddNullArmFixTests
     [Test]
     [Arguments("(pet.Value, flag)", "(Cat c, _) => \"cat\", (Dog d, _) => \"dog\"", "(null, _)")]
     [Arguments("(flag, pet.Value)", "(_, Cat c) => \"cat\", (_, Dog d) => \"dog\"", "(_, null)")]
-    [Arguments("((pet.Value, flag), 0)", "((Cat c, _), _) => \"cat\", ((Dog d, _), _) => \"dog\"", "((null, _), _)")]
-    [Arguments("(pet.Value, other.Value)", "(null, _) => \"none\", (_, Cat) => \"cat\", (_, Dog) => \"dog\"", "(_, null)")]
-    public async Task Null_arm_names_the_tuple_element_that_leaves_null(string input, string arms, string nullArm)
+    [Arguments(
+        "((pet.Value, flag), 0)",
+        "((Cat c, _), _) => \"cat\", ((Dog d, _), _) => \"dog\"",
+        "((null, _), _)"
+    )]
+    [Arguments(
+        "(pet.Value, other.Value)",
+        "(null, _) => \"none\", (_, Cat) => \"cat\", (_, Dog) => \"dog\"",
+        "(_, null)"
+    )]
+    public async Task Null_arm_names_the_tuple_element_that_leaves_null(
+        string input,
+        string arms,
+        string nullArm
+    )
     {
         var (migrated, failure) = await CodeFixApplication.Apply(
             new FixSources(TupleSource(input, arms), null),
             SpecifiedFixes.AddNullArm,
-            Probe);
+            Probe
+        );
 
         await Assert.That(failure).IsNull();
-        await Assert.That(migrated!.Source)
-            .IsEqualTo(TupleSource(input, arms + $", {nullArm} => throw new global::System.NotImplementedException()"));
+        await Assert
+            .That(migrated!.Source)
+            .IsEqualTo(
+                TupleSource(
+                    input,
+                    arms + $", {nullArm} => throw new global::System.NotImplementedException()"
+                )
+            );
         await Assert.That(Errors(await Run(migrated.Source))).IsEmpty();
     }
 
     private static string Source(string arms) =>
-        Declarations + """
+        Declarations
+        + """
             public static class Use
             {
                 public static string Describe(Pet pet) =>
                     pet.Value switch
-            """ + arms + """
+            """
+        + arms
+        + """
 
             }
             """;
 
     private static string TupleSource(string input, string arms) =>
-        Declarations + $$"""
+        Declarations
+        + $$"""
             public static class Use
             {
                 public static string Describe(Pet pet, Pet other, bool flag) =>

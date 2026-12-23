@@ -57,7 +57,8 @@ public readonly partial struct Result<TValue, TFailure>
     /// <returns>左辺が前なら true</returns>
     /// <exception cref="ArgumentException">比較できない値どうしの比較</exception>
     /// <exception cref="InvalidOperationException">比較対象に含まれる未初期化の結果</exception>
-    public static bool operator <(Result<TValue, TFailure> left, Result<TValue, TFailure> right) => left.CompareTo(right) < 0;
+    public static bool operator <(Result<TValue, TFailure> left, Result<TValue, TFailure> right) =>
+        left.CompareTo(right) < 0;
 
     /// <summary>左辺が右辺より前か同じかの比較</summary>
     /// <param name="left">左辺</param>
@@ -65,7 +66,8 @@ public readonly partial struct Result<TValue, TFailure>
     /// <returns>左辺が前か同じなら true</returns>
     /// <exception cref="ArgumentException">比較できない値どうしの比較</exception>
     /// <exception cref="InvalidOperationException">比較対象に含まれる未初期化の結果</exception>
-    public static bool operator <=(Result<TValue, TFailure> left, Result<TValue, TFailure> right) => left.CompareTo(right) <= 0;
+    public static bool operator <=(Result<TValue, TFailure> left, Result<TValue, TFailure> right) =>
+        left.CompareTo(right) <= 0;
 
     /// <summary>左辺が右辺より後かの比較</summary>
     /// <param name="left">左辺</param>
@@ -73,7 +75,8 @@ public readonly partial struct Result<TValue, TFailure>
     /// <returns>左辺が後なら true</returns>
     /// <exception cref="ArgumentException">比較できない値どうしの比較</exception>
     /// <exception cref="InvalidOperationException">比較対象に含まれる未初期化の結果</exception>
-    public static bool operator >(Result<TValue, TFailure> left, Result<TValue, TFailure> right) => left.CompareTo(right) > 0;
+    public static bool operator >(Result<TValue, TFailure> left, Result<TValue, TFailure> right) =>
+        left.CompareTo(right) > 0;
 
     /// <summary>左辺が右辺より後か同じかの比較</summary>
     /// <param name="left">左辺</param>
@@ -81,5 +84,6 @@ public readonly partial struct Result<TValue, TFailure>
     /// <returns>左辺が後か同じなら true</returns>
     /// <exception cref="ArgumentException">比較できない値どうしの比較</exception>
     /// <exception cref="InvalidOperationException">比較対象に含まれる未初期化の結果</exception>
-    public static bool operator >=(Result<TValue, TFailure> left, Result<TValue, TFailure> right) => left.CompareTo(right) >= 0;
+    public static bool operator >=(Result<TValue, TFailure> left, Result<TValue, TFailure> right) =>
+        left.CompareTo(right) >= 0;
 }

@@ -1,9 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CsCheck;
+using TUnit.Core;
 using TypeModeling.Domain;
 using TypeModeling.Specification;
-using TUnit.Core;
 
 namespace TypeModeling.Tests;
 
@@ -11,22 +11,30 @@ namespace TypeModeling.Tests;
 [Verifies(typeof(SerializationCapabilities), nameof(SerializationCapabilities.NonEmptyListJson))]
 public sealed class NonEmptyListJsonLaws
 {
-    private static readonly JsonSerializerOptions Options = FrozenJsonOptions.Frozen(new JsonSerializerOptions());
+    private static readonly JsonSerializerOptions Options = FrozenJsonOptions.Frozen(
+        new JsonSerializerOptions()
+    );
 
-    private static readonly JsonSerializerOptions CamelCase =
-        FrozenJsonOptions.Frozen(new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+    private static readonly JsonSerializerOptions CamelCase = FrozenJsonOptions.Frozen(
+        new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }
+    );
 
     /// <summary>要素を順に並べた JSON の配列での並びの書き込みと読み戻した等しい並び</summary>
     [Test]
     public void A_list_round_trips_through_a_JSON_array()
     {
-        Gen.Int.Select(Gen.Int.Array[0, 5]).Sample((head, tail) =>
-        {
-            var list = NonEmptyList.Create(head, tail);
-            var json = JsonSerializer.Serialize(list, Options);
-            return json == "[" + string.Join(",", [head, .. tail]) + "]" &&
-                   list.Equals(JsonSerializer.Deserialize<NonEmptyList<int>>(json, Options));
-        });
+        Gen.Int.Select(Gen.Int.Array[0, 5])
+            .Sample(
+                (head, tail) =>
+                {
+                    var list = NonEmptyList.Create(head, tail);
+                    var json = JsonSerializer.Serialize(list, Options);
+                    return json == "[" + string.Join(",", [head, .. tail]) + "]"
+                        && list.Equals(
+                            JsonSerializer.Deserialize<NonEmptyList<int>>(json, Options)
+                        );
+                }
+            );
     }
 
     /// <summary>与えた設定での要素の読み書きと入れ子の並びの往復</summary>
@@ -37,10 +45,18 @@ public sealed class NonEmptyListJsonLaws
         var nested = NonEmptyList.Create(NonEmptyList.Create(1), NonEmptyList.Create(2, 3));
         var itemsJson = JsonSerializer.Serialize(items, CamelCase);
         var nestedJson = JsonSerializer.Serialize(nested, Options);
-        if (itemsJson != """[{"count":1},{"count":2}]""" || !items.Equals(JsonSerializer.Deserialize<NonEmptyList<Item>>(itemsJson, CamelCase)))
+        if (
+            itemsJson != """[{"count":1},{"count":2}]"""
+            || !items.Equals(JsonSerializer.Deserialize<NonEmptyList<Item>>(itemsJson, CamelCase))
+        )
             throw new InvalidOperationException("要素が設定に従って往復しなかった: " + itemsJson);
 
-        if (nestedJson != "[[1],[2,3]]" || !nested.Equals(JsonSerializer.Deserialize<NonEmptyList<NonEmptyList<int>>>(nestedJson, Options)))
+        if (
+            nestedJson != "[[1],[2,3]]"
+            || !nested.Equals(
+                JsonSerializer.Deserialize<NonEmptyList<NonEmptyList<int>>>(nestedJson, Options)
+            )
+        )
             throw new InvalidOperationException("入れ子の並びが往復しなかった: " + nestedJson);
     }
 
@@ -51,16 +67,26 @@ public sealed class NonEmptyListJsonLaws
     [Arguments("""[{"n":1},{"n":1,"\u006e":2}]""")]
     [Arguments("""[{"a":{"b":1,"b":2}}]""")]
     [Arguments("""[[{"a":[{"b":{"c":1,"c":1}}]}]]""")]
-    public void Duplicate_property_names_at_any_depth_inside_items_throw_JsonException(string json) =>
-        _ = Expect.Throws<JsonException>(() => JsonSerializer.Deserialize<NonEmptyList<JsonElement>>(json, Options)!);
+    public void Duplicate_property_names_at_any_depth_inside_items_throw_JsonException(
+        string json
+    ) =>
+        _ = Expect.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize<NonEmptyList<JsonElement>>(json, Options)!
+        );
 
     /// <summary>既定の設定での要素の型の property への重複した項目名の JsonException</summary>
     [Test]
     public void Duplicate_properties_of_an_item_type_throw_JsonException()
     {
-        _ = Expect.Throws<JsonException>(() => JsonSerializer.Deserialize<NonEmptyList<Item>>("""[{"Count":1,"Count":2}]""", Options)!);
         _ = Expect.Throws<JsonException>(() =>
-            JsonSerializer.Deserialize<NonEmptyList<Dictionary<string, int>>>("""[{"n":1},{"n":1,"\u006e":2}]""", Options)!);
+            JsonSerializer.Deserialize<NonEmptyList<Item>>("""[{"Count":1,"Count":2}]""", Options)!
+        );
+        _ = Expect.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize<NonEmptyList<Dictionary<string, int>>>(
+                """[{"n":1},{"n":1,"\u006e":2}]""",
+                Options
+            )!
+        );
     }
 
     /// <summary>別の object の同じ項目名の読み取りと同じ JSON への書き戻し</summary>
@@ -70,7 +96,9 @@ public sealed class NonEmptyListJsonLaws
         const string json = """[{"a":{"a":1},"b":[{"a":1},{"a":2}]},{"a":3}]""";
         var list = JsonSerializer.Deserialize<NonEmptyList<JsonElement>>(json, Options)!;
         if (JsonSerializer.Serialize(list, Options) != json)
-            throw new InvalidOperationException("別の object の同じ項目名を読めなかった: " + JsonSerializer.Serialize(list, Options));
+            throw new InvalidOperationException(
+                "別の object の同じ項目名を読めなかった: " + JsonSerializer.Serialize(list, Options)
+            );
     }
 
     /// <summary>空の配列と配列でない値の JsonException</summary>
@@ -79,9 +107,13 @@ public sealed class NonEmptyListJsonLaws
     {
         string[] invalid = ["[]", "1", """{"head":1}""", "\"1\""];
         foreach (var json in invalid)
-            _ = Expect.Throws<JsonException>(() => JsonSerializer.Deserialize<NonEmptyList<int>>(json, Options)!);
+            _ = Expect.Throws<JsonException>(() =>
+                JsonSerializer.Deserialize<NonEmptyList<int>>(json, Options)!
+            );
 
-        _ = Expect.Throws<JsonException>(() => JsonSerializer.Deserialize<NonEmptyList<NonEmptyList<int>>>("[[1],[]]", Options)!);
+        _ = Expect.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize<NonEmptyList<NonEmptyList<int>>>("[[1],[]]", Options)!
+        );
     }
 
     /// <summary>source generator の文脈での同じ配列での往復と空の配列の拒否</summary>
@@ -89,11 +121,21 @@ public sealed class NonEmptyListJsonLaws
     public void The_source_generated_context_reads_and_writes_the_same_array()
     {
         var list = NonEmptyList.Create(1, 2, 3);
-        var json = JsonSerializer.Serialize(list, NonEmptyListJsonContext.Default.NonEmptyListInt32);
-        if (json != "[1,2,3]" || !list.Equals(JsonSerializer.Deserialize(json, NonEmptyListJsonContext.Default.NonEmptyListInt32)))
+        var json = JsonSerializer.Serialize(
+            list,
+            NonEmptyListJsonContext.Default.NonEmptyListInt32
+        );
+        if (
+            json != "[1,2,3]"
+            || !list.Equals(
+                JsonSerializer.Deserialize(json, NonEmptyListJsonContext.Default.NonEmptyListInt32)
+            )
+        )
             throw new InvalidOperationException("source generator の文脈で往復しなかった: " + json);
 
-        _ = Expect.Throws<JsonException>(() => JsonSerializer.Deserialize("[]", NonEmptyListJsonContext.Default.NonEmptyListInt32)!);
+        _ = Expect.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize("[]", NonEmptyListJsonContext.Default.NonEmptyListInt32)!
+        );
     }
 
     /// <summary>設定の命名の方針が効くことを見る要素</summary>

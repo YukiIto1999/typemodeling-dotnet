@@ -70,7 +70,9 @@ public sealed class SolutionClosureLoaderTests
         var closure = await SolutionClosureLoader.LoadAsync(Scan(fixture), CancellationToken.None);
 
         // test host が net10.0 で走るための SDK 11 以降で net11.0 の出力があっても net10.0 の出力の読み込み
-        var library = closure.Projects.Single(project => project.ProjectPath == "Library/Library.csproj");
+        var library = closure.Projects.Single(project =>
+            project.ProjectPath == "Library/Library.csproj"
+        );
         await Assert
             .That(Path.GetFileName(Path.GetDirectoryName(library.TargetPath)))
             .IsEqualTo("net10.0");
@@ -93,7 +95,9 @@ public sealed class SolutionClosureLoaderTests
 
         var closure = await SolutionClosureLoader.LoadAsync(Scan(fixture), CancellationToken.None);
 
-        var library = closure.Projects.Single(project => project.ProjectPath == "Library/Library.csproj");
+        var library = closure.Projects.Single(project =>
+            project.ProjectPath == "Library/Library.csproj"
+        );
         await Assert
             .That(Path.GetFileName(Path.GetDirectoryName(library.TargetPath)))
             .IsEqualTo("netstandard2.1");
@@ -102,7 +106,9 @@ public sealed class SolutionClosureLoaderTests
         await Assert
             .That(
                 closure
-                    .ReflectionTypes.Where(type => type.Namespace?.StartsWith("Fixture.", StringComparison.Ordinal) == true)
+                    .ReflectionTypes.Where(type =>
+                        type.Namespace?.StartsWith("Fixture.", StringComparison.Ordinal) == true
+                    )
                     .Select(type => type.FullName ?? type.Name)
             )
             .IsEquivalentTo(["Fixture.App.AppType", "Fixture.Library.LibraryType"]);
@@ -221,7 +227,10 @@ public sealed class SolutionClosureLoaderTests
             .That(
                 SolutionClosureConformance.InventoryViolations(
                     closure,
-                    await SolutionClosureConformance.RepoProjectPathsAsync(fixture.RepoRoot, CancellationToken.None),
+                    await SolutionClosureConformance.RepoProjectPathsAsync(
+                        fixture.RepoRoot,
+                        CancellationToken.None
+                    ),
                     excluded
                 )
             )

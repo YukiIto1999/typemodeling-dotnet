@@ -18,7 +18,11 @@ internal static class UnionDeclarationRules
     /// <param name="context">symbol 解析 context</param>
     /// <param name="type">union 宣言の形の型</param>
     /// <param name="location">報告する位置</param>
-    internal static void Check(SymbolAnalysisContext context, INamedTypeSymbol type, Location? location)
+    internal static void Check(
+        SymbolAnalysisContext context,
+        INamedTypeSymbol type,
+        Location? location
+    )
     {
         foreach (var (rule, at) in Violations(type, location, context.CancellationToken))
             context.ReportDiagnostic(Diagnostic.Create(rule, at, type.Name));
@@ -34,7 +38,11 @@ internal static class UnionDeclarationRules
     /// generator が足した Value の backing field と Case の形のコンストラクタの生成 source の位置での違反としての数え方
     /// 生成 code を解析しない設定による生成 source の位置の報告からの除外
     /// </remarks>
-    internal static IEnumerable<(DiagnosticDescriptor Rule, Location? Location)> Violations(INamedTypeSymbol type, Location? location, CancellationToken cancellationToken)
+    internal static IEnumerable<(DiagnosticDescriptor Rule, Location? Location)> Violations(
+        INamedTypeSymbol type,
+        Location? location,
+        CancellationToken cancellationToken
+    )
     {
         if (type.TypeKind != TypeKind.Struct)
             yield return (UnionTypeRules.NotStruct, location);
@@ -57,31 +65,44 @@ internal static class UnionDeclarationRules
     /// <param name="cancellationToken">取り消しの token</param>
     /// <returns>反する規則
     /// 反しないなら null</returns>
-    private static DiagnosticDescriptor? MemberViolation(ISymbol member, CancellationToken cancellationToken) => member switch
-    {
-        IFieldSymbol { IsStatic: false } => UnionTypeRules.InstanceField,
-        IEventSymbol { IsStatic: false } @event when (@event.PartialImplementationPart ?? @event).AddMethod is { IsImplicitlyDeclared: true } =>
-            UnionTypeRules.InstanceField,
-        IMethodSymbol { MethodKind: MethodKind.Constructor, IsImplicitlyDeclared: false } constructor =>
-            ConstructorViolation(constructor, cancellationToken),
-        _ => null,
-    };
+    private static DiagnosticDescriptor? MemberViolation(
+        ISymbol member,
+        CancellationToken cancellationToken
+    ) =>
+        member switch
+        {
+            IFieldSymbol { IsStatic: false } => UnionTypeRules.InstanceField,
+            IEventSymbol { IsStatic: false } @event
+                when (@event.PartialImplementationPart ?? @event).AddMethod
+                    is { IsImplicitlyDeclared: true } => UnionTypeRules.InstanceField,
+            IMethodSymbol
+            {
+                MethodKind: MethodKind.Constructor,
+                IsImplicitlyDeclared: false
+            } constructor => ConstructorViolation(constructor, cancellationToken),
+            _ => null,
+        };
 
     /// <summary>partial でないコンストラクタが反する制約</summary>
     /// <param name="constructor">検査するコンストラクタ</param>
     /// <param name="cancellationToken">取り消しの token</param>
     /// <returns>反する規則
     /// 反しないなら null</returns>
-    private static DiagnosticDescriptor? ConstructorViolation(IMethodSymbol constructor, CancellationToken cancellationToken)
+    private static DiagnosticDescriptor? ConstructorViolation(
+        IMethodSymbol constructor,
+        CancellationToken cancellationToken
+    )
     {
         if (constructor is { DeclaredAccessibility: Accessibility.Public, Parameters.Length: 1 })
             return UnionTypeRules.SingleParameterConstructor;
 
         var implementation = constructor.PartialImplementationPart ?? constructor;
-        var callsThis = implementation.DeclaringSyntaxReferences[0].GetSyntax(cancellationToken) is ConstructorDeclarationSyntax
-        {
-            Initializer.ThisOrBaseKeyword.RawKind: (int)SyntaxKind.ThisKeyword,
-        };
+        var callsThis =
+            implementation.DeclaringSyntaxReferences[0].GetSyntax(cancellationToken)
+            is ConstructorDeclarationSyntax
+            {
+                Initializer.ThisOrBaseKeyword.RawKind: (int)SyntaxKind.ThisKeyword,
+            };
         return callsThis ? null : UnionTypeRules.ConstructorWithoutThis;
     }
 }

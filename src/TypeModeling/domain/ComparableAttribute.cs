@@ -6,5 +6,9 @@ namespace TypeModeling.Domain;
 /// 等価と一致する順序
 /// CompareTo と一致する比較の演算子
 /// </remarks>
-[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false, AllowMultiple = false)]
+[AttributeUsage(
+    AttributeTargets.Class | AttributeTargets.Struct,
+    Inherited = false,
+    AllowMultiple = false
+)]
 public sealed class ComparableAttribute : Attribute;

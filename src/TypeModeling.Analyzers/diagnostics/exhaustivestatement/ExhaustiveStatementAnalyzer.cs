@@ -31,7 +31,8 @@ public sealed class ExhaustiveStatementAnalyzer : DiagnosticAnalyzer
         messageFormat: "default 節が throw だけの switch 文は全ての case を扱う意図だが、閉じた型の扱わない値が残る。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>default 節の無い switch 文が閉じた型の case を残すことの診断</summary>
     private static readonly DiagnosticDescriptor NotExhaustiveRule = new(
@@ -40,10 +41,12 @@ public sealed class ExhaustiveStatementAnalyzer : DiagnosticAnalyzer
         messageFormat: "閉じた型の値の switch 文が扱わない case を残す。全ての case の節を足すか、一部の case だけを扱う意図なら default 節を書く。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>対応する診断規則</summary>
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [MissesCaseRule, NotExhaustiveRule, UnreachableArmAnalyzer.Rule];
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
+    [MissesCaseRule, NotExhaustiveRule, UnreachableArmAnalyzer.Rule];
 
     /// <summary>tree ごとの解析の登録</summary>
     /// <param name="context">解析登録 context</param>
@@ -61,43 +64,109 @@ public sealed class ExhaustiveStatementAnalyzer : DiagnosticAnalyzer
     /// <summary>tree の switch 文の扱わない値と到達できないラベルの報告</summary>
     /// <param name="context">semantic model 解析 context</param>
     /// <param name="probeCompilation">試験の tree に差し替える元の compilation</param>
-    private static void Analyze(SemanticModelAnalysisContext context, ProbeCompilation probeCompilation)
+    private static void Analyze(
+        SemanticModelAnalysisContext context,
+        ProbeCompilation probeCompilation
+    )
     {
         var model = context.SemanticModel;
-        var statements = model.SyntaxTree.GetRoot(context.CancellationToken)
+        var statements = model
+            .SyntaxTree.GetRoot(context.CancellationToken)
             .DescendantNodes()
             .OfType<SwitchStatementSyntax>()
             .ToArray();
         var plans = ExhaustivenessPlans.For(statements, model, context.CancellationToken);
+        ReportUnplanned(context, statements, plans);
+        var outcomes = StatementProbe.Run(
+            probeCompilation,
+            model.SyntaxTree,
+            plans,
+            context.CancellationToken
+        );
+        var opened = StatementProbe.Run(
+            probeCompilation,
+            model.SyntaxTree,
+            ExhaustivenessPlans
+                .Opened(outcomes.Keys, model, context.CancellationToken)
+                .ToDictionary(pair => pair.Key, pair => pair.Value.Fillers),
+            context.CancellationToken
+        );
+        foreach (var (statement, outcome) in outcomes.Select(pair => (pair.Key, pair.Value)))
+        {
+            if (
+                outcome.MissesValues
+                && MissedCaseRule(statement, model, context.CancellationToken) is { } rule
+            )
+                context.ReportDiagnostic(
+                    Diagnostic.Create(rule, statement.SwitchKeyword.GetLocation())
+                );
+
+            ReportUnreachableLabels(
+                context,
+                statement,
+                outcome,
+                opened.TryGetValue(statement, out var openedOutcome) ? openedOutcome : null
+            );
+        }
+    }
+
+    /// <summary>試験の計画の無い閉じた型の値の switch 文の扱わない値の報告</summary>
+    /// <param name="context">semantic model 解析 context</param>
+    /// <param name="statements">tree の全ての switch 文</param>
+    /// <param name="plans">試験の計画を持つ switch 文</param>
+    /// <remarks>入れ子か部分 pattern の数の上限を超えて判定できない文の扱わない値を残す扱い</remarks>
+    private static void ReportUnplanned(
+        SemanticModelAnalysisContext context,
+        SwitchStatementSyntax[] statements,
+        ImmutableDictionary<SwitchStatementSyntax, FillerPlan> plans
+    )
+    {
+        var model = context.SemanticModel;
         foreach (var statement in statements)
         {
             if (
                 !plans.ContainsKey(statement)
-                && PositionCollector.IsClosedStatement(model.GetOperation(statement, context.CancellationToken))
+                && PositionCollector.IsClosedStatement(
+                    model.GetOperation(statement, context.CancellationToken)
+                )
                 && MissedCaseRule(statement, model, context.CancellationToken) is { } rule
             )
-                context.ReportDiagnostic(Diagnostic.Create(rule, statement.SwitchKeyword.GetLocation()));
+                context.ReportDiagnostic(
+                    Diagnostic.Create(rule, statement.SwitchKeyword.GetLocation())
+                );
         }
+    }
 
-        var outcomes = StatementProbe.Run(probeCompilation, model.SyntaxTree, plans, context.CancellationToken);
-        var opened = StatementProbe.Run(
-            probeCompilation,
-            model.SyntaxTree,
-            ExhaustivenessPlans.Opened(outcomes.Keys, model, context.CancellationToken).ToDictionary(pair => pair.Key, pair => pair.Value.Fillers),
-            context.CancellationToken);
-        foreach (var (statement, outcome) in outcomes.Select(pair => (pair.Key, pair.Value)))
+    /// <summary>switch 文の到達できないラベルの報告</summary>
+    /// <param name="context">semantic model 解析 context</param>
+    /// <param name="statement">試験した switch 文</param>
+    /// <param name="outcome">閉じた型の試験の結果</param>
+    /// <param name="openedOutcome">閉じた型を開いた試験の結果か試験しなかった文の null</param>
+    private static void ReportUnreachableLabels(
+        SemanticModelAnalysisContext context,
+        SwitchStatementSyntax statement,
+        ProbeOutcome outcome,
+        ProbeOutcome? openedOutcome
+    )
+    {
+        var labels = StatementProbe.Labels(statement).ToArray();
+        for (var index = 0; index < labels.Length; index++)
         {
-            if (outcome.MissesValues && MissedCaseRule(statement, model, context.CancellationToken) is { } rule)
-                context.ReportDiagnostic(Diagnostic.Create(rule, statement.SwitchKeyword.GetLocation()));
-
-            var labels = StatementProbe.Labels(statement).ToArray();
-            for (var index = 0; index < labels.Length; index++)
-            {
-                if (outcome.IsUnreachable(index) &&
-                    (!opened.TryGetValue(statement, out var openedOutcome) || openedOutcome.IsUnreachable(index)) &&
-                    !IsUnreachableWithoutClosedTypes(model, labels[index], context.CancellationToken))
-                    context.ReportDiagnostic(Diagnostic.Create(UnreachableArmAnalyzer.Rule, StatementProbe.Matcher(labels[index]).GetLocation()));
-            }
+            if (
+                outcome.IsUnreachable(index)
+                && (openedOutcome is null || openedOutcome.IsUnreachable(index))
+                && !IsUnreachableWithoutClosedTypes(
+                    context.SemanticModel,
+                    labels[index],
+                    context.CancellationToken
+                )
+            )
+                context.ReportDiagnostic(
+                    Diagnostic.Create(
+                        UnreachableArmAnalyzer.Rule,
+                        StatementProbe.Matcher(labels[index]).GetLocation()
+                    )
+                );
         }
     }
 
@@ -108,13 +177,23 @@ public sealed class ExhaustiveStatementAnalyzer : DiagnosticAnalyzer
     /// <returns>default 節が throw だけなら TYPMOD025
     /// default 節が無く入力が閉じた型か union の値なら TYPMOD033
     /// それ以外は null</returns>
-    private static DiagnosticDescriptor? MissedCaseRule(SwitchStatementSyntax statement, SemanticModel model, CancellationToken cancellationToken)
+    private static DiagnosticDescriptor? MissedCaseRule(
+        SwitchStatementSyntax statement,
+        SemanticModel model,
+        CancellationToken cancellationToken
+    )
     {
-        var fallback = statement.Sections.FirstOrDefault(section => section.Labels.Any(label => label is DefaultSwitchLabelSyntax));
+        var fallback = statement.Sections.FirstOrDefault(section =>
+            section.Labels.Any(label => label is DefaultSwitchLabelSyntax)
+        );
         if (fallback is not null)
-            return fallback.Statements is { Count: 1 } statements && IsSingleThrow(statements[0]) ? MissesCaseRule : null;
+            return fallback.Statements is { Count: 1 } statements && IsSingleThrow(statements[0])
+                ? MissesCaseRule
+                : null;
 
-        return PositionCollector.IsClosedStatement(model.GetOperation(statement, cancellationToken)) ? NotExhaustiveRule : null;
+        return PositionCollector.IsClosedStatement(model.GetOperation(statement, cancellationToken))
+            ? NotExhaustiveRule
+            : null;
     }
 
     /// <summary>throw の文一つかの判定</summary>
@@ -124,7 +203,8 @@ public sealed class ExhaustiveStatementAnalyzer : DiagnosticAnalyzer
         statement switch
         {
             ThrowStatementSyntax => true,
-            BlockSyntax { Statements.Count: 1 } block => block.Statements[0] is ThrowStatementSyntax,
+            BlockSyntax { Statements.Count: 1 } block => block.Statements[0]
+                is ThrowStatementSyntax,
             _ => false,
         };
 
@@ -133,6 +213,12 @@ public sealed class ExhaustiveStatementAnalyzer : DiagnosticAnalyzer
     /// <param name="label">判定するラベル</param>
     /// <param name="cancellationToken">解析の cancellation token</param>
     /// <returns>compiler が既に CS8120 を出している場合に true</returns>
-    private static bool IsUnreachableWithoutClosedTypes(SemanticModel model, SwitchLabelSyntax label, CancellationToken cancellationToken) =>
-        model.GetDiagnostics(label.Span, cancellationToken).Any(diagnostic => diagnostic.Id == CompilerUnreachableCaseId);
+    private static bool IsUnreachableWithoutClosedTypes(
+        SemanticModel model,
+        SwitchLabelSyntax label,
+        CancellationToken cancellationToken
+    ) =>
+        model
+            .GetDiagnostics(label.Span, cancellationToken)
+            .Any(diagnostic => diagnostic.Id == CompilerUnreachableCaseId);
 }

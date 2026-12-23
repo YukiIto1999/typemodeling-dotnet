@@ -1,9 +1,9 @@
 using CsCheck;
-using TypeModeling.Domain;
-using TypeModeling.Specification;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Domain;
+using TypeModeling.Specification;
 
 namespace TypeModeling.Tests;
 
@@ -42,8 +42,8 @@ public sealed class OptionLaws
     public void Some_and_None_are_discriminated_by_an_exhaustive_switch()
     {
         Gen.Int.Sample(value =>
-            Discriminate(Some(value)) == "Some " + value &&
-            Discriminate(Option.None) == "None");
+            Discriminate(Some(value)) == "Some " + value && Discriminate(Option.None) == "None"
+        );
     }
 
     /// <summary>case の値から Option への暗黙の変換による構築</summary>
@@ -55,8 +55,10 @@ public sealed class OptionLaws
         {
             Option<int> found = Option.Some(value);
             Option<int> missing = Option.None;
-            return found.TryGetValue(out Some<int> some) && some.Value == value &&
-                   missing.TryGetValue(out None _) && !missing.TryGetValue(out Some<int> _);
+            return found.TryGetValue(out Some<int> some)
+                && some.Value == value
+                && missing.TryGetValue(out None _)
+                && !missing.TryGetValue(out Some<int> _);
         });
     }
 
@@ -66,11 +68,15 @@ public sealed class OptionLaws
     public void Some_value_is_read_only_through_a_query_that_confirms_some()
     {
         Gen.Int.Sample(value =>
-            Some(value).TryGetValue(out Some<int> some) && some.Value == value &&
-            !Some(value).TryGetValue(out None _) &&
-            !Some(value).IsNone(out var held) && held == value &&
-            OptionSamples.None.IsNone(out _) &&
-            Some(value).HasValue && default(Option<int>).HasValue);
+            Some(value).TryGetValue(out Some<int> some)
+            && some.Value == value
+            && !Some(value).TryGetValue(out None _)
+            && !Some(value).IsNone(out var held)
+            && held == value
+            && OptionSamples.None.IsNone(out _)
+            && Some(value).HasValue
+            && default(Option<int>).HasValue
+        );
     }
 
     /// <summary>既定値と引数なしの構築の None</summary>
@@ -83,7 +89,11 @@ public sealed class OptionLaws
         var constructed = new Option<int>();
         await Assert.That(missing == Option.None && constructed == Option.None).IsTrue();
         await Assert.That(missing.Value is None && missing.TryGetValue(out None _)).IsTrue();
-        await Assert.That(missing.GetHashCode() == constructed.GetHashCode() && missing.ToString() == "None").IsTrue();
+        await Assert
+            .That(
+                missing.GetHashCode() == constructed.GetHashCode() && missing.ToString() == "None"
+            )
+            .IsTrue();
     }
 
     /// <summary>Map の functor identity law と composition law</summary>
@@ -94,9 +104,10 @@ public sealed class OptionLaws
         static int F(int item) => item + 7;
         static int G(int item) => item * 3;
         OptionSamples.Options.Sample(option =>
-            option.Map(item => item) == option &&
-            option.Map(F).Map(G) == option.Map(item => G(F(item))) &&
-            option.Select(F) == option.Map(F));
+            option.Map(item => item) == option
+            && option.Map(F).Map(G) == option.Map(item => G(F(item)))
+            && option.Select(F) == option.Map(F)
+        );
     }
 
     /// <summary>Bind の monad の法則と None による次の評価の省略</summary>
@@ -107,11 +118,17 @@ public sealed class OptionLaws
         OptionSamples.Options.Sample(option =>
         {
             var calls = 0;
-            var skipped = OptionSamples.None.Bind(value => { calls++; return Some(value); });
-            return Some(option.ValueOr(0)).Bind(Continue) == Continue(option.ValueOr(0)) &&
-                   option.Bind(Some) == option &&
-                   option.Bind(Continue).Bind(Branch) == option.Bind(item => Continue(item).Bind(Branch)) &&
-                   skipped == Option.None && calls == 0;
+            var skipped = OptionSamples.None.Bind(value =>
+            {
+                calls++;
+                return Some(value);
+            });
+            return Some(option.ValueOr(0)).Bind(Continue) == Continue(option.ValueOr(0))
+                && option.Bind(Some) == option
+                && option.Bind(Continue).Bind(Branch)
+                    == option.Bind(item => Continue(item).Bind(Branch))
+                && skipped == Option.None
+                && calls == 0;
         });
     }
 
@@ -120,8 +137,11 @@ public sealed class OptionLaws
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Bind))]
     public void And_returns_the_next_option_only_on_Some()
     {
-        OptionSamples.Options.Select(OptionSamples.Options).Sample((option, next) =>
-            option.And(next) == (option.IsNone(out _) ? Option.None : next));
+        OptionSamples
+            .Options.Select(OptionSamples.Options)
+            .Sample(
+                (option, next) => option.And(next) == (option.IsNone(out _) ? Option.None : next)
+            );
     }
 
     /// <summary>IsNone による早期 return と query 式のどちらも最初の None での停止</summary>
@@ -129,12 +149,19 @@ public sealed class OptionLaws
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.EarlyReturn))]
     public void Early_return_and_query_stop_at_the_first_None()
     {
-        OptionSamples.Options.Select(OptionSamples.Options).Sample((first, second) =>
-        {
-            var query = from left in first from right in second select left + right;
-            var expected = first.IsNone(out var a) || second.IsNone(out var b) ? OptionSamples.None : Some(a + b);
-            return AddWithEarlyReturn(first, second) == expected && query == expected;
-        });
+        OptionSamples
+            .Options.Select(OptionSamples.Options)
+            .Sample(
+                (first, second) =>
+                {
+                    var query = from left in first from right in second select left + right;
+                    var expected =
+                        first.IsNone(out var a) || second.IsNone(out var b)
+                            ? OptionSamples.None
+                            : Some(a + b);
+                    return AddWithEarlyReturn(first, second) == expected && query == expected;
+                }
+            );
     }
 
     /// <summary>持つ case の名前と値を示す文字列表現</summary>
@@ -143,7 +170,8 @@ public sealed class OptionLaws
     public void ToString_shows_the_case_name_and_value()
     {
         Gen.Int.Sample(value =>
-            Some(value).ToString() == "Some { Value = " + value + " }" &&
-            OptionSamples.None.ToString() == "None");
+            Some(value).ToString() == "Some { Value = " + value + " }"
+            && OptionSamples.None.ToString() == "None"
+        );
     }
 }

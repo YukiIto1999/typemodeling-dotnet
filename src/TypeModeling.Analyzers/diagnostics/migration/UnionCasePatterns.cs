@@ -37,8 +37,12 @@ public sealed class UnionCasePatterns
     internal bool Expressible(SyntaxNode node) =>
         node switch
         {
-            SwitchExpressionSyntax switchExpression => switchExpression.Arms.All(arm => Expressible(arm.Pattern)),
-            SwitchStatementSyntax switchStatement => switchStatement.Sections.SelectMany(section => section.Labels).All(Expressible),
+            SwitchExpressionSyntax switchExpression => switchExpression.Arms.All(arm =>
+                Expressible(arm.Pattern)
+            ),
+            SwitchStatementSyntax switchStatement => switchStatement
+                .Sections.SelectMany(section => section.Labels)
+                .All(Expressible),
             IsPatternExpressionSyntax isPattern => Expressible(isPattern.Pattern),
             BinaryExpressionSyntax { Right: TypeSyntax type } => Compatible(type),
             _ => false,
@@ -54,8 +58,10 @@ public sealed class UnionCasePatterns
         {
             ParenthesizedPatternSyntax parenthesized => Keeps(parenthesized.Pattern),
             UnaryPatternSyntax unary => Keeps(unary.Pattern),
-            BinaryPatternSyntax { RawKind: (int)SyntaxKind.OrPattern } binary => Keeps(binary.Left) && Keeps(binary.Right),
-            BinaryPatternSyntax binary => Keeps(binary.Left) && (Narrows(binary.Left) || Keeps(binary.Right)),
+            BinaryPatternSyntax { RawKind: (int)SyntaxKind.OrPattern } binary => Keeps(binary.Left)
+                && Keeps(binary.Right),
+            BinaryPatternSyntax binary => Keeps(binary.Left)
+                && (Narrows(binary.Left) || Keeps(binary.Right)),
             TypePatternSyntax typePattern => Compatible(typePattern.Type),
             DeclarationPatternSyntax declaration => Compatible(declaration.Type),
             RecursivePatternSyntax { Type: { } type } => Compatible(type),
@@ -68,7 +74,9 @@ public sealed class UnionCasePatterns
     /// <param name="value">元の tree の定数か型の式</param>
     /// <returns>null はどれかの case 型が null を取るとき・他は式の型が case 型と互換なときに true</returns>
     public bool KeepsConstant(ExpressionSyntax value) =>
-        value.IsKind(SyntaxKind.NullLiteralExpression) ? cases.Any(UnionTypeSet.CanBeNull) : Compatible(model.GetTypeInfo(value).Type);
+        value.IsKind(SyntaxKind.NullLiteralExpression)
+            ? cases.Any(UnionTypeSet.CanBeNull)
+            : Compatible(model.GetTypeInfo(value).Type);
 
     /// <summary>型がどれかの case 型と pattern で互換かの判定</summary>
     /// <param name="type">元の tree の型</param>
@@ -82,7 +90,9 @@ public sealed class UnionCasePatterns
         label switch
         {
             CasePatternSwitchLabelSyntax casePattern => Expressible(casePattern.Pattern),
-            CaseSwitchLabelSyntax caseLabel => caseLabel.Value.IsKind(SyntaxKind.NullLiteralExpression) || KeepsConstant(caseLabel.Value),
+            CaseSwitchLabelSyntax caseLabel => caseLabel.Value.IsKind(
+                SyntaxKind.NullLiteralExpression
+            ) || KeepsConstant(caseLabel.Value),
             _ => true,
         };
 
@@ -96,10 +106,16 @@ public sealed class UnionCasePatterns
         {
             ParenthesizedPatternSyntax parenthesized => Expressible(parenthesized.Pattern),
             UnaryPatternSyntax unary => Expressible(unary.Pattern),
-            BinaryPatternSyntax { RawKind: (int)SyntaxKind.AndPattern } binary when Keeps(binary.Left) && Narrows(binary.Left) => true,
+            BinaryPatternSyntax { RawKind: (int)SyntaxKind.AndPattern } binary
+                when Keeps(binary.Left) && Narrows(binary.Left) => true,
             BinaryPatternSyntax binary => Expressible(binary.Left) && Expressible(binary.Right),
-            ConstantPatternSyntax { Expression: var value } when value.IsKind(SyntaxKind.NullLiteralExpression) => true,
-            TypePatternSyntax or DeclarationPatternSyntax or RecursivePatternSyntax { Type: not null } or ConstantPatternSyntax or RelationalPatternSyntax => Keeps(pattern),
+            ConstantPatternSyntax { Expression: var value }
+                when value.IsKind(SyntaxKind.NullLiteralExpression) => true,
+            TypePatternSyntax
+            or DeclarationPatternSyntax
+            or RecursivePatternSyntax { Type: not null }
+            or ConstantPatternSyntax
+            or RelationalPatternSyntax => Keeps(pattern),
             _ => true,
         };
 
@@ -110,7 +126,9 @@ public sealed class UnionCasePatterns
         pattern switch
         {
             ParenthesizedPatternSyntax parenthesized => Narrows(parenthesized.Pattern),
-            BinaryPatternSyntax { RawKind: (int)SyntaxKind.AndPattern } binary => Narrows(binary.Left) || Narrows(binary.Right),
+            BinaryPatternSyntax { RawKind: (int)SyntaxKind.AndPattern } binary => Narrows(
+                binary.Left
+            ) || Narrows(binary.Right),
             TypePatternSyntax or DeclarationPatternSyntax => true,
             RecursivePatternSyntax { Type: not null } => true,
             _ => false,
@@ -121,13 +139,18 @@ public sealed class UnionCasePatterns
     /// 分からなければ null</param>
     /// <returns>case 型から型への同一・参照・boxing・unboxing・同じ型の Nullable の変換があれば true</returns>
     private bool Compatible(ITypeSymbol? type) =>
-        type is not null &&
-        cases.Any(caseType =>
+        type is not null
+        && cases.Any(caseType =>
         {
             var conversion = model.Compilation.ClassifyConversion(caseType, type);
-            return conversion.Exists &&
-                !conversion.IsUserDefined &&
-                (conversion.IsIdentity || conversion.IsReference || conversion.IsBoxing || conversion.IsUnboxing ||
-                 (conversion.IsNullable && TypeLineage.Same(caseType, type)));
+            return conversion.Exists
+                && !conversion.IsUserDefined
+                && (
+                    conversion.IsIdentity
+                    || conversion.IsReference
+                    || conversion.IsBoxing
+                    || conversion.IsUnboxing
+                    || (conversion.IsNullable && TypeLineage.Same(caseType, type))
+                );
         });
 }

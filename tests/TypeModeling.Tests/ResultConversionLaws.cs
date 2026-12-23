@@ -1,8 +1,8 @@
 using System.Globalization;
 using CsCheck;
+using TUnit.Core;
 using TypeModeling.Domain;
 using TypeModeling.Specification;
-using TUnit.Core;
 
 namespace TypeModeling.Tests;
 
@@ -20,9 +20,9 @@ public sealed class ResultConversionLaws
         ResultSamples.Results.Sample(result =>
         {
             var expected = result.IsFailed(out _, out var value) ? Array.Empty<int>() : [value];
-            return result.ToEnumerable().SequenceEqual(expected) &&
-                   result.ToEnumerable().Count() == expected.Length &&
-                   result.ToEnumerable().ToArray().SequenceEqual(expected);
+            return result.ToEnumerable().SequenceEqual(expected)
+                && result.ToEnumerable().Count() == expected.Length
+                && result.ToEnumerable().ToArray().SequenceEqual(expected);
         });
     }
 
@@ -33,13 +33,19 @@ public sealed class ResultConversionLaws
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Flatten))]
     public void Flatten_returns_the_inner_result_or_the_outer_failure()
     {
-        ResultSamples.Results.Select(Gen.Bool).Sample((inner, outerSucceeded) =>
-        {
-            Result<Result<int, string>, string> nested = outerSucceeded ? Result.Succeeded(inner) : Result.Failed("outer");
-            var expected = outerSucceeded ? inner : Result.Failed("outer");
-            return nested.Flatten() == expected &&
-                   inner.Map(Continue).Flatten() == inner.Bind(Continue);
-        });
+        ResultSamples
+            .Results.Select(Gen.Bool)
+            .Sample(
+                (inner, outerSucceeded) =>
+                {
+                    Result<Result<int, string>, string> nested = outerSucceeded
+                        ? Result.Succeeded(inner)
+                        : Result.Failed("outer");
+                    var expected = outerSucceeded ? inner : Result.Failed("outer");
+                    return nested.Flatten() == expected
+                        && inner.Map(Continue).Flatten() == inner.Bind(Continue);
+                }
+            );
     }
 
     /// <summary>IntoValue による失敗の型が Never の Result の成功の値の返却
@@ -54,8 +60,16 @@ public sealed class ResultConversionLaws
             Result<Never, int> never = Result.Failed(value);
             return always.IntoValue() == value && never.IntoFailure() == value;
         });
-        _ = Expect.Throws<InvalidOperationException>(() => new Result<int, Never>[1].Single().IntoValue());
-        _ = Expect.Throws<InvalidOperationException>(() => new Result<Never, int>[1].Single().IntoFailure());
+        _ = Expect.Throws<InvalidOperationException>(() =>
+            new Result<int, Never>[1]
+                .Single()
+                .IntoValue()
+        );
+        _ = Expect.Throws<InvalidOperationException>(() =>
+            new Result<Never, int>[1]
+                .Single()
+                .IntoFailure()
+        );
     }
 
     /// <summary>持つ case の名前と値を示す文字列表現</summary>
@@ -63,13 +77,14 @@ public sealed class ResultConversionLaws
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Formatting))]
     public void ToString_names_the_case_and_its_value()
     {
-        Gen.Int[0, 1000].Sample(value =>
-        {
-            var text = value.ToString(CultureInfo.InvariantCulture);
-            Result<int, string> succeeded = Result.Succeeded(value);
-            Result<int, string> failed = Result.Failed("x" + text);
-            return succeeded.ToString() == "Succeeded { Value = " + text + " }" &&
-                   failed.ToString() == "Failed { Failure = x" + text + " }";
-        });
+        Gen.Int[0, 1000]
+            .Sample(value =>
+            {
+                var text = value.ToString(CultureInfo.InvariantCulture);
+                Result<int, string> succeeded = Result.Succeeded(value);
+                Result<int, string> failed = Result.Failed("x" + text);
+                return succeeded.ToString() == "Succeeded { Value = " + text + " }"
+                    && failed.ToString() == "Failed { Failure = x" + text + " }";
+            });
     }
 }

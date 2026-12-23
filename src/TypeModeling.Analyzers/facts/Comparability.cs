@@ -15,9 +15,15 @@ internal static class Comparability
         {
             { TypeKind: TypeKind.Enum or TypeKind.Error or TypeKind.Dynamic } => true,
             ITypeParameterSymbol parameter => parameter.ConstraintTypes.Any(Comparable),
-            INamedTypeSymbol named when IsResultOrOption(named) || IsComposite(named) => Arguments(named).All(Comparable),
+            INamedTypeSymbol named when IsResultOrOption(named) || IsComposite(named) => Arguments(
+                    named
+                )
+                .All(Comparable),
             _ when Uninhabited.Is(type) => true,
-            _ => IsComparableInterface(type) || type.AllInterfaces.Any(contract => IsComparableInterface(contract) && ComparesItself(contract, type)),
+            _ => IsComparableInterface(type)
+                || type.AllInterfaces.Any(contract =>
+                    IsComparableInterface(contract) && ComparesItself(contract, type)
+                ),
         };
 
     /// <summary>IComparable か IComparable&lt;T&gt; かの判定</summary>
@@ -38,7 +44,12 @@ internal static class Comparability
     internal static bool IsComposite(INamedTypeSymbol type) =>
         type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T
         || type.IsTupleType
-        || (type.Name == "Tuple" && type.IsGenericType && type.ContainingNamespace is { Name: "System", ContainingNamespace.IsGlobalNamespace: true });
+        || (
+            type.Name == "Tuple"
+            && type.IsGenericType
+            && type.ContainingNamespace
+                is { Name: "System", ContainingNamespace.IsGlobalNamespace: true }
+        );
 
     /// <summary>名前空間を含む metadata 名</summary>
     /// <param name="type">判定対象の型</param>
@@ -60,5 +71,6 @@ internal static class Comparability
     /// <param name="type">実装する型</param>
     /// <returns>非 generic の IComparable か IComparable&lt;型自身&gt; なら true</returns>
     private static bool ComparesItself(INamedTypeSymbol contract, ITypeSymbol type) =>
-        !contract.IsGenericType || SymbolEqualityComparer.Default.Equals(contract.TypeArguments[0], type);
+        !contract.IsGenericType
+        || SymbolEqualityComparer.Default.Equals(contract.TypeArguments[0], type);
 }

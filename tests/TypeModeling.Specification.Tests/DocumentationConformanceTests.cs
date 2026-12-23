@@ -21,12 +21,26 @@ public sealed partial class DocumentationConformanceTests
     [Test]
     public async Task The_diagnostic_tables_list_each_published_diagnostic_with_its_severity_and_counterpart()
     {
-        var published = Diagnostics.Where(diagnostic => diagnostic.Lifecycle is not Lifecycle.Removed).ToDictionary(diagnostic => diagnostic.Id);
+        var published = Diagnostics
+            .Where(diagnostic => diagnostic.Lifecycle is not Lifecycle.Removed)
+            .ToDictionary(diagnostic => diagnostic.Id);
         var breaches = new List<string>();
         foreach (var readme in Readmes)
         {
-            var rows = Rows(readme.Resource, Section(Document(readme.Resource), readme.DiagnosticsHeading), 4, breaches);
-            breaches.AddRange(SetBreaches(readme.Resource, readme.DiagnosticsHeading, rows.Select(row => row[0]), published.Keys));
+            var rows = Rows(
+                readme.Resource,
+                Section(Document(readme.Resource), readme.DiagnosticsHeading),
+                4,
+                breaches
+            );
+            breaches.AddRange(
+                SetBreaches(
+                    readme.Resource,
+                    readme.DiagnosticsHeading,
+                    rows.Select(row => row[0]),
+                    published.Keys
+                )
+            );
             foreach (var row in rows.Where(row => published.ContainsKey(row[0])))
             {
                 var diagnostic = published[row[0]];
@@ -38,7 +52,9 @@ public sealed partial class DocumentationConformanceTests
                     ? !row[3].Contains(counterpart, StringComparison.Ordinal)
                     : CompilerDiagnostic().IsMatch(row[3]);
                 if (counterpartBreached)
-                    breaches.Add($"{readme.Resource} {row[0]}: C# の対応が {row[3]}、仕様は {diagnostic.LanguageCounterpart ?? "なし"}");
+                    breaches.Add(
+                        $"{readme.Resource} {row[0]}: C# の対応が {row[3]}、仕様は {diagnostic.LanguageCounterpart ?? "なし"}"
+                    );
             }
         }
 
@@ -50,14 +66,24 @@ public sealed partial class DocumentationConformanceTests
     [Test]
     public async Task The_Japanese_diagnostic_table_states_each_rule_by_its_title()
     {
-        var titles = Diagnostics.ToDictionary(diagnostic => diagnostic.Id, diagnostic => diagnostic.Title);
+        var titles = Diagnostics.ToDictionary(
+            diagnostic => diagnostic.Id,
+            diagnostic => diagnostic.Title
+        );
         var breaches = new List<string>();
-        var rows = Rows(Japanese.Resource, Section(Document(Japanese.Resource), Japanese.DiagnosticsHeading), 4, breaches);
+        var rows = Rows(
+            Japanese.Resource,
+            Section(Document(Japanese.Resource), Japanese.DiagnosticsHeading),
+            4,
+            breaches
+        );
         foreach (var row in rows.Where(row => titles.ContainsKey(row[0])))
         {
             var rule = row[2].Replace("`", "", StringComparison.Ordinal);
             if (rule != titles[row[0]])
-                breaches.Add($"{Japanese.Resource} {row[0]}: 規則が {rule}、仕様の表題は {titles[row[0]]}");
+                breaches.Add(
+                    $"{Japanese.Resource} {row[0]}: 規則が {rule}、仕様の表題は {titles[row[0]]}"
+                );
         }
 
         await Assert.That(string.Join("\n", breaches)).IsEmpty();
@@ -74,15 +100,33 @@ public sealed partial class DocumentationConformanceTests
         var capabilities = Catalog.Current.Capabilities.Select(entry => entry.Value).ToList();
         var oldest = capabilities
             .SelectMany(capability => capability.Migrations)
-            .SelectMany(migration => migration.Fix.Fixes.Select(diagnostic => (diagnostic.Id, migration.To.Requires)))
-            .Concat(capabilities.SelectMany(capability => capability.RetiredForms).Select(retired => (retired.Diagnostic.Id, retired.Migration.To.Requires)))
+            .SelectMany(migration =>
+                migration.Fix.Fixes.Select(diagnostic => (diagnostic.Id, migration.To.Requires))
+            )
+            .Concat(
+                capabilities
+                    .SelectMany(capability => capability.RetiredForms)
+                    .Select(retired => (retired.Diagnostic.Id, retired.Migration.To.Requires))
+            )
             .GroupBy(pair => pair.Id, pair => pair.Requires)
             .ToDictionary(group => group.Key, group => group.Min());
         var breaches = new List<string>();
         foreach (var readme in Readmes)
         {
-            var rows = Rows(readme.Resource, Section(Document(readme.Resource), readme.MigrationHeading), 4, breaches);
-            breaches.AddRange(SetBreaches(readme.Resource, readme.MigrationHeading, rows.Select(row => row[0]), oldest.Keys));
+            var rows = Rows(
+                readme.Resource,
+                Section(Document(readme.Resource), readme.MigrationHeading),
+                4,
+                breaches
+            );
+            breaches.AddRange(
+                SetBreaches(
+                    readme.Resource,
+                    readme.MigrationHeading,
+                    rows.Select(row => row[0]),
+                    oldest.Keys
+                )
+            );
             foreach (var row in rows.Where(row => oldest.ContainsKey(row[0])))
             {
                 var version = VersionText(oldest[row[0]]);
@@ -103,17 +147,32 @@ public sealed partial class DocumentationConformanceTests
     public async Task The_changelog_announces_each_unshipped_diagnostic_and_each_removed_form()
     {
         var changelog = Document(Changelog);
-        var unreleased = Release(changelog, "Unreleased") ?? throw new InvalidOperationException($"{Changelog} に Unreleased の節が無い");
+        var unreleased = Release(changelog, "Unreleased")
+            ?? throw new InvalidOperationException($"{Changelog} に Unreleased の節が無い");
         var announced = MentionedIds(unreleased);
         var breaches = Diagnostics
-            .Where(diagnostic => diagnostic.Lifecycle is Lifecycle.Unshipped && !announced.Contains(diagnostic.Id))
+            .Where(diagnostic =>
+                diagnostic.Lifecycle is Lifecycle.Unshipped && !announced.Contains(diagnostic.Id)
+            )
             .Select(diagnostic => $"{Changelog} Unreleased: {diagnostic.Id} を挙げない")
             .ToList();
-        foreach (var retired in Catalog.Current.Capabilities.SelectMany(entry => entry.Value.RetiredForms))
+        foreach (
+            var retired in Catalog.Current.Capabilities.SelectMany(entry =>
+                entry.Value.RetiredForms
+            )
+        )
         {
-            var removed = Subsection(Release(changelog, retired.Removed) ?? unreleased, "### Removed");
-            if (!MentionedIds(removed).Contains(retired.Diagnostic.Id) || !removed.Contains($"in {retired.Removed}", StringComparison.Ordinal))
-                breaches.Add($"{Changelog} Removed: {retired.Diagnostic.Id} と in {retired.Removed} を書かない");
+            var removed = Subsection(
+                Release(changelog, retired.Removed) ?? unreleased,
+                "### Removed"
+            );
+            if (
+                !MentionedIds(removed).Contains(retired.Diagnostic.Id)
+                || !removed.Contains($"in {retired.Removed}", StringComparison.Ordinal)
+            )
+                breaches.Add(
+                    $"{Changelog} Removed: {retired.Diagnostic.Id} と in {retired.Removed} を書かない"
+                );
         }
 
         await Assert.That(string.Join("\n", breaches)).IsEmpty();
@@ -127,17 +186,31 @@ public sealed partial class DocumentationConformanceTests
         var changelog = Document(Changelog);
         var breaches = new List<string>();
         var releases = Diagnostics
-            .Select(diagnostic => (diagnostic.Id, Release: diagnostic.Lifecycle is Lifecycle.Shipped shipped ? shipped.Release : null))
+            .Select(diagnostic =>
+                (
+                    diagnostic.Id,
+                    Release: diagnostic.Lifecycle is Lifecycle.Shipped shipped
+                        ? shipped.Release
+                        : null
+                )
+            )
             .Where(pair => pair.Release is not null)
             .GroupBy(pair => pair.Release!, pair => pair.Id)
             .OrderBy(group => group.Key, StringComparer.Ordinal);
         foreach (var release in releases)
         {
-            var named = Release(changelog, release.Key) is { } section ? MentionedIds(section) : null;
+            var named = Release(changelog, release.Key) is { } section
+                ? MentionedIds(section)
+                : null;
             if (named is null)
                 breaches.Add($"{Changelog}: {release.Key} の節が無い");
             else
-                breaches.AddRange(release.Where(id => !named.Contains(id)).Order(StringComparer.Ordinal).Select(id => $"{Changelog} {release.Key}: {id} を挙げない"));
+                breaches.AddRange(
+                    release
+                        .Where(id => !named.Contains(id))
+                        .Order(StringComparer.Ordinal)
+                        .Select(id => $"{Changelog} {release.Key}: {id} を挙げない")
+                );
         }
 
         await Assert.That(string.Join("\n", breaches)).IsEmpty();

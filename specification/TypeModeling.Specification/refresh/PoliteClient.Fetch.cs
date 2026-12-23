@@ -48,7 +48,9 @@ public sealed partial class PoliteClient
 
         if (!rules.Allows(location.PathAndQuery))
         {
-            throw new InvalidOperationException($"{origin}/robots.txt が {policy.ProductToken} に {location.PathAndQuery} の取得を許さない");
+            throw new InvalidOperationException(
+                $"{origin}/robots.txt が {policy.ProductToken} に {location.PathAndQuery} の取得を許さない"
+            );
         }
     }
 
@@ -76,9 +78,14 @@ public sealed partial class PoliteClient
             var status = (int)response.StatusCode;
             return status switch
             {
-                >= 200 and < 300 => RobotsRules.Parse(await Body(current, response, policy.RobotsMaxBytes, deadline), policy.ProductToken),
+                >= 200 and < 300 => RobotsRules.Parse(
+                    await Body(current, response, policy.RobotsMaxBytes, deadline),
+                    policy.ProductToken
+                ),
                 >= 400 and < 500 => RobotsRules.AllowAll,
-                _ => throw new InvalidOperationException($"{current} が {status} を返したので取得を全て禁止とみなす"),
+                _ => throw new InvalidOperationException(
+                    $"{current} が {status} を返したので取得を全て禁止とみなす"
+                ),
             };
         }
 
@@ -92,13 +99,18 @@ public sealed partial class PoliteClient
         var origin = location.GetLeftPart(UriPartial.Authority);
         return location.UserInfo.Length == 0 && policy.AllowedOrigins.Contains(origin)
             ? origin
-            : throw new InvalidOperationException($"{location} の相手 {origin} が取得を許す相手の一覧に無い");
+            : throw new InvalidOperationException(
+                $"{location} の相手 {origin} が取得を許す相手の一覧に無い"
+            );
     }
 
-    private InvalidOperationException TooManyRedirects(Uri start) => new($"{start} の転送が上限の {policy.MaxRedirects} 回を超える");
+    private InvalidOperationException TooManyRedirects(Uri start) =>
+        new($"{start} の転送が上限の {policy.MaxRedirects} 回を超える");
 
     private static Uri? Redirected(Uri current, HttpResponseMessage response) =>
-        RedirectStatuses.Contains(response.StatusCode) && response.Headers.Location is { } target ? new Uri(current, target) : null;
+        RedirectStatuses.Contains(response.StatusCode) && response.Headers.Location is { } target
+            ? new Uri(current, target)
+            : null;
 
     /// <summary>成功の応答の本文の上限付きの受信</summary>
     /// <remarks>
@@ -106,17 +118,30 @@ public sealed partial class PoliteClient
     /// Content-Length が上限を超えるときの受信の前の停止
     /// 受信した byte 数が上限を超えた時点の停止
     /// </remarks>
-    private static async Task<string> Body(Uri location, HttpResponseMessage response, long limit, CancellationToken deadline)
+    private static async Task<string> Body(
+        Uri location,
+        HttpResponseMessage response,
+        long limit,
+        CancellationToken deadline
+    )
     {
         if (!response.IsSuccessStatusCode)
         {
-            var notice = RetirementNotice.Describe(response.Headers) is { } found ? $"(廃止の告知 {found})" : "";
-            throw new HttpRequestException($"{location} が {(int)response.StatusCode} {response.ReasonPhrase} を返した{notice}", null, response.StatusCode);
+            var notice = RetirementNotice.Describe(response.Headers) is { } found
+                ? $"(廃止の告知 {found})"
+                : "";
+            throw new HttpRequestException(
+                $"{location} が {(int)response.StatusCode} {response.ReasonPhrase} を返した{notice}",
+                null,
+                response.StatusCode
+            );
         }
 
         if (response.Content.Headers.ContentLength > limit)
         {
-            throw new InvalidDataException($"{location} の本文の {response.Content.Headers.ContentLength} バイトが上限の {limit} バイトを超える");
+            throw new InvalidDataException(
+                $"{location} の本文の {response.Content.Headers.ContentLength} バイトが上限の {limit} バイトを超える"
+            );
         }
 
         await using var stream = await response.Content.ReadAsStreamAsync(deadline);
@@ -127,14 +152,20 @@ public sealed partial class PoliteClient
         {
             if (buffer.Length + read > limit)
             {
-                throw new InvalidDataException($"{location} の本文の受信が上限の {limit} バイトを超える");
+                throw new InvalidDataException(
+                    $"{location} の本文の受信が上限の {limit} バイトを超える"
+                );
             }
 
             await buffer.WriteAsync(chunk.AsMemory(0, read), deadline);
         }
 
         buffer.Position = 0;
-        using var reader = new StreamReader(buffer, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        using var reader = new StreamReader(
+            buffer,
+            Encoding.UTF8,
+            detectEncodingFromByteOrderMarks: true
+        );
         return await reader.ReadToEndAsync(deadline);
     }
 }

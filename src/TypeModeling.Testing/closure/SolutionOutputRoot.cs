@@ -25,7 +25,8 @@ internal static class SolutionOutputRoot
     internal static string Create()
     {
         var outputRoot = Directory.CreateTempSubdirectory(
-            Prefix + Environment.ProcessId.ToString(CultureInfo.InvariantCulture) + "-");
+            Prefix + Environment.ProcessId.ToString(CultureInfo.InvariantCulture) + "-"
+        );
         AppDomain.CurrentDomain.ProcessExit += (_, _) => TryDelete(outputRoot.FullName);
         if (outputRoot.Parent is { } tempRoot)
             DeleteAbandoned(tempRoot);
@@ -38,8 +39,7 @@ internal static class SolutionOutputRoot
     {
         foreach (var directory in tempRoot.EnumerateDirectories(Prefix + "*"))
         {
-            if (OwnerProcessId(directory.Name) is { } processId
-                && !IsRunning(processId))
+            if (OwnerProcessId(directory.Name) is { } processId && !IsRunning(processId))
             {
                 TryDelete(directory.FullName);
             }
@@ -56,12 +56,14 @@ internal static class SolutionOutputRoot
     {
         var rest = name.AsSpan(Prefix.Length);
         var separator = rest.IndexOf('-');
-        return separator > 0
+        return
+            separator > 0
             && int.TryParse(
                 rest[..separator],
                 NumberStyles.None,
                 CultureInfo.InvariantCulture,
-                out var processId)
+                out var processId
+            )
             ? processId
             : null;
     }

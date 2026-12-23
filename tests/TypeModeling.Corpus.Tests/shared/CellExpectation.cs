@@ -22,7 +22,11 @@ internal abstract record CellExpectation
     /// 仕様のモデルから導く集合
     /// セルの版と実行時で後の形を提供する移行の code fix が直す診断とその版と実行時を覆う提供できない帯の検出の診断
     /// </param>
-    public sealed record Semantics(IReadOnlyList<Expectation> Diagnostics, string? Prints, IReadOnlySet<string> Allowed) : CellExpectation;
+    public sealed record Semantics(
+        IReadOnlyList<Expectation> Diagnostics,
+        string? Prints,
+        IReadOnlySet<string> Allowed
+    ) : CellExpectation;
 
     /// <summary>
     /// コンパイラによる試行の形の拒否
@@ -54,7 +58,8 @@ internal abstract record CellExpectation
     /// 最後の段が除外の移行のときの空
     /// 理由: 移行の出力の上位の版での意味の保持(前方互換)の確認
     /// </param>
-    public sealed record Chain(IReadOnlyList<ChainStep> Steps, IReadOnlyList<ChainFinal> Finals) : CellExpectation;
+    public sealed record Chain(IReadOnlyList<ChainStep> Steps, IReadOnlyList<ChainFinal> Finals)
+        : CellExpectation;
 }
 
 /// <summary>移行の連鎖の出力を compile する一つの版での期待</summary>
@@ -94,7 +99,14 @@ internal sealed record ChainStep(Migration Migration, LanguageVersion Version, b
 /// <param name="Version">言語の版</param>
 /// <param name="Runtime">実行時</param>
 /// <param name="Expected">確かめること</param>
-internal sealed record Cell(string Key, CorpusCase Case, FormSection Section, LanguageVersion Version, Runtime Runtime, CellExpectation Expected)
+internal sealed record Cell(
+    string Key,
+    CorpusCase Case,
+    FormSection Section,
+    LanguageVersion Version,
+    Runtime Runtime,
+    CellExpectation Expected
+)
 {
     /// <summary>nullable の文脈を有効にして compile するか</summary>
     /// <remarks>

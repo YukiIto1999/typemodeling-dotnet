@@ -1,9 +1,9 @@
 using System.Text.Json;
-using TypeModeling.Domain;
-using TypeModeling.Specification;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Domain;
+using TypeModeling.Specification;
 
 namespace TypeModeling.Tests;
 
@@ -21,7 +21,8 @@ public sealed class FrozenJsonOptionsTests
 
         await Assert.That(ReferenceEquals(frozen, options)).IsTrue();
         await Assert.That(frozen.IsReadOnly).IsTrue();
-        await Assert.That(() => frozen.WriteIndented = true)
+        await Assert
+            .That(() => frozen.WriteIndented = true)
             .ThrowsExactly<InvalidOperationException>();
     }
 }

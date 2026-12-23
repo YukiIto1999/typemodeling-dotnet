@@ -5,7 +5,11 @@ namespace TypeModeling.Domain;
 /// 基底値の型は Parse の引数の型
 /// 付ける先は sealed partial class と readonly partial struct
 /// </remarks>
-[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false, AllowMultiple = false)]
+[AttributeUsage(
+    AttributeTargets.Class | AttributeTargets.Struct,
+    Inherited = false,
+    AllowMultiple = false
+)]
 public sealed class ValueObjectAttribute : Attribute;
 
 /// <summary>撤去した record の形の値オブジェクトの標識</summary>

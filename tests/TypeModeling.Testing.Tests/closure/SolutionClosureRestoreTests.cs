@@ -63,10 +63,12 @@ public sealed class SolutionClosureRestoreTests
         // どの OS でも動いている process ID にならない int.MaxValue
         var abandoned = Path.Combine(
             Path.GetTempPath(),
-            OutputPrefix + int.MaxValue + "-" + Guid.NewGuid().ToString("N"));
+            OutputPrefix + int.MaxValue + "-" + Guid.NewGuid().ToString("N")
+        );
         var running = Path.Combine(
             Path.GetTempPath(),
-            OutputPrefix + processId + "-" + Guid.NewGuid().ToString("N"));
+            OutputPrefix + processId + "-" + Guid.NewGuid().ToString("N")
+        );
         foreach (var directory in (string[])[abandoned, running])
         {
             Directory.CreateDirectory(Path.Combine(directory, "Debug"));
@@ -89,23 +91,30 @@ public sealed class SolutionClosureRestoreTests
             await Assert.That(Directory.Exists(running)).IsTrue();
             await Assert.That(created.Length).IsEqualTo(1);
             await Assert
-                .That(Regex.IsMatch(
-                    Path.GetFileName(created[0]),
-                    "^" + OutputPrefix + processId + "-[0-9A-Za-z]+$",
-                    RegexOptions.None,
-                    TimeSpan.FromSeconds(1)))
+                .That(
+                    Regex.IsMatch(
+                        Path.GetFileName(created[0]),
+                        "^" + OutputPrefix + processId + "-[0-9A-Za-z]+$",
+                        RegexOptions.None,
+                        TimeSpan.FromSeconds(1)
+                    )
+                )
                 .IsTrue();
             // Windows の一時 directory は利用者ごとにあり Unix の file mode を持たないこと
             if (!OperatingSystem.IsWindows())
             {
                 await Assert
                     .That(File.GetUnixFileMode(created[0]))
-                    .IsEqualTo(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                    .IsEqualTo(
+                        UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+                    );
             }
         }
         finally
         {
-            foreach (var directory in created.Append(abandoned).Append(running).Where(Directory.Exists))
+            foreach (
+                var directory in created.Append(abandoned).Append(running).Where(Directory.Exists)
+            )
                 Directory.Delete(directory, recursive: true);
         }
     }
@@ -115,7 +124,8 @@ public sealed class SolutionClosureRestoreTests
     private static string[] OwnOutputs() =>
         Directory.GetDirectories(
             Path.GetTempPath(),
-            OutputPrefix + Environment.ProcessId.ToString(CultureInfo.InvariantCulture) + "*");
+            OutputPrefix + Environment.ProcessId.ToString(CultureInfo.InvariantCulture) + "*"
+        );
 
     /// <summary>solution の restore を error で止める target の書き込み</summary>
     /// <param name="fixture">restore を止める fixture</param>

@@ -26,7 +26,10 @@ internal static class CheckoutCopy
             File.Copy(Path.Combine(source, file), Path.Combine(destination, file));
 
         foreach (var project in new[] { "TypeModeling.Analyzers", "TypeModeling.CodeFixes" })
-            CopyDirectory(Path.Combine(source, "src", project), Path.Combine(destination, "src", project));
+            CopyDirectory(
+                Path.Combine(source, "src", project),
+                Path.Combine(destination, "src", project)
+            );
     }
 
     /// <summary>bin と obj を除いた directory の再帰的な写し</summary>

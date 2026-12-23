@@ -15,7 +15,8 @@ public sealed class DerivationAnalyzerTests
     [Test]
     public async Task Only_an_unordered_underlying_value_of_a_unique_Parse_is_reported()
     {
-        var generated = RunGenerator("""
+        var generated = RunGenerator(
+            """
             using TypeModeling.Domain;
             namespace TypeModeling.Domain
             {
@@ -39,12 +40,16 @@ public sealed class DerivationAnalyzerTests
                 public static Result<Ambiguous, string> Parse(Payload first) => throw new System.NotImplementedException();
                 public static Result<Ambiguous, string> Parse(int second) => throw new System.NotImplementedException();
             }
-            """);
+            """
+        );
 
-        var diagnostics = await generated.Compilation.WithAnalyzers([new DerivationAnalyzer()]).GetAnalyzerDiagnosticsAsync();
+        var diagnostics = await generated
+            .Compilation.WithAnalyzers([new DerivationAnalyzer()])
+            .GetAnalyzerDiagnosticsAsync();
         var diagnostic = diagnostics.Single();
         await Assert.That(diagnostic.Id).IsEqualTo("TYPMOD055");
-        var tree = diagnostic.Location.SourceTree ?? throw new InvalidOperationException("TYPMOD055 が基底値の宣言を指していない。");
+        var tree = diagnostic.Location.SourceTree
+            ?? throw new InvalidOperationException("TYPMOD055 が基底値の宣言を指していない。");
         var text = await tree.GetTextAsync(CancellationToken.None);
         await Assert.That(text.ToString(diagnostic.Location.SourceSpan)).IsEqualTo("input");
     }

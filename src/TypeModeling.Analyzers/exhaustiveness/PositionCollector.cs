@@ -55,7 +55,10 @@ public static class PositionCollector
     )
     {
         var unionMatching = CSharp15.HasUnions(value.Syntax.SyntaxTree);
-        var positions = new List<PatternPosition> { At(PatternPath.Root, value.Type, value, unionMatching) };
+        var positions = new List<PatternPosition>
+        {
+            At(PatternPath.Root, value.Type, value, unionMatching),
+        };
         if (!AddTupleElements(positions, value, PatternPath.Root, unionMatching, 0))
             return null;
 
@@ -66,7 +69,8 @@ public static class PositionCollector
                 pattern,
                 PatternPath.Root,
                 intoOpaque: false,
-                visit => positions.Add(At(visit.Path, visit.Pattern.InputType, null, unionMatching)),
+                visit =>
+                    positions.Add(At(visit.Path, visit.Pattern.InputType, null, unionMatching)),
                 budget
             );
             if (!complete)
@@ -141,7 +145,9 @@ public static class PositionCollector
     /// <returns>言語が union の照合を持ち位置の型が union 型のときのその union 型
     /// それ以外は null</returns>
     public static INamedTypeSymbol? MatchedUnion(ITypeSymbol? type, bool unionMatching) =>
-        unionMatching && type is INamedTypeSymbol named && UnionTypeSet.IsUnion(named) ? named : null;
+        unionMatching && type is INamedTypeSymbol named && UnionTypeSet.IsUnion(named)
+            ? named
+            : null;
 
     /// <summary>閉じた型の値か union の値を照合する switch 文かの判定</summary>
     /// <param name="operation">判定する operation</param>
@@ -170,7 +176,9 @@ public static class PositionCollector
                 operation = UnchangedInitializer(reference);
         }
 
-        return operation is IPropertyReferenceOperation property ? UnionOfValueProperty(property) : null;
+        return operation is IPropertyReferenceOperation property
+            ? UnionOfValueProperty(property)
+            : null;
     }
 
     /// <summary>union 型の Value の property の参照の union 型</summary>
@@ -206,7 +214,8 @@ public static class PositionCollector
             || local.DeclaringSyntaxReferences is not { Length: 1 } declarations
             || declarations[0] is not { } declaration
             || declaration.SyntaxTree != model.SyntaxTree
-            || declaration.GetSyntax() is not VariableDeclaratorSyntax { Initializer.Value: { } initializer } declarator
+            || declaration.GetSyntax()
+                is not VariableDeclaratorSyntax { Initializer.Value: { } initializer } declarator
             || declaration.Span.Start >= reference.Syntax.SpanStart
             || LocalScope(declarator) is not { } scope
         )
@@ -230,10 +239,14 @@ public static class PositionCollector
     private static SyntaxNode? LocalScope(VariableDeclaratorSyntax declarator) =>
         declarator.Parent?.Parent switch
         {
-            LocalDeclarationStatementSyntax statement => statement.Ancestors().FirstOrDefault(ancestor =>
-                ancestor is BlockSyntax or SwitchStatementSyntax or CompilationUnitSyntax
-            ),
-            ForStatementSyntax or UsingStatementSyntax or FixedStatementSyntax => declarator.Parent.Parent,
+            LocalDeclarationStatementSyntax statement => statement
+                .Ancestors()
+                .FirstOrDefault(ancestor =>
+                    ancestor is BlockSyntax or SwitchStatementSyntax or CompilationUnitSyntax
+                ),
+            ForStatementSyntax or UsingStatementSyntax or FixedStatementSyntax => declarator
+                .Parent
+                .Parent,
             _ => null,
         };
 
@@ -243,16 +256,30 @@ public static class PositionCollector
     private static bool IsWritten(ExpressionSyntax name)
     {
         var node = name;
-        while (node.Parent is ParenthesizedExpressionSyntax or PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression })
+        while (
+            node.Parent
+                is ParenthesizedExpressionSyntax
+                    or PostfixUnaryExpressionSyntax
+                    {
+                        RawKind: (int)SyntaxKind.SuppressNullableWarningExpression
+                    }
+        )
             node = (ExpressionSyntax)node.Parent;
 
         return node.Parent switch
         {
             AssignmentExpressionSyntax assignment => assignment.Left == node,
-            PrefixUnaryExpressionSyntax prefix => prefix.Kind() is SyntaxKind.PreIncrementExpression or SyntaxKind.PreDecrementExpression or SyntaxKind.AddressOfExpression,
-            PostfixUnaryExpressionSyntax postfix => postfix.Kind() is SyntaxKind.PostIncrementExpression or SyntaxKind.PostDecrementExpression,
+            PrefixUnaryExpressionSyntax prefix => prefix.Kind()
+                is SyntaxKind.PreIncrementExpression
+                    or SyntaxKind.PreDecrementExpression
+                    or SyntaxKind.AddressOfExpression,
+            PostfixUnaryExpressionSyntax postfix => postfix.Kind()
+                is SyntaxKind.PostIncrementExpression
+                    or SyntaxKind.PostDecrementExpression,
             RefExpressionSyntax => true,
-            ArgumentSyntax argument => argument.RefKindKeyword.Kind() is SyntaxKind.RefKeyword or SyntaxKind.OutKeyword
+            ArgumentSyntax argument => argument.RefKindKeyword.Kind()
+                is SyntaxKind.RefKeyword
+                    or SyntaxKind.OutKeyword
                 || argument.Parent is TupleExpressionSyntax tuple && IsWritten(tuple),
             _ => false,
         };

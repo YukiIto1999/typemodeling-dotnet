@@ -14,7 +14,8 @@ internal static class UnionTypeRules
         messageFormat: "union 宣言の形の '{0}' は partial struct で宣言する。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>union 宣言の形の instance field の診断</summary>
     /// <remarks>C# 15 の CS9373 への対応</remarks>
@@ -24,7 +25,8 @@ internal static class UnionTypeRules
         messageFormat: "union 宣言の形の '{0}' には、instance field、自動実装 property、field 形式の event を置けない。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>union 宣言の形の引数一つの公開コンストラクタの診断</summary>
     /// <remarks>C# 15 の CS9374 への対応</remarks>
@@ -34,7 +36,8 @@ internal static class UnionTypeRules
         messageFormat: "union 宣言の形の '{0}' には、partial でない引数一つの公開コンストラクタを置けない。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>union 宣言の形の this 初期化子のないコンストラクタの診断</summary>
     /// <remarks>C# 15 の CS9375 への対応</remarks>
@@ -44,7 +47,8 @@ internal static class UnionTypeRules
         messageFormat: "union 宣言の形の '{0}' のコンストラクタは、this 初期化子で他のコンストラクタを呼ぶ。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>union 宣言の形の union member provider の診断</summary>
     /// <remarks>C# 15 の CS9387 への対応</remarks>
@@ -54,7 +58,8 @@ internal static class UnionTypeRules
         messageFormat: "union 宣言の形の '{0}' は、union member provider の interface を使えない。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>union 構築子のない union 型の診断</summary>
     /// <remarks>C# 15 の CS9385 への対応</remarks>
@@ -64,7 +69,8 @@ internal static class UnionTypeRules
         messageFormat: "union 型 '{0}' には、少なくとも一つの union 構築子が要る。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>Value のない union 型の診断</summary>
     /// <remarks>C# 15 の CS9386 への対応</remarks>
@@ -74,7 +80,8 @@ internal static class UnionTypeRules
         messageFormat: "union 型 '{0}' には、公開の get を持つ object 型の instance property 'Value' が要る。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>partial でない型に入れ子の union 宣言の形の診断</summary>
     internal static readonly DiagnosticDescriptor NonPartialContainer = new(
@@ -83,12 +90,19 @@ internal static class UnionTypeRules
         messageFormat: "union 宣言の形の '{0}' を入れ子にする型は、全て partial で宣言する。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>対応する全ての診断規則</summary>
     internal static ImmutableArray<DiagnosticDescriptor> All { get; } =
     [
-        NotStruct, InstanceField, SingleParameterConstructor, ConstructorWithoutThis,
-        MemberProvider, MissingCaseTypes, MissingValueProperty, NonPartialContainer,
+        NotStruct,
+        InstanceField,
+        SingleParameterConstructor,
+        ConstructorWithoutThis,
+        MemberProvider,
+        MissingCaseTypes,
+        MissingValueProperty,
+        NonPartialContainer,
     ];
 }

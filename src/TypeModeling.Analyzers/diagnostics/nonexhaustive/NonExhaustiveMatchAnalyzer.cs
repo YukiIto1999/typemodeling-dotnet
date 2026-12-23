@@ -26,7 +26,8 @@ public sealed class NonExhaustiveMatchAnalyzer : DiagnosticAnalyzer
         messageFormat: "{0} は定義した assembly の外では後から case を足せるので、知っている case を全て扱っても照合に残りの arm が要る。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>対応する診断規則</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
@@ -47,20 +48,32 @@ public sealed class NonExhaustiveMatchAnalyzer : DiagnosticAnalyzer
     /// <summary>tree の switch 式と default の無い switch 文の報告</summary>
     /// <param name="context">semantic model 解析 context</param>
     /// <param name="probeCompilation">試験の tree に差し替える元の compilation</param>
-    private static void Analyze(SemanticModelAnalysisContext context, ProbeCompilation probeCompilation)
+    private static void Analyze(
+        SemanticModelAnalysisContext context,
+        ProbeCompilation probeCompilation
+    )
     {
         var model = context.SemanticModel;
         var nodes = model.SyntaxTree.GetRoot(context.CancellationToken).DescendantNodes().ToArray();
         var switchExpressions = Report(
             nodes.OfType<SwitchExpressionSyntax>(),
             model,
-            (plans, token) => ExhaustivenessProbe.Run(probeCompilation, model.SyntaxTree, plans, token),
-            context.CancellationToken);
+            (plans, token) =>
+                ExhaustivenessProbe.Run(probeCompilation, model.SyntaxTree, plans, token),
+            context.CancellationToken
+        );
         var statements = Report(
-            nodes.OfType<SwitchStatementSyntax>().Where(statement => !statement.Sections.SelectMany(section => section.Labels).Any(label => label is DefaultSwitchLabelSyntax)),
+            nodes
+                .OfType<SwitchStatementSyntax>()
+                .Where(statement =>
+                    !statement
+                        .Sections.SelectMany(section => section.Labels)
+                        .Any(label => label is DefaultSwitchLabelSyntax)
+                ),
             model,
             (plans, token) => StatementProbe.Run(probeCompilation, model.SyntaxTree, plans, token),
-            context.CancellationToken);
+            context.CancellationToken
+        );
         foreach (var (location, types) in switchExpressions.Concat(statements))
             context.ReportDiagnostic(Diagnostic.Create(Rule, location, types));
     }
@@ -75,8 +88,13 @@ public sealed class NonExhaustiveMatchAnalyzer : DiagnosticAnalyzer
     private static (Location Location, string Types)[] Report<TSwitch>(
         IEnumerable<TSwitch> switches,
         SemanticModel model,
-        System.Func<IReadOnlyDictionary<TSwitch, FillerPlan>, CancellationToken, ImmutableDictionary<TSwitch, ProbeOutcome>> run,
-        CancellationToken cancellationToken)
+        System.Func<
+            IReadOnlyDictionary<TSwitch, FillerPlan>,
+            CancellationToken,
+            ImmutableDictionary<TSwitch, ProbeOutcome>
+        > run,
+        CancellationToken cancellationToken
+    )
         where TSwitch : SyntaxNode
     {
         var opened = ExhaustivenessPlans.Opened(switches, model, cancellationToken);
@@ -84,8 +102,17 @@ public sealed class NonExhaustiveMatchAnalyzer : DiagnosticAnalyzer
             return [];
 
         var closedPlans = ExhaustivenessPlans.For(opened.Keys, model, cancellationToken);
-        var closed = run(opened.Keys.ToDictionary(node => node, node => closedPlans.TryGetValue(node, out var plan) ? plan : FillerPlan.None), cancellationToken);
-        var open = run(opened.ToDictionary(pair => pair.Key, pair => pair.Value.Fillers), cancellationToken);
+        var closed = run(
+            opened.Keys.ToDictionary(
+                node => node,
+                node => closedPlans.TryGetValue(node, out var plan) ? plan : FillerPlan.None
+            ),
+            cancellationToken
+        );
+        var open = run(
+            opened.ToDictionary(pair => pair.Key, pair => pair.Value.Fillers),
+            cancellationToken
+        );
         return opened
             .Where(pair => closed[pair.Key].IsExhaustive && open[pair.Key].MissesValues)
             .Select(pair => (Keyword(pair.Key).GetLocation(), pair.Value.Types))
@@ -96,5 +123,7 @@ public sealed class NonExhaustiveMatchAnalyzer : DiagnosticAnalyzer
     /// <param name="node">switch 式か switch 文</param>
     /// <returns>switch keyword</returns>
     private static SyntaxToken Keyword(SyntaxNode node) =>
-        node is SwitchExpressionSyntax switchExpression ? switchExpression.SwitchKeyword : ((SwitchStatementSyntax)node).SwitchKeyword;
+        node is SwitchExpressionSyntax switchExpression
+            ? switchExpression.SwitchKeyword
+            : ((SwitchStatementSyntax)node).SwitchKeyword;
 }

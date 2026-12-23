@@ -19,10 +19,12 @@ public sealed class NestedCaseAnalyzer : DiagnosticAnalyzer
         messageFormat: "'{0}' は閉じた型 '{1}' の case にならない。{2}",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>対応する診断規則</summary>
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [NotCompletableRule];
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
+    [NotCompletableRule];
 
     /// <summary>型の宣言の解析の登録</summary>
     /// <param name="context">解析登録 context</param>
@@ -42,11 +44,14 @@ public sealed class NestedCaseAnalyzer : DiagnosticAnalyzer
             return;
 
         var closed = nested.ContainingType;
-        context.ReportDiagnostic(Diagnostic.Create(
-            NotCompletableRule,
-            nested.Locations.FirstOrDefault(),
-            nested.Name,
-            closed.Name,
-            NestedCaseShape.Obstacle(nested, closed)));
+        context.ReportDiagnostic(
+            Diagnostic.Create(
+                NotCompletableRule,
+                nested.Locations.FirstOrDefault(),
+                nested.Name,
+                closed.Name,
+                NestedCaseShape.Obstacle(nested, closed)
+            )
+        );
     }
 }

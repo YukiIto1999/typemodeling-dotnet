@@ -10,7 +10,11 @@ internal static class ReadOnlyView
     internal static bool RejectsWrites(IReadOnlyList<int> values)
     {
         if (values is ICollection<int> collection)
-            _ = Expect.Throws<NotSupportedException>(() => { collection.Add(0); return collection; });
+            _ = Expect.Throws<NotSupportedException>(() =>
+            {
+                collection.Add(0);
+                return collection;
+            });
 
         if (values is IList<int> { Count: > 0 } list)
             _ = Expect.Throws<NotSupportedException>(() => list[0] = unchecked(list[0] + 1));

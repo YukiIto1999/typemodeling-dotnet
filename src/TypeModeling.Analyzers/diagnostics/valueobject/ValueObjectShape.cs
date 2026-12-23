@@ -21,7 +21,11 @@ internal static partial class ValueObjectShape
     /// Parse が定まらなければ null</param>
     /// <param name="generated">generator が出力する公開の property の名前</param>
     /// <returns>禁じる経路ごとの理由の連結であり適合する宣言では空文字列</returns>
-    internal static string Violations(INamedTypeSymbol type, IReadOnlyList<ITypeSymbol>? fields, IEnumerable<string> generated) =>
+    internal static string Violations(
+        INamedTypeSymbol type,
+        IReadOnlyList<ITypeSymbol>? fields,
+        IEnumerable<string> generated
+    ) =>
         string.Concat(
             KindViolations(type)
                 .Concat(ContainerViolations(type))
@@ -62,7 +66,12 @@ internal static partial class ValueObjectShape
     /// <remarks>宣言した基底型の対象外: struct が常に持つ System.ValueType</remarks>
     private static IEnumerable<string> InheritanceViolations(INamedTypeSymbol type)
     {
-        if (type.BaseType is { SpecialType: not (SpecialType.System_Object or SpecialType.System_ValueType) } baseType)
+        if (
+            type.BaseType is
+            {
+                SpecialType: not (SpecialType.System_Object or SpecialType.System_ValueType)
+            } baseType
+        )
         {
             yield return "基底型 "
                 + baseType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)
@@ -112,14 +121,19 @@ internal static partial class ValueObjectShape
     /// <param name="fields">値オブジェクトの基底型か field の型の列
     /// Parse が定まらなければ null</param>
     /// <returns>field の型が定まりその型の列を値で受け取る private コンストラクタなら true</returns>
-    private static bool IsGenerated(IMethodSymbol constructor, IReadOnlyList<ITypeSymbol>? fields) =>
-        fields is not null && ValueObjectContract.IsGeneratedConstructor(constructor, fields);
+    private static bool IsGenerated(
+        IMethodSymbol constructor,
+        IReadOnlyList<ITypeSymbol>? fields
+    ) => fields is not null && ValueObjectContract.IsGeneratedConstructor(constructor, fields);
 
     /// <summary>generator が出力する property と同じ名前の member を別に持つ宣言の理由</summary>
     /// <param name="type">値オブジェクト型</param>
     /// <param name="generated">generator が出力する公開の property の名前</param>
     /// <returns>生成する property と同じ名前の宣言ごとの理由</returns>
-    private static IEnumerable<string> GeneratedPropertyViolations(INamedTypeSymbol type, IEnumerable<string> generated) =>
+    private static IEnumerable<string> GeneratedPropertyViolations(
+        INamedTypeSymbol type,
+        IEnumerable<string> generated
+    ) =>
         generated
             .Distinct()
             .Where(name => type.GetMembers(name).Length > 1)

@@ -28,8 +28,15 @@ public sealed class RobotsRules
     public static RobotsRules Parse(string text, string productToken)
     {
         var groups = Groups(text);
-        var named = groups.Where(group => group.Agents.Contains(productToken, StringComparer.OrdinalIgnoreCase)).ToArray();
-        var chosen = named.Length > 0 ? named : groups.Where(group => group.Agents.Contains("*", StringComparer.Ordinal)).ToArray();
+        var named = groups
+            .Where(group => group.Agents.Contains(productToken, StringComparer.OrdinalIgnoreCase))
+            .ToArray();
+        var chosen =
+            named.Length > 0
+                ? named
+                : groups
+                    .Where(group => group.Agents.Contains("*", StringComparer.Ordinal))
+                    .ToArray();
         return new RobotsRules(chosen.SelectMany(group => group.Rules).ToArray());
     }
 
@@ -49,7 +56,9 @@ public sealed class RobotsRules
 
     /// <summary>user-agent の行の並びで始まり allow と disallow の行が続く group
     /// 空の pattern を規則にしない扱い</summary>
-    private static List<(List<string> Agents, List<(bool Allow, string Pattern)> Rules)> Groups(string text)
+    private static List<(List<string> Agents, List<(bool Allow, string Pattern)> Rules)> Groups(
+        string text
+    )
     {
         var groups = new List<(List<string> Agents, List<(bool Allow, string Pattern)> Rules)>();
         var startsGroup = true;
@@ -84,7 +93,12 @@ public sealed class RobotsRules
         text.Split(LineEnds, StringSplitOptions.None)
             .Select(line => line.Split('#')[0])
             .Where(line => line.Contains(':', StringComparison.Ordinal))
-            .Select(line => (line[..line.IndexOf(':', StringComparison.Ordinal)].Trim().ToLowerInvariant(), line[(line.IndexOf(':', StringComparison.Ordinal) + 1)..].Trim()));
+            .Select(line =>
+                (
+                    line[..line.IndexOf(':', StringComparison.Ordinal)].Trim().ToLowerInvariant(),
+                    line[(line.IndexOf(':', StringComparison.Ordinal) + 1)..].Trim()
+                )
+            );
 
     /// <summary>path が pattern に一致するか
     /// * の間の部分の左から順の探索と末尾の $ があるときの最後の部分の path の終わりへの合わせ</summary>

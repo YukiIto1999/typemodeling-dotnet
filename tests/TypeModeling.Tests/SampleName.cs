@@ -21,9 +21,7 @@ public sealed partial class SampleName
 public abstract record SampleNameFailure
 {
     /// <summary>空白だけであること以外の失敗理由の追加を閉じる基底の構築</summary>
-    private SampleNameFailure()
-    {
-    }
+    private SampleNameFailure() { }
 
     /// <summary>名前が空白だけであることを表す失敗</summary>
     public sealed record Blank : SampleNameFailure;

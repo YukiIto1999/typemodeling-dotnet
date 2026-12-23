@@ -10,8 +10,14 @@ public static partial class ValueObjectCapabilities
         Aspect = Aspect.Declaration,
         LibraryRationale =
             "F# の private な一つの case の判別共用体と Rust の private な field の tuple struct に当たる newtype を、C# の宣言一つで書く。検証を経た値だけが型を持つ(parse, don't validate)",
-        Semantics = "値オブジェクトは一つの基底値を包み、宣言の Parse の検証を通った値だけがその型の値になる",
-        Bands = Spans.Everywhere(new Provision.ByLibrary(ClassForm) { EnforcedBy = [Diagnostics.ValueObjectParseSignature] }),
+        Semantics =
+            "値オブジェクトは一つの基底値を包み、宣言の Parse の検証を通った値だけがその型の値になる",
+        Bands = Spans.Everywhere(
+            new Provision.ByLibrary(ClassForm)
+            {
+                EnforcedBy = [Diagnostics.ValueObjectParseSignature],
+            }
+        ),
         RetiredForms =
         [
             new RetiredForm(
@@ -28,9 +34,16 @@ public static partial class ValueObjectCapabilities
     {
         Group = Group.ValueObject,
         Aspect = Aspect.DeclarationConstraint,
-        LibraryRationale = "検証の入口を一つの署名に決め、generator の構築と直列化の読み込みがその入口だけを通る",
-        Semantics = "値オブジェクトは基底値を一つか field を二つ以上、値で取り、自身の型か失敗を Result で返す public static の Parse をちょうど一つ持つ",
-        Bands = Spans.Everywhere(new Provision.ByLibrary(ParseForm) { EnforcedBy = [Diagnostics.ValueObjectParseSignature] }),
+        LibraryRationale =
+            "検証の入口を一つの署名に決め、generator の構築と直列化の読み込みがその入口だけを通る",
+        Semantics =
+            "値オブジェクトは基底値を一つか field を二つ以上、値で取り、自身の型か失敗を Result で返す public static の Parse をちょうど一つ持つ",
+        Bands = Spans.Everywhere(
+            new Provision.ByLibrary(ParseForm)
+            {
+                EnforcedBy = [Diagnostics.ValueObjectParseSignature],
+            }
+        ),
         Verifications = [Verification.Corpus],
     };
 
@@ -44,7 +57,14 @@ public static partial class ValueObjectCapabilities
         Semantics =
             "複数 field の値オブジェクトは Parse の引数の列を field に持ち、Parse の検証を通った組み合わせだけがその型の値になる。field ごとの読み出し、分解、構造の等価を持つ",
         Bands = Spans.Everywhere(
-            new Provision.ByLibrary(MultiFieldForm) { EnforcedBy = [Diagnostics.ValueObjectParseSignature, Diagnostics.ValueObjectFieldName] }
+            new Provision.ByLibrary(MultiFieldForm)
+            {
+                EnforcedBy =
+                [
+                    Diagnostics.ValueObjectParseSignature,
+                    Diagnostics.ValueObjectFieldName,
+                ],
+            }
         ),
         Verifications = [Verification.Corpus, Verification.RuntimeLaws],
     };
@@ -59,8 +79,11 @@ public static partial class ValueObjectCapabilities
             new SectionRef(FSharpSources.Records, "creating-records-by-using-record-expressions"),
             new SectionRef(FSharpSources.Records, "records-and-members"),
         ],
-        Semantics = "値の表現を隠した型は、外から複製と更新、書き込み、別の構築の経路で値を作らせない",
-        Bands = Spans.Everywhere(new Provision.ByLibrary(ShapeForm) { EnforcedBy = [Diagnostics.ValueObjectShape] }),
+        Semantics =
+            "値の表現を隠した型は、外から複製と更新、書き込み、別の構築の経路で値を作らせない",
+        Bands = Spans.Everywhere(
+            new Provision.ByLibrary(ShapeForm) { EnforcedBy = [Diagnostics.ValueObjectShape] }
+        ),
         Verifications = [Verification.Corpus],
     };
 
@@ -75,7 +98,12 @@ public static partial class ValueObjectCapabilities
             new SectionRef(FSharpSources.Records, "record-constructors"),
         ],
         Semantics = "表現を private にした型の値は、型を宣言した所の外で直接に構築できない",
-        Bands = Spans.Everywhere(new Provision.ByLibrary(ConstructionForm) { EnforcedBy = [Diagnostics.ValueObjectConstructedOutside] }),
+        Bands = Spans.Everywhere(
+            new Provision.ByLibrary(ConstructionForm)
+            {
+                EnforcedBy = [Diagnostics.ValueObjectConstructedOutside],
+            }
+        ),
         Verifications = [Verification.Corpus],
     };
 
@@ -118,7 +146,11 @@ public static partial class ValueObjectCapabilities
         );
 
     private static Form ParseForm =>
-        new("Parse", "public static Result<Email, EmailError> Parse(string value)。基底値の型は Parse の引数の型", LanguageVersion.CSharp73);
+        new(
+            "Parse",
+            "public static Result<Email, EmailError> Parse(string value)。基底値の型は Parse の引数の型",
+            LanguageVersion.CSharp73
+        );
 
     private static Form MultiFieldForm =>
         new(
@@ -135,7 +167,11 @@ public static partial class ValueObjectCapabilities
         );
 
     private static Form ConstructionForm =>
-        new("ConstructionThroughParse", "Email.Parse(raw)。宣言の外の new Email(raw) は 024 の error", LanguageVersion.CSharp73);
+        new(
+            "ConstructionThroughParse",
+            "Email.Parse(raw)。宣言の外の new Email(raw) は 024 の error",
+            LanguageVersion.CSharp73
+        );
 
     private static Form StructForm =>
         new(

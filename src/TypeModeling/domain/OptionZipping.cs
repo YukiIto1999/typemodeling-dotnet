@@ -12,11 +12,8 @@ public static partial class OptionZipping
     /// 全てが Some なら値の組の Some
     /// それ以外は None
     /// </returns>
-    public static Option<(T, TOther)> Zip<T, TOther>(
-        this Option<T> option,
-        Option<TOther> other) =>
-        option.IsNone(out var value1) ||
-            other.IsNone(out var value2)
+    public static Option<(T, TOther)> Zip<T, TOther>(this Option<T> option, Option<TOther> other) =>
+        option.IsNone(out var value1) || other.IsNone(out var value2)
             ? Option.None
             : Option.Some((value1, value2));
 
@@ -34,9 +31,9 @@ public static partial class OptionZipping
     public static Option<TResult> Zip<T, TOther, TResult>(
         this Option<T> option,
         Option<TOther> other,
-        Func<T, TOther, TResult> combine) =>
-        option.IsNone(out var value1) ||
-            other.IsNone(out var value2)
+        Func<T, TOther, TResult> combine
+    ) =>
+        option.IsNone(out var value1) || other.IsNone(out var value2)
             ? Option.None
             : Option.Some(combine(value1, value2));
 
@@ -54,10 +51,11 @@ public static partial class OptionZipping
     public static Option<(T1, T2, T3)> Zip<T1, T2, T3>(
         this Option<T1> first,
         Option<T2> second,
-        Option<T3> third) =>
-        first.IsNone(out var value1) ||
-            second.IsNone(out var value2) ||
-            third.IsNone(out var value3)
+        Option<T3> third
+    ) =>
+        first.IsNone(out var value1)
+        || second.IsNone(out var value2)
+        || third.IsNone(out var value3)
             ? Option.None
             : Option.Some((value1, value2, value3));
 
@@ -78,10 +76,11 @@ public static partial class OptionZipping
         this Option<T1> first,
         Option<T2> second,
         Option<T3> third,
-        Func<T1, T2, T3, TResult> combine) =>
-        first.IsNone(out var value1) ||
-            second.IsNone(out var value2) ||
-            third.IsNone(out var value3)
+        Func<T1, T2, T3, TResult> combine
+    ) =>
+        first.IsNone(out var value1)
+        || second.IsNone(out var value2)
+        || third.IsNone(out var value3)
             ? Option.None
             : Option.Some(combine(value1, value2, value3));
 
@@ -102,11 +101,12 @@ public static partial class OptionZipping
         this Option<T1> first,
         Option<T2> second,
         Option<T3> third,
-        Option<T4> fourth) =>
-        first.IsNone(out var value1) ||
-            second.IsNone(out var value2) ||
-            third.IsNone(out var value3) ||
-            fourth.IsNone(out var value4)
+        Option<T4> fourth
+    ) =>
+        first.IsNone(out var value1)
+        || second.IsNone(out var value2)
+        || third.IsNone(out var value3)
+        || fourth.IsNone(out var value4)
             ? Option.None
             : Option.Some((value1, value2, value3, value4));
 
@@ -130,11 +130,12 @@ public static partial class OptionZipping
         Option<T2> second,
         Option<T3> third,
         Option<T4> fourth,
-        Func<T1, T2, T3, T4, TResult> combine) =>
-        first.IsNone(out var value1) ||
-            second.IsNone(out var value2) ||
-            third.IsNone(out var value3) ||
-            fourth.IsNone(out var value4)
+        Func<T1, T2, T3, T4, TResult> combine
+    ) =>
+        first.IsNone(out var value1)
+        || second.IsNone(out var value2)
+        || third.IsNone(out var value3)
+        || fourth.IsNone(out var value4)
             ? Option.None
             : Option.Some(combine(value1, value2, value3, value4));
 

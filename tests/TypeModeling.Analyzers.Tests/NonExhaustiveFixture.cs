@@ -62,12 +62,20 @@ internal static class NonExhaustiveFixture
     /// <param name="source">検査対象の C# source</param>
     /// <param name="references">追加で参照する assembly</param>
     /// <returns>抑止された診断を含む全ての診断</returns>
-    internal static async Task<ImmutableArray<Diagnostic>> Analyze(string source, params MetadataReference[] references)
+    internal static async Task<ImmutableArray<Diagnostic>> Analyze(
+        string source,
+        params MetadataReference[] references
+    )
     {
         var compilation = ClosedCompilation(source, references);
         compilation = compilation.WithOptions(
             compilation.Options.WithSpecificDiagnosticOptions(
-                compilation.Options.SpecificDiagnosticOptions.SetItem("TYPMOD021", ReportDiagnostic.Warn)));
+                compilation.Options.SpecificDiagnosticOptions.SetItem(
+                    "TYPMOD021",
+                    ReportDiagnostic.Warn
+                )
+            )
+        );
         var options = new CompilationWithAnalyzersOptions(
             new AnalyzerOptions([]),
             onAnalyzerException: null,
@@ -94,12 +102,20 @@ internal static class NonExhaustiveFixture
     /// <param name="diagnostics">検査結果の診断</param>
     /// <param name="id">探す診断の ID</param>
     /// <returns>診断の位置の source の文字列</returns>
-    internal static IEnumerable<string> Flagged(ImmutableArray<Diagnostic> diagnostics, string id) =>
-        Active(diagnostics, id).Select(diagnostic => diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan));
+    internal static IEnumerable<string> Flagged(
+        ImmutableArray<Diagnostic> diagnostics,
+        string id
+    ) =>
+        Active(diagnostics, id)
+            .Select(diagnostic =>
+                diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
+            );
 
     /// <summary>抑止されていないエラー</summary>
     /// <param name="diagnostics">検査結果の診断</param>
     /// <returns>エラーの重大度の診断</returns>
     internal static IEnumerable<Diagnostic> Errors(ImmutableArray<Diagnostic> diagnostics) =>
-        diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error && !diagnostic.IsSuppressed);
+        diagnostics.Where(diagnostic =>
+            diagnostic.Severity == DiagnosticSeverity.Error && !diagnostic.IsSuppressed
+        );
 }

@@ -45,9 +45,14 @@ public sealed partial class AddSequenceEqualityFixTests
             }
             """;
 
-        var fixedSource = await Fix(declarations + cases + Check, Environment(LanguageVersion.CSharp14));
+        var fixedSource = await Fix(
+            declarations + cases + Check,
+            Environment(LanguageVersion.CSharp14)
+        );
 
-        await Assert.That(fixedSource).Contains("public sealed record Polygon(int[] Points, string? Name) : Shape\n{");
+        await Assert
+            .That(fixedSource)
+            .Contains("public sealed record Polygon(int[] Points, string? Name) : Shape\n{");
         await Assert.That(fixedSource).Contains("public bool Equals(Polygon? other) =>");
         await Assert.That(fixedSource).Contains("public override int GetHashCode()");
         await Assert.That(fixedSource).EndsWith(cases + Check);
@@ -60,36 +65,37 @@ public sealed partial class AddSequenceEqualityFixTests
     [Test]
     public async Task Root_record_compares_equality_contract()
     {
-        const string source = """
-            using System.Collections.Generic;
-            using TypeModeling.Domain;
+        const string source =
+            """
+                using System.Collections.Generic;
+                using TypeModeling.Domain;
 
-            [Closed]
-            public abstract record Shape(List<string?> Tags)
-            {
-                public int Version { get; init; }
-            }
-
-            public sealed record Circle(List<string?> Tags, double Radius) : Shape(Tags);
-
-            public sealed record Square(List<string?> Tags, double Radius) : Shape(Tags);
-
-            public static class Cases
-            {
-                public static (string, bool, bool)[] All()
+                [Closed]
+                public abstract record Shape(List<string?> Tags)
                 {
-                    var circle = new Circle(new List<string?> { "a", null }, 1);
-                    return
-                    [
-                        ("same elements", circle == new Circle(new List<string?> { "a", null }, 1), true),
-                        ("same hash", circle.GetHashCode() == new Circle(new List<string?> { "a", null }, 1).GetHashCode(), true),
-                        ("other case", (Shape)circle == new Square(new List<string?> { "a", null }, 1), false),
-                        ("other root member", circle == (circle with { Version = 2 }), false),
-                        ("other elements", circle == new Circle(new List<string?> { "a" }, 1), false),
-                    ];
+                    public int Version { get; init; }
                 }
-            }
-            """ + Check;
+
+                public sealed record Circle(List<string?> Tags, double Radius) : Shape(Tags);
+
+                public sealed record Square(List<string?> Tags, double Radius) : Shape(Tags);
+
+                public static class Cases
+                {
+                    public static (string, bool, bool)[] All()
+                    {
+                        var circle = new Circle(new List<string?> { "a", null }, 1);
+                        return
+                        [
+                            ("same elements", circle == new Circle(new List<string?> { "a", null }, 1), true),
+                            ("same hash", circle.GetHashCode() == new Circle(new List<string?> { "a", null }, 1).GetHashCode(), true),
+                            ("other case", (Shape)circle == new Square(new List<string?> { "a", null }, 1), false),
+                            ("other root member", circle == (circle with { Version = 2 }), false),
+                            ("other elements", circle == new Circle(new List<string?> { "a" }, 1), false),
+                        ];
+                    }
+                }
+                """ + Check;
 
         var environment = Environment(LanguageVersion.CSharp14);
         var fixedSource = await Fix(source, environment);
@@ -106,40 +112,45 @@ public sealed partial class AddSequenceEqualityFixTests
     [Test]
     public async Task Record_struct_case_compares_default_values()
     {
-        const string source = """
-            using System.Collections.Generic;
-            using System.Runtime.CompilerServices;
+        const string source =
+            """
+                using System.Collections.Generic;
+                using System.Runtime.CompilerServices;
 
-            public readonly record struct Bag(List<int> Items) { }
+                public readonly record struct Bag(List<int> Items) { }
 
-            [Union]
-            public partial struct Holder
-            {
-                partial void Case(Bag value);
-                partial void Case(int value);
-            }
+                [Union]
+                public partial struct Holder
+                {
+                    partial void Case(Bag value);
+                    partial void Case(int value);
+                }
 
-            public static class Cases
-            {
-                public static (string, bool, bool)[] All() =>
-                [
-                    ("same elements", new Bag(new List<int> { 1 }) == new Bag(new List<int> { 1 }), true),
-                    ("same hash", new Bag(new List<int> { 1 }).GetHashCode() == new Bag(new List<int> { 1 }).GetHashCode(), true),
-                    ("default", default(Bag) == default(Bag), true),
-                    ("default and empty", default(Bag) == new Bag(new List<int>()), false),
-                ];
-            }
-            """ + Check;
+                public static class Cases
+                {
+                    public static (string, bool, bool)[] All() =>
+                    [
+                        ("same elements", new Bag(new List<int> { 1 }) == new Bag(new List<int> { 1 }), true),
+                        ("same hash", new Bag(new List<int> { 1 }).GetHashCode() == new Bag(new List<int> { 1 }).GetHashCode(), true),
+                        ("default", default(Bag) == default(Bag), true),
+                        ("default and empty", default(Bag) == new Bag(new List<int>()), false),
+                    ];
+                }
+                """ + Check;
 
         var environment = Environment(LanguageVersion.CSharp14);
         var fixedSource = await Fix(source, environment);
 
-        await Assert.That(fixedSource).Contains("""
-            public readonly record struct Bag(List<int> Items)
-            {
-                public bool Equals(Bag other) =>
-                    ReferenceEquals(Items, other.Items) || Items is not null && other.Items is not null && System.Linq.Enumerable.SequenceEqual(Items, other.Items);
-            """);
+        await Assert
+            .That(fixedSource)
+            .Contains(
+                """
+                public readonly record struct Bag(List<int> Items)
+                {
+                    public bool Equals(Bag other) =>
+                        ReferenceEquals(Items, other.Items) || Items is not null && other.Items is not null && System.Linq.Enumerable.SequenceEqual(Items, other.Items);
+                """
+            );
         await Assert.That(fixedSource).Contains("var hash = 17;");
         await Assert.That(Failures(fixedSource, environment)).IsEmpty();
     }

@@ -39,7 +39,8 @@ internal sealed class PatternPathStep
     /// 書かないなら null</param>
     /// <param name="member">部分値を取り出す member の名前</param>
     /// <returns>property pattern の段</returns>
-    internal static PatternPathStep Property(string? narrowing, string member) => new(narrowing, member, 0, 0);
+    internal static PatternPathStep Property(string? narrowing, string member) =>
+        new(narrowing, member, 0, 0);
 
     /// <summary>positional pattern の一要素の段</summary>
     /// <param name="narrowing">pattern に書く型
@@ -47,7 +48,8 @@ internal sealed class PatternPathStep
     /// <param name="index">要素の位置</param>
     /// <param name="arity">要素数</param>
     /// <returns>positional pattern の段</returns>
-    internal static PatternPathStep Element(string? narrowing, int index, int arity) => new(narrowing, null, index, arity);
+    internal static PatternPathStep Element(string? narrowing, int index, int arity) =>
+        new(narrowing, null, index, arity);
 
     /// <summary>内側の pattern をこの段で包んだ pattern</summary>
     /// <param name="inner">この段の部分値に当てる pattern の文字列</param>
@@ -57,7 +59,9 @@ internal sealed class PatternPathStep
         if (Member is { } member)
             return $"{Narrowing} {{ {member}: {inner} }}";
 
-        var elements = Enumerable.Range(0, Arity).Select(position => position == Index ? inner : "_");
+        var elements = Enumerable
+            .Range(0, Arity)
+            .Select(position => position == Index ? inner : "_");
         return $"{Narrowing}({string.Join(", ", elements)})";
     }
 }

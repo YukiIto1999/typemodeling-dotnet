@@ -25,7 +25,10 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
             Bin = Directory.CreateDirectory(Path.Combine(Root, "fake-bin")).FullName;
             var script = Path.Combine(Bin, "git");
             File.WriteAllText(script, "#!/bin/sh\nhere=${0%/*}\n" + body + "\n");
-            File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            File.SetUnixFileMode(
+                script,
+                UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+            );
             _path = new EnvironmentVariableOverride("PATH", Bin);
         }
 
@@ -46,8 +49,14 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
             while (DateTime.UtcNow < deadline && !inventory.IsCompleted)
             {
                 // shell が file を作ってから書くための空の間の待機
-                if (File.Exists(path)
-                    && int.TryParse(await File.ReadAllTextAsync(path), CultureInfo.InvariantCulture, out var processId))
+                if (
+                    File.Exists(path)
+                    && int.TryParse(
+                        await File.ReadAllTextAsync(path),
+                        CultureInfo.InvariantCulture,
+                        out var processId
+                    )
+                )
                 {
                     return processId;
                 }
@@ -56,7 +65,8 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
             }
 
             throw new InvalidOperationException(
-                $"偽の git が {fileName} を書かなかった (inventory completed: {inventory.IsCompleted})");
+                $"偽の git が {fileName} を書かなかった (inventory completed: {inventory.IsCompleted})"
+            );
         }
 
         /// <summary>PATH の復元と検証が失敗して残った偽の git とその子の停止と repository の削除</summary>
@@ -65,7 +75,13 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
             _path.Dispose();
             foreach (var pidFile in Directory.EnumerateFiles(Bin, "*.pid"))
             {
-                if (!int.TryParse(File.ReadAllText(pidFile), CultureInfo.InvariantCulture, out var processId))
+                if (
+                    !int.TryParse(
+                        File.ReadAllText(pidFile),
+                        CultureInfo.InvariantCulture,
+                        out var processId
+                    )
+                )
                     continue;
                 try
                 {

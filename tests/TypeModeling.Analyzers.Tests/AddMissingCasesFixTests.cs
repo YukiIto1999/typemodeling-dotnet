@@ -15,7 +15,10 @@ public sealed class AddMissingCasesFixTests
 {
     internal static readonly FixEnvironment Probe = new(
         new CSharpParseOptions(LanguageVersion.CSharp14),
-        new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable),
+        new CSharpCompilationOptions(
+            OutputKind.DynamicallyLinkedLibrary,
+            nullableContextOptions: NullableContextOptions.Enable
+        ),
         CompilationReferences.Platform,
         [],
         [new ExhaustiveStatementAnalyzer()],
@@ -51,46 +54,54 @@ public sealed class AddMissingCasesFixTests
     [Test]
     public async Task Adds_a_section_for_each_unhandled_subtype_including_one_guarded_by_when()
     {
-        const string source = Shapes + """
-            public static class Describer
-            {
-                public static string Describe(Shape shape)
+        const string source =
+            Shapes
+            + """
+                public static class Describer
                 {
-                    switch (shape)
+                    public static string Describe(Shape shape)
                     {
-                        case Circle c when c.Radius > 1:
-                            return "big";
-                        case Square:
-                            return "square";
-                        default:
-                            throw new InvalidOperationException();
+                        switch (shape)
+                        {
+                            case Circle c when c.Radius > 1:
+                                return "big";
+                            case Square:
+                                return "square";
+                            default:
+                                throw new InvalidOperationException();
+                        }
                     }
                 }
-            }
-            """;
-        const string expected = Shapes + """
-            public static class Describer
-            {
-                public static string Describe(Shape shape)
+                """;
+        const string expected =
+            Shapes
+            + """
+                public static class Describer
                 {
-                    switch (shape)
+                    public static string Describe(Shape shape)
                     {
-                        case Circle c when c.Radius > 1:
-                            return "big";
-                        case Square:
-                            return "square";
-                        case Circle _:
-                            throw new global::System.NotImplementedException();
-                        case Triangle _:
-                            throw new global::System.NotImplementedException();
-                        default:
-                            throw new InvalidOperationException();
+                        switch (shape)
+                        {
+                            case Circle c when c.Radius > 1:
+                                return "big";
+                            case Square:
+                                return "square";
+                            case Circle _:
+                                throw new global::System.NotImplementedException();
+                            case Triangle _:
+                                throw new global::System.NotImplementedException();
+                            default:
+                                throw new InvalidOperationException();
+                        }
                     }
                 }
-            }
-            """;
+                """;
 
-        var (migrated, failure) = await CodeFixApplication.Apply(new FixSources(source, null), SpecifiedFixes.AddMissingCases, Probe);
+        var (migrated, failure) = await CodeFixApplication.Apply(
+            new FixSources(source, null),
+            SpecifiedFixes.AddMissingCases,
+            Probe
+        );
 
         await Assert.That(failure).IsNull();
         await Assert.That(migrated!.Source).IsEqualTo(expected);
@@ -154,7 +165,11 @@ public sealed class AddMissingCasesFixTests
             }
             """;
 
-        var (migrated, failure) = await CodeFixApplication.Apply(new FixSources(source, null), SpecifiedFixes.AddMissingCases, Probe);
+        var (migrated, failure) = await CodeFixApplication.Apply(
+            new FixSources(source, null),
+            SpecifiedFixes.AddMissingCases,
+            Probe
+        );
 
         await Assert.That(failure).IsNull();
         await Assert.That(migrated!.Source).IsEqualTo(expected);
@@ -195,7 +210,11 @@ public sealed class AddMissingCasesFixTests
             }
             """;
 
-        var (migrated, failure) = await CodeFixApplication.Apply(new FixSources(source, null), SpecifiedFixes.AddMissingCases, Probe);
+        var (migrated, failure) = await CodeFixApplication.Apply(
+            new FixSources(source, null),
+            SpecifiedFixes.AddMissingCases,
+            Probe
+        );
 
         await Assert.That(migrated).IsNull();
         await Assert.That(failure).Contains("TypeModeling.AddMissingCases を提示しない");

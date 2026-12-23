@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>TypeModeling.Architecture.Tests</AssemblyName>
@@ -18,7 +17,11 @@
     <ProjectReference Include="../../specification/TypeModeling.Specification/TypeModeling.Specification.csproj" />
     <!-- テストメソッドの名前は仕様を表すスネークケースの文
          抑止はその名前の CA1707 だけ -->
-    <ProjectReference Include="../TypeModeling.TestNames/TypeModeling.TestNames.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference
+      Include="../TypeModeling.TestNames/TypeModeling.TestNames.csproj"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+    />
   </ItemGroup>
 
   <ItemGroup>
@@ -30,5 +33,4 @@
     <!-- analyzer と code fix の参照する Roslyn の型の解決 -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
   </ItemGroup>
-
 </Project>

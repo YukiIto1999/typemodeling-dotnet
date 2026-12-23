@@ -19,7 +19,8 @@ internal sealed record EquatableRecordParts(
     ImmutableArray<(int List, int Attribute)> Equatable,
     bool KeepPartial,
     ParameterListSyntax Parameters,
-    ImmutableArray<(string Name, string Text)> Documentation)
+    ImmutableArray<(string Name, string Text)> Documentation
+)
 {
     /// <summary>class の宣言と同じ属性・修飾子・他の member の record の宣言</summary>
     /// <param name="declaration">member の中の利用を書き換えた class の宣言
@@ -29,36 +30,93 @@ internal sealed record EquatableRecordParts(
     {
         var endOfLine = MigrationSyntax.EndOfLine(declaration);
         var leading = declaration.GetLeadingTrivia();
-        var lists = List(declaration.AttributeLists
-            .Select((list, index) => list.WithAttributes(SeparatedList(list.Attributes.Where((_, attribute) => !Equatable.Contains((index, attribute))))))
-            .Where(list => list.Attributes.Count > 0));
-        var modifiers = TokenList(declaration.Modifiers.Where(modifier => KeepPartial || !modifier.IsKind(SyntaxKind.PartialKeyword)));
-        var members = List(declaration.Members.Where((_, index) => !Removed.Contains(index)));
-        if (members.Count > 0)
-            members = members.Replace(members[0], members[0].WithLeadingTrivia(MigrationSyntax.SplitBlankLines(members[0].GetLeadingTrivia()).Remainder));
-
-        var named = declaration.TypeParameterList is { } typeParameters ? typeParameters.GreaterThanToken : declaration.Identifier;
+        var lists = AttributeLists(declaration);
+        var modifiers = TokenList(
+            declaration.Modifiers.Where(modifier =>
+                KeepPartial || !modifier.IsKind(SyntaxKind.PartialKeyword)
+            )
+        );
+        var members = Members(declaration);
+        var named = declaration.TypeParameterList is { } typeParameters
+            ? typeParameters.GreaterThanToken
+            : declaration.Identifier;
         var bodyless = members.Count == 0;
         var record = RecordDeclaration(
-                SyntaxKind.RecordDeclaration,
-                lists,
-                modifiers,
-                Token(declaration.Keyword.LeadingTrivia, SyntaxKind.RecordKeyword, declaration.Keyword.TrailingTrivia),
-                default,
-                declaration.Identifier,
-                declaration.TypeParameterList,
-                Parameters.WithCloseParenToken(Parameters.CloseParenToken.WithTrailingTrivia(named.TrailingTrivia)),
-                declaration.BaseList,
-                declaration.ConstraintClauses,
-                bodyless ? default : declaration.OpenBraceToken,
-                members,
-                bodyless ? default : declaration.CloseBraceToken,
-                bodyless ? Token(TriviaList(), SyntaxKind.SemicolonToken, declaration.CloseBraceToken.TrailingTrivia) : default);
-        record = record.ReplaceToken(record.TypeParameterList?.GreaterThanToken ?? record.Identifier, named.WithTrailingTrivia());
+            SyntaxKind.RecordDeclaration,
+            lists,
+            modifiers,
+            Token(
+                declaration.Keyword.LeadingTrivia,
+                SyntaxKind.RecordKeyword,
+                declaration.Keyword.TrailingTrivia
+            ),
+            default,
+            declaration.Identifier,
+            declaration.TypeParameterList,
+            Parameters.WithCloseParenToken(
+                Parameters.CloseParenToken.WithTrailingTrivia(named.TrailingTrivia)
+            ),
+            declaration.BaseList,
+            declaration.ConstraintClauses,
+            bodyless ? default : declaration.OpenBraceToken,
+            members,
+            bodyless ? default : declaration.CloseBraceToken,
+            bodyless
+                ? Token(
+                    TriviaList(),
+                    SyntaxKind.SemicolonToken,
+                    declaration.CloseBraceToken.TrailingTrivia
+                )
+                : default
+        );
+        record = record.ReplaceToken(
+            record.TypeParameterList?.GreaterThanToken ?? record.Identifier,
+            named.WithTrailingTrivia()
+        );
         if (bodyless)
-            record = record.ReplaceToken(record.SemicolonToken.GetPreviousToken(), record.SemicolonToken.GetPreviousToken().WithTrailingTrivia());
+            record = record.ReplaceToken(
+                record.SemicolonToken.GetPreviousToken(),
+                record.SemicolonToken.GetPreviousToken().WithTrailingTrivia()
+            );
 
         return record.WithLeadingTrivia(Documented(leading, endOfLine));
+    }
+
+    /// <summary>[Equatable] を外した属性の並び</summary>
+    /// <param name="declaration">class の宣言</param>
+    /// <returns>[Equatable] だけを持つ並びを除いた属性の並び</returns>
+    private SyntaxList<AttributeListSyntax> AttributeLists(ClassDeclarationSyntax declaration) =>
+        List(
+            declaration
+                .AttributeLists.Select(
+                    (list, index) =>
+                        list.WithAttributes(
+                            SeparatedList(
+                                list.Attributes.Where(
+                                    (_, attribute) => !Equatable.Contains((index, attribute))
+                                )
+                            )
+                        )
+                )
+                .Where(list => list.Attributes.Count > 0)
+        );
+
+    /// <summary>property とコンストラクタを除いた member</summary>
+    /// <param name="declaration">class の宣言</param>
+    /// <returns>最初の member の前の空行を除いた残りの member</returns>
+    private SyntaxList<MemberDeclarationSyntax> Members(ClassDeclarationSyntax declaration)
+    {
+        var members = List(declaration.Members.Where((_, index) => !Removed.Contains(index)));
+        if (members.Count > 0)
+            members = members.Replace(
+                members[0],
+                members[0]
+                    .WithLeadingTrivia(
+                        MigrationSyntax.SplitBlankLines(members[0].GetLeadingTrivia()).Remainder
+                    )
+            );
+
+        return members;
     }
 
     /// <summary>型の文書化の comment への位置引数の説明の追加</summary>
@@ -71,10 +129,21 @@ internal sealed record EquatableRecordParts(
             return leading;
 
         var indent = Whitespace(MigrationSyntax.Indent(leading));
-        var comment = leading.LastOrDefault(trivia => trivia.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia));
-        var lines = Documentation.Select(entry => ParseLeadingTrivia($"/// <param name=\"{entry.Name}\">{entry.Text}</param>{endOfLine}")).ToArray();
+        var comment = leading.LastOrDefault(trivia =>
+            trivia.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia)
+        );
+        var lines = Documentation
+            .Select(entry =>
+                ParseLeadingTrivia(
+                    $"/// <param name=\"{entry.Name}\">{entry.Text}</param>{endOfLine}"
+                )
+            )
+            .ToArray();
         return comment.IsKind(SyntaxKind.None)
             ? leading.AddRange(lines.SelectMany(line => line.Add(indent)))
-            : leading.InsertRange(leading.IndexOf(comment) + 1, lines.SelectMany(line => line.Insert(0, indent)));
+            : leading.InsertRange(
+                leading.IndexOf(comment) + 1,
+                lines.SelectMany(line => line.Insert(0, indent))
+            );
     }
 }

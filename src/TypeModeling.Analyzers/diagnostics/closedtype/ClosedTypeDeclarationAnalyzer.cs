@@ -20,7 +20,8 @@ public sealed class ClosedTypeDeclarationAnalyzer : DiagnosticAnalyzer
         messageFormat: "閉じた class '{0}' は abstract で宣言する。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>別の assembly の閉じた class からの直接の派生の診断</summary>
     /// <remarks>C# 15 の CS9382 への対応</remarks>
@@ -30,7 +31,8 @@ public sealed class ClosedTypeDeclarationAnalyzer : DiagnosticAnalyzer
         messageFormat: "'{0}' は、別の assembly の閉じた class '{1}' を基底型にできない。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>閉じた基底型で参照しない型引数の診断</summary>
     /// <remarks>C# 15 の CS9383 への対応</remarks>
@@ -40,11 +42,12 @@ public sealed class ClosedTypeDeclarationAnalyzer : DiagnosticAnalyzer
         messageFormat: "'{0}' の型引数 '{1}' は、閉じた基底型 '{2}' で参照する。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>対応する診断規則</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-        [NotAbstractRule, ForeignBaseRule, UnreferencedTypeParameterRule];
+    [NotAbstractRule, ForeignBaseRule, UnreferencedTypeParameterRule];
 
     /// <summary>型の宣言の解析の登録</summary>
     /// <param name="context">解析登録 context</param>
@@ -67,17 +70,31 @@ public sealed class ClosedTypeDeclarationAnalyzer : DiagnosticAnalyzer
         if (type.BaseType is not { } baseType || !ClosedTypeSet.IsClosedByAttribute(baseType))
             return;
 
-        if (!SymbolEqualityComparer.Default.Equals(baseType.ContainingAssembly, type.ContainingAssembly))
-            context.ReportDiagnostic(Diagnostic.Create(ForeignBaseRule, location, type.Name, baseType.Name));
+        if (
+            !SymbolEqualityComparer.Default.Equals(
+                baseType.ContainingAssembly,
+                type.ContainingAssembly
+            )
+        )
+            context.ReportDiagnostic(
+                Diagnostic.Create(ForeignBaseRule, location, type.Name, baseType.Name)
+            );
 
-        foreach (var parameter in type.TypeParameters.Where(parameter => !References(baseType, parameter)))
+        foreach (
+            var parameter in type.TypeParameters.Where(parameter =>
+                !References(baseType, parameter)
+            )
+        )
         {
-            context.ReportDiagnostic(Diagnostic.Create(
-                UnreferencedTypeParameterRule,
-                parameter.Locations.FirstOrDefault(),
-                type.Name,
-                parameter.Name,
-                baseType.Name));
+            context.ReportDiagnostic(
+                Diagnostic.Create(
+                    UnreferencedTypeParameterRule,
+                    parameter.Locations.FirstOrDefault(),
+                    type.Name,
+                    parameter.Name,
+                    baseType.Name
+                )
+            );
         }
     }
 
@@ -85,13 +102,18 @@ public sealed class ClosedTypeDeclarationAnalyzer : DiagnosticAnalyzer
     /// <param name="type">参照を探す型</param>
     /// <param name="parameter">探す型引数</param>
     /// <returns>型の構成のどこかで型引数を参照する場合に true</returns>
-    private static bool References(ITypeSymbol type, ITypeParameterSymbol parameter) => type switch
-    {
-        ITypeParameterSymbol candidate => SymbolEqualityComparer.Default.Equals(candidate, parameter),
-        IArrayTypeSymbol array => References(array.ElementType, parameter),
-        IPointerTypeSymbol pointer => References(pointer.PointedAtType, parameter),
-        INamedTypeSymbol named => named.TypeArguments.Any(argument => References(argument, parameter)) ||
-            (named.ContainingType is { } container && References(container, parameter)),
-        _ => false,
-    };
+    private static bool References(ITypeSymbol type, ITypeParameterSymbol parameter) =>
+        type switch
+        {
+            ITypeParameterSymbol candidate => SymbolEqualityComparer.Default.Equals(
+                candidate,
+                parameter
+            ),
+            IArrayTypeSymbol array => References(array.ElementType, parameter),
+            IPointerTypeSymbol pointer => References(pointer.PointedAtType, parameter),
+            INamedTypeSymbol named => named.TypeArguments.Any(argument =>
+                References(argument, parameter)
+            ) || (named.ContainingType is { } container && References(container, parameter)),
+            _ => false,
+        };
 }

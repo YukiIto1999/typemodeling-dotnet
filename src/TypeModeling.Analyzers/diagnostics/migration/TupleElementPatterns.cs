@@ -23,10 +23,19 @@ internal sealed class TupleElementPatterns
     /// <param name="model">元の tree の semantic model</param>
     /// <param name="arity">組の要素の数</param>
     /// <param name="subjects">組の要素の Value</param>
-    internal TupleElementPatterns(SemanticModel model, int arity, ImmutableArray<UnionValueSubject> subjects)
+    internal TupleElementPatterns(
+        SemanticModel model,
+        int arity,
+        ImmutableArray<UnionValueSubject> subjects
+    )
     {
         this.arity = arity;
-        elements = [.. subjects.Select(subject => (subject.Position ?? 0, new UnionCasePatterns(model, subject.Union)))];
+        elements =
+        [
+            .. subjects.Select(subject =>
+                (subject.Position ?? 0, new UnionCasePatterns(model, subject.Union))
+            ),
+        ];
     }
 
     /// <summary>照合の構文の全ての pattern が要素を union にした組への照合に書き換えられるかの判定</summary>
@@ -35,13 +44,21 @@ internal sealed class TupleElementPatterns
     internal bool Expressible(SyntaxNode node) =>
         node switch
         {
-            SwitchExpressionSyntax switchExpression => switchExpression.Arms.All(arm => Expressible(arm.Pattern)),
-            SwitchStatementSyntax switchStatement => switchStatement.Sections.SelectMany(section => section.Labels).All(label => label switch
-            {
-                CasePatternSwitchLabelSyntax casePattern => Expressible(casePattern.Pattern),
-                CaseSwitchLabelSyntax => false,
-                _ => true,
-            }),
+            SwitchExpressionSyntax switchExpression => switchExpression.Arms.All(arm =>
+                Expressible(arm.Pattern)
+            ),
+            SwitchStatementSyntax switchStatement => switchStatement
+                .Sections.SelectMany(section => section.Labels)
+                .All(label =>
+                    label switch
+                    {
+                        CasePatternSwitchLabelSyntax casePattern => Expressible(
+                            casePattern.Pattern
+                        ),
+                        CaseSwitchLabelSyntax => false,
+                        _ => true,
+                    }
+                ),
             IsPatternExpressionSyntax isPattern => Expressible(isPattern.Pattern),
             _ => false,
         };
@@ -52,7 +69,8 @@ internal sealed class TupleElementPatterns
     private bool Expressible(PatternSyntax pattern) =>
         pattern switch
         {
-            DiscardPatternSyntax or VarPatternSyntax { Designation: DiscardDesignationSyntax } => true,
+            DiscardPatternSyntax or VarPatternSyntax { Designation: DiscardDesignationSyntax } =>
+                true,
             ParenthesizedPatternSyntax parenthesized => Expressible(parenthesized.Pattern),
             UnaryPatternSyntax unary => Expressible(unary.Pattern),
             BinaryPatternSyntax binary => Expressible(binary.Left) && Expressible(binary.Right),
@@ -62,7 +80,9 @@ internal sealed class TupleElementPatterns
                 PropertyPatternClause: null,
                 Designation: null or DiscardDesignationSyntax,
                 PositionalPatternClause.Subpatterns: var subpatterns,
-            } when subpatterns.Count == arity => elements.All(element => element.Patterns.Expressible(subpatterns[element.Position].Pattern)),
+            } when subpatterns.Count == arity => elements.All(element =>
+                element.Patterns.Expressible(subpatterns[element.Position].Pattern)
+            ),
             _ => false,
         };
 }

@@ -8,7 +8,10 @@ namespace TypeModeling.Analysis.Tests;
 /// <summary>NoWarn と editorconfig で TypeModeling の診断を弱めたときの build の TYPMOD022 の失敗</summary>
 /// <remarks>旧 AnalyzerAttachmentNoWarnTests と AnalyzerAttachmentEditorConfigTests の性質に当たる部分</remarks>
 [NotInParallel]
-[Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.UnweakenedDiagnostics))]
+[Verifies(
+    typeof(AnalysisIntegrityCapabilities),
+    nameof(AnalysisIntegrityCapabilities.UnweakenedDiagnostics)
+)]
 public sealed class DiagnosticWeakeningTests
 {
     /// <summary>Release 構成だけの NoWarn によるその構成の build の TYPMOD022 の失敗</summary>

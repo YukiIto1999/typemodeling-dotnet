@@ -20,7 +20,8 @@ internal sealed class SolutionAssemblyLoadContext : AssemblyLoadContext
         _projectTargetPaths = projects.ToDictionary(
             project => project.AssemblyName,
             project => Path.GetFullPath(project.TargetPath),
-            StringComparer.OrdinalIgnoreCase);
+            StringComparer.OrdinalIgnoreCase
+        );
         _probeDirectories = projects
             .Select(project => Path.GetDirectoryName(project.TargetPath))
             .OfType<string>()
@@ -39,8 +40,10 @@ internal sealed class SolutionAssemblyLoadContext : AssemblyLoadContext
     {
         if (assemblyName.Name is null)
             return null;
-        if (_projectTargetPaths.TryGetValue(assemblyName.Name, out var projectTargetPath)
-            && Matches(projectTargetPath, assemblyName))
+        if (
+            _projectTargetPaths.TryGetValue(assemblyName.Name, out var projectTargetPath)
+            && Matches(projectTargetPath, assemblyName)
+        )
         {
             return LoadFromAssemblyPath(projectTargetPath);
         }

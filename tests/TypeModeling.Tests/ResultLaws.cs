@@ -1,7 +1,7 @@
 using CsCheck;
+using TUnit.Core;
 using TypeModeling.Domain;
 using TypeModeling.Specification;
-using TUnit.Core;
 
 namespace TypeModeling.Tests;
 
@@ -31,8 +31,9 @@ public sealed class ResultLaws
     public void Map_satisfies_the_functor_identity_law()
     {
         Gen.Int.Sample(value =>
-            Succeed(value).Map(item => item) == Succeed(value) &&
-            Fail("e").Map(item => item) == Fail("e"));
+            Succeed(value).Map(item => item) == Succeed(value)
+            && Fail("e").Map(item => item) == Fail("e")
+        );
     }
 
     /// <summary>Map の functor composition law</summary>
@@ -44,8 +45,8 @@ public sealed class ResultLaws
         {
             int F(int item) => item + 7;
             int G(int item) => item * 3;
-            return Succeed(value).Map(F).Map(G) == Succeed(value).Map(item => G(F(item))) &&
-                   Fail("e").Map(F).Map(G) == Fail("e").Map(item => G(F(item)));
+            return Succeed(value).Map(F).Map(G) == Succeed(value).Map(item => G(F(item)))
+                && Fail("e").Map(F).Map(G) == Fail("e").Map(item => G(F(item)));
         });
     }
 
@@ -63,8 +64,8 @@ public sealed class ResultLaws
     public void Bind_satisfies_the_monad_right_identity_law()
     {
         Gen.Int.Sample(value =>
-            Succeed(value).Bind(Succeed) == Succeed(value) &&
-            Fail("e").Bind(Succeed) == Fail("e"));
+            Succeed(value).Bind(Succeed) == Succeed(value) && Fail("e").Bind(Succeed) == Fail("e")
+        );
     }
 
     /// <summary>Bind の monad associativity law</summary>
@@ -73,10 +74,11 @@ public sealed class ResultLaws
     public void Bind_satisfies_the_monad_associativity_law()
     {
         Gen.Int.Sample(value =>
-            Succeed(value).Bind(Continue).Bind(Branch) ==
-            Succeed(value).Bind(item => Continue(item).Bind(Branch)) &&
-            Fail("e").Bind(Continue).Bind(Branch) ==
-            Fail("e").Bind(item => Continue(item).Bind(Branch)));
+            Succeed(value).Bind(Continue).Bind(Branch)
+                == Succeed(value).Bind(item => Continue(item).Bind(Branch))
+            && Fail("e").Bind(Continue).Bind(Branch)
+                == Fail("e").Bind(item => Continue(item).Bind(Branch))
+        );
     }
 
     /// <summary>MapFailure の functor identity law</summary>
@@ -85,8 +87,9 @@ public sealed class ResultLaws
     public void MapFailure_satisfies_the_functor_identity_law()
     {
         Gen.Int.Sample(value =>
-            Succeed(value).MapFailure(failure => failure) == Succeed(value) &&
-            Fail("e").MapFailure(failure => failure) == Fail("e"));
+            Succeed(value).MapFailure(failure => failure) == Succeed(value)
+            && Fail("e").MapFailure(failure => failure) == Fail("e")
+        );
     }
 
     /// <summary>MapFailure の functor composition law</summary>
@@ -98,10 +101,10 @@ public sealed class ResultLaws
         {
             string F(string failure) => failure + "a";
             string G(string failure) => failure + "b";
-            return Succeed(value).MapFailure(F).MapFailure(G) ==
-                   Succeed(value).MapFailure(failure => G(F(failure))) &&
-                   Fail("e").MapFailure(F).MapFailure(G) ==
-                   Fail("e").MapFailure(failure => G(F(failure)));
+            return Succeed(value).MapFailure(F).MapFailure(G)
+                    == Succeed(value).MapFailure(failure => G(F(failure)))
+                && Fail("e").MapFailure(F).MapFailure(G)
+                    == Fail("e").MapFailure(failure => G(F(failure)));
         });
     }
 
@@ -111,7 +114,7 @@ public sealed class ResultLaws
     public void Succeeded_and_Failed_are_discriminated_by_an_exhaustive_switch()
     {
         Gen.Int.Sample(value =>
-            Discriminate(Succeed(value)) == value &&
-            Discriminate(Fail("e")) == 0);
+            Discriminate(Succeed(value)) == value && Discriminate(Fail("e")) == 0
+        );
     }
 }

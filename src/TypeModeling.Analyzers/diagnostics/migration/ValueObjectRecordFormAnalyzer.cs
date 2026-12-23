@@ -23,7 +23,8 @@ public sealed class ValueObjectRecordFormAnalyzer : DiagnosticAnalyzer
         messageFormat: "[ValueObject<T>] の record で値オブジェクト '{0}' を宣言する形は 0.6.0 で撤去した。[ValueObject] の sealed partial class に書き換える。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>対応する診断規則</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
@@ -36,8 +37,16 @@ public sealed class ValueObjectRecordFormAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(start =>
         {
-            if (start.Compilation.GetTypeByMetadataName(ValueObjectContract.RecordFormAttributeMetadataName) is { } recordForm)
-                start.RegisterSymbolAction(symbol => Analyze(symbol, recordForm), SymbolKind.NamedType);
+            if (
+                start.Compilation.GetTypeByMetadataName(
+                    ValueObjectContract.RecordFormAttributeMetadataName
+                ) is
+                { } recordForm
+            )
+                start.RegisterSymbolAction(
+                    symbol => Analyze(symbol, recordForm),
+                    SymbolKind.NamedType
+                );
         });
     }
 
@@ -47,10 +56,16 @@ public sealed class ValueObjectRecordFormAnalyzer : DiagnosticAnalyzer
     private static void Analyze(SymbolAnalysisContext context, INamedTypeSymbol recordForm)
     {
         var type = (INamedTypeSymbol)context.Symbol;
-        if (type is not { IsRecord: true, TypeKind: TypeKind.Class } || ValueObjectContract.Marker(type, recordForm) is not { } marker)
+        if (
+            type is not { IsRecord: true, TypeKind: TypeKind.Class }
+            || ValueObjectContract.Marker(type, recordForm) is not { } marker
+        )
             return;
 
-        var location = marker.Application.ApplicationSyntaxReference?.GetSyntax(context.CancellationToken).Parent?.Parent is TypeDeclarationSyntax declaration
+        var location = marker
+            .Application.ApplicationSyntaxReference?.GetSyntax(context.CancellationToken)
+            .Parent?.Parent
+            is TypeDeclarationSyntax declaration
             ? declaration.Identifier.GetLocation()
             : type.Locations.FirstOrDefault();
         context.ReportDiagnostic(Diagnostic.Create(Rule, location, type.Name));

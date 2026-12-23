@@ -41,9 +41,12 @@ public sealed partial class SolutionClosureMsBuildOutputTests
             await LoadFailsAtTheUnresolvedReference(fixture);
             // 呼び出し元から切り離した書き出しの届きの待機
             await Assert
-                .That(await warnings.WaitForAsync(
-                    "generated/types/Contract.Types.csprojのMSBuild評価のJSONの未知の項目を無視した: Properties.Extra, Items.Unasked, Diagnostics",
-                    StepTimeout))
+                .That(
+                    await warnings.WaitForAsync(
+                        "generated/types/Contract.Types.csprojのMSBuild評価のJSONの未知の項目を無視した: Properties.Extra, Items.Unasked, Diagnostics",
+                        StepTimeout
+                    )
+                )
                 .IsTrue();
         }
         finally
@@ -119,7 +122,14 @@ public sealed partial class SolutionClosureMsBuildOutputTests
                 TraceWarnings.Post($"止まった listener の後ろの警告 {index}");
             blocking.Release();
 
-            await Assert.That(await warnings.WaitForAsync("TypeModeling.Testing の書き出せなかった警告", StepTimeout)).IsTrue();
+            await Assert
+                .That(
+                    await warnings.WaitForAsync(
+                        "TypeModeling.Testing の書き出せなかった警告",
+                        StepTimeout
+                    )
+                )
+                .IsTrue();
         }
         finally
         {
@@ -134,7 +144,11 @@ public sealed partial class SolutionClosureMsBuildOutputTests
     /// <returns>確認の完了</returns>
     private static async Task LoadFailsAtTheUnresolvedReference(TemporarySolutionFixture fixture) =>
         await Assert
-            .That(async () => await SolutionClosureLoader.LoadAsync(Scan(fixture), CancellationToken.None).WaitAsync(StepTimeout))
+            .That(async () =>
+                await SolutionClosureLoader
+                    .LoadAsync(Scan(fixture), CancellationToken.None)
+                    .WaitAsync(StepTimeout)
+            )
             .ThrowsExactly<InvalidOperationException>()
             .WithMessageContaining("inventoryが静的に解決できないProjectReference");
 
@@ -145,13 +159,18 @@ public sealed partial class SolutionClosureMsBuildOutputTests
     {
         using var fixture = new TemporarySolutionFixture();
         fixture.UseGeneratedContractShape();
-        using var host = new FakeDotnet("""{"Properties":{"MSBuildProjectName":"Contract.Types"}}""");
+        using var host = new FakeDotnet(
+            """{"Properties":{"MSBuildProjectName":"Contract.Types"}}"""
+        );
 
         await Assert
-            .That(async () => await SolutionClosureLoader.LoadAsync(Scan(fixture), CancellationToken.None))
+            .That(async () =>
+                await SolutionClosureLoader.LoadAsync(Scan(fixture), CancellationToken.None)
+            )
             .ThrowsExactly<InvalidOperationException>()
             .WithMessageContaining(
-                "generated/types/Contract.Types.csprojのMSBuild評価のJSONに問うたpropertyが無い: TypeModelingProjectPath");
+                "generated/types/Contract.Types.csprojのMSBuild評価のJSONに問うたpropertyが無い: TypeModelingProjectPath"
+            );
     }
 
     /// <summary>fixture の solution を走査する設定</summary>
@@ -162,13 +181,16 @@ public sealed partial class SolutionClosureMsBuildOutputTests
             fixture.RepoRoot,
             fixture.SolutionFileName,
             "Debug",
-            new Dictionary<string, string>(StringComparer.Ordinal));
+            new Dictionary<string, string>(StringComparer.Ordinal)
+        );
 
     /// <summary>DOTNET_HOST_PATH に置くどの引数にも同じ評価の JSON を返す偽の dotnet host</summary>
     private sealed class FakeDotnet : IDisposable
     {
         /// <summary>偽の host を置く directory</summary>
-        private readonly string _directory = Directory.CreateTempSubdirectory("typemodeling-fake-msbuild-").FullName;
+        private readonly string _directory = Directory
+            .CreateTempSubdirectory("typemodeling-fake-msbuild-")
+            .FullName;
 
         /// <summary>DOTNET_HOST_PATH の差し替え</summary>
         private readonly EnvironmentVariableOverride _hostPath;
@@ -179,8 +201,14 @@ public sealed partial class SolutionClosureMsBuildOutputTests
         internal FakeDotnet(string json)
         {
             var script = Path.Combine(_directory, "dotnet");
-            File.WriteAllText(script, $"#!/bin/sh\necho 'warning MSB0000: 評価の前の行'\ncat <<'EOF'\n{json}\nEOF\n");
-            File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            File.WriteAllText(
+                script,
+                $"#!/bin/sh\necho 'warning MSB0000: 評価の前の行'\ncat <<'EOF'\n{json}\nEOF\n"
+            );
+            File.SetUnixFileMode(
+                script,
+                UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+            );
             _hostPath = new EnvironmentVariableOverride("DOTNET_HOST_PATH", script);
         }
 

@@ -84,8 +84,14 @@ public sealed class MissingCaseErrorTests
     [Arguments("CS8524")]
     [Arguments("CS8846")]
     [Arguments("TYPMOD025")]
-    [Verifies(typeof(ExhaustivenessCapabilities), nameof(ExhaustivenessCapabilities.SwitchExpression))]
-    [Verifies(typeof(ExhaustivenessCapabilities), nameof(ExhaustivenessCapabilities.ThrowingDefaultStatement))]
+    [Verifies(
+        typeof(ExhaustivenessCapabilities),
+        nameof(ExhaustivenessCapabilities.SwitchExpression)
+    )]
+    [Verifies(
+        typeof(ExhaustivenessCapabilities),
+        nameof(ExhaustivenessCapabilities.ThrowingDefaultStatement)
+    )]
     public async Task A_switch_that_misses_a_value_fails_the_build(string id)
     {
         using var fixture = new ConsumerFixture();
@@ -100,7 +106,10 @@ public sealed class MissingCaseErrorTests
     /// <summary>全ての case を扱う switch 式での error に上げた CS8509 の suppressor による抑止と build の通過</summary>
     /// <returns>確認の完了</returns>
     [Test]
-    [Verifies(typeof(ExhaustivenessCapabilities), nameof(ExhaustivenessCapabilities.SwitchExpression))]
+    [Verifies(
+        typeof(ExhaustivenessCapabilities),
+        nameof(ExhaustivenessCapabilities.SwitchExpression)
+    )]
     public async Task A_switch_that_handles_every_case_builds()
     {
         using var fixture = new ConsumerFixture();

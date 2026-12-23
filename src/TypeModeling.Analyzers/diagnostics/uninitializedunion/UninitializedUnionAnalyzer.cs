@@ -26,7 +26,8 @@ public sealed class UninitializedUnionAnalyzer : DiagnosticAnalyzer
         messageFormat: "default の '{0}' はどの case も持たない値になる。case の値から構築する。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>対応する診断規則</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
@@ -40,7 +41,11 @@ public sealed class UninitializedUnionAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationStartAction(start =>
         {
             var result = start.Compilation.GetTypeByMetadataName(ResultMetadataName);
-            start.RegisterOperationAction(operation => Analyze(operation, result), OperationKind.DefaultValue, OperationKind.ObjectCreation);
+            start.RegisterOperationAction(
+                operation => Analyze(operation, result),
+                OperationKind.DefaultValue,
+                OperationKind.ObjectCreation
+            );
         });
     }
 
@@ -53,11 +58,17 @@ public sealed class UninitializedUnionAnalyzer : DiagnosticAnalyzer
         var type = context.Operation switch
         {
             IDefaultValueOperation operation => operation.Type,
-            IObjectCreationOperation { Constructor.Parameters.IsEmpty: true } operation => operation.Type,
+            IObjectCreationOperation { Constructor.Parameters.IsEmpty: true } operation =>
+                operation.Type,
             _ => null,
         };
-        if (type is INamedTypeSymbol { TypeKind: TypeKind.Struct } union && DefaultHasNoCase(union, result))
-            context.ReportDiagnostic(Diagnostic.Create(Rule, context.Operation.Syntax.GetLocation(), union.Name));
+        if (
+            type is INamedTypeSymbol { TypeKind: TypeKind.Struct } union
+            && DefaultHasNoCase(union, result)
+        )
+            context.ReportDiagnostic(
+                Diagnostic.Create(Rule, context.Operation.Syntax.GetLocation(), union.Name)
+            );
     }
 
     /// <summary>default の値がどの case にも当たらない union かの判定</summary>
@@ -66,6 +77,10 @@ public sealed class UninitializedUnionAnalyzer : DiagnosticAnalyzer
     /// 参照に無ければ null</param>
     /// <returns>Result か null を取る case 型の無い case 型を並べて宣言した union なら true</returns>
     private static bool DefaultHasNoCase(INamedTypeSymbol type, INamedTypeSymbol? result) =>
-        SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, result) ||
-        (UnionTypeSet.IsUnion(type) && UnionTypeSet.IsDeclaredUnion(type) && !UnionTypeSet.HasDeclaredNullableCase(type));
+        SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, result)
+        || (
+            UnionTypeSet.IsUnion(type)
+            && UnionTypeSet.IsDeclaredUnion(type)
+            && !UnionTypeSet.HasDeclaredNullableCase(type)
+        );
 }

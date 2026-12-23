@@ -16,8 +16,16 @@ public sealed class ValueObjectRecordFormFixTests
 {
     private static readonly FixEnvironment Probe = new(
         new CSharpParseOptions(LanguageVersion.CSharp14),
-        new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable),
-        [.. CompilationReferences.Platform, MetadataReference.CreateFromFile(typeof(TypeModeling.Domain.ResultMapping).Assembly.Location)],
+        new CSharpCompilationOptions(
+            OutputKind.DynamicallyLinkedLibrary,
+            nullableContextOptions: NullableContextOptions.Enable
+        ),
+        [
+            .. CompilationReferences.Platform,
+            MetadataReference.CreateFromFile(
+                typeof(TypeModeling.Domain.ResultMapping).Assembly.Location
+            ),
+        ],
         [new ValueObjectGenerator().AsSourceGenerator()],
         [new ValueObjectRecordFormAnalyzer()],
         [new MigrateValueObjectRecordFormFix()]
@@ -155,7 +163,11 @@ public sealed class ValueObjectRecordFormFixTests
     [Test]
     public async Task Record_becomes_class_and_other_project_uses_parse()
     {
-        var (migrated, failure) = await CodeFixApplication.Apply(new FixSources(RecordUse, RecordLibrary), SpecifiedFixes.MigrateValueObjectRecordForm, Probe);
+        var (migrated, failure) = await CodeFixApplication.Apply(
+            new FixSources(RecordUse, RecordLibrary),
+            SpecifiedFixes.MigrateValueObjectRecordForm,
+            Probe
+        );
 
         await Assert.That(failure).IsNull();
         await Assert.That(migrated!.Library).IsEqualTo(ClassLibrary);
@@ -168,7 +180,11 @@ public sealed class ValueObjectRecordFormFixTests
     [Test]
     public async Task Every_partial_declaration_becomes_a_class_and_the_old_parse_takes_a_free_name()
     {
-        var (migrated, failure) = await CodeFixApplication.Apply(new FixSources(PartialRecords, null), SpecifiedFixes.MigrateValueObjectRecordForm, Probe);
+        var (migrated, failure) = await CodeFixApplication.Apply(
+            new FixSources(PartialRecords, null),
+            SpecifiedFixes.MigrateValueObjectRecordForm,
+            Probe
+        );
 
         await Assert.That(failure).IsNull();
         await Assert.That(migrated!.Source).IsEqualTo(PartialClasses);

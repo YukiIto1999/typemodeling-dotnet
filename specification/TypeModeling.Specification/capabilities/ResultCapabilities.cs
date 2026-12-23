@@ -13,8 +13,16 @@ public static partial class ResultCapabilities
     {
         Group = Group.Result,
         Aspect = Aspect.Declaration,
-        References = [Rust("variant.Ok"), Rust("variant.Err"), Doc("results"), Doc("syntax"), CSharp("union-types")],
-        Semantics = "Result<TValue, TFailure> は成功の値を持つ Succeeded<TValue> か、想定内の失敗を持つ Failed<TFailure> のどちらか一方の値である。",
+        References =
+        [
+            Rust("variant.Ok"),
+            Rust("variant.Err"),
+            Doc("results"),
+            Doc("syntax"),
+            CSharp("union-types"),
+        ],
+        Semantics =
+            "Result<TValue, TFailure> は成功の値を持つ Succeeded<TValue> か、想定内の失敗を持つ Failed<TFailure> のどちらか一方の値である。",
         Bands = Library(
             "ResultType",
             "public readonly struct Result<TValue, TFailure> : IUnion, IEquatable<Result<TValue, TFailure>>, IComparable<Result<TValue, TFailure>>; "
@@ -29,7 +37,8 @@ public static partial class ResultCapabilities
         Group = Group.Result,
         Aspect = Aspect.ConstructionAndConversion,
         References = [CSharp("union-creation-members"), CSharp("union-conversions")],
-        Semantics = "case の値は Result へ暗黙に変換でき、失敗の型か成功の型を書かずに Result を作れる。",
+        Semantics =
+            "case の値は Result へ暗黙に変換でき、失敗の型か成功の型を書かずに Result を作れる。",
         Bands = Library(
             "CaseConversion",
             "public static Succeeded<TValue> Succeeded<TValue>(TValue value); public static Failed<TFailure> Failed<TFailure>(TFailure failure); "
@@ -43,7 +52,15 @@ public static partial class ResultCapabilities
     {
         Group = Group.Result,
         Aspect = Aspect.Matching,
-        References = [Rust("method.is_ok"), Rust("method.is_err"), FSharp("isOk"), FSharp("isError"), Doc("remarks"), CSharp("union-matching")],
+        References =
+        [
+            Rust("method.is_ok"),
+            Rust("method.is_err"),
+            FSharp("isOk"),
+            FSharp("isError"),
+            Doc("remarks"),
+            CSharp("union-matching"),
+        ],
         Semantics =
             "Result の照合は持つ case の値に pattern を当て、Succeeded と Failed の二つの arm で網羅になる。"
             + "C# 15 の照合が case の値に pattern を当てるのは静的な型が Result の式だけで、object に入れた Result への Succeeded<TValue> と Failed<TFailure> の型 pattern は持つ case によらず一致しない。",
@@ -52,9 +69,20 @@ public static partial class ResultCapabilities
             Spans.Between(
                 LanguageVersion.CSharp73,
                 LanguageVersion.CSharp14,
-                new Provision.ByLibrary(ValueMatching) { EnforcedBy = [Diagnostics.UnionTypePatternBeforeCSharp15, Diagnostics.UnionValuePatternBeforeCSharp15] }
+                new Provision.ByLibrary(ValueMatching)
+                {
+                    EnforcedBy =
+                    [
+                        Diagnostics.UnionTypePatternBeforeCSharp15,
+                        Diagnostics.UnionValuePatternBeforeCSharp15,
+                    ],
+                }
             ),
-            Spans.Between(LanguageVersion.CSharp15, LanguageVersion.CSharp15, new Provision.ByLanguage(UnionMatching)),
+            Spans.Between(
+                LanguageVersion.CSharp15,
+                LanguageVersion.CSharp15,
+                new Provision.ByLanguage(UnionMatching)
+            ),
         ],
         Migrations = [new(ValueMatching, UnionMatching, CodeFixes.MigrateUnionMatching)],
         Verifications = [Verification.Corpus, Verification.RuntimeLaws],
@@ -65,8 +93,15 @@ public static partial class ResultCapabilities
     {
         Group = Group.Result,
         Aspect = Aspect.RuntimeBehavior,
-        References = [CSharp("value-property"), CSharp("non-boxing-access-members"), CSharp("the-non-boxing-union-access-pattern"), CSharp("trygetvalue-and-nullable-analysis")],
-        Semantics = "case の値は、持つ case を確かめる問い合わせでだけ取り出せ、確かめずに取り出す経路は無い。",
+        References =
+        [
+            CSharp("value-property"),
+            CSharp("non-boxing-access-members"),
+            CSharp("the-non-boxing-union-access-pattern"),
+            CSharp("trygetvalue-and-nullable-analysis"),
+        ],
+        Semantics =
+            "case の値は、持つ case を確かめる問い合わせでだけ取り出せ、確かめずに取り出す経路は無い。",
         Bands = Library(
             "TryGetValue",
             "public bool HasValue { get; } public bool TryGetValue(out Succeeded<TValue> value); public bool TryGetValue(out Failed<TFailure> value); "
@@ -117,11 +152,16 @@ public static partial class ResultCapabilities
         );
 
     private static Form UnionMatching =>
-        new("UnionMatching", "parsed switch { Succeeded<int>(var value) => value, Failed<string>(var failure) => Report(failure) }", LanguageVersion.CSharp15);
+        new(
+            "UnionMatching",
+            "parsed switch { Succeeded<int>(var value) => value, Failed<string>(var failure) => Report(failure) }",
+            LanguageVersion.CSharp15
+        );
 
     private static SectionRef Rust(string anchor) => new(RustSources.Result, anchor);
 
-    private static SectionRef FSharp(string name) => new(FSharpSources.ResultModule, $"Result.{name}");
+    private static SectionRef FSharp(string name) =>
+        new(FSharpSources.ResultModule, $"Result.{name}");
 
     private static SectionRef Doc(string anchor) => new(FSharpSources.Results, anchor);
 
@@ -129,6 +169,15 @@ public static partial class ResultCapabilities
 
     private static SectionRef Try(string anchor) => new(RustSources.OperatorExpressions, anchor);
 
-    private static Band[] Library(string formId, string example, params DiagnosticSpec[] enforcedBy) =>
-        Spans.Everywhere(new Provision.ByLibrary(new Form(formId, example, LanguageVersion.CSharp73)) { EnforcedBy = enforcedBy });
+    private static Band[] Library(
+        string formId,
+        string example,
+        params DiagnosticSpec[] enforcedBy
+    ) =>
+        Spans.Everywhere(
+            new Provision.ByLibrary(new Form(formId, example, LanguageVersion.CSharp73))
+            {
+                EnforcedBy = enforcedBy,
+            }
+        );
 }

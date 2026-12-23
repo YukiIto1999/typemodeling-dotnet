@@ -24,30 +24,33 @@ public sealed class UninitializedUnionTests
     [Test]
     public async Task Defaults_of_declared_unions_without_a_nullable_case_are_rejected()
     {
-        var ids = await Ids(Cases + """
-            [Union]
-            public partial struct Pet
-            {
-                partial void Case(Cat value);
-                partial void Case(Dog value);
-            }
+        var ids = await Ids(
+            Cases
+                + """
+                [Union]
+                public partial struct Pet
+                {
+                    partial void Case(Cat value);
+                    partial void Case(Dog value);
+                }
 
-            [Union]
-            public partial struct Toy
-            {
-                partial void Case(Cat value);
-                partial void Case(Dog value);
-            }
+                [Union]
+                public partial struct Toy
+                {
+                    partial void Case(Cat value);
+                    partial void Case(Dog value);
+                }
 
-            internal static class Use
-            {
-                internal static Pet Explicit() => default(Pet);
-                internal static Pet Literal() => default;
-                internal static Pet Created() => new Pet();
-                internal static Toy Case() => default(Toy);
-                internal static Toy Valid() => new Toy(new Cat());
-            }
-            """);
+                internal static class Use
+                {
+                    internal static Pet Explicit() => default(Pet);
+                    internal static Pet Literal() => default;
+                    internal static Pet Created() => new Pet();
+                    internal static Toy Case() => default(Toy);
+                    internal static Toy Valid() => new Toy(new Cat());
+                }
+                """
+        );
 
         await Assert.That(ids).IsEquivalentTo(["TYPMOD015", "TYPMOD015", "TYPMOD015", "TYPMOD015"]);
     }
@@ -56,27 +59,30 @@ public sealed class UninitializedUnionTests
     [Test]
     public async Task Defaults_that_carry_a_case_or_belong_to_a_custom_union_are_allowed()
     {
-        var ids = await Ids(Cases + """
-            [Union]
-            public partial struct Maybe
-            {
-                partial void Case(Cat value);
-                partial void Case(int? value);
-            }
+        var ids = await Ids(
+            Cases
+                + """
+                [Union]
+                public partial struct Maybe
+                {
+                    partial void Case(Cat value);
+                    partial void Case(int? value);
+                }
 
-            [Union]
-            public readonly struct Custom : IUnion
-            {
-                public Custom(Cat value) => Value = value;
-                public object? Value { get; }
-            }
+                [Union]
+                public readonly struct Custom : IUnion
+                {
+                    public Custom(Cat value) => Value = value;
+                    public object? Value { get; }
+                }
 
-            internal static class Use
-            {
-                internal static Maybe Nullable() => default;
-                internal static Custom Handwritten() => default;
-            }
-            """);
+                internal static class Use
+                {
+                    internal static Maybe Nullable() => default;
+                    internal static Custom Handwritten() => default;
+                }
+                """
+        );
 
         await Assert.That(ids).IsEmpty();
     }

@@ -63,10 +63,12 @@ internal static class UnionFixture
     /// <summary>compiler が UnionAttribute を持つ型を言語の版を問わず union 型として検査するか</summary>
     /// <remarks>C# 15 を知る Roslyn(5.12 で観測)の CS9385 と CS9386
     /// そのときの analyzer の同じ規則の TYPMOD012 と TYPMOD013 の不出力</remarks>
-    internal static bool CompilerChecksUnionTypes { get; } = Enum.IsDefined(typeof(LanguageVersion), (LanguageVersion)1500);
+    internal static bool CompilerChecksUnionTypes { get; } =
+        Enum.IsDefined(typeof(LanguageVersion), (LanguageVersion)1500);
 
     /// <summary>union 構築子の欠落を報告する診断の ID</summary>
-    internal static string MissingCreationMemberId => CompilerChecksUnionTypes ? "CS9385" : "TYPMOD012";
+    internal static string MissingCreationMemberId =>
+        CompilerChecksUnionTypes ? "CS9385" : "TYPMOD012";
 
     /// <summary>union の Value の欠落を報告する診断の ID</summary>
     internal static string MissingValueId => CompilerChecksUnionTypes ? "CS9386" : "TYPMOD013";
@@ -90,7 +92,9 @@ internal static class UnionFixture
             CompilationReferences.Platform,
             new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
-                nullableContextOptions: languageVersion >= LanguageVersion.CSharp8 ? NullableContextOptions.Enable : NullableContextOptions.Disable
+                nullableContextOptions: languageVersion >= LanguageVersion.CSharp8
+                    ? NullableContextOptions.Enable
+                    : NullableContextOptions.Disable
             )
         );
         CSharpGeneratorDriver

@@ -27,8 +27,15 @@ public static partial class ExhaustivenessCapabilities
             RustMatch("r-expr.match.guard.chains.or"),
             FSharpMatch("guards-on-patterns"),
         ],
-        Semantics = "guard を持つ arm は pattern に合い guard が真の値だけを扱い、偽なら次の arm へ進む。guard を持つ arm は網羅に数えない。",
-        Bands = Spans.Everywhere(Library(GuardedArm, Diagnostics.ExhaustiveStatementMissesCase, Diagnostics.ClosedSwitchGuardedRemainder)),
+        Semantics =
+            "guard を持つ arm は pattern に合い guard が真の値だけを扱い、偽なら次の arm へ進む。guard を持つ arm は網羅に数えない。",
+        Bands = Spans.Everywhere(
+            Library(
+                GuardedArm,
+                Diagnostics.ExhaustiveStatementMissesCase,
+                Diagnostics.ClosedSwitchGuardedRemainder
+            )
+        ),
         Verifications = [Verification.Corpus],
     };
 
@@ -54,7 +61,8 @@ public static partial class ExhaustivenessCapabilities
             FSharpPattern("and-pattern"),
             Unions("logical-pattern"),
         ],
-        Semantics = "or pattern は選択肢のどれかに合う値に合い、網羅では選択肢の和を扱う。全ての選択肢は同じ名前と型の変数を束縛し、合った選択肢の値がその変数に入る。",
+        Semantics =
+            "or pattern は選択肢のどれかに合う値に合い、網羅では選択肢の和を扱う。全ての選択肢は同じ名前と型の変数を束縛し、合った選択肢の値がその変数に入る。",
         Bands = Spans.Everywhere(
             new Provision.ByAlternative(
                 Alternatives,
@@ -62,7 +70,11 @@ public static partial class ExhaustivenessCapabilities
                 "C# は or pattern の中の変数の宣言を CS8780 で禁じ、並べた case のラベルが宣言した変数は確定しない(CS0165)。"
             )
             {
-                EnforcedBy = [Diagnostics.ExhaustiveStatementMissesCase, Diagnostics.ClosedSwitchNotExhaustive],
+                EnforcedBy =
+                [
+                    Diagnostics.ExhaustiveStatementMissesCase,
+                    Diagnostics.ClosedSwitchNotExhaustive,
+                ],
             }
         ),
         Verifications = [Verification.Corpus],
@@ -118,11 +130,25 @@ public static partial class ExhaustivenessCapabilities
             new(FSharpSources.DiscriminatedUnions, "unwrapping-discriminated-unions"),
             new(FSharpSources.Records, "pattern-matching-with-records"),
         ],
-        Semantics = "case の値の成分を位置か名前で pattern に当て、成分ごとに変数を束縛するか照合する。成分の pattern も網羅と到達の判定に入る。",
+        Semantics =
+            "case の値の成分を位置か名前で pattern に当て、成分ごとに変数を束縛するか照合する。成分の pattern も網羅と到達の判定に入る。",
         Bands =
         [
-            .. Spans.LanguageLacks(CSharp73, CSharp8, Positional, "C# 7.3 に位置と property の pattern が無い。代わりに型の pattern で束縛して成分の property を読む。"),
-            Spans.Between(CSharp8, CSharp15, Library(Positional, Diagnostics.ClosedSwitchNotExhaustive, Diagnostics.UnreachableArm)),
+            .. Spans.LanguageLacks(
+                CSharp73,
+                CSharp8,
+                Positional,
+                "C# 7.3 に位置と property の pattern が無い。代わりに型の pattern で束縛して成分の property を読む。"
+            ),
+            Spans.Between(
+                CSharp8,
+                CSharp15,
+                Library(
+                    Positional,
+                    Diagnostics.ClosedSwitchNotExhaustive,
+                    Diagnostics.UnreachableArm
+                )
+            ),
         ],
         Verifications = [Verification.Corpus],
     };
@@ -158,11 +184,31 @@ public static partial class ExhaustivenessCapabilities
         Verifications = [Verification.Corpus],
     };
 
-    private static Form GuardedArm => new("GuardedArm", "case Circle c when c.Radius > 0:(8 から switch 式の Circle c when c.Radius > 0 =>)", CSharp73);
+    private static Form GuardedArm =>
+        new(
+            "GuardedArm",
+            "case Circle c when c.Radius > 0:(8 から switch 式の Circle c when c.Radius > 0 =>)",
+            CSharp73
+        );
 
-    private static Form Alternatives => new("StackedAlternatives", "case Circle _: case Square _:(9 から Circle or Square)", CSharp73);
+    private static Form Alternatives =>
+        new(
+            "StackedAlternatives",
+            "case Circle _: case Square _:(9 から Circle or Square)",
+            CSharp73
+        );
 
-    private static Form Positional => new("PositionalSubpatterns", "shape switch { Circle(var radius) => …, Rectangle { Width: 0 } => …, Rectangle r => … }", CSharp8);
+    private static Form Positional =>
+        new(
+            "PositionalSubpatterns",
+            "shape switch { Circle(var radius) => …, Rectangle { Width: 0 } => …, Rectangle r => … }",
+            CSharp8
+        );
 
-    private static Form ConditionalBinding => new("ConditionalBinding", "if (!(shape is Circle c)) return; Use(c.Radius);(9 から is not Circle c)", CSharp73);
+    private static Form ConditionalBinding =>
+        new(
+            "ConditionalBinding",
+            "if (!(shape is Circle c)) return; Use(c.Radius);(9 から is not Circle c)",
+            CSharp73
+        );
 }

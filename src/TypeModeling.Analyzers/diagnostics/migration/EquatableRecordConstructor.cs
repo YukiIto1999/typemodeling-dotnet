@@ -20,32 +20,68 @@ internal static class EquatableRecordConstructor
     /// <returns>属性と初期化子を持たない public のコンストラクタで i 番目の文が i 番目の引数を i 番目の property に代入するなら宣言
     /// 他は null</returns>
     internal static ConstructorDeclarationSyntax? Assigns(
-        IMethodSymbol constructor, ImmutableArray<IPropertySymbol> properties, INamedTypeSymbol type, Compilation compilation, CancellationToken cancellationToken)
+        IMethodSymbol constructor,
+        ImmutableArray<IPropertySymbol> properties,
+        INamedTypeSymbol type,
+        Compilation compilation,
+        CancellationToken cancellationToken
+    )
     {
-        if (constructor is not { IsStatic: false, DeclaredAccessibility: Accessibility.Public, DeclaringSyntaxReferences.Length: 1 } ||
-            constructor.Parameters.Length != properties.Length ||
-            constructor.DeclaringSyntaxReferences[0].GetSyntax(cancellationToken) is not ConstructorDeclarationSyntax { Initializer: null, AttributeLists.Count: 0, Modifiers.Count: 1 } syntax ||
-            (properties.Length == 1 && SymbolEqualityComparer.Default.Equals(properties[0].Type, type)))
+        if (
+            constructor
+                is not {
+                    IsStatic: false,
+                    DeclaredAccessibility: Accessibility.Public,
+                    DeclaringSyntaxReferences.Length: 1
+                }
+            || constructor.Parameters.Length != properties.Length
+            || constructor.DeclaringSyntaxReferences[0].GetSyntax(cancellationToken)
+                is not ConstructorDeclarationSyntax
+                {
+                    Initializer: null,
+                    AttributeLists.Count: 0,
+                    Modifiers.Count: 1
+                } syntax
+            || (
+                properties.Length == 1
+                && SymbolEqualityComparer.Default.Equals(properties[0].Type, type)
+            )
+        )
             return null;
 
         for (var index = 0; index < properties.Length; index++)
         {
             var parameter = constructor.Parameters[index];
-            if (parameter.RefKind != RefKind.None || parameter.IsParams || !SymbolEqualityComparer.Default.Equals(parameter.Type, properties[index].Type))
+            if (
+                parameter.RefKind != RefKind.None
+                || parameter.IsParams
+                || !SymbolEqualityComparer.Default.Equals(parameter.Type, properties[index].Type)
+            )
                 return null;
         }
 
         var assignments = Statements(syntax).ToArray();
-        if (assignments.Length != properties.Length || assignments.Any(assignment => assignment is null))
+        if (
+            assignments.Length != properties.Length
+            || assignments.Any(assignment => assignment is null)
+        )
             return null;
 
         var model = compilation.GetSemanticModel(syntax.SyntaxTree);
         for (var index = 0; index < properties.Length; index++)
         {
             var assignment = assignments[index]!;
-            if (!SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(assignment.Left, cancellationToken).Symbol, properties[index]) ||
-                assignment.Right is not IdentifierNameSyntax ||
-                !SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(assignment.Right, cancellationToken).Symbol, constructor.Parameters[index]))
+            if (
+                !SymbolEqualityComparer.Default.Equals(
+                    model.GetSymbolInfo(assignment.Left, cancellationToken).Symbol,
+                    properties[index]
+                )
+                || assignment.Right is not IdentifierNameSyntax
+                || !SymbolEqualityComparer.Default.Equals(
+                    model.GetSymbolInfo(assignment.Right, cancellationToken).Symbol,
+                    constructor.Parameters[index]
+                )
+            )
                 return null;
         }
 
@@ -56,16 +92,29 @@ internal static class EquatableRecordConstructor
     /// <param name="syntax">コンストラクタの宣言</param>
     /// <returns>文ごとの左辺が名前か this の member の単純な代入
     /// 他の文は null</returns>
-    private static IEnumerable<AssignmentExpressionSyntax?> Statements(ConstructorDeclarationSyntax syntax)
+    private static IEnumerable<AssignmentExpressionSyntax?> Statements(
+        ConstructorDeclarationSyntax syntax
+    )
     {
         IEnumerable<ExpressionSyntax?> expressions = syntax.ExpressionBody is { } body
             ? [body.Expression]
-            : syntax.Body?.Statements.Select(statement => (statement as ExpressionStatementSyntax)?.Expression) ?? [];
-        return expressions.Select(expression => expression is AssignmentExpressionSyntax
-        {
-            Left: IdentifierNameSyntax or MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax, Name: IdentifierNameSyntax },
-        } assignment && assignment.IsKind(SyntaxKind.SimpleAssignmentExpression)
-            ? assignment
-            : null);
+            : syntax.Body?.Statements.Select(statement =>
+                (statement as ExpressionStatementSyntax)?.Expression
+            ) ?? [];
+        return expressions.Select(expression =>
+            expression
+                is AssignmentExpressionSyntax
+                {
+                    Left: IdentifierNameSyntax
+                        or MemberAccessExpressionSyntax
+                        {
+                            Expression: ThisExpressionSyntax,
+                            Name: IdentifierNameSyntax
+                        },
+                } assignment
+            && assignment.IsKind(SyntaxKind.SimpleAssignmentExpression)
+                ? assignment
+                : null
+        );
     }
 }

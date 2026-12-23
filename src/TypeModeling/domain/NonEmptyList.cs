@@ -75,7 +75,8 @@ public sealed class NonEmptyList<T> : IReadOnlyList<T>, IEquatable<NonEmptyList<
     /// <summary>同じ要素を同じ順に持つかの判定</summary>
     /// <param name="other">比較する相手</param>
     /// <returns>同じ要素を同じ順に持つなら true</returns>
-    public bool Equals(NonEmptyList<T>? other) => other is not null && _items.SequenceEqual(other._items);
+    public bool Equals(NonEmptyList<T>? other) =>
+        other is not null && _items.SequenceEqual(other._items);
 
     /// <summary>同じ要素を同じ順に持つ並びかの判定</summary>
     /// <param name="obj">比較する相手</param>
@@ -84,7 +85,14 @@ public sealed class NonEmptyList<T> : IReadOnlyList<T>, IEquatable<NonEmptyList<
 
     /// <summary>要素の並びのハッシュ値</summary>
     /// <returns>全ての要素から求めたハッシュ値</returns>
-    public override int GetHashCode() => _items.Aggregate(new HashCode(), (hash, item) => { hash.Add(item); return hash; }).ToHashCode();
+    public override int GetHashCode() =>
+        _items
+            .Aggregate(new HashCode(), (hash, item) =>
+            {
+                hash.Add(item);
+                return hash;
+            })
+            .ToHashCode();
 
     /// <summary>同じ要素を同じ順に持つかの等価演算</summary>
     /// <param name="left">左辺</param>
@@ -97,7 +105,8 @@ public sealed class NonEmptyList<T> : IReadOnlyList<T>, IEquatable<NonEmptyList<
     /// <param name="left">左辺</param>
     /// <param name="right">右辺</param>
     /// <returns>要素か順が違うか一方だけが null のときの true</returns>
-    public static bool operator !=(NonEmptyList<T>? left, NonEmptyList<T>? right) => !(left == right);
+    public static bool operator !=(NonEmptyList<T>? left, NonEmptyList<T>? right) =>
+        !(left == right);
 
     /// <summary>要素の並びの文字列表現</summary>
     /// <returns>要素を並べた文字列</returns>
@@ -115,7 +124,9 @@ public sealed class NonEmptyList<T> : IReadOnlyList<T>, IEquatable<NonEmptyList<
         /// <returns>指定した位置の要素</returns>
         /// <exception cref="ArgumentOutOfRangeException">残りの範囲の外の位置</exception>
         public T this[int index] =>
-            (uint)index < (uint)Count ? items[index + 1] : throw new ArgumentOutOfRangeException(nameof(index));
+            (uint)index < (uint)Count
+                ? items[index + 1]
+                : throw new ArgumentOutOfRangeException(nameof(index));
 
         /// <summary>残りの要素の列挙</summary>
         /// <returns>先頭の次から順の列挙子</returns>

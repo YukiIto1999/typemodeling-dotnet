@@ -25,7 +25,8 @@ public sealed class CaseShapeAnalyzer : DiagnosticAnalyzer
         messageFormat: "case 型 '{0}' の '{1}' は書き込めるので、作った後に値が変わる。get か init だけの property か、readonly の field にする。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>case の record の参照で比べる member の診断</summary>
     private static readonly DiagnosticDescriptor ReferenceEqualityRule = new(
@@ -34,10 +35,12 @@ public sealed class CaseShapeAnalyzer : DiagnosticAnalyzer
         messageFormat: "record '{0}' の '{1}' は参照で比べる型 '{2}' なので、同じ内容の値が等しくならない。値で比べる型にするか、Equals を書く。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>対応する診断規則</summary>
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [MutableRule, ReferenceEqualityRule];
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
+    [MutableRule, ReferenceEqualityRule];
 
     /// <summary>型の宣言の解析の登録</summary>
     /// <param name="context">解析登録 context</param>
@@ -47,7 +50,9 @@ public sealed class CaseShapeAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(start =>
         {
-            var inspected = new ConcurrentDictionary<INamedTypeSymbol, byte>(SymbolEqualityComparer.Default);
+            var inspected = new ConcurrentDictionary<INamedTypeSymbol, byte>(
+                SymbolEqualityComparer.Default
+            );
             start.RegisterSymbolAction(symbol => Analyze(symbol, inspected), SymbolKind.NamedType);
         });
     }
@@ -56,7 +61,10 @@ public sealed class CaseShapeAnalyzer : DiagnosticAnalyzer
     /// <param name="context">symbol 解析 context</param>
     /// <param name="inspected">検査を済ませた case 型
     /// union の case 型と閉じた class の下の型の重ねた検査の回避</param>
-    private static void Analyze(SymbolAnalysisContext context, ConcurrentDictionary<INamedTypeSymbol, byte> inspected)
+    private static void Analyze(
+        SymbolAnalysisContext context,
+        ConcurrentDictionary<INamedTypeSymbol, byte> inspected
+    )
     {
         var type = (INamedTypeSymbol)context.Symbol;
         if (IsUnderClosedClass(type))
@@ -65,10 +73,16 @@ public sealed class CaseShapeAnalyzer : DiagnosticAnalyzer
         if (!UnionTypeSet.IsUnion(type))
             return;
 
-        var sourceCases = UnionTypeSet.CaseTypes(type)
+        var sourceCases = UnionTypeSet
+            .CaseTypes(type)
             .OfType<INamedTypeSymbol>()
             .Select(caseType => caseType.OriginalDefinition)
-            .Where(definition => SymbolEqualityComparer.Default.Equals(definition.ContainingAssembly, context.Compilation.Assembly) && definition.Locations.Any(location => location.IsInSource));
+            .Where(definition =>
+                SymbolEqualityComparer.Default.Equals(
+                    definition.ContainingAssembly,
+                    context.Compilation.Assembly
+                ) && definition.Locations.Any(location => location.IsInSource)
+            );
         foreach (var definition in sourceCases)
             Inspect(context, definition, inspected);
     }
@@ -91,26 +105,48 @@ public sealed class CaseShapeAnalyzer : DiagnosticAnalyzer
     /// <param name="context">symbol 解析 context</param>
     /// <param name="type">case 型の元定義</param>
     /// <param name="inspected">検査を済ませた case 型</param>
-    private static void Inspect(SymbolAnalysisContext context, INamedTypeSymbol type, ConcurrentDictionary<INamedTypeSymbol, byte> inspected)
+    private static void Inspect(
+        SymbolAnalysisContext context,
+        INamedTypeSymbol type,
+        ConcurrentDictionary<INamedTypeSymbol, byte> inspected
+    )
     {
         if (!inspected.TryAdd(type, 0))
             return;
 
         foreach (var member in type.GetMembers().Where(IsWritable))
-            context.ReportDiagnostic(Diagnostic.Create(MutableRule, member.Locations.FirstOrDefault(), type.Name, member.Name));
+            context.ReportDiagnostic(
+                Diagnostic.Create(
+                    MutableRule,
+                    member.Locations.FirstOrDefault(),
+                    type.Name,
+                    member.Name
+                )
+            );
 
         if (!type.IsRecord || DeclaresEquality(type))
             return;
 
-        foreach (var field in type.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && !field.IsConst && ReferenceEquality.ComparesByReference(field.Type)))
+        foreach (
+            var field in type.GetMembers()
+                .OfType<IFieldSymbol>()
+                .Where(field =>
+                    !field.IsStatic
+                    && !field.IsConst
+                    && ReferenceEquality.ComparesByReference(field.Type)
+                )
+        )
         {
             var member = field.AssociatedSymbol ?? field;
-            context.ReportDiagnostic(Diagnostic.Create(
-                ReferenceEqualityRule,
-                member.Locations.FirstOrDefault(),
-                type.Name,
-                member.Name,
-                field.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
+            context.ReportDiagnostic(
+                Diagnostic.Create(
+                    ReferenceEqualityRule,
+                    member.Locations.FirstOrDefault(),
+                    type.Name,
+                    member.Name,
+                    field.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)
+                )
+            );
         }
     }
 
@@ -122,8 +158,12 @@ public sealed class CaseShapeAnalyzer : DiagnosticAnalyzer
     private static bool IsWritable(ISymbol member) =>
         member switch
         {
-            IFieldSymbol field => !field.IsStatic && !field.IsConst && !field.IsReadOnly && !field.IsImplicitlyDeclared,
-            IPropertySymbol property => !property.IsStatic && property.SetMethod is { IsInitOnly: false },
+            IFieldSymbol field => !field.IsStatic
+                && !field.IsConst
+                && !field.IsReadOnly
+                && !field.IsImplicitlyDeclared,
+            IPropertySymbol property => !property.IsStatic
+                && property.SetMethod is { IsInitOnly: false },
             _ => false,
         };
 
@@ -131,8 +171,15 @@ public sealed class CaseShapeAnalyzer : DiagnosticAnalyzer
     /// <param name="record">判定対象の record</param>
     /// <returns>自身の型を受ける Equals を利用者が宣言したなら true</returns>
     private static bool DeclaresEquality(INamedTypeSymbol record) =>
-        record.GetMembers("Equals").OfType<IMethodSymbol>().Any(method =>
-            !method.IsImplicitlyDeclared
-            && method.Parameters.Length == 1
-            && SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type.OriginalDefinition, record));
+        record
+            .GetMembers("Equals")
+            .OfType<IMethodSymbol>()
+            .Any(method =>
+                !method.IsImplicitlyDeclared
+                && method.Parameters.Length == 1
+                && SymbolEqualityComparer.Default.Equals(
+                    method.Parameters[0].Type.OriginalDefinition,
+                    record
+                )
+            );
 }

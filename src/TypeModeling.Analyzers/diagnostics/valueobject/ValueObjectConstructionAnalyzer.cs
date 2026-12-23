@@ -39,7 +39,10 @@ public sealed class ValueObjectConstructionAnalyzer : DiagnosticAnalyzer
         );
         context.RegisterCompilationStartAction(start =>
         {
-            if (start.Compilation.GetTypeByMetadataName(ValueObjectContract.AttributeMetadataName) is not { } attribute)
+            if (
+                start.Compilation.GetTypeByMetadataName(ValueObjectContract.AttributeMetadataName)
+                is not { } attribute
+            )
                 return;
 
             start.RegisterOperationAction(

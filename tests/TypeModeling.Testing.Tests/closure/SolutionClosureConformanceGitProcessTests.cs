@@ -41,7 +41,9 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
         await cancellation.CancelAsync();
 
         await Assert
-            .That(async () => await SolutionClosureConformance.RepoProjectPathsAsync(git.Root, cancellation.Token))
+            .That(async () =>
+                await SolutionClosureConformance.RepoProjectPathsAsync(git.Root, cancellation.Token)
+            )
             .Throws<OperationCanceledException>();
         await Assert.That(File.Exists(Path.Combine(git.Bin, "started"))).IsFalse();
     }
@@ -62,10 +64,14 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
             echo $! > "$here/child.pid"
             echo $$ > "$here/git.pid"
             wait
-            """);
+            """
+        );
         using var cancellation = new CancellationTokenSource();
 
-        var inventory = SolutionClosureConformance.RepoProjectPathsAsync(git.Root, cancellation.Token);
+        var inventory = SolutionClosureConformance.RepoProjectPathsAsync(
+            git.Root,
+            cancellation.Token
+        );
         var gitId = await git.ProcessIdAsync("git.pid", inventory);
         var childId = await git.ProcessIdAsync("child.pid", inventory);
         await cancellation.CancelAsync();
@@ -87,9 +93,16 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
         using var git = new FakeGit("kill -9 $$");
 
         await Assert
-            .That(async () => await SolutionClosureConformance.RepoProjectPathsAsync(git.Root, CancellationToken.None))
+            .That(async () =>
+                await SolutionClosureConformance.RepoProjectPathsAsync(
+                    git.Root,
+                    CancellationToken.None
+                )
+            )
             .ThrowsExactly<InvalidOperationException>()
-            .WithMessageContaining("git ls-files --cached --others --exclude-standard -z -- *.csproj が signal 9 で止められた");
+            .WithMessageContaining(
+                "git ls-files --cached --others --exclude-standard -z -- *.csproj が signal 9 で止められた"
+            );
     }
 
     /// <summary>
@@ -104,9 +117,14 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
             """
             echo $$ > "$here/git.pid"
             while :; do :; done
-            """);
+            """
+        );
 
-        var inventory = RepoProjectInventory.ProjectPathsAsync(git.Root, 500, CancellationToken.None);
+        var inventory = RepoProjectInventory.ProjectPathsAsync(
+            git.Root,
+            500,
+            CancellationToken.None
+        );
         var gitId = await git.ProcessIdAsync("git.pid", inventory);
 
         await Assert
@@ -130,7 +148,9 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
             await cancellation.CancelAsync();
 
             await Assert
-                .That(async () => await SolutionClosureConformance.RepoProjectPathsAsync(root, cancellation.Token))
+                .That(async () =>
+                    await SolutionClosureConformance.RepoProjectPathsAsync(root, cancellation.Token)
+                )
                 .Throws<OperationCanceledException>();
         }
         finally

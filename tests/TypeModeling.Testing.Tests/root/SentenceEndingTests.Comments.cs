@@ -13,8 +13,10 @@ public sealed partial class SentenceEndingTests
     private const char ElementPlaceholder = '\uFFFC';
 
     /// <summary>ドキュメントコメントを解析する C# の設定</summary>
-    private static readonly CSharpParseOptions SourceOptions =
-        new(Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview, DocumentationMode.Parse);
+    private static readonly CSharpParseOptions SourceOptions = new(
+        Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview,
+        DocumentationMode.Parse
+    );
 
     /// <summary>一つのコメントの一行</summary>
     /// <param name="Line">1 から数えた行の番号</param>
@@ -33,8 +35,13 @@ public sealed partial class SentenceEndingTests
         {
             ".cs" => CSharpComments(text),
             ".csproj" or ".props" or ".targets" or ".slnx" or ".xml" => XmlComments(text),
-            ".nix" or ".yml" or ".yaml" or ".editorconfig" or ".gitignore" or ".gitattributes" or ".tsv"
-                => LineComments(text, HashComment()),
+            ".nix"
+            or ".yml"
+            or ".yaml"
+            or ".editorconfig"
+            or ".gitignore"
+            or ".gitattributes"
+            or ".tsv" => LineComments(text, HashComment()),
             ".txt" => LineComments(text, SlashComment()),
             _ => [],
         };
@@ -48,9 +55,15 @@ public sealed partial class SentenceEndingTests
         foreach (var trivia in tree.GetRoot().DescendantTrivia(descendIntoTrivia: false))
         {
             var start = trivia.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
-            if (trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) && CorpusExpectedOutput().IsMatch(trivia.ToString()))
+            if (
+                trivia.IsKind(SyntaxKind.SingleLineCommentTrivia)
+                && CorpusExpectedOutput().IsMatch(trivia.ToString())
+            )
                 continue;
-            if (trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
+            if (
+                trivia.IsKind(SyntaxKind.SingleLineCommentTrivia)
+                || trivia.IsKind(SyntaxKind.MultiLineCommentTrivia)
+            )
             {
                 var lines = trivia.ToString().ReplaceLineEndings("\n").Split('\n');
                 for (var index = 0; index < lines.Length; index++)
@@ -70,9 +83,13 @@ public sealed partial class SentenceEndingTests
     /// 本文の文字と実体参照の行
     /// 要素の位置と c と code の要素の中の置換の文字
     /// </returns>
-    private static IEnumerable<CommentLine> DocumentationText(DocumentationCommentTriviaSyntax documentation) =>
+    private static IEnumerable<CommentLine> DocumentationText(
+        DocumentationCommentTriviaSyntax documentation
+    ) =>
         from token in documentation.DescendantTokens()
-        where token.IsKind(SyntaxKind.XmlTextLiteralToken) || token.IsKind(SyntaxKind.XmlEntityLiteralToken)
+        where
+            token.IsKind(SyntaxKind.XmlTextLiteralToken)
+            || token.IsKind(SyntaxKind.XmlEntityLiteralToken)
         group token by token.GetLocation().GetLineSpan().StartLinePosition.Line + 1 into line
         select new CommentLine(line.Key, LineText(line));
 
@@ -85,8 +102,11 @@ public sealed partial class SentenceEndingTests
         int? end = null;
         foreach (var token in tokens)
         {
-            var prose = token.Parent is not XmlTextAttributeSyntax
-                && !token.Parent!.AncestorsAndSelf().OfType<XmlElementSyntax>()
+            var prose =
+                token.Parent is not XmlTextAttributeSyntax
+                && !token
+                    .Parent!.AncestorsAndSelf()
+                    .OfType<XmlElementSyntax>()
                     .Any(element => element.StartTag.Name.LocalName.Text is "c" or "code");
             if ((end is { } previous && previous != token.SpanStart) || !prose)
                 text.Append(ElementPlaceholder);
@@ -117,7 +137,8 @@ public sealed partial class SentenceEndingTests
     /// <param name="marker">コメントの本文を body の group に取る正規表現</param>
     /// <returns>コメントを持つ行のコメントの本文</returns>
     private static IEnumerable<CommentLine> LineComments(string text, Regex marker) =>
-        text.ReplaceLineEndings("\n").Split('\n')
+        text.ReplaceLineEndings("\n")
+            .Split('\n')
             .Select((line, index) => (Match: marker.Match(line), Line: index + 1))
             .Where(line => line.Match.Success)
             .Select(line => new CommentLine(line.Line, line.Match.Groups["body"].Value));

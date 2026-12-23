@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <!-- TypeModeling が提供する能力の仕様の正本
        読み手はテストと文書の照合で出荷は無し -->
   <PropertyGroup>
@@ -15,7 +14,10 @@
   <!-- 参照の文書の節の一覧
        Catalog の読み込みの名前は references/{Source.Id}.sections -->
   <ItemGroup>
-    <EmbeddedResource Include="references/*.sections" LogicalName="references/%(Filename)%(Extension)" />
+    <EmbeddedResource
+      Include="references/*.sections"
+      LogicalName="references/%(Filename)%(Extension)"
+    />
   </ItemGroup>
 
   <!-- まだ満たさない検査の台帳
@@ -23,7 +25,9 @@
        Pending による全ての読み込み
        各テストの project による自分の受け持つ key の照合 -->
   <ItemGroup>
-    <EmbeddedResource Include="verification/pending/*.tsv" LogicalName="verification/pending/%(Filename)%(Extension)" />
+    <EmbeddedResource
+      Include="verification/pending/*.tsv"
+      LogicalName="verification/pending/%(Filename)%(Extension)"
+    />
   </ItemGroup>
-
 </Project>

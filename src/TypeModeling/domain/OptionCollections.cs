@@ -35,7 +35,8 @@ public static class OptionCollections
     /// </returns>
     public static Option<IReadOnlyList<TResult>> Traverse<TSource, TResult>(
         this IEnumerable<TSource> source,
-        Func<TSource, Option<TResult>> selector)
+        Func<TSource, Option<TResult>> selector
+    )
     {
         var values = new List<TResult>();
         foreach (var item in source)

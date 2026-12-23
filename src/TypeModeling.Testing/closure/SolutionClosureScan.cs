@@ -9,4 +9,5 @@ public sealed record SolutionClosureScan(
     string RepoRoot,
     string SolutionFileName,
     string Configuration,
-    IReadOnlyDictionary<string, string> ExcludedProjects);
+    IReadOnlyDictionary<string, string> ExcludedProjects
+);

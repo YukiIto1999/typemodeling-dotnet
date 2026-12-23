@@ -13,7 +13,9 @@ public sealed class SelfAuditTests
     /// <returns>確認の完了</returns>
     /// <remarks>MSBuild の評価と git の待機の上限はそれぞれの入口が持つ 1 分</remarks>
     [Test]
-    public async Task TypeModeling_solution_conforms_to_the_closed_hierarchy_rules(CancellationToken cancellationToken)
+    public async Task TypeModeling_solution_conforms_to_the_closed_hierarchy_rules(
+        CancellationToken cancellationToken
+    )
     {
         var repoRoot = RepoRoot();
         var excludedProjects = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -41,8 +43,7 @@ public sealed class SelfAuditTests
     /// <returns>TypeModeling repository root の絶対 path</returns>
     private static string RepoRoot([CallerFilePath] string sourcePath = "")
     {
-        var testsDirectory =
-            Path.GetDirectoryName(sourcePath)
+        var testsDirectory = Path.GetDirectoryName(sourcePath)
             ?? throw new InvalidOperationException("test source directory が見つからない");
         var repoRoot = Path.GetFullPath(Path.Combine(testsDirectory, "..", "..", ".."));
         if (File.Exists(Path.Combine(repoRoot, "src", "TypeModeling", "TypeModeling.csproj")))

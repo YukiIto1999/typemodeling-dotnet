@@ -11,7 +11,8 @@ public sealed partial class UnionStorageSourceTests
     [Test]
     public async Task TryGetValue_finds_a_value_type_case_through_a_reference_or_generic_case_type()
     {
-        var failures = Execute("""
+        var failures = Execute(
+            """
             using System;
             using System.Runtime.CompilerServices;
 
@@ -52,7 +53,8 @@ public sealed partial class UnionStorageSourceTests
                     return string.Join(", ", failures);
                 }
             }
-            """);
+            """
+        );
 
         await Assert.That(failures).IsEmpty();
     }

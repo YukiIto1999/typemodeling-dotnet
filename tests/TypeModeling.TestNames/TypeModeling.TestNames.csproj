@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <!-- テストの project が analyzer として読むテストメソッドの名前の診断の抑止
        出荷は無し -->
   <PropertyGroup>
@@ -15,5 +14,4 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
   </ItemGroup>
-
 </Project>

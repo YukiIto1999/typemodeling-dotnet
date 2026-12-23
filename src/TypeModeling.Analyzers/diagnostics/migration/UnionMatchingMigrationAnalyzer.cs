@@ -21,7 +21,8 @@ public sealed class UnionMatchingMigrationAnalyzer : DiagnosticAnalyzer
         messageFormat: "union '{0}' の Value への照合は、C# 15 の union への照合に書き換えられる。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Info,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>一つの入れ子の pattern に書き換えられる層の診断</summary>
     private static readonly DiagnosticDescriptor NestedRule = new(
@@ -30,10 +31,12 @@ public sealed class UnionMatchingMigrationAnalyzer : DiagnosticAnalyzer
         messageFormat: "union '{0}' の case の中の union の Value への照合は、C# 15 の一つの入れ子の pattern に書き換えられる。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Info,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>対応する診断規則</summary>
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [MatchingRule, NestedRule];
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
+    [MatchingRule, NestedRule];
 
     /// <summary>照合の構文の解析の登録</summary>
     /// <param name="context">解析登録 context</param>
@@ -46,20 +49,29 @@ public sealed class UnionMatchingMigrationAnalyzer : DiagnosticAnalyzer
             SyntaxKind.SwitchExpression,
             SyntaxKind.SwitchStatement,
             SyntaxKind.IsPatternExpression,
-            SyntaxKind.IsExpression);
+            SyntaxKind.IsExpression
+        );
     }
 
     /// <summary>C# 15 の版の union の Value への照合と層の報告</summary>
     /// <param name="context">構文の解析 context</param>
     private static void Analyze(SyntaxNodeAnalysisContext context)
     {
-        if (!CSharp15.HasUnions(context.Node.SyntaxTree) ||
-            UnionValueMatching.Of(context.Node, context.SemanticModel, context.CancellationToken) is not { } match)
+        if (
+            !CSharp15.HasUnions(context.Node.SyntaxTree)
+            || UnionValueMatching.Of(context.Node, context.SemanticModel, context.CancellationToken)
+                is not { } match
+        )
             return;
 
         var location = match.Access.GetLocation();
         context.ReportDiagnostic(Diagnostic.Create(MatchingRule, location, match.Union.Name));
-        if (match.Direct && !LayeredUnionMatching.Of(context.Node, context.SemanticModel, context.CancellationToken).IsEmpty)
+        if (
+            match.Direct
+            && !LayeredUnionMatching
+                .Of(context.Node, context.SemanticModel, context.CancellationToken)
+                .IsEmpty
+        )
             context.ReportDiagnostic(Diagnostic.Create(NestedRule, location, match.Union.Name));
     }
 }

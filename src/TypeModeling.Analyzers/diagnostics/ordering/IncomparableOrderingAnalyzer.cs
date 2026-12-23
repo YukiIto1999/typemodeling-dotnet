@@ -26,7 +26,8 @@ public sealed class IncomparableOrderingAnalyzer : DiagnosticAnalyzer
         messageFormat: "'{0}' は比較できない型引数を持ち、順序を比べると実行時に ArgumentException を投げる。型引数に比較できる型を使うか、比べ方を IComparer で渡す。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>鍵の型引数で並べる LINQ の method の名前</summary>
     private static readonly ImmutableHashSet<string> KeyedOrderings = ImmutableHashSet.Create(
@@ -35,7 +36,8 @@ public sealed class IncomparableOrderingAnalyzer : DiagnosticAnalyzer
         "ThenBy",
         "ThenByDescending",
         "MinBy",
-        "MaxBy");
+        "MaxBy"
+    );
 
     /// <summary>対応する診断規則</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
@@ -51,7 +53,8 @@ public sealed class IncomparableOrderingAnalyzer : DiagnosticAnalyzer
             OperationKind.Binary,
             OperationKind.Invocation,
             OperationKind.ObjectCreation,
-            OperationKind.PropertyReference);
+            OperationKind.PropertyReference
+        );
     }
 
     /// <summary>順序を比べる式の報告</summary>
@@ -70,7 +73,13 @@ public sealed class IncomparableOrderingAnalyzer : DiagnosticAnalyzer
             _ => null,
         };
         if (compared is not null)
-            context.ReportDiagnostic(Diagnostic.Create(Rule, context.Operation.Syntax.GetLocation(), compared.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
+            context.ReportDiagnostic(
+                Diagnostic.Create(
+                    Rule,
+                    context.Operation.Syntax.GetLocation(),
+                    compared.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)
+                )
+            );
     }
 
     /// <summary>Result と Option 自身の宣言の中かの判定</summary>
@@ -79,7 +88,11 @@ public sealed class IncomparableOrderingAnalyzer : DiagnosticAnalyzer
     /// 理由: 全ての型引数について書く順序の定義</returns>
     private static bool DefinesOrdering(ISymbol symbol)
     {
-        for (var type = symbol as INamedTypeSymbol ?? symbol.ContainingType; type is not null; type = type.ContainingType)
+        for (
+            var type = symbol as INamedTypeSymbol ?? symbol.ContainingType;
+            type is not null;
+            type = type.ContainingType
+        )
         {
             if (IsResultOrOption(type))
                 return true;
@@ -93,7 +106,11 @@ public sealed class IncomparableOrderingAnalyzer : DiagnosticAnalyzer
     /// <returns>Result か Option の &lt; か &lt;= か &gt; か &gt;= で比較できない型引数を持つならその型
     /// それ以外は null</returns>
     private static ITypeSymbol? ComparedByOperator(IBinaryOperation binary) =>
-        binary.OperatorKind is BinaryOperatorKind.LessThan or BinaryOperatorKind.LessThanOrEqual or BinaryOperatorKind.GreaterThan or BinaryOperatorKind.GreaterThanOrEqual
+        binary.OperatorKind
+            is BinaryOperatorKind.LessThan
+                or BinaryOperatorKind.LessThanOrEqual
+                or BinaryOperatorKind.GreaterThan
+                or BinaryOperatorKind.GreaterThanOrEqual
         && binary.OperatorMethod?.ContainingType is { } owner
         && Incomparable(owner)
             ? owner
@@ -109,14 +126,17 @@ public sealed class IncomparableOrderingAnalyzer : DiagnosticAnalyzer
         if (method is { Name: "CompareTo", ContainingType: { } owner } && Incomparable(owner))
             return owner;
 
-        var constrained = method.TypeParameters
-            .Where(RequiresComparison)
+        var constrained = method
+            .TypeParameters.Where(RequiresComparison)
             .Select(parameter => method.TypeArguments[parameter.Ordinal])
             .FirstOrDefault(Incomparable);
         if (constrained is not null)
             return constrained;
 
-        return method.Parameters.Any(parameter => TakesComparison(parameter.Type)) || SortKey(invocation) is not { } key || !Incomparable(key)
+        return
+            method.Parameters.Any(parameter => TakesComparison(parameter.Type))
+            || SortKey(invocation) is not { } key
+            || !Incomparable(key)
             ? null
             : key;
     }
@@ -130,11 +150,22 @@ public sealed class IncomparableOrderingAnalyzer : DiagnosticAnalyzer
         var method = invocation.TargetMethod;
         return FullName(method.ContainingType) switch
         {
-            "System.Linq.Enumerable" or "System.Linq.Queryable" when KeyedOrderings.Contains(method.Name) && method.TypeArguments.Length == 2 => method.TypeArguments[1],
-            "System.Linq.Enumerable" or "System.Linq.Queryable" when method.Name is "Order" or "OrderDescending" && method.TypeArguments.Length == 1 => method.TypeArguments[0],
-            "System.Linq.Enumerable" or "System.Linq.Queryable" or "System.MemoryExtensions" when method.Name is "Min" or "Max" => method.ReturnType,
-            "System.Collections.Generic.List`1" when method.Name is "Sort" or "BinarySearch" => method.ContainingType.TypeArguments[0],
-            "System.Array" or "System.MemoryExtensions" when method.Name is "Sort" or "BinarySearch" => method.IsGenericMethod ? method.TypeArguments[0] : ElementType(invocation),
+            "System.Linq.Enumerable"
+            or "System.Linq.Queryable"
+                when KeyedOrderings.Contains(method.Name) && method.TypeArguments.Length == 2 =>
+                method.TypeArguments[1],
+            "System.Linq.Enumerable"
+            or "System.Linq.Queryable"
+                when method.Name is "Order" or "OrderDescending"
+                    && method.TypeArguments.Length == 1 => method.TypeArguments[0],
+            "System.Linq.Enumerable"
+            or "System.Linq.Queryable"
+            or "System.MemoryExtensions" when method.Name is "Min" or "Max" => method.ReturnType,
+            "System.Collections.Generic.List`1" when method.Name is "Sort" or "BinarySearch" =>
+                method.ContainingType.TypeArguments[0],
+            "System.Array"
+            or "System.MemoryExtensions" when method.Name is "Sort" or "BinarySearch" =>
+                method.IsGenericMethod ? method.TypeArguments[0] : ElementType(invocation),
             _ => null,
         };
     }
@@ -160,8 +191,8 @@ public sealed class IncomparableOrderingAnalyzer : DiagnosticAnalyzer
         if (creation.Type is not INamedTypeSymbol created)
             return null;
 
-        var constrained = created.TypeParameters
-            .Where(RequiresComparison)
+        var constrained = created
+            .TypeParameters.Where(RequiresComparison)
             .Select(parameter => created.TypeArguments[parameter.Ordinal])
             .FirstOrDefault(Incomparable);
         if (constrained is not null)
@@ -169,11 +200,17 @@ public sealed class IncomparableOrderingAnalyzer : DiagnosticAnalyzer
 
         var key = FullName(created) switch
         {
-            "System.Collections.Generic.SortedSet`1" or "System.Collections.Generic.SortedList`2" or "System.Collections.Generic.SortedDictionary`2" => created.TypeArguments[0],
+            "System.Collections.Generic.SortedSet`1"
+            or "System.Collections.Generic.SortedList`2"
+            or "System.Collections.Generic.SortedDictionary`2" => created.TypeArguments[0],
             "System.Collections.Generic.PriorityQueue`2" => created.TypeArguments[1],
             _ => null,
         };
-        return key is null || creation.Constructor is null || creation.Constructor.Parameters.Any(parameter => TakesComparison(parameter.Type)) || !Incomparable(key)
+        return
+            key is null
+            || creation.Constructor is null
+            || creation.Constructor.Parameters.Any(parameter => TakesComparison(parameter.Type))
+            || !Incomparable(key)
             ? null
             : key;
     }
@@ -201,12 +238,19 @@ public sealed class IncomparableOrderingAnalyzer : DiagnosticAnalyzer
     private static bool TakesComparison(ITypeSymbol type) =>
         type is ITypeParameterSymbol parameter
             ? parameter.ConstraintTypes.Any(TakesComparison)
-            : FullName(type) is "System.Collections.IComparer" or "System.Collections.Generic.IComparer`1" or "System.Comparison`1";
+            : FullName(type)
+                is "System.Collections.IComparer"
+                    or "System.Collections.Generic.IComparer`1"
+                    or "System.Comparison`1";
 
     /// <summary>比較できないことが Result か Option の型引数に由来する型かの判定</summary>
     /// <param name="type">比べる型</param>
     /// <returns>比較できない型引数を持つ Result か Option かそれを要素に持つ Nullable と tuple なら true</returns>
     private static bool Incomparable(ITypeSymbol type) =>
         type is INamedTypeSymbol named
-        && (IsResultOrOption(named) ? !Arguments(named).All(Comparable) : IsComposite(named) && Arguments(named).Any(Incomparable));
+        && (
+            IsResultOrOption(named)
+                ? !Arguments(named).All(Comparable)
+                : IsComposite(named) && Arguments(named).Any(Incomparable)
+        );
 }

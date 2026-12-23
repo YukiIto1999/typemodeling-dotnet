@@ -20,16 +20,29 @@ internal sealed class MaybeNullWhenAttribute(bool returnValue) : Attribute
 }
 
 /// <summary>型が null を許しても値が null にならないことの注記</summary>
-[AttributeUsage(AttributeTargets.Field | AttributeTargets.Parameter | AttributeTargets.Property | AttributeTargets.ReturnValue)]
+[AttributeUsage(
+    AttributeTargets.Field
+        | AttributeTargets.Parameter
+        | AttributeTargets.Property
+        | AttributeTargets.ReturnValue
+)]
 internal sealed class NotNullAttribute : Attribute;
 
 /// <summary>型が null を許さなくても値が既定値でありうることの注記</summary>
-[AttributeUsage(AttributeTargets.Field | AttributeTargets.Parameter | AttributeTargets.Property | AttributeTargets.ReturnValue)]
+[AttributeUsage(
+    AttributeTargets.Field
+        | AttributeTargets.Parameter
+        | AttributeTargets.Property
+        | AttributeTargets.ReturnValue
+)]
 internal sealed class MaybeNullAttribute : Attribute;
 
 /// <summary>引数が null でなければ戻り値も null でないことの注記</summary>
 /// <param name="parameterName">null でないことが戻り値に伝わる引数の名前</param>
-[AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Property | AttributeTargets.ReturnValue, AllowMultiple = true)]
+[AttributeUsage(
+    AttributeTargets.Parameter | AttributeTargets.Property | AttributeTargets.ReturnValue,
+    AllowMultiple = true
+)]
 internal sealed class NotNullIfNotNullAttribute(string parameterName) : Attribute
 {
     /// <summary>null でないことが戻り値に伝わる引数の名前</summary>

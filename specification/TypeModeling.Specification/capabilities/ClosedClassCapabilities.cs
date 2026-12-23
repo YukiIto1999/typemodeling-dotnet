@@ -10,12 +10,21 @@ public static partial class ClosedClassCapabilities
     {
         Group = Group.ClosedClass,
         Aspect = Aspect.Declaration,
-        References = [ClosedHierarchies("closed-hierarchies"), ClosedHierarchies("detailed-design"), ClosedHierarchies("syntax")],
+        References =
+        [
+            ClosedHierarchies("closed-hierarchies"),
+            ClosedHierarchies("detailed-design"),
+            ClosedHierarchies("syntax"),
+        ],
         Semantics =
             "閉じた class は暗黙に abstract で、sealed と static を併せ持たず、abstract を明示しない。閉じた class から派生した class は、閉じたと宣言しない限り閉じていない。閉じた record も同じ。",
         Bands =
         [
-            Spans.Between(CSharp73, CSharp14, Library(AttributeForm, Diagnostics.ClosedClassNotAbstract)),
+            Spans.Between(
+                CSharp73,
+                CSharp14,
+                Library(AttributeForm, Diagnostics.ClosedClassNotAbstract)
+            ),
             Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(ModifierForm)),
         ],
         Migrations =
@@ -40,10 +49,15 @@ public static partial class ClosedClassCapabilities
         Group = Group.ClosedClass,
         Aspect = Aspect.DeclarationConstraint,
         References = [ClosedHierarchies("same-assembly-restriction")],
-        Semantics = "閉じた class から直接派生する class は、閉じた class と同じ assembly と module にだけ置ける。閉じていない派生からの派生は他の assembly でもよい。",
+        Semantics =
+            "閉じた class から直接派生する class は、閉じた class と同じ assembly と module にだけ置ける。閉じていない派生からの派生は他の assembly でもよい。",
         Bands =
         [
-            Spans.Between(CSharp73, CSharp14, Library(AttributeForm, Diagnostics.ClosedClassDerivedAcrossAssemblies)),
+            Spans.Between(
+                CSharp73,
+                CSharp14,
+                Library(AttributeForm, Diagnostics.ClosedClassDerivedAcrossAssemblies)
+            ),
             Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(ModifierForm)),
         ],
         Migrations = [new(AttributeForm, ModifierForm, CodeFixes.MigrateClosedClass)],
@@ -56,10 +70,15 @@ public static partial class ClosedClassCapabilities
         Group = Group.ClosedClass,
         Aspect = Aspect.DeclarationConstraint,
         References = [ClosedHierarchies("type-parameter-restriction")],
-        Semantics = "閉じた class から直接派生する generic の class は、全ての型引数を基底型の指定に使う。",
+        Semantics =
+            "閉じた class から直接派生する generic の class は、全ての型引数を基底型の指定に使う。",
         Bands =
         [
-            Spans.Between(CSharp73, CSharp14, Library(AttributeForm, Diagnostics.ClosedClassUnreferencedTypeParameter)),
+            Spans.Between(
+                CSharp73,
+                CSharp14,
+                Library(AttributeForm, Diagnostics.ClosedClassUnreferencedTypeParameter)
+            ),
             Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(ModifierForm)),
         ],
         Migrations = [new(AttributeForm, ModifierForm, CodeFixes.MigrateClosedClass)],
@@ -107,9 +126,16 @@ public static partial class ClosedClassCapabilities
             CSharp73
         );
 
-    private static Form ModifierForm => new("ClosedModifier", "public closed class Shape { } public sealed class Circle : Shape { }(closed record も同じ)", CSharp15);
+    private static Form ModifierForm =>
+        new(
+            "ClosedModifier",
+            "public closed class Shape { } public sealed class Circle : Shape { }(closed record も同じ)",
+            CSharp15
+        );
 
-    private static Provision.ByLibrary Library(Form form, params DiagnosticSpec[] enforcedBy) => new(form) { EnforcedBy = enforcedBy };
+    private static Provision.ByLibrary Library(Form form, params DiagnosticSpec[] enforcedBy) =>
+        new(form) { EnforcedBy = enforcedBy };
 
-    private static SectionRef ClosedHierarchies(string anchor) => new(CSharpSources.ClosedHierarchies, anchor);
+    private static SectionRef ClosedHierarchies(string anchor) =>
+        new(CSharpSources.ClosedHierarchies, anchor);
 }

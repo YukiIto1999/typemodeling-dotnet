@@ -20,7 +20,8 @@ public sealed class EquatableClassAnalyzer : DiagnosticAnalyzer
         messageFormat: "[Equatable] の class '{0}' は、get だけの property を位置引数にした C# 9 の sealed record に書き換えられる。生成した With の method の呼び出しは with 式になる。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Info,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>対応する診断規則</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
@@ -38,7 +39,20 @@ public sealed class EquatableClassAnalyzer : DiagnosticAnalyzer
     /// <param name="context">symbol 解析 context</param>
     private static void Analyze(SymbolAnalysisContext context)
     {
-        if (EquatableRecordShape.Candidate((INamedTypeSymbol)context.Symbol, context.Compilation, context.CancellationToken) is { } candidate)
-            context.ReportDiagnostic(Diagnostic.Create(Rule, candidate.Declaration.Identifier.GetLocation(), context.Symbol.Name));
+        if (
+            EquatableRecordShape.Candidate(
+                (INamedTypeSymbol)context.Symbol,
+                context.Compilation,
+                context.CancellationToken
+            ) is
+            { } candidate
+        )
+            context.ReportDiagnostic(
+                Diagnostic.Create(
+                    Rule,
+                    candidate.Declaration.Identifier.GetLocation(),
+                    context.Symbol.Name
+                )
+            );
     }
 }

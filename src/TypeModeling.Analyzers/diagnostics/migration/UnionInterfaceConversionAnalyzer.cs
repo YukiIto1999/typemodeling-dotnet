@@ -27,7 +27,8 @@ public sealed class UnionInterfaceConversionAnalyzer : DiagnosticAnalyzer
         messageFormat: "interface 型の case の値からの '{0}' の構築は C# 15 の union 変換で書ける。new を外し、値をそのまま '{0}' に変換する。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Info,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>対応する診断規則</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
@@ -46,18 +47,30 @@ public sealed class UnionInterfaceConversionAnalyzer : DiagnosticAnalyzer
     private static void Analyze(OperationAnalysisContext context)
     {
         var creation = (IObjectCreationOperation)context.Operation;
-        if (creation is not { Constructor.Parameters.Length: 1, Arguments.Length: 1, Initializer: null, Type: INamedTypeSymbol union } ||
-            creation.Constructor.Parameters[0] is not { RefKind: RefKind.None, Type.TypeKind: TypeKind.Interface } parameter ||
-            creation.Arguments[0].Value is not { } value ||
-            !CSharp15.HasUnions(creation.Syntax.SyntaxTree) ||
-            !UnionTypeSet.IsUnion(union) ||
-            !SymbolEqualityComparer.Default.Equals(value.Type, parameter.Type) ||
-            !TargetsUnion(creation, union, context.ContainingSymbol) ||
-            value.Syntax is not ExpressionSyntax expression ||
-            creation.SemanticModel!.ClassifyConversion(expression, union) is not { Exists: true, IsImplicit: true })
+        if (
+            creation
+                is not {
+                    Constructor.Parameters.Length: 1,
+                    Arguments.Length: 1,
+                    Initializer: null,
+                    Type: INamedTypeSymbol union
+                }
+            || creation.Constructor.Parameters[0]
+                is not { RefKind: RefKind.None, Type.TypeKind: TypeKind.Interface } parameter
+            || creation.Arguments[0].Value is not { } value
+            || !CSharp15.HasUnions(creation.Syntax.SyntaxTree)
+            || !UnionTypeSet.IsUnion(union)
+            || !SymbolEqualityComparer.Default.Equals(value.Type, parameter.Type)
+            || !TargetsUnion(creation, union, context.ContainingSymbol)
+            || value.Syntax is not ExpressionSyntax expression
+            || creation.SemanticModel!.ClassifyConversion(expression, union)
+                is not { Exists: true, IsImplicit: true }
+        )
             return;
 
-        context.ReportDiagnostic(Diagnostic.Create(Rule, creation.Syntax.GetLocation(), union.Name));
+        context.ReportDiagnostic(
+            Diagnostic.Create(Rule, creation.Syntax.GetLocation(), union.Name)
+        );
     }
 
     /// <summary>構築を値に置き換えても文脈が値を同じ union 型に変換するかの判定</summary>
@@ -65,15 +78,30 @@ public sealed class UnionInterfaceConversionAnalyzer : DiagnosticAnalyzer
     /// <param name="union">union 型</param>
     /// <param name="containingSymbol">構築を含む member</param>
     /// <returns>型を書いた変数か field か property の初期化・union 型の代入先・union 型を返す return か式本体なら true</returns>
-    private static bool TargetsUnion(IObjectCreationOperation creation, INamedTypeSymbol union, ISymbol containingSymbol) =>
+    private static bool TargetsUnion(
+        IObjectCreationOperation creation,
+        INamedTypeSymbol union,
+        ISymbol containingSymbol
+    ) =>
         creation.Parent switch
         {
             IVariableInitializerOperation { Parent: IVariableDeclaratorOperation declarator } =>
-                declarator.Parent?.Syntax is VariableDeclarationSyntax { Type.IsVar: false } && IsUnion(declarator.Symbol.Type, union),
-            IFieldInitializerOperation { InitializedFields.Length: 1 } fields => IsUnion(fields.InitializedFields[0].Type, union),
-            IPropertyInitializerOperation { InitializedProperties.Length: 1 } properties => IsUnion(properties.InitializedProperties[0].Type, union),
-            ISimpleAssignmentOperation assignment => assignment.Value == creation && IsUnion(assignment.Target.Type, union),
-            IReturnOperation { Kind: OperationKind.Return } @return => IsUnion(ReturnType(@return, containingSymbol), union),
+                declarator.Parent?.Syntax is VariableDeclarationSyntax { Type.IsVar: false }
+                    && IsUnion(declarator.Symbol.Type, union),
+            IFieldInitializerOperation { InitializedFields.Length: 1 } fields => IsUnion(
+                fields.InitializedFields[0].Type,
+                union
+            ),
+            IPropertyInitializerOperation { InitializedProperties.Length: 1 } properties => IsUnion(
+                properties.InitializedProperties[0].Type,
+                union
+            ),
+            ISimpleAssignmentOperation assignment => assignment.Value == creation
+                && IsUnion(assignment.Target.Type, union),
+            IReturnOperation { Kind: OperationKind.Return } @return => IsUnion(
+                ReturnType(@return, containingSymbol),
+                union
+            ),
             _ => false,
         };
 
@@ -108,5 +136,6 @@ public sealed class UnionInterfaceConversionAnalyzer : DiagnosticAnalyzer
     /// <param name="type">変換先の型</param>
     /// <param name="union">union 型</param>
     /// <returns>同じ型なら true</returns>
-    private static bool IsUnion(ITypeSymbol? type, INamedTypeSymbol union) => SymbolEqualityComparer.Default.Equals(type, union);
+    private static bool IsUnion(ITypeSymbol? type, INamedTypeSymbol union) =>
+        SymbolEqualityComparer.Default.Equals(type, union);
 }

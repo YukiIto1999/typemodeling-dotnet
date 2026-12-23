@@ -9,7 +9,10 @@ public static class ResultSideEffects
     /// <param name="result">元の結果</param>
     /// <param name="action">成功の値に当てる動作</param>
     /// <returns>元の結果</returns>
-    public static Result<TValue, TFailure> Tap<TValue, TFailure>(this Result<TValue, TFailure> result, Action<TValue> action)
+    public static Result<TValue, TFailure> Tap<TValue, TFailure>(
+        this Result<TValue, TFailure> result,
+        Action<TValue> action
+    )
     {
         if (!result.IsFailed(out _, out var value))
             action(value);
@@ -23,7 +26,10 @@ public static class ResultSideEffects
     /// <param name="result">元の結果</param>
     /// <param name="action">失敗の値に当てる動作</param>
     /// <returns>元の結果</returns>
-    public static Result<TValue, TFailure> TapFailure<TValue, TFailure>(this Result<TValue, TFailure> result, Action<TFailure> action)
+    public static Result<TValue, TFailure> TapFailure<TValue, TFailure>(
+        this Result<TValue, TFailure> result,
+        Action<TFailure> action
+    )
     {
         if (result.IsFailed(out var failed, out _))
             action(failed.Failure);

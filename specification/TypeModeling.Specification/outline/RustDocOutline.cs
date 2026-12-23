@@ -21,15 +21,15 @@ public static class RustDocOutline
     /// <returns>節
     /// variant・固有の method・trait の実装の順でそれぞれ page の中の順</returns>
     public static IReadOnlyList<OutlineSection> Read(string html) =>
-    [
-        .. Items(Region(html, "variants", "implementations"))
-            .Where(item => item.Id.StartsWith(VariantPrefix, StringComparison.Ordinal))
-            .Select(item => Section(item, item.Id[VariantPrefix.Length..])),
-        .. Methods(Items(Region(html, "implementations-list", "trait-implementations"))),
-        .. Items(Region(html, "trait-implementations-list", "synthetic-implementations-list"))
-            .Where(item => item.Id.StartsWith(ImplPrefix, StringComparison.Ordinal))
-            .Select(item => Section(item, Decode(item.Id))),
-    ];
+        [
+            .. Items(Region(html, "variants", "implementations"))
+                .Where(item => item.Id.StartsWith(VariantPrefix, StringComparison.Ordinal))
+                .Select(item => Section(item, item.Id[VariantPrefix.Length..])),
+            .. Methods(Items(Region(html, "implementations-list", "trait-implementations"))),
+            .. Items(Region(html, "trait-implementations-list", "synthetic-implementations-list"))
+                .Where(item => item.Id.StartsWith(ImplPrefix, StringComparison.Ordinal))
+                .Select(item => Section(item, Decode(item.Id))),
+        ];
 
     /// <summary>page を build した toolchain の channel
     /// rustdoc-vars の meta の data-channel の値</summary>
@@ -48,7 +48,9 @@ public static class RustDocOutline
         var tag = html[meta..html.IndexOf('>', meta)];
         const string attribute = "data-channel=\"";
         var value = tag.IndexOf(attribute, StringComparison.Ordinal);
-        return value > 0 && char.IsWhiteSpace(tag[value - 1]) ? tag[(value + attribute.Length)..].Split('"')[0] : null;
+        return value > 0 && char.IsWhiteSpace(tag[value - 1])
+            ? tag[(value + attribute.Length)..].Split('"')[0]
+            : null;
     }
 
     /// <summary>固有の method
@@ -79,8 +81,11 @@ public static class RustDocOutline
     {
         var body = id[ImplPrefix.Length..];
         var suffix = body.LastIndexOf('-');
-        var unique = suffix > 0 && body[(suffix + 1)..].All(char.IsAsciiDigit) ? body[..suffix] : body;
-        return "impl " + Uri.UnescapeDataString(unique.Replace("-for-", "+for+", StringComparison.Ordinal)).Replace('+', ' ');
+        var unique =
+            suffix > 0 && body[(suffix + 1)..].All(char.IsAsciiDigit) ? body[..suffix] : body;
+        return "impl "
+            + Uri.UnescapeDataString(unique.Replace("-for-", "+for+", StringComparison.Ordinal))
+                .Replace('+', ' ');
     }
 
     /// <summary>区間の section の id と見出しに安定版の印があるか</summary>
@@ -91,7 +96,10 @@ public static class RustDocOutline
             .Select(chunk =>
             {
                 var header = chunk.Split("</section>")[0];
-                return (chunk[..chunk.IndexOf('"', StringComparison.Ordinal)], header.Contains("class=\"since", StringComparison.Ordinal));
+                return (
+                    chunk[..chunk.IndexOf('"', StringComparison.Ordinal)],
+                    header.Contains("class=\"since", StringComparison.Ordinal)
+                );
             });
 
     /// <summary>id="start" から id="end" の前までの範囲

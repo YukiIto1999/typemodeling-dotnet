@@ -1,7 +1,7 @@
 using CsCheck;
+using TUnit.Core;
 using TypeModeling.Domain;
 using TypeModeling.Specification;
-using TUnit.Core;
 
 namespace TypeModeling.Tests;
 
@@ -16,13 +16,21 @@ public sealed class OptionCombinatorLaws
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.OrElse))]
     public void Or_and_OrElse_keep_Some_and_replace_None()
     {
-        Pairs.Sample((option, alternative) =>
-        {
-            var calls = 0;
-            var orElse = option.OrElse(() => { calls++; return alternative; });
-            var expected = option.IsNone(out _) ? alternative : option;
-            return option.Or(alternative) == expected && orElse == expected && calls == (option.IsNone(out _) ? 1 : 0);
-        });
+        Pairs.Sample(
+            (option, alternative) =>
+            {
+                var calls = 0;
+                var orElse = option.OrElse(() =>
+                {
+                    calls++;
+                    return alternative;
+                });
+                var expected = option.IsNone(out _) ? alternative : option;
+                return option.Or(alternative) == expected
+                    && orElse == expected
+                    && calls == (option.IsNone(out _) ? 1 : 0);
+            }
+        );
     }
 
     /// <summary>Xor のちょうど一方が Some のときだけのその Some の返却</summary>
@@ -30,16 +38,18 @@ public sealed class OptionCombinatorLaws
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.OrElse))]
     public void Xor_returns_the_only_Some()
     {
-        Pairs.Sample((option, other) =>
-        {
-            var expected = (option.IsNone(out _), other.IsNone(out _)) switch
+        Pairs.Sample(
+            (option, other) =>
             {
-                (false, true) => option,
-                (true, false) => other,
-                _ => OptionSamples.None,
-            };
-            return option.Xor(other) == expected;
-        });
+                var expected = (option.IsNone(out _), other.IsNone(out _)) switch
+                {
+                    (false, true) => option,
+                    (true, false) => other,
+                    _ => OptionSamples.None,
+                };
+                return option.Xor(other) == expected;
+            }
+        );
     }
 
     /// <summary>ValueOr の Some のときの値と None のときの代わりの値の返却
@@ -48,13 +58,23 @@ public sealed class OptionCombinatorLaws
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.ValueOr))]
     public void ValueOr_returns_the_value_or_the_fallback()
     {
-        OptionSamples.Options.Select(Gen.Int).Sample((option, fallback) =>
-        {
-            var calls = 0;
-            var lazy = option.ValueOr(() => { calls++; return fallback; });
-            var expected = option.IsNone(out var value) ? fallback : value;
-            return option.ValueOr(fallback) == expected && lazy == expected && calls == (option.IsNone(out _) ? 1 : 0);
-        });
+        OptionSamples
+            .Options.Select(Gen.Int)
+            .Sample(
+                (option, fallback) =>
+                {
+                    var calls = 0;
+                    var lazy = option.ValueOr(() =>
+                    {
+                        calls++;
+                        return fallback;
+                    });
+                    var expected = option.IsNone(out var value) ? fallback : value;
+                    return option.ValueOr(fallback) == expected
+                        && lazy == expected
+                        && calls == (option.IsNone(out _) ? 1 : 0);
+                }
+            );
     }
 
     /// <summary>Match の Some の値への関数の結果か None のときの値の返却</summary>
@@ -62,12 +82,16 @@ public sealed class OptionCombinatorLaws
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Match))]
     public void Match_folds_each_case()
     {
-        OptionSamples.Options.Select(Gen.Int[-9, 9]).Sample((option, state) =>
-        {
-            var expected = option.IsNone(out var value) ? state : state + value;
-            return option.Match(item => state + item, () => state) == expected &&
-                   option.Match(item => state + item, state) == expected;
-        });
+        OptionSamples
+            .Options.Select(Gen.Int[-9, 9])
+            .Sample(
+                (option, state) =>
+                {
+                    var expected = option.IsNone(out var value) ? state : state + value;
+                    return option.Match(item => state + item, () => state) == expected
+                        && option.Match(item => state + item, state) == expected;
+                }
+            );
     }
 
     /// <summary>Tap の Some の値にだけの動作の適用と元の Option の返却</summary>
@@ -89,14 +113,18 @@ public sealed class OptionCombinatorLaws
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Predicates))]
     public void Predicates_answer_questions_about_the_value()
     {
-        OptionSamples.Options.Select(Gen.Int[-50, 50]).Sample((option, probe) =>
-        {
-            static bool Positive(int item) => item > 0;
-            var none = option.IsNone(out var value);
-            return option.Exists(Positive) == (!none && Positive(value)) &&
-                   option.ForAll(Positive) == (none || Positive(value)) &&
-                   option.Contains(probe) == (!none && value == probe);
-        });
+        OptionSamples
+            .Options.Select(Gen.Int[-50, 50])
+            .Sample(
+                (option, probe) =>
+                {
+                    static bool Positive(int item) => item > 0;
+                    var none = option.IsNone(out var value);
+                    return option.Exists(Positive) == (!none && Positive(value))
+                        && option.ForAll(Positive) == (none || Positive(value))
+                        && option.Contains(probe) == (!none && value == probe);
+                }
+            );
     }
 
     /// <summary>Filter と where による条件を満たす Some だけの保持</summary>

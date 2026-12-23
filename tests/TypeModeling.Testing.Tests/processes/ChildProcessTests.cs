@@ -33,11 +33,17 @@ public sealed class ChildProcessTests
         };
 
         var failure = await Assert
-            .That(async () => await ChildProcess.RunAsync(start, 60_000, CancellationToken.None).WaitAsync(StepTimeout))
+            .That(async () =>
+                await ChildProcess
+                    .RunAsync(start, 60_000, CancellationToken.None)
+                    .WaitAsync(StepTimeout)
+            )
             .ThrowsExactly<AggregateException>();
 
         await Assert.That(failure!.InnerExceptions.Count).IsEqualTo(2);
-        await Assert.That(failure.InnerExceptions.All(inner => inner is DecoderFallbackException)).IsTrue();
+        await Assert
+            .That(failure.InnerExceptions.All(inner => inner is DecoderFallbackException))
+            .IsTrue();
     }
 
     /// <summary>一つだけの読み取りの失敗の包まないそのままの伝達</summary>
@@ -52,7 +58,11 @@ public sealed class ChildProcessTests
         };
 
         await Assert
-            .That(async () => await ChildProcess.RunAsync(start, 60_000, CancellationToken.None).WaitAsync(StepTimeout))
+            .That(async () =>
+                await ChildProcess
+                    .RunAsync(start, 60_000, CancellationToken.None)
+                    .WaitAsync(StepTimeout)
+            )
             .ThrowsExactly<DecoderFallbackException>();
     }
 }

@@ -7,4 +7,5 @@ namespace TypeModeling.Testing.Closure;
 public sealed record LoadedSolutionClosure(
     IReadOnlyList<string> ExpectedProjectPaths,
     IReadOnlyList<LoadedSolutionProject> Projects,
-    IReadOnlyList<Type> ReflectionTypes);
+    IReadOnlyList<Type> ReflectionTypes
+);

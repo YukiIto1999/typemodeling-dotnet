@@ -30,7 +30,12 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
             );
 
             await Assert
-                .That(await SolutionClosureConformance.RepoProjectPathsAsync(root, CancellationToken.None))
+                .That(
+                    await SolutionClosureConformance.RepoProjectPathsAsync(
+                        root,
+                        CancellationToken.None
+                    )
+                )
                 .IsEquivalentTo(["src/App/App.csproj"]);
         }
         finally
@@ -51,7 +56,12 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
             using var path = new EnvironmentVariableOverride("PATH", null);
 
             await Assert
-                .That(async () => await SolutionClosureConformance.RepoProjectPathsAsync(root, CancellationToken.None))
+                .That(async () =>
+                    await SolutionClosureConformance.RepoProjectPathsAsync(
+                        root,
+                        CancellationToken.None
+                    )
+                )
                 .ThrowsExactly<InvalidOperationException>()
                 .WithMessage("PATH から git を見つけられない");
         }

@@ -42,16 +42,37 @@ public sealed class MigrateUnionDeclarationFix : CodeFixProvider
     /// <returns>登録の完了</returns>
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
-        var root = await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
-        var model = await context.Document.GetSemanticModelAsync(context.CancellationToken).ConfigureAwait(false);
-        if (root?.FindToken(context.Span.Start).Parent?.FirstAncestorOrSelf<TypeDeclarationSyntax>() is not { } declaration ||
-            model?.GetDeclaredSymbol(declaration, context.CancellationToken) is not INamedTypeSymbol type ||
-            UnionDeclarationMigration.Migratable(type, context.CancellationToken) is not { } migratable)
+        var root = await context
+            .Document.GetSyntaxRootAsync(context.CancellationToken)
+            .ConfigureAwait(false);
+        var model = await context
+            .Document.GetSemanticModelAsync(context.CancellationToken)
+            .ConfigureAwait(false);
+        if (
+            root?.FindToken(context.Span.Start).Parent?.FirstAncestorOrSelf<TypeDeclarationSyntax>()
+                is not { } declaration
+            || model?.GetDeclaredSymbol(declaration, context.CancellationToken)
+                is not INamedTypeSymbol type
+            || UnionDeclarationMigration.Migratable(type, context.CancellationToken)
+                is not { } migratable
+        )
             return;
 
         context.RegisterCodeFix(
-            CodeAction.Create(Title, token => Migrate(context.Document.Project.Solution, type, migratable.Declaration, migratable.Cases, token), EquivalenceKey),
-            context.Diagnostics);
+            CodeAction.Create(
+                Title,
+                token =>
+                    Migrate(
+                        context.Document.Project.Solution,
+                        type,
+                        migratable.Declaration,
+                        migratable.Cases,
+                        token
+                    ),
+                EquivalenceKey
+            ),
+            context.Diagnostics
+        );
     }
 
     /// <summary>型の全ての partial の宣言を union の宣言に書き換えた solution</summary>
@@ -68,21 +89,31 @@ public sealed class MigrateUnionDeclarationFix : CodeFixProvider
         INamedTypeSymbol type,
         TypeDeclarationSyntax caseDeclaration,
         ImmutableArray<MethodDeclarationSyntax> cases,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        var trees = type.DeclaringSyntaxReferences
-            .Select(reference => reference.GetSyntax(cancellationToken))
+        var trees = type
+            .DeclaringSyntaxReferences.Select(reference => reference.GetSyntax(cancellationToken))
             .OfType<TypeDeclarationSyntax>()
             .GroupBy(declaration => declaration.SyntaxTree);
-        var documents = new List<(Document Document, IGrouping<SyntaxTree, TypeDeclarationSyntax> Declarations)>();
+        var documents =
+            new List<(
+                Document Document,
+                IGrouping<SyntaxTree, TypeDeclarationSyntax> Declarations
+            )>();
         var models = new Dictionary<SyntaxTree, SemanticModel>();
         foreach (var declarations in trees)
         {
-            if (solution.GetDocument(declarations.Key) is not { } document || document is SourceGeneratedDocument)
+            if (
+                solution.GetDocument(declarations.Key) is not { } document
+                || document is SourceGeneratedDocument
+            )
                 continue;
 
             documents.Add((document, declarations));
-            models[declarations.Key] = (await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false))!;
+            models[declarations.Key] = (
+                await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false)
+            )!;
         }
 
         var caseList = UnionDeclarationEdits.CaseList(cases, caseDeclaration, models);
@@ -91,12 +122,15 @@ public sealed class MigrateUnionDeclarationFix : CodeFixProvider
         {
             var text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
             var changes = declarations
-                .SelectMany(declaration => UnionDeclarationEdits.Changes(
-                    declaration,
-                    [.. cases.Where(method => Same(method.Parent!, declaration))],
-                    Same(declaration, caseDeclaration) ? caseList : null,
-                    models[declarations.Key],
-                    cancellationToken))
+                .SelectMany(declaration =>
+                    UnionDeclarationEdits.Changes(
+                        declaration,
+                        [.. cases.Where(method => Same(method.Parent!, declaration))],
+                        Same(declaration, caseDeclaration) ? caseList : null,
+                        models[declarations.Key],
+                        cancellationToken
+                    )
+                )
                 .OrderBy(change => change.Span.Start);
             migrated = migrated.WithDocumentText(document.Id, text.WithChanges(changes));
         }
@@ -108,5 +142,6 @@ public sealed class MigrateUnionDeclarationFix : CodeFixProvider
     /// <param name="left">宣言</param>
     /// <param name="right">宣言</param>
     /// <returns>同じ tree の同じ範囲なら true</returns>
-    private static bool Same(SyntaxNode left, SyntaxNode right) => left.SyntaxTree == right.SyntaxTree && left.Span == right.Span;
+    private static bool Same(SyntaxNode left, SyntaxNode right) =>
+        left.SyntaxTree == right.SyntaxTree && left.Span == right.Span;
 }

@@ -21,9 +21,7 @@ public sealed partial class SampleQuantity
 public abstract record SampleQuantityFailure
 {
     /// <summary>正でないこと以外の失敗理由の追加を閉じる基底の構築</summary>
-    private SampleQuantityFailure()
-    {
-    }
+    private SampleQuantityFailure() { }
 
     /// <summary>数量が正でないことを表す失敗</summary>
     /// <param name="Value">検証を拒否された数量</param>

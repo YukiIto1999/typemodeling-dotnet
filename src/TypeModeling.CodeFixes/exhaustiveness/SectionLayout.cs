@@ -14,7 +14,8 @@ internal sealed record SectionLayout(
     SyntaxTriviaList LabelLeading,
     SyntaxTriviaList ColonTrailing,
     SyntaxTriviaList StatementLeading,
-    SyntaxTriviaList StatementTrailing)
+    SyntaxTriviaList StatementTrailing
+)
 {
     /// <summary>default 節と同じ字下げと改行の位置の trivia</summary>
     /// <param name="statement">節を足す switch 文</param>
@@ -24,13 +25,29 @@ internal sealed record SectionLayout(
     internal static SectionLayout Of(SwitchStatementSyntax statement, SwitchSectionSyntax fallback)
     {
         var space = SyntaxFactory.TriviaList(SyntaxFactory.Space);
-        var newLine = statement.DescendantTrivia().FirstOrDefault(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
-        var lineEnd = newLine.IsKind(SyntaxKind.EndOfLineTrivia) ? SyntaxFactory.TriviaList(newLine) : space;
+        var newLine = statement
+            .DescendantTrivia()
+            .FirstOrDefault(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
+        var lineEnd = newLine.IsKind(SyntaxKind.EndOfLineTrivia)
+            ? SyntaxFactory.TriviaList(newLine)
+            : space;
         var labelLeading = Indentation(fallback.GetLeadingTrivia());
-        if (fallback.Labels.Last().ColonToken.TrailingTrivia.Any(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia)))
-            return new(labelLeading, lineEnd, Indentation(fallback.Statements[0].GetLeadingTrivia()), lineEnd);
+        if (
+            fallback
+                .Labels.Last()
+                .ColonToken.TrailingTrivia.Any(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia))
+        )
+            return new(
+                labelLeading,
+                lineEnd,
+                Indentation(fallback.Statements[0].GetLeadingTrivia()),
+                lineEnd
+            );
 
-        var endsLine = fallback.Statements.Last().GetTrailingTrivia().Any(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
+        var endsLine = fallback
+            .Statements.Last()
+            .GetTrailingTrivia()
+            .Any(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
         return new(labelLeading, space, default, endsLine ? lineEnd : space);
     }
 

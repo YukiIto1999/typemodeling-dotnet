@@ -31,7 +31,9 @@ internal sealed partial class DerivationSource
             _source.AppendLine("    {");
             _source.AppendLine("        if (obj is null) return 1;");
             _source.AppendLine($"        if (obj is {_self} other) return CompareTo(other);");
-            _source.AppendLine("        throw new global::System.ArgumentException(\"比較する値の型が異なる。\", nameof(obj));");
+            _source.AppendLine(
+                "        throw new global::System.ArgumentException(\"比較する値の型が異なる。\", nameof(obj));"
+            );
             _source.AppendLine("    }");
         }
         AppendOperator("op_LessThan", "<");
@@ -44,7 +46,9 @@ internal sealed partial class DerivationSource
     private void AppendOperator(string name, string token)
     {
         if (!HasOperator(name))
-            Member($"public static bool operator {token}({_operand} left, {_operand} right) => {Collections}.Comparer<{_self}>.Default.Compare(left, right) {token} 0;");
+            Member(
+                $"public static bool operator {token}({_operand} left, {_operand} right) => {Collections}.Comparer<{_self}>.Default.Compare(left, right) {token} 0;"
+            );
     }
 
     /// <summary>宣言の順に調べた最初の異なる member の比較結果</summary>
@@ -54,7 +58,9 @@ internal sealed partial class DerivationSource
         {
             var name = FieldName(field);
             _source.AppendLine("        {");
-            _source.AppendLine($"            int result = {Compare(field.Type, $"{left}.{name}", $"{right}.{name}")};");
+            _source.AppendLine(
+                $"            int result = {Compare(field.Type, $"{left}.{name}", $"{right}.{name}")};"
+            );
             _source.AppendLine("            if (result != 0) return result;");
             _source.AppendLine("        }");
         }

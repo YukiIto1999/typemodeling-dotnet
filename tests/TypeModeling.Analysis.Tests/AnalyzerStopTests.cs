@@ -8,7 +8,10 @@ namespace TypeModeling.Analysis.Tests;
 /// <summary>analyzer を止める設定が build を失敗させること</summary>
 /// <remarks>旧 AnalyzerAttachmentExecutionDisableTests と AnalyzerAttachmentExecutionOverrideTests の性質に当たる部分</remarks>
 [NotInParallel]
-[Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.AnalyzerAttachment))]
+[Verifies(
+    typeof(AnalysisIntegrityCapabilities),
+    nameof(AnalysisIntegrityCapabilities.AnalyzerAttachment)
+)]
 public sealed class AnalyzerStopTests
 {
     /// <summary>RunAnalyzers か RunAnalyzersDuringBuild を false にした project の build が TYPMOD202 で失敗すること</summary>

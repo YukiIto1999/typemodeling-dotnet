@@ -7,15 +7,17 @@ namespace TypeModeling.Analysis.Tests;
 
 /// <summary>Roslyn 4.14 より古いコンパイラでの build の TYPMOD205 の失敗と 4.14 での通過</summary>
 [NotInParallel]
-[Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.SupportedCompiler))]
+[Verifies(
+    typeof(AnalysisIntegrityCapabilities),
+    nameof(AnalysisIntegrityCapabilities.SupportedCompiler)
+)]
 public sealed class SupportedCompilerTests
 {
     /// <summary>Microsoft.Net.Compilers.Toolset の版のコンパイラで build する project の本体</summary>
     /// <param name="version">Microsoft.Net.Compilers.Toolset の版</param>
     /// <returns>WriteProject に渡す本体</returns>
     /// <remarks>Roslyn 4.14 が C# 13 までしか知らないための言語の版の 13 への固定</remarks>
-    private static string ToolsetProject(string version) =>
-        $"""
+    private static string ToolsetProject(string version) => $"""
         <PropertyGroup>
           <RoslynCompilerType>Package</RoslynCompilerType>
           <LangVersion>13.0</LangVersion>

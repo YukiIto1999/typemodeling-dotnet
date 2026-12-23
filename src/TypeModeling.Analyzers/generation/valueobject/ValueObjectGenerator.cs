@@ -34,7 +34,8 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
     {
         var outputs = context.SyntaxProvider.ForAttributeWithMetadataName(
             ValueObjectContract.AttributeMetadataName,
-            predicate: static (node, _) => node is ClassDeclarationSyntax or StructDeclarationSyntax,
+            predicate: static (node, _) =>
+                node is ClassDeclarationSyntax or StructDeclarationSyntax,
             transform: static (attributeContext, _) => Describe(attributeContext)
         );
 
@@ -53,7 +54,12 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
         if (
             context.TargetNode is not TypeDeclarationSyntax declaration
             || !declaration.Modifiers.Any(SyntaxKind.PartialKeyword)
-            || context.TargetSymbol is not INamedTypeSymbol { IsRecord: false, TypeKind: TypeKind.Class or TypeKind.Struct } type
+            || context.TargetSymbol
+                is not INamedTypeSymbol
+                {
+                    IsRecord: false,
+                    TypeKind: TypeKind.Class or TypeKind.Struct
+                } type
             || !PartialDeclaration.AllContainersArePartial(type)
         )
         {
@@ -78,19 +84,36 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
         }
 
         if (ValueObjectFieldNames.Problem(type, parse) is { } problem)
-            return new ValueObjectOutput(null, ValueObjectFieldNames.Rule, problem.Location, problem.MessageArguments);
+            return new ValueObjectOutput(
+                null,
+                ValueObjectFieldNames.Rule,
+                problem.Location,
+                problem.MessageArguments
+            );
 
         var single = parse.Parameters.Length == 1;
         var target = new ValueObjectTarget(
             type,
             [
-                .. parse.Parameters.Select(parameter => single
-                    ? new ValueObjectField(parameter, ValueObjectContract.ValueName, "value")
-                    : new ValueObjectField(parameter, ValueObjectContract.FieldName(parameter), PartialDeclaration.Escape(parameter.Name))),
+                .. parse.Parameters.Select(parameter =>
+                    single
+                        ? new ValueObjectField(parameter, ValueObjectContract.ValueName, "value")
+                        : new ValueObjectField(
+                            parameter,
+                            ValueObjectContract.FieldName(parameter),
+                            PartialDeclaration.Escape(parameter.Name)
+                        )
+                ),
             ],
-            declaration.SyntaxTree.Options is CSharpParseOptions { LanguageVersion: >= LanguageVersion.CSharp8 }
+            declaration.SyntaxTree.Options
+                is CSharpParseOptions { LanguageVersion: >= LanguageVersion.CSharp8 }
         );
-        return new ValueObjectOutput(ValueObjectClassSource.Build(target, compilation), null, Location.None, []);
+        return new ValueObjectOutput(
+            ValueObjectClassSource.Build(target, compilation),
+            null,
+            Location.None,
+            []
+        );
     }
 
     /// <summary>生成 source か診断の出力</summary>
@@ -100,7 +123,9 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
     {
         if (output.Rule is not null)
         {
-            production.ReportDiagnostic(Diagnostic.Create(output.Rule, output.Location, output.MessageArguments));
+            production.ReportDiagnostic(
+                Diagnostic.Create(output.Rule, output.Location, output.MessageArguments)
+            );
             return;
         }
 
@@ -118,18 +143,29 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
 /// 生成するなら null</param>
 /// <param name="Location">診断の位置</param>
 /// <param name="MessageArguments">診断の文の引数</param>
-internal sealed record ValueObjectOutput(GeneratedSource? Source, DiagnosticDescriptor? Rule, Location Location, object[] MessageArguments);
+internal sealed record ValueObjectOutput(
+    GeneratedSource? Source,
+    DiagnosticDescriptor? Rule,
+    Location Location,
+    object[] MessageArguments
+);
 
 /// <summary>Parse の引数一つから作る値オブジェクトの field</summary>
 /// <param name="Parameter">Parse の引数</param>
 /// <param name="Name">公開する property の名前
 /// 基底値一つの形では Value</param>
 /// <param name="ParameterName">private コンストラクタの識別子として書く引数の名前</param>
-internal sealed record ValueObjectField(IParameterSymbol Parameter, string Name, string ParameterName)
+internal sealed record ValueObjectField(
+    IParameterSymbol Parameter,
+    string Name,
+    string ParameterName
+)
 {
     /// <summary>型を書く nullable の注釈を保つ完全修飾の書式</summary>
-    internal static readonly SymbolDisplayFormat TypeFormat = SymbolDisplayFormat.FullyQualifiedFormat
-        .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
+    internal static readonly SymbolDisplayFormat TypeFormat =
+        SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(
+            SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier
+        );
 
     /// <summary>field の型</summary>
     internal ITypeSymbol Type => Parameter.Type;
@@ -156,7 +192,11 @@ internal sealed record ValueObjectField(IParameterSymbol Parameter, string Name,
 /// <param name="Fields">Parse の引数の順の field
 /// 一つなら基底値一つの形</param>
 /// <param name="Annotations">nullable の注釈を書ける(C# 8 以上)</param>
-internal sealed record ValueObjectTarget(INamedTypeSymbol Type, ImmutableArray<ValueObjectField> Fields, bool Annotations)
+internal sealed record ValueObjectTarget(
+    INamedTypeSymbol Type,
+    ImmutableArray<ValueObjectField> Fields,
+    bool Annotations
+)
 {
     /// <summary>struct の値オブジェクトか</summary>
     internal bool IsStruct => Type.TypeKind == TypeKind.Struct;
@@ -201,12 +241,22 @@ internal sealed record ValueObjectTarget(INamedTypeSymbol Type, ImmutableArray<V
 
         var prefix = Type.ContainingNamespace.IsGlobalNamespace
             ? "global::"
-            : Type.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ".";
-        return prefix + string.Join(".", chain.Select(static part =>
-            PartialDeclaration.Escape(part.Name) + (part.Arity == 0 ? "" : "<" + new string(',', part.Arity - 1) + ">")));
+            : Type.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+                + ".";
+        return prefix
+            + string.Join(
+                ".",
+                chain.Select(static part =>
+                    PartialDeclaration.Escape(part.Name)
+                    + (part.Arity == 0 ? "" : "<" + new string(',', part.Arity - 1) + ">")
+                )
+            );
     }
 
     /// <summary>利用者が引数なしの ToString を宣言したか</summary>
     internal bool DeclaresToString =>
-        Type.GetMembers("ToString").Any(static member => member is IMethodSymbol { Parameters.IsEmpty: true, IsStatic: false });
+        Type.GetMembers("ToString")
+            .Any(static member =>
+                member is IMethodSymbol { Parameters.IsEmpty: true, IsStatic: false }
+            );
 }

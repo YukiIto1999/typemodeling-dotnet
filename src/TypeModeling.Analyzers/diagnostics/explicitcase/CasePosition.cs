@@ -91,7 +91,8 @@ internal sealed class CasePosition
     )
     {
         // 型を持つ union 型の Value を参照する式
-        var root = union ?? ClosedTypeSet.EffectiveClosedType(TypeLineage.WithoutNullable(inputType));
+        var root = union
+            ?? ClosedTypeSet.EffectiveClosedType(TypeLineage.WithoutNullable(inputType));
         if (root is null || NonExhaustiveTypes.IsForeign(root, assembly))
             return null;
 
@@ -178,7 +179,10 @@ internal sealed class CasePosition
             ancestor = ancestor.BaseType
         )
         {
-            if (ClosedTypeSet.IsClosedClass(ancestor) && !NonExhaustiveTypes.IsForeign(ancestor, _assembly))
+            if (
+                ClosedTypeSet.IsClosedClass(ancestor)
+                && !NonExhaustiveTypes.IsForeign(ancestor, _assembly)
+            )
                 yield return ancestor;
         }
     }

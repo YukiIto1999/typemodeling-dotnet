@@ -10,7 +10,8 @@ internal static class ValueObjectGenerators
         Gen.Const(string.Empty),
         Gen.Const(" "),
         Gen.Const("  "),
-        Gen.Const("\t"));
+        Gen.Const("\t")
+    );
 
     /// <summary>空でないテスト専用の識別子</summary>
     public static readonly Gen<Guid> ValidIdentifier = Gen.Guid.Where(value => value != Guid.Empty);
@@ -20,9 +21,10 @@ internal static class ValueObjectGenerators
 
     /// <summary>互いに異なる空でないテスト専用の識別子</summary>
     public static readonly Gen<(Guid First, Guid Second)> DistinctIdentifiers = Gen.Select(
-        ValidIdentifier,
-        ValidIdentifier,
-        (first, second) => (First: first, Second: second))
+            ValidIdentifier,
+            ValidIdentifier,
+            (first, second) => (First: first, Second: second)
+        )
         .Where(pair => pair.First != pair.Second);
 
     /// <summary>前後の空白を除くと英小文字が残るテスト専用の名前</summary>
@@ -30,7 +32,8 @@ internal static class ValueObjectGenerators
         Padding,
         Lower.Array[1, 32],
         Padding,
-        (prefix, value, suffix) => prefix + new string(value) + suffix);
+        (prefix, value, suffix) => prefix + new string(value) + suffix
+    );
 
     /// <summary>空文字か空白だけで構成されたテスト専用の名前</summary>
     public static readonly Gen<string> InvalidName = Gen.OneOf(
@@ -38,7 +41,8 @@ internal static class ValueObjectGenerators
         Gen.Const(" "),
         Gen.Const("  "),
         Gen.Const("\t"),
-        Gen.Const("\r\n"));
+        Gen.Const("\r\n")
+    );
 
     /// <summary>正のテスト専用の数量</summary>
     public static readonly Gen<int> ValidQuantity = Gen.Int.Where(value => value > 0);
@@ -47,5 +51,7 @@ internal static class ValueObjectGenerators
     public static readonly Gen<int> InvalidQuantity = Gen.Int.Where(value => value <= 0);
 
     /// <summary>加算しても正の範囲に収まるテスト専用の数量</summary>
-    public static readonly Gen<int> IncrementableQuantity = Gen.Int.Where(value => value is > 0 and < int.MaxValue);
+    public static readonly Gen<int> IncrementableQuantity = Gen.Int.Where(value =>
+        value is > 0 and < int.MaxValue
+    );
 }

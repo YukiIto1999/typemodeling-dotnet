@@ -27,7 +27,8 @@ public abstract record Origin
     /// <param name="Branch">追う branch</param>
     /// <param name="Path">repository の中の path</param>
     /// <param name="Outline">節の取り出し方</param>
-    public sealed record GitHubFile(string Repository, string Branch, string Path, Outline Outline) : Origin;
+    public sealed record GitHubFile(string Repository, string Branch, string Path, Outline Outline)
+        : Origin;
 
     /// <summary>NuGet の package の最新の安定版を build した commit の file
     /// 版: package の版</summary>
@@ -94,7 +95,11 @@ public sealed record SectionList(Uri? Location, string? Revision, IReadOnlyList<
         return new(
             Uri.TryCreate(location, UriKind.Absolute, out var uri) ? uri : null,
             Annotation(lines, RevisionPrefix),
-            [.. lines.Where(line => line.Length > 0 && !line.StartsWith('#')).Select(line => line.Split('\t')[0])]
+            [
+                .. lines
+                    .Where(line => line.Length > 0 && !line.StartsWith('#'))
+                    .Select(line => line.Split('\t')[0]),
+            ]
         );
     }
 
@@ -105,18 +110,26 @@ public sealed record SectionList(Uri? Location, string? Revision, IReadOnlyList<
     /// <param name="sections">取り出した節</param>
     /// <returns>本文
     /// <see cref="Parse"/> で読める形</returns>
-    public static string Format(Source source, Uri location, string revision, IEnumerable<OutlineSection> sections) =>
-        string.Concat(
-            [
-                $"# {source.Title} の節の一覧。specification/refresh-references.cs が書き、手で書き換えない\n",
-                $"{LocationPrefix}{location}\n",
-                $"{RevisionPrefix}{revision}\n",
-                .. sections.Select(section => $"{section.Anchor}\t{section.Title.Replace('\t', ' ')}\n"),
-            ]
-        );
+    public static string Format(
+        Source source,
+        Uri location,
+        string revision,
+        IEnumerable<OutlineSection> sections
+    ) =>
+        string.Concat([
+            $"# {source.Title} の節の一覧。specification/refresh-references.cs が書き、手で書き換えない\n",
+            $"{LocationPrefix}{location}\n",
+            $"{RevisionPrefix}{revision}\n",
+            .. sections.Select(section =>
+                $"{section.Anchor}\t{section.Title.Replace('\t', ' ')}\n"
+            ),
+        ]);
 
     private static string? Annotation(string[] lines, string prefix) =>
-        lines.Where(line => line.StartsWith(prefix, StringComparison.Ordinal)).Select(line => line[prefix.Length..].Trim()).FirstOrDefault();
+        lines
+            .Where(line => line.StartsWith(prefix, StringComparison.Ordinal))
+            .Select(line => line[prefix.Length..].Trim())
+            .FirstOrDefault();
 }
 
 /// <summary>文書の節</summary>

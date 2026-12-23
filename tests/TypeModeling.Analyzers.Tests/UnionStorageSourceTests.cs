@@ -14,7 +14,8 @@ public sealed partial class UnionStorageSourceTests
     [Test]
     public async Task Value_type_case_union_constructs_reads_and_assigns_each_case()
     {
-        var failures = Execute("""
+        var failures = Execute(
+            """
             using System.Runtime.CompilerServices;
 
             public sealed record Cat(string Name);
@@ -58,7 +59,8 @@ public sealed partial class UnionStorageSourceTests
                     return string.Join(", ", failures);
                 }
             }
-            """);
+            """
+        );
 
         await Assert.That(failures).IsEmpty();
     }
@@ -69,10 +71,17 @@ public sealed partial class UnionStorageSourceTests
     /// <param name="cases">partial void Case の引数</param>
     [Test]
     [MethodDataSource(nameof(CompilingShapes))]
-    public async Task Value_type_case_unions_compile_cleanly(LanguageVersion languageVersion, string declaration, string cases)
+    public async Task Value_type_case_unions_compile_cleanly(
+        LanguageVersion languageVersion,
+        string declaration,
+        string cases
+    )
     {
-        var constructors = cases.Split('|').Aggregate("", (text, parameter) => text + $"partial void Case({parameter});\n");
-        var compilation = Generate($$"""
+        var constructors = cases
+            .Split('|')
+            .Aggregate("", (text, parameter) => text + $"partial void Case({parameter});\n");
+        var compilation = Generate(
+            $$"""
             using System.Runtime.CompilerServices;
 
             public sealed class Cat { }
@@ -83,9 +92,12 @@ public sealed partial class UnionStorageSourceTests
             {
                 {{constructors}}
             }
-            """, languageVersion);
+            """,
+            languageVersion
+        );
 
-        var problems = compilation.GetDiagnostics()
+        var problems = compilation
+            .GetDiagnostics()
             .Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning)
             .Select(diagnostic => diagnostic.ToString())
             .ToArray();
@@ -104,9 +116,19 @@ public sealed partial class UnionStorageSourceTests
             ["Box<T>", "T value|Cat cat"],
             ["Box<T> where T : struct", "T value|T? maybe|object any"],
             ["Box<T, U> where T : class", "T value|U other|int number"],
-            ["Box<T> where T : notnull", "System.Collections.Generic.List<T> list|T value|System.ValueTuple<T, int> pair"],
+            [
+                "Box<T> where T : notnull",
+                "System.Collections.Generic.List<T> list|T value|System.ValueTuple<T, int> pair",
+            ],
         ];
-        foreach (var version in new[] { LanguageVersion.CSharp8, LanguageVersion.CSharp14, LanguageVersion.Preview })
+        foreach (
+            var version in new[]
+            {
+                LanguageVersion.CSharp8,
+                LanguageVersion.CSharp14,
+                LanguageVersion.Preview,
+            }
+        )
         {
             foreach (var shape in shapes)
                 yield return () => (version, shape[0], shape[1]);

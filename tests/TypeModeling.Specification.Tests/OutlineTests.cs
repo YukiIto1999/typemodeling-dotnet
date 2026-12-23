@@ -182,9 +182,18 @@ public sealed class OutlineTests
     public async Task A_formatted_section_list_reads_back()
     {
         var location = Sample.Snapshot.Location!;
-        var list = SectionList.Parse(SectionList.Format(Sample.Reference, location, "0123", [new("a", "A\tB"), new("b", "B")]));
+        var list = SectionList.Parse(
+            SectionList.Format(
+                Sample.Reference,
+                location,
+                "0123",
+                [new("a", "A\tB"), new("b", "B")]
+            )
+        );
 
-        await Assert.That((list.Location, list.Revision, string.Join(' ', list.Anchors))).IsEqualTo((location, "0123", "a b"));
+        await Assert
+            .That((list.Location, list.Revision, string.Join(' ', list.Anchors)))
+            .IsEqualTo((location, "0123", "a b"));
     }
 
     private static string Lines(IEnumerable<OutlineSection> sections) =>

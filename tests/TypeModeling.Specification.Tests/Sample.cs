@@ -6,7 +6,11 @@ namespace TypeModeling.Specification.Tests;
 internal static class Sample
 {
     /// <summary>参照の文書</summary>
-    public static readonly Source Reference = new("sample", "Sample", new Origin.GitHubFile("owner/sample", "main", "sample.md", Outline.MarkdownHeadings));
+    public static readonly Source Reference = new(
+        "sample",
+        "Sample",
+        new Origin.GitHubFile("owner/sample", "main", "sample.md", Outline.MarkdownHeadings)
+    );
 
     /// <summary>参照の文書の節の一覧</summary>
     public static readonly SectionList Snapshot = SectionList.Parse(
@@ -36,13 +40,24 @@ internal static class Sample
     };
 
     /// <summary>ライブラリの形を言語の形へ移す code fix</summary>
-    public static readonly CodeFixSpec Migrating = new("Sample.Migrate", "migrate") { Fixes = [Suggesting] };
+    public static readonly CodeFixSpec Migrating = new("Sample.Migrate", "migrate")
+    {
+        Fixes = [Suggesting],
+    };
 
     /// <summary>C# 7.3〜14 の形</summary>
-    public static readonly Form LibraryForm = new("library", "[Union] partial struct U;", LanguageVersion.CSharp73);
+    public static readonly Form LibraryForm = new(
+        "library",
+        "[Union] partial struct U;",
+        LanguageVersion.CSharp73
+    );
 
     /// <summary>C# 15 の形</summary>
-    public static readonly Form LanguageForm = new("language", "union U(A, B);", LanguageVersion.CSharp15);
+    public static readonly Form LanguageForm = new(
+        "language",
+        "union U(A, B);",
+        LanguageVersion.CSharp15
+    );
 
     /// <summary>ライブラリの形から言語の形への移行</summary>
     public static readonly Migration LibraryToLanguage = new(LibraryForm, LanguageForm, Migrating);
@@ -56,8 +71,16 @@ internal static class Sample
         Semantics = "union を宣言する",
         Bands =
         [
-            new(LanguageVersion.CSharp73, LanguageVersion.CSharp14, new Provision.ByLibrary(LibraryForm) { EnforcedBy = [Enforcing] }),
-            new(LanguageVersion.CSharp15, LanguageVersion.CSharp15, new Provision.ByLanguage(LanguageForm)),
+            new(
+                LanguageVersion.CSharp73,
+                LanguageVersion.CSharp14,
+                new Provision.ByLibrary(LibraryForm) { EnforcedBy = [Enforcing] }
+            ),
+            new(
+                LanguageVersion.CSharp15,
+                LanguageVersion.CSharp15,
+                new Provision.ByLanguage(LanguageForm)
+            ),
         ],
         Migrations = [LibraryToLanguage],
         Verifications = [Verification.Corpus],
@@ -66,7 +89,10 @@ internal static class Sample
     /// <summary>規則を一つも破らない仕様</summary>
     public static readonly SpecificationModel Model = new(
         [Place(Declaration)],
-        [new("SampleDiagnostics", "Enforcing", Enforcing), new("SampleDiagnostics", "Suggesting", Suggesting)],
+        [
+            new("SampleDiagnostics", "Enforcing", Enforcing),
+            new("SampleDiagnostics", "Suggesting", Suggesting),
+        ],
         [new("SampleCodeFixes", "Migrating", Migrating)],
         [new("SampleSources", "Reference", Reference)],
         new Dictionary<Source, SectionList?> { [Reference] = Snapshot },
@@ -77,13 +103,20 @@ internal static class Sample
     /// <param name="capability">能力</param>
     /// <returns>置き場と能力</returns>
     public static Entry<Capability> Place(Capability capability) =>
-        new($"{capability.Group}Capabilities", capability.Id[(capability.Id.IndexOf('.', StringComparison.Ordinal) + 1)..], capability);
+        new(
+            $"{capability.Group}Capabilities",
+            capability.Id[(capability.Id.IndexOf('.', StringComparison.Ordinal) + 1)..],
+            capability
+        );
 
     /// <summary>能力だけを変えた仕様</summary>
     /// <param name="change">能力の変え方</param>
     /// <returns>仕様</returns>
     public static SpecificationModel WithCapability(Func<Capability, Capability> change) =>
-        Model with { Capabilities = [Place(change(Declaration))] };
+        Model with
+        {
+            Capabilities = [Place(change(Declaration))],
+        };
 
     /// <summary>移行と移行だけが使う code fix と診断を除き能力を変えた仕様</summary>
     /// <param name="change">移行を除いた能力の変え方</param>
@@ -97,7 +130,11 @@ internal static class Sample
         };
 
     /// <summary>撤去した形</summary>
-    public static readonly Form Retired = new("retired", "[OldUnion] partial struct U;", LanguageVersion.CSharp73);
+    public static readonly Form Retired = new(
+        "retired",
+        "[OldUnion] partial struct U;",
+        LanguageVersion.CSharp73
+    );
 
     /// <summary>撤去した形の宣言を示す診断</summary>
     public static readonly DiagnosticSpec RetiredReport = new("TYPMOD903", "retired")
@@ -110,5 +147,6 @@ internal static class Sample
     /// <summary>全ての言語の版を覆う一つの帯</summary>
     /// <param name="provision">提供の仕方</param>
     /// <returns>帯</returns>
-    public static Band Whole(Provision provision) => new(LanguageVersion.CSharp73, LanguageVersion.CSharp15, provision);
+    public static Band Whole(Provision provision) =>
+        new(LanguageVersion.CSharp73, LanguageVersion.CSharp15, provision);
 }

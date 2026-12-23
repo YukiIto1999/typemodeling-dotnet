@@ -23,7 +23,10 @@ public sealed class ProbeCompilation
 
     /// <summary>版を上げた写しと元の tree から写しの tree への対応
     /// 版を上げなくてよい compilation での作成の省略</summary>
-    private readonly Lazy<(Compilation Compilation, ImmutableDictionary<SyntaxTree, SyntaxTree> Trees)> raised;
+    private readonly Lazy<(
+        Compilation Compilation,
+        ImmutableDictionary<SyntaxTree, SyntaxTree> Trees
+    )> raised;
 
     /// <summary>元の compilation からの作成</summary>
     /// <param name="compilation">解析する compilation</param>
@@ -48,7 +51,9 @@ public sealed class ProbeCompilation
         var (raisedCompilation, trees) = raised.Value;
         var raisedTree = trees[tree];
         var raisedProbeTree = raisedTree.WithRootAndOptions(root, raisedTree.Options);
-        return raisedCompilation.ReplaceSyntaxTree(raisedTree, raisedProbeTree).GetSemanticModel(raisedProbeTree);
+        return raisedCompilation
+            .ReplaceSyntaxTree(raisedTree, raisedProbeTree)
+            .GetSemanticModel(raisedProbeTree);
     }
 
     /// <summary>試験の版に上げなければならない parse の設定かの判定</summary>
@@ -65,10 +70,15 @@ public sealed class ProbeCompilation
     {
         var trees = compilation.SyntaxTrees.ToImmutableDictionary(
             tree => tree,
-            tree => tree.WithRootAndOptions(
-                tree.GetRoot(),
-                ((CSharpParseOptions)tree.Options).WithLanguageVersion(ProbeVersion)));
-        var copy = compilation.RemoveAllSyntaxTrees().AddSyntaxTrees(compilation.SyntaxTrees.Select(tree => trees[tree]));
+            tree =>
+                tree.WithRootAndOptions(
+                    tree.GetRoot(),
+                    ((CSharpParseOptions)tree.Options).WithLanguageVersion(ProbeVersion)
+                )
+        );
+        var copy = compilation
+            .RemoveAllSyntaxTrees()
+            .AddSyntaxTrees(compilation.SyntaxTrees.Select(tree => trees[tree]));
         return (copy, trees);
     }
 }

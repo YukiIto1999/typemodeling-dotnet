@@ -15,8 +15,12 @@ internal static partial class ValueObjectClassSource
     private static void AppendEquality(StringBuilder builder, ValueObjectTarget target)
     {
         var self = target.Self;
-        var fields = string.Join(" && ", target.Fields.Select(field =>
-            $"{Comparer(field)}.Equals({target.Raw("this", field)}, {target.Raw("other", field)})"));
+        var fields = string.Join(
+            " && ",
+            target.Fields.Select(field =>
+                $"{Comparer(field)}.Equals({target.Raw("this", field)}, {target.Raw("other", field)})"
+            )
+        );
         var subject = target.IsComposite ? "各 field " : "基底値";
         builder.AppendLine();
         builder.AppendLine($"    /// <summary>{subject}による等価の判定</summary>");
@@ -26,12 +30,16 @@ internal static partial class ValueObjectClassSource
         if (target.IsStruct)
         {
             builder.AppendLine($"    public bool Equals({self} other) =>");
-            builder.AppendLine($"        this.typeModelingParsed == other.typeModelingParsed && {fields};");
+            builder.AppendLine(
+                $"        this.typeModelingParsed == other.typeModelingParsed && {fields};"
+            );
         }
         else
         {
             builder.AppendLine($"    public bool Equals({target.SelfOrNull} other) =>");
-            builder.AppendLine($"        !(other is null) && (global::System.Object.ReferenceEquals(this, other) || {fields});");
+            builder.AppendLine(
+                $"        !(other is null) && (global::System.Object.ReferenceEquals(this, other) || {fields});"
+            );
         }
 
         builder.AppendLine();
@@ -39,9 +47,11 @@ internal static partial class ValueObjectClassSource
         builder.AppendLine("    /// <param name=\"obj\">比べる値</param>");
         builder.AppendLine($"    /// <returns>同じ型で{subject}が等しければ true</returns>");
         builder.AppendLine(ValueObjectTarget.Generated);
-        builder.AppendLine(target.IsStruct
-            ? $"    public override bool Equals(object{target.Maybe} obj) => obj is {self} other && this.Equals(other);"
-            : $"    public override bool Equals(object{target.Maybe} obj) => this.Equals(obj as {self});");
+        builder.AppendLine(
+            target.IsStruct
+                ? $"    public override bool Equals(object{target.Maybe} obj) => obj is {self} other && this.Equals(other);"
+                : $"    public override bool Equals(object{target.Maybe} obj) => this.Equals(obj as {self});"
+        );
         AppendHashCode(builder, target);
         AppendEqualityOperators(builder, target);
         if (!target.DeclaresToString)
@@ -69,14 +79,18 @@ internal static partial class ValueObjectClassSource
             builder.AppendLine("    /// <summary>基底値の hash</summary>");
             builder.AppendLine("    /// <returns>基底値の hash</returns>");
             builder.AppendLine(ValueObjectTarget.Generated);
-            builder.AppendLine(target.IsStruct
-                ? $"    public override int GetHashCode() => this.typeModelingParsed ? {hash} : 0;"
-                : $"    public override int GetHashCode() => {hash};");
+            builder.AppendLine(
+                target.IsStruct
+                    ? $"    public override int GetHashCode() => this.typeModelingParsed ? {hash} : 0;"
+                    : $"    public override int GetHashCode() => {hash};"
+            );
             return;
         }
 
         builder.AppendLine("    /// <summary>field の hash を畳んだ hash</summary>");
-        builder.AppendLine("    /// <returns>field の hash を Parse の引数の順に畳んだ値</returns>");
+        builder.AppendLine(
+            "    /// <returns>field の hash を Parse の引数の順に畳んだ値</returns>"
+        );
         builder.AppendLine(ValueObjectTarget.Generated);
         builder.AppendLine("    public override int GetHashCode()");
         builder.AppendLine("    {");
@@ -91,7 +105,9 @@ internal static partial class ValueObjectClassSource
         builder.AppendLine("        {");
         builder.AppendLine("            var hash = 17;");
         foreach (var field in target.Fields)
-            builder.AppendLine($"            hash = hash * 31 + {Comparer(field)}.GetHashCode({target.Raw("this", field)});");
+            builder.AppendLine(
+                $"            hash = hash * 31 + {Comparer(field)}.GetHashCode({target.Raw("this", field)});"
+            );
 
         builder.AppendLine("            return hash;");
         builder.AppendLine("        }");
@@ -110,16 +126,20 @@ internal static partial class ValueObjectClassSource
         builder.AppendLine("    /// <param name=\"right\">右の値</param>");
         builder.AppendLine("    /// <returns>基底値が等しければ true</returns>");
         builder.AppendLine(ValueObjectTarget.Generated);
-        builder.AppendLine(target.IsStruct
-            ? $"    public static bool operator ==({operand} left, {operand} right) => left.Equals(right);"
-            : $"    public static bool operator ==({operand} left, {operand} right) => left is null ? right is null : left.Equals(right);");
+        builder.AppendLine(
+            target.IsStruct
+                ? $"    public static bool operator ==({operand} left, {operand} right) => left.Equals(right);"
+                : $"    public static bool operator ==({operand} left, {operand} right) => left is null ? right is null : left.Equals(right);"
+        );
         builder.AppendLine();
         builder.AppendLine("    /// <summary>基底値による不等の演算子</summary>");
         builder.AppendLine("    /// <param name=\"left\">左の値</param>");
         builder.AppendLine("    /// <param name=\"right\">右の値</param>");
         builder.AppendLine("    /// <returns>基底値が等しくなければ true</returns>");
         builder.AppendLine(ValueObjectTarget.Generated);
-        builder.AppendLine($"    public static bool operator !=({operand} left, {operand} right) => !(left == right);");
+        builder.AppendLine(
+            $"    public static bool operator !=({operand} left, {operand} right) => !(left == right);"
+        );
     }
 
     /// <summary>field の文字列の表現を返す ToString の追記</summary>
@@ -133,24 +153,35 @@ internal static partial class ValueObjectClassSource
         string Text(ValueObjectField field)
         {
             var value = target.Raw("this", field);
-            return field.Type.IsValueType ? $"{value}.ToString()" : $"({value}?.ToString() ?? string.Empty)";
+            return field.Type.IsValueType
+                ? $"{value}.ToString()"
+                : $"({value}?.ToString() ?? string.Empty)";
         }
 
         var text = target.IsComposite
             ? $"\"{target.Type.Name} {{ \" + "
-                + string.Join(" + \", \" + ", target.Fields.Select(field => $"\"{field.Name} = \" + {Text(field)}"))
+                + string.Join(
+                    " + \", \" + ",
+                    target.Fields.Select(field => $"\"{field.Name} = \" + {Text(field)}")
+                )
                 + " + \" }\""
             : Text(target.Fields[0]);
         builder.AppendLine();
-        builder.AppendLine(target.IsComposite
-            ? "    /// <summary>field の名前と文字列の表現を並べた表現</summary>"
-            : "    /// <summary>基底値の文字列の表現</summary>");
-        builder.AppendLine(target.IsComposite
-            ? "    /// <returns>型の名前と field の名前と値を並べた文字列</returns>"
-            : "    /// <returns>基底値の ToString の結果</returns>");
+        builder.AppendLine(
+            target.IsComposite
+                ? "    /// <summary>field の名前と文字列の表現を並べた表現</summary>"
+                : "    /// <summary>基底値の文字列の表現</summary>"
+        );
+        builder.AppendLine(
+            target.IsComposite
+                ? "    /// <returns>型の名前と field の名前と値を並べた文字列</returns>"
+                : "    /// <returns>基底値の ToString の結果</returns>"
+        );
         builder.AppendLine(ValueObjectTarget.Generated);
-        builder.AppendLine(target.IsStruct
-            ? $"    public override string ToString() => this.typeModelingParsed ? {text} : string.Empty;"
-            : $"    public override string ToString() => {text};");
+        builder.AppendLine(
+            target.IsStruct
+                ? $"    public override string ToString() => this.typeModelingParsed ? {text} : string.Empty;"
+                : $"    public override string ToString() => {text};"
+        );
     }
 }

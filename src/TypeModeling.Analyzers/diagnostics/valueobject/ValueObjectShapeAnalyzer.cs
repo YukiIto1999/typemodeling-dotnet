@@ -39,10 +39,15 @@ public sealed class ValueObjectShapeAnalyzer : DiagnosticAnalyzer
         );
         context.RegisterCompilationStartAction(start =>
         {
-            if (start.Compilation.GetTypeByMetadataName(ValueObjectContract.AttributeMetadataName) is not { } attribute)
+            if (
+                start.Compilation.GetTypeByMetadataName(ValueObjectContract.AttributeMetadataName)
+                is not { } attribute
+            )
                 return;
 
-            var result = start.Compilation.GetTypeByMetadataName(ValueObjectContract.ResultMetadataName);
+            var result = start.Compilation.GetTypeByMetadataName(
+                ValueObjectContract.ResultMetadataName
+            );
             start.RegisterSymbolAction(
                 symbol => AnalyzeType(symbol, attribute, result),
                 SymbolKind.NamedType
@@ -61,7 +66,10 @@ public sealed class ValueObjectShapeAnalyzer : DiagnosticAnalyzer
         INamedTypeSymbol? result
     )
     {
-        if (context.Symbol is not INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } type)
+        if (
+            context.Symbol
+            is not INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } type
+        )
             return;
 
         if (ValueObjectContract.Application(type, attribute) is not { } application)
@@ -70,7 +78,11 @@ public sealed class ValueObjectShapeAnalyzer : DiagnosticAnalyzer
         var parse = ValueObjectContract.Parse(type, result);
         var violations = parse is null
             ? ValueObjectShape.Violations(type, null, [ValueObjectContract.ValueName])
-            : ValueObjectShape.Violations(type, [.. parse.Parameters.Select(static parameter => parameter.Type)], ValueObjectContract.GeneratedPropertyNames(parse));
+            : ValueObjectShape.Violations(
+                type,
+                [.. parse.Parameters.Select(static parameter => parameter.Type)],
+                ValueObjectContract.GeneratedPropertyNames(parse)
+            );
         if (violations.Length == 0)
             return;
 

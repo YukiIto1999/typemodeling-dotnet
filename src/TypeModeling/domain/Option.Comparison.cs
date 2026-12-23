@@ -7,7 +7,8 @@ public readonly partial struct Option<T>
     /// <param name="other">比較する相手</param>
     /// <returns>同じ case で値が等しければ true</returns>
     public bool Equals(Option<T> other) =>
-        _isSome == other._isSome && (!_isSome || EqualityComparer<T>.Default.Equals(_value, other._value));
+        _isSome == other._isSome
+        && (!_isSome || EqualityComparer<T>.Default.Equals(_value, other._value));
 
     /// <summary>同じ case と値を持つ Option かの判定</summary>
     /// <param name="obj">比較する相手</param>
@@ -26,7 +27,8 @@ public readonly partial struct Option<T>
     /// Some なら case と値
     /// None なら case の名前
     /// </returns>
-    public override string ToString() => _isSome ? new Some<T>(_value).ToString() : default(None).ToString();
+    public override string ToString() =>
+        _isSome ? new Some<T>(_value).ToString() : default(None).ToString();
 
     /// <summary>
     /// None を Some より前に置く比較
@@ -58,12 +60,13 @@ public readonly partial struct Option<T>
     /// 後なら正
     /// </returns>
     /// <exception cref="ArgumentException">Option 以外との比較か比較できない値どうしの比較</exception>
-    public int CompareTo(object? obj) => obj switch
-    {
-        null => 1,
-        Option<T> other => CompareTo(other),
-        _ => throw new ArgumentException("同じ型の Option とだけ比べられる。", nameof(obj)),
-    };
+    public int CompareTo(object? obj) =>
+        obj switch
+        {
+            null => 1,
+            Option<T> other => CompareTo(other),
+            _ => throw new ArgumentException("同じ型の Option とだけ比べられる。", nameof(obj)),
+        };
 
     /// <summary>同じ case と値を持つかの等価演算</summary>
     /// <param name="left">左辺</param>

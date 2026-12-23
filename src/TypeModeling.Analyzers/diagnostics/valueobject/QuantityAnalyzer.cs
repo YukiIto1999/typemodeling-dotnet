@@ -33,12 +33,18 @@ public sealed class QuantityAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(start =>
         {
-            var quantity = start.Compilation.GetTypeByMetadataName(ValueObjectContract.QuantityAttributeMetadataName);
+            var quantity = start.Compilation.GetTypeByMetadataName(
+                ValueObjectContract.QuantityAttributeMetadataName
+            );
             if (quantity is null)
                 return;
 
-            var attribute = start.Compilation.GetTypeByMetadataName(ValueObjectContract.AttributeMetadataName);
-            var result = start.Compilation.GetTypeByMetadataName(ValueObjectContract.ResultMetadataName);
+            var attribute = start.Compilation.GetTypeByMetadataName(
+                ValueObjectContract.AttributeMetadataName
+            );
+            var result = start.Compilation.GetTypeByMetadataName(
+                ValueObjectContract.ResultMetadataName
+            );
             start.RegisterSymbolAction(
                 symbol => Analyze(symbol, quantity, attribute, result),
                 SymbolKind.NamedType
@@ -65,7 +71,9 @@ public sealed class QuantityAnalyzer : DiagnosticAnalyzer
         if (application is null || HasNumberUnderlying(type, attribute, result))
             return;
 
-        var location = application.ApplicationSyntaxReference?.GetSyntax(context.CancellationToken).GetLocation()
+        var location = application
+            .ApplicationSyntaxReference?.GetSyntax(context.CancellationToken)
+            .GetLocation()
             ?? type.Locations[0];
         context.ReportDiagnostic(Diagnostic.Create(Rule, location, type.Name));
     }
@@ -77,12 +85,20 @@ public sealed class QuantityAnalyzer : DiagnosticAnalyzer
     /// <param name="result">Result の定義
     /// compilation が解決できなければ null</param>
     /// <returns>ValueObject を持ち Parse が一つに定まらないかその引数が数の型の一つだけなら true</returns>
-    private static bool HasNumberUnderlying(INamedTypeSymbol type, INamedTypeSymbol? attribute, INamedTypeSymbol? result)
+    private static bool HasNumberUnderlying(
+        INamedTypeSymbol type,
+        INamedTypeSymbol? attribute,
+        INamedTypeSymbol? result
+    )
     {
         if (ValueObjectContract.Application(type, attribute) is null)
             return false;
 
         var parse = ValueObjectContract.Parse(type, result);
-        return parse is null || (parse.Parameters.Length == 1 && ValueObjectContract.IsQuantityNumber(parse.Parameters[0].Type));
+        return parse is null
+            || (
+                parse.Parameters.Length == 1
+                && ValueObjectContract.IsQuantityNumber(parse.Parameters[0].Type)
+            );
     }
 }

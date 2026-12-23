@@ -21,13 +21,19 @@ internal static class NestedCaseShape
     /// <returns>case の宣言としての分類</returns>
     internal static NestedCaseKind Classify(INamedTypeSymbol nested)
     {
-        if (nested.ContainingType is not { } closed || !ClosedTypeSet.IsClosedClass(closed) || !IsCaseDeclaration(nested))
+        if (
+            nested.ContainingType is not { } closed
+            || !ClosedTypeSet.IsClosedClass(closed)
+            || !IsCaseDeclaration(nested)
+        )
             return NestedCaseKind.NotCase;
 
         if (DerivesFrom(nested, closed))
             return NestedCaseKind.Declared;
 
-        return Obstacle(nested, closed) is null ? NestedCaseKind.Completable : NestedCaseKind.NotCompletable;
+        return Obstacle(nested, closed) is null
+            ? NestedCaseKind.Completable
+            : NestedCaseKind.NotCompletable;
     }
 
     /// <summary>generator が sealed と基底型を補えない理由</summary>
@@ -75,7 +81,12 @@ internal static class NestedCaseShape
     {
         for (var baseType = nested.BaseType; baseType is not null; baseType = baseType.BaseType)
         {
-            if (SymbolEqualityComparer.Default.Equals(baseType.OriginalDefinition, closed.OriginalDefinition))
+            if (
+                SymbolEqualityComparer.Default.Equals(
+                    baseType.OriginalDefinition,
+                    closed.OriginalDefinition
+                )
+            )
                 return true;
         }
 
@@ -88,8 +99,8 @@ internal static class NestedCaseShape
     private static bool IsCaseDeclaration(INamedTypeSymbol nested) =>
         nested.TypeKind is TypeKind.Class or TypeKind.Struct
         && !nested.IsStatic
-        && nested.DeclaringSyntaxReferences
-            .Select(reference => reference.GetSyntax())
+        && nested
+            .DeclaringSyntaxReferences.Select(reference => reference.GetSyntax())
             .OfType<TypeDeclarationSyntax>()
             .Any(syntax => syntax.Modifiers.Any(SyntaxKind.PartialKeyword));
 }

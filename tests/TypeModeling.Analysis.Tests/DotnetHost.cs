@@ -12,7 +12,9 @@ namespace TypeModeling.Analysis.Tests;
 internal static class DotnetHost
 {
     /// <summary>dotnet host の実行ファイルの名前</summary>
-    private static readonly string ExecutableName = OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet";
+    private static readonly string ExecutableName = OperatingSystem.IsWindows()
+        ? "dotnet.exe"
+        : "dotnet";
 
     /// <summary>dotnet host の実行パスの解決</summary>
     /// <returns>テストを起動した dotnet host か実行中の runtime の横の host か PATH で引く名前の順の候補の最初にある値</returns>
@@ -26,13 +28,22 @@ internal static class DotnetHost
     /// </remarks>
     internal static string Path()
     {
-        if (Environment.ProcessPath is { } processPath
-            && string.Equals(System.IO.Path.GetFileName(processPath), ExecutableName, StringComparison.Ordinal))
+        if (
+            Environment.ProcessPath is { } processPath
+            && string.Equals(
+                System.IO.Path.GetFileName(processPath),
+                ExecutableName,
+                StringComparison.Ordinal
+            )
+        )
         {
             return processPath;
         }
 
-        var dotnetRoot = new DirectoryInfo(RuntimeEnvironment.GetRuntimeDirectory()).Parent?.Parent?.Parent;
+        var dotnetRoot = new DirectoryInfo(RuntimeEnvironment.GetRuntimeDirectory())
+            .Parent
+            ?.Parent
+            ?.Parent;
         if (dotnetRoot is null)
             return "dotnet";
 

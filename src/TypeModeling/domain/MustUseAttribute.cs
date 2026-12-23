@@ -9,15 +9,17 @@ namespace TypeModeling.Domain;
 /// 示した理由は診断の文に含める内容
 /// </remarks>
 [AttributeUsage(
-    AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Interface | AttributeTargets.Method,
+    AttributeTargets.Class
+        | AttributeTargets.Struct
+        | AttributeTargets.Interface
+        | AttributeTargets.Method,
     Inherited = false,
-    AllowMultiple = false)]
+    AllowMultiple = false
+)]
 public sealed class MustUseAttribute : Attribute
 {
     /// <summary>理由を示さない標識</summary>
-    public MustUseAttribute()
-    {
-    }
+    public MustUseAttribute() { }
 
     /// <summary>値を使う理由を示す標識</summary>
     /// <param name="reason">

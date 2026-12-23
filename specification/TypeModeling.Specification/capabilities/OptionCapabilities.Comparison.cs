@@ -17,7 +17,8 @@ public static partial class OptionCapabilities
             Comparisons.Behavior,
             Comparisons.Trait,
         ],
-        Semantics = "二つの Option はともに None のとき、またはともに Some で値が等しいときに等しい。等しい Option は同じハッシュ値を持ち、== と != は Equals と一致する。",
+        Semantics =
+            "二つの Option はともに None のとき、またはともに Some で値が等しいときに等しい。等しい Option は同じハッシュ値を持ち、== と != は Equals と一致する。",
         Bands = Library(
             "StructuralEquality",
             "public bool Equals(Option<T> other); public override int GetHashCode(); "
@@ -40,7 +41,8 @@ public static partial class OptionCapabilities
             Comparisons.Behavior,
             Comparisons.Trait,
         ],
-        Semantics = "Option は None を Some より前に置き、Some どうしは値の順序で比べる。順序は値の型が比較できるときだけ定まり、<、<=、>、>= は CompareTo と一致する。",
+        Semantics =
+            "Option は None を Some より前に置き、Some どうしは値の順序で比べる。順序は値の型が比較できるときだけ定まり、<、<=、>、>= は CompareTo と一致する。",
         Bands = Spans.Everywhere(
             new Provision.ByAlternative(
                 new Form(

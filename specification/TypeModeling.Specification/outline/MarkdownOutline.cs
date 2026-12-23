@@ -37,8 +37,14 @@ public static partial class MarkdownOutline
                 .Select(heading =>
                 {
                     var id = ExplicitId().Match(heading.Groups["title"].Value);
-                    var title = Plain(id.Success ? id.Groups["title"].Value : heading.Groups["title"].Value, label => labels.Contains(Label(label)));
-                    return new OutlineSection(Unique(id.Success ? id.Groups["id"].Value : Slug(title), seen), title);
+                    var title = Plain(
+                        id.Success ? id.Groups["title"].Value : heading.Groups["title"].Value,
+                        label => labels.Contains(Label(label))
+                    );
+                    return new OutlineSection(
+                        Unique(id.Success ? id.Groups["id"].Value : Slug(title), seen),
+                        title
+                    );
                 }),
         ];
     }
@@ -50,19 +56,23 @@ public static partial class MarkdownOutline
     /// 定義の無い label の参照は書いたままの形</returns>
     public static string Plain(string markdown, Func<string, bool> defined) =>
         Inline()
-            .Replace(
-                markdown,
-                match =>
-                    match.Groups switch
-                    {
-                        var groups when groups["code"].Success => groups["content"].Value,
-                        var groups when groups["url"].Success => Plain(groups["text"].Value, defined),
-                        var groups when groups["text"].Success && defined(groups["ref"].Length > 0 ? groups["ref"].Value : groups["text"].Value) =>
-                            Plain(groups["text"].Value, defined),
-                        var groups when groups["text"].Success => $"[{Plain(groups["text"].Value, defined)}]{(groups["ref"].Success ? $"[{groups["ref"].Value}]" : "")}",
-                        var groups when groups["escaped"].Success => groups["escaped"].Value,
-                        _ => "",
-                    }
+            .Replace(markdown, match =>
+                match.Groups switch
+                {
+                    var groups when groups["code"].Success => groups["content"].Value,
+                    var groups when groups["url"].Success => Plain(groups["text"].Value, defined),
+                    var groups
+                        when groups["text"].Success
+                            && defined(
+                                groups["ref"].Length > 0
+                                    ? groups["ref"].Value
+                                    : groups["text"].Value
+                            ) => Plain(groups["text"].Value, defined),
+                    var groups when groups["text"].Success =>
+                        $"[{Plain(groups["text"].Value, defined)}]{(groups["ref"].Success ? $"[{groups["ref"].Value}]" : "")}",
+                    var groups when groups["escaped"].Success => groups["escaped"].Value,
+                    _ => "",
+                }
             )
             .Trim();
 
@@ -86,7 +96,9 @@ public static partial class MarkdownOutline
     private static bool IsKept(char character) =>
         char.IsLetterOrDigit(character)
         || character is '_' or '-'
-        || CharUnicodeInfo.GetUnicodeCategory(character) is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark;
+        || CharUnicodeInfo.GetUnicodeCategory(character)
+            is UnicodeCategory.NonSpacingMark
+                or UnicodeCategory.SpacingCombiningMark;
 
     private static string Unique(string slug, Dictionary<string, int> seen)
     {
@@ -134,8 +146,8 @@ public static partial class MarkdownOutline
         {
             null => marker.Groups["run"].Value,
             _ when marker.Groups["run"].Value[0] == open[0]
-                && marker.Groups["run"].Length >= open.Length
-                && string.IsNullOrWhiteSpace(marker.Groups["info"].Value) => null,
+                    && marker.Groups["run"].Length >= open.Length
+                    && string.IsNullOrWhiteSpace(marker.Groups["info"].Value) => null,
             _ => open,
         };
 

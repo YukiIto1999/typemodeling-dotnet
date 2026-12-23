@@ -58,12 +58,18 @@ public static class Catalog
                 .Where(type => type is { IsAbstract: true, IsSealed: true })
                 .SelectMany(type => type.GetFields(BindingFlags.Public | BindingFlags.Static))
                 .Where(field => field.FieldType == typeof(T))
-                .Select(field => new Entry<T>(field.DeclaringType!.Name, field.Name, (T)field.GetValue(null)!)),
+                .Select(field => new Entry<T>(
+                    field.DeclaringType!.Name,
+                    field.Name,
+                    (T)field.GetValue(null)!
+                )),
         ];
 
     private static SectionList? ReadSections(Source source)
     {
-        using var stream = typeof(Catalog).Assembly.GetManifestResourceStream($"references/{source.Id}.sections");
+        using var stream = typeof(Catalog).Assembly.GetManifestResourceStream(
+            $"references/{source.Id}.sections"
+        );
         if (stream is null)
         {
             return null;

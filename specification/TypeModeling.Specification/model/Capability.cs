@@ -119,7 +119,8 @@ public abstract record Detection
     /// 拒否の error の ID
     /// 対応のコンパイラごとに違う ID のためのどれか一つが出たときの拒否の扱い
     /// </param>
-    public sealed record RejectedByCompiler(Form Attempted, IReadOnlyList<string> DiagnosticIds) : Detection;
+    public sealed record RejectedByCompiler(Form Attempted, IReadOnlyList<string> DiagnosticIds)
+        : Detection;
 
     /// <summary>書けるが意味の違う形のライブラリの診断による報告</summary>
     /// <param name="Attempted">利用者が書こうとした形

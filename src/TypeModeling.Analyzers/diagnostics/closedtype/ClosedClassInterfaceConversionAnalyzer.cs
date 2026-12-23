@@ -26,7 +26,8 @@ public sealed class ClosedClassInterfaceConversionAnalyzer : DiagnosticAnalyzer
         messageFormat: "閉じた class '{0}' の階層のどの型も interface '{1}' を実装しないので、変換は必ず失敗する。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>対応する診断規則</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
@@ -47,23 +48,31 @@ public sealed class ClosedClassInterfaceConversionAnalyzer : DiagnosticAnalyzer
     private static void Analyze(OperationAnalysisContext context)
     {
         var conversion = (IConversionOperation)context.Operation;
-        if (conversion.IsImplicit || conversion.IsTryCast ||
-            conversion.Type is not INamedTypeSymbol { TypeKind: TypeKind.Interface } target ||
-            conversion.Operand.Type is not INamedTypeSymbol source ||
-            !ClosedTypeSet.IsClosedClass(source) ||
-            !conversion.GetConversion().Exists)
+        if (
+            conversion.IsImplicit
+            || conversion.IsTryCast
+            || conversion.Type is not INamedTypeSymbol { TypeKind: TypeKind.Interface } target
+            || conversion.Operand.Type is not INamedTypeSymbol source
+            || !ClosedTypeSet.IsClosedClass(source)
+            || !conversion.GetConversion().Exists
+        )
             return;
 
         var interfaces = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
-        if (!TryGatherInterfaces(source.OriginalDefinition, context.Compilation, interfaces) ||
-            interfaces.Contains(target.OriginalDefinition))
+        if (
+            !TryGatherInterfaces(source.OriginalDefinition, context.Compilation, interfaces)
+            || interfaces.Contains(target.OriginalDefinition)
+        )
             return;
 
-        context.ReportDiagnostic(Diagnostic.Create(
-            Rule,
-            conversion.Syntax.GetLocation(),
-            source.Name,
-            target.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
+        context.ReportDiagnostic(
+            Diagnostic.Create(
+                Rule,
+                conversion.Syntax.GetLocation(),
+                source.Name,
+                target.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)
+            )
+        );
     }
 
     /// <summary>閉じた階層の型が実装する interface の元定義の収集</summary>
@@ -75,7 +84,8 @@ public sealed class ClosedClassInterfaceConversionAnalyzer : DiagnosticAnalyzer
     private static bool TryGatherInterfaces(
         INamedTypeSymbol closed,
         Compilation compilation,
-        HashSet<INamedTypeSymbol> interfaces)
+        HashSet<INamedTypeSymbol> interfaces
+    )
     {
         interfaces.UnionWith(closed.AllInterfaces.Select(type => type.OriginalDefinition));
         if (!ClosedSubtypes.TryGetDirectSubtypeDefinitions(closed, compilation, out var subtypes))
@@ -85,7 +95,10 @@ public sealed class ClosedClassInterfaceConversionAnalyzer : DiagnosticAnalyzer
         {
             if (subtype.IsSealed)
                 interfaces.UnionWith(subtype.AllInterfaces.Select(type => type.OriginalDefinition));
-            else if (!ClosedTypeSet.IsClosedClass(subtype) || !TryGatherInterfaces(subtype, compilation, interfaces))
+            else if (
+                !ClosedTypeSet.IsClosedClass(subtype)
+                || !TryGatherInterfaces(subtype, compilation, interfaces)
+            )
                 return false;
         }
 

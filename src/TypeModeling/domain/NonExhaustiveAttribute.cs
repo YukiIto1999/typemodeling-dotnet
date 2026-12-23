@@ -7,5 +7,9 @@ namespace TypeModeling.Domain;
 /// 抽象でない class と struct での外での構築・with・positional の分解の TYPMOD035 による禁止
 /// 定義した assembly の中では効かない標識
 /// </remarks>
-[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Enum, Inherited = false, AllowMultiple = false)]
+[AttributeUsage(
+    AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Enum,
+    Inherited = false,
+    AllowMultiple = false
+)]
 public sealed class NonExhaustiveAttribute : Attribute;

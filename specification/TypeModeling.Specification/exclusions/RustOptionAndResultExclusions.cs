@@ -8,7 +8,8 @@ public static class RustOptionAndResultExclusions
     private const string Borrowing =
         "参照と借用の Option と Result を作る変換と走査。C# の struct の Option と Result は代入で写し、中の参照型の値は参照を共有するので、C# の規則に従う。";
 
-    private const string Cloning = "複製と Copy の trait。C# の struct は代入で写し、参照型は参照を共有するので、C# の規則に従う。";
+    private const string Cloning =
+        "複製と Copy の trait。C# の struct は代入で写し、参照型は参照を共有するので、C# の規則に従う。";
 
     /// <summary>所有・借用・複製</summary>
     public static readonly IReadOnlyList<Exclusion> Ownership =

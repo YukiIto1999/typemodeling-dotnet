@@ -63,8 +63,7 @@ internal static class ValueObjectConstructionFixture
             .Result.GeneratorDiagnostics.Concat(analysis.Diagnostics)
             .Single(item => item.Id == "TYPMOD023");
         await Assert.That(diagnostic.Severity).IsEqualTo(DiagnosticSeverity.Error);
-        var sourceTree =
-            diagnostic.Location.SourceTree
+        var sourceTree = diagnostic.Location.SourceTree
             ?? throw new InvalidOperationException("TYPMOD023 diagnostic has no source tree");
         var sourceText = await sourceTree.GetTextAsync(CancellationToken.None);
         await Assert

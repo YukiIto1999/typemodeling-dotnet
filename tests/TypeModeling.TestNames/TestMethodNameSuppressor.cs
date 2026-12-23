@@ -19,7 +19,8 @@ public sealed class TestMethodNameSuppressor : DiagnosticSuppressor
     private static readonly SuppressionDescriptor Rule = new(
         id: "TESTNAME001",
         suppressedDiagnosticId: "CA1707",
-        justification: "テストメソッドの名前は、検証する仕様を表すスネークケースの文である。");
+        justification: "テストメソッドの名前は、検証する仕様を表すスネークケースの文である。"
+    );
 
     /// <summary>TUnit の全てのテスト属性の基底の型の metadata 名</summary>
     private const string BaseTestAttributeName = "TUnit.Core.BaseTestAttribute";
@@ -31,9 +32,16 @@ public sealed class TestMethodNameSuppressor : DiagnosticSuppressor
     /// <param name="context">抑止解析 context</param>
     public override void ReportSuppressions(SuppressionAnalysisContext context)
     {
-        if (context.Compilation.GetTypeByMetadataName(BaseTestAttributeName) is not { } baseTestAttribute)
+        if (
+            context.Compilation.GetTypeByMetadataName(BaseTestAttributeName)
+            is not { } baseTestAttribute
+        )
             return;
-        foreach (var diagnostic in context.ReportedDiagnostics.Where(diagnostic => NamesTestMethod(diagnostic, baseTestAttribute, context)))
+        foreach (
+            var diagnostic in context.ReportedDiagnostics.Where(diagnostic =>
+                NamesTestMethod(diagnostic, baseTestAttribute, context)
+            )
+        )
             context.ReportSuppression(Suppression.Create(Rule, diagnostic));
     }
 
@@ -50,12 +58,17 @@ public sealed class TestMethodNameSuppressor : DiagnosticSuppressor
     {
         if (diagnostic.Location.SourceTree is not { } tree)
             return false;
-        var token = tree.GetRoot(context.CancellationToken).FindToken(diagnostic.Location.SourceSpan.Start);
+        var token = tree.GetRoot(context.CancellationToken)
+            .FindToken(diagnostic.Location.SourceSpan.Start);
         if (token.Parent is not MethodDeclarationSyntax method || method.Identifier != token)
             return false;
-        var symbol = context.GetSemanticModel(tree).GetDeclaredSymbol(method, context.CancellationToken);
+        var symbol = context
+            .GetSemanticModel(tree)
+            .GetDeclaredSymbol(method, context.CancellationToken);
         return symbol is not null
-            && symbol.GetAttributes().Any(attribute => DerivesFrom(attribute.AttributeClass, baseTestAttribute));
+            && symbol
+                .GetAttributes()
+                .Any(attribute => DerivesFrom(attribute.AttributeClass, baseTestAttribute));
     }
 
     /// <summary>型が基底の型そのものかその派生であるかの判定</summary>

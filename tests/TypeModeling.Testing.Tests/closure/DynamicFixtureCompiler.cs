@@ -19,24 +19,44 @@ internal static class DynamicFixtureCompiler
     /// <param name="assemblyName">重複しない assembly 名</param>
     /// <param name="dependencies">参照する構築済みの fixture assembly</param>
     /// <returns>既定 load context へロードした fixture assembly</returns>
-    internal static Assembly Compile(string source, string assemblyName, params Assembly[] dependencies)
+    internal static Assembly Compile(
+        string source,
+        string assemblyName,
+        params Assembly[] dependencies
+    )
     {
         var compilation = CSharpCompilation.Create(
             assemblyName,
             [CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest))],
-            [.. References(), .. dependencies.Select(dependency => MetadataReference.CreateFromImage(Images.GetValue(
-                dependency,
-                _ => throw new InvalidOperationException(dependency.FullName + " is not a dynamic fixture"))))],
+            [
+                .. References(),
+                .. dependencies.Select(dependency =>
+                    MetadataReference.CreateFromImage(
+                        Images.GetValue(dependency, _ =>
+                            throw new InvalidOperationException(
+                                dependency.FullName + " is not a dynamic fixture"
+                            )
+                        )
+                    )
+                ),
+            ],
             new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
-                nullableContextOptions: NullableContextOptions.Enable));
+                nullableContextOptions: NullableContextOptions.Enable
+            )
+        );
         using var stream = new MemoryStream();
         var result = compilation.Emit(stream);
         if (!result.Success)
         {
-            throw new InvalidOperationException(string.Join(
-                Environment.NewLine,
-                result.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)));
+            throw new InvalidOperationException(
+                string.Join(
+                    Environment.NewLine,
+                    result.Diagnostics.Where(diagnostic =>
+                        diagnostic.Severity == DiagnosticSeverity.Error
+                    )
+                )
+            );
         }
 
         stream.Position = 0;
@@ -50,7 +70,8 @@ internal static class DynamicFixtureCompiler
         var platformReferences = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
             .Split(Path.PathSeparator)
             .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path));
-        return [
+        return
+        [
             .. platformReferences,
             MetadataReference.CreateFromFile(typeof(ClosedAttribute).Assembly.Location),
         ];

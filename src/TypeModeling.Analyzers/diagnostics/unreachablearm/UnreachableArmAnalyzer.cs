@@ -25,7 +25,8 @@ public sealed class UnreachableArmAnalyzer : DiagnosticAnalyzer
         messageFormat: "前の arm が閉じた型の全ての値を扱うので、この arm には到達できない。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>対応する診断規則</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
@@ -46,27 +47,44 @@ public sealed class UnreachableArmAnalyzer : DiagnosticAnalyzer
     /// <summary>tree の switch 式の到達できない arm の報告</summary>
     /// <param name="context">semantic model 解析 context</param>
     /// <param name="probeCompilation">試験の tree に差し替える元の compilation</param>
-    private static void Analyze(SemanticModelAnalysisContext context, ProbeCompilation probeCompilation)
+    private static void Analyze(
+        SemanticModelAnalysisContext context,
+        ProbeCompilation probeCompilation
+    )
     {
         var model = context.SemanticModel;
-        var switchExpressions = model.SyntaxTree.GetRoot(context.CancellationToken)
+        var switchExpressions = model
+            .SyntaxTree.GetRoot(context.CancellationToken)
             .DescendantNodes()
             .OfType<SwitchExpressionSyntax>();
         var plans = ExhaustivenessPlans.For(switchExpressions, model, context.CancellationToken);
-        var outcomes = ExhaustivenessProbe.Run(probeCompilation, model.SyntaxTree, plans, context.CancellationToken);
+        var outcomes = ExhaustivenessProbe.Run(
+            probeCompilation,
+            model.SyntaxTree,
+            plans,
+            context.CancellationToken
+        );
         var opened = ExhaustivenessProbe.Run(
             probeCompilation,
             model.SyntaxTree,
-            ExhaustivenessPlans.Opened(outcomes.Keys, model, context.CancellationToken).ToDictionary(pair => pair.Key, pair => pair.Value.Fillers),
-            context.CancellationToken);
+            ExhaustivenessPlans
+                .Opened(outcomes.Keys, model, context.CancellationToken)
+                .ToDictionary(pair => pair.Key, pair => pair.Value.Fillers),
+            context.CancellationToken
+        );
         foreach (var (switchExpression, outcome) in outcomes.Select(pair => (pair.Key, pair.Value)))
         {
             for (var index = 0; index < switchExpression.Arms.Count; index++)
             {
                 var pattern = switchExpression.Arms[index].Pattern;
-                if (outcome.IsUnreachable(index) &&
-                    (!opened.TryGetValue(switchExpression, out var openedOutcome) || openedOutcome.IsUnreachable(index)) &&
-                    !IsUnreachableWithoutClosedTypes(model, pattern, context))
+                if (
+                    outcome.IsUnreachable(index)
+                    && (
+                        !opened.TryGetValue(switchExpression, out var openedOutcome)
+                        || openedOutcome.IsUnreachable(index)
+                    )
+                    && !IsUnreachableWithoutClosedTypes(model, pattern, context)
+                )
                     context.ReportDiagnostic(Diagnostic.Create(Rule, pattern.GetLocation()));
             }
         }
@@ -80,7 +98,9 @@ public sealed class UnreachableArmAnalyzer : DiagnosticAnalyzer
     private static bool IsUnreachableWithoutClosedTypes(
         SemanticModel model,
         PatternSyntax pattern,
-        SemanticModelAnalysisContext context) =>
-        model.GetDiagnostics(pattern.Span, context.CancellationToken)
+        SemanticModelAnalysisContext context
+    ) =>
+        model
+            .GetDiagnostics(pattern.Span, context.CancellationToken)
             .Any(diagnostic => diagnostic.Id == CompilerUnreachableArmId);
 }

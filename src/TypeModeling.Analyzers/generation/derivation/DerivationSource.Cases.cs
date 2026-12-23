@@ -16,13 +16,22 @@ internal sealed partial class DerivationSource
     /// 理由: 他の generator の出力の不可視</remarks>
     private void AppendClosedOrder()
     {
-        var cases = type.GetTypeMembers().Where(nested => nested.Arity == 0 &&
-            (SymbolEqualityComparer.Default.Equals(nested.BaseType, type) || NestedCaseShape.Classify(nested) == NestedCaseKind.Completable))
-            .OrderBy(nested => nested.Locations[0].SourceSpan.Start).ToArray();
+        var cases = type.GetTypeMembers()
+            .Where(nested =>
+                nested.Arity == 0
+                && (
+                    SymbolEqualityComparer.Default.Equals(nested.BaseType, type)
+                    || NestedCaseShape.Classify(nested) == NestedCaseKind.Completable
+                )
+            )
+            .OrderBy(nested => nested.Locations[0].SourceSpan.Start)
+            .ToArray();
         foreach (var nested in cases)
         {
             var name = Display(nested);
-            _source.AppendLine($"        if ((this is {name}) != (other is {name})) return this is {name} ? -1 : 1;");
+            _source.AppendLine(
+                $"        if ((this is {name}) != (other is {name})) return this is {name} ? -1 : 1;"
+            );
         }
         AppendComparisons(Fields(type), "this", "other");
         for (var index = 0; index < cases.Length; index++)
@@ -34,9 +43,15 @@ internal sealed partial class DerivationSource
             _source.AppendLine($"        if (this is {name} {left} && other is {name} {right})");
             _source.AppendLine("        {");
             if (nested.IsAbstract)
-                _source.AppendLine($"            return {Collections}.Comparer<{name}>.Default.Compare({left}, {right});");
+                _source.AppendLine(
+                    $"            return {Collections}.Comparer<{name}>.Default.Compare({left}, {right});"
+                );
             else
-                AppendComparisons(Fields(nested).Where(field => Readable(field, type, compilation)), left, right);
+                AppendComparisons(
+                    Fields(nested).Where(field => Readable(field, type, compilation)),
+                    left,
+                    right
+                );
             _source.AppendLine("        }");
         }
     }
@@ -46,7 +61,9 @@ internal sealed partial class DerivationSource
     private void AppendUnionOrder()
     {
         var methods = UnionDeclarationShape.CaseMethods(type);
-        var cases = UnionTypeSet.CaseTypes(type).Concat(methods.Select(method => method.Parameters[0].Type));
+        var cases = UnionTypeSet
+            .CaseTypes(type)
+            .Concat(methods.Select(method => method.Parameters[0].Type));
         var provider = UnionTypeSet.MemberProvider(type);
         var left = provider is null ? "this" : $"(({Display(provider)})this)";
         var right = provider is null ? "other" : $"(({Display(provider)})other)";
@@ -57,11 +74,18 @@ internal sealed partial class DerivationSource
         var index = 0;
         foreach (var item in cases)
         {
-            var pattern = item is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
-                ? nullable.TypeArguments[0] : item;
+            var pattern = item
+                is INamedTypeSymbol
+                {
+                    OriginalDefinition.SpecialType: SpecialType.System_Nullable_T
+                } nullable
+                ? nullable.TypeArguments[0]
+                : item;
             var name = pattern.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
             _source.AppendLine($"        if (left is {name} left{index})");
-            _source.AppendLine($"            return right is {name} right{index} ? {Compare(pattern, $"left{index}", $"right{index}")} : -1;");
+            _source.AppendLine(
+                $"            return right is {name} right{index} ? {Compare(pattern, $"left{index}", $"right{index}")} : -1;"
+            );
             _source.AppendLine($"        if (right is {name}) return 1;");
             index++;
         }

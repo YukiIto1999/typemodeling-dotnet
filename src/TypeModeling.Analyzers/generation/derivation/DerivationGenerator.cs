@@ -19,21 +19,31 @@ public sealed class DerivationGenerator : IIncrementalGenerator
     }
 
     /// <summary>生成の属性に対応する宣言の登録</summary>
-    private static void Register(IncrementalGeneratorInitializationContext context, string attribute)
+    private static void Register(
+        IncrementalGeneratorInitializationContext context,
+        string attribute
+    )
     {
         var sources = context.SyntaxProvider.ForAttributeWithMetadataName(
             attribute,
             predicate: static (node, _) => node is TypeDeclarationSyntax,
-            transform: (application, _) => Build(application, attribute));
-        context.RegisterSourceOutput(sources.Where(static source => source is not null),
-            static (production, source) => production.AddSource(source!.HintName, source.Text));
+            transform: (application, _) => Build(application, attribute)
+        );
+        context.RegisterSourceOutput(
+            sources.Where(static source => source is not null),
+            static (production, source) => production.AddSource(source!.HintName, source.Text)
+        );
     }
 
     /// <summary>値オブジェクトと具体的な値を持たない abstract の型での等価の生成の省略</summary>
     private static GeneratedSource? Build(GeneratorAttributeSyntaxContext context, string attribute)
     {
-        if (context.TargetSymbol is not INamedTypeSymbol type || type.IsStatic || Facts.Derivation.IsValueObject(type)
-            || !PartialDeclaration.AllContainersArePartial(type))
+        if (
+            context.TargetSymbol is not INamedTypeSymbol type
+            || type.IsStatic
+            || Facts.Derivation.IsValueObject(type)
+            || !PartialDeclaration.AllContainersArePartial(type)
+        )
             return null;
 
         var order = attribute == ComparableAttributeMetadataName;
@@ -41,7 +51,12 @@ public sealed class DerivationGenerator : IIncrementalGenerator
         if (!order && (!equality || Facts.Derivation.Has(type, ComparableAttributeMetadataName)))
             return null;
 
-        var annotations = UnionDeclarationShape.LanguageHasNullableAnnotations(context.TargetNode.SyntaxTree);
-        return new DerivationSource(type, context.SemanticModel.Compilation, annotations).Build(equality, order);
+        var annotations = UnionDeclarationShape.LanguageHasNullableAnnotations(
+            context.TargetNode.SyntaxTree
+        );
+        return new DerivationSource(type, context.SemanticModel.Compilation, annotations).Build(
+            equality,
+            order
+        );
     }
 }

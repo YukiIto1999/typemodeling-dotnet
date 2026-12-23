@@ -91,23 +91,22 @@ internal static class ExplicitCaseFixture
     /// <summary>三つの派生と派生を足せる位置を持つ閉じた record の宣言</summary>
     /// <param name="extraVariants">足す派生の宣言</param>
     /// <returns>file 全体の C# source の前半</returns>
-    internal static string Payment(string extraVariants = "") =>
-        $$"""
-            using TypeModeling.Domain;
+    internal static string Payment(string extraVariants = "") => $$"""
+        using TypeModeling.Domain;
 
-            namespace Probe;
+        namespace Probe;
 
-            [Closed]
-            public abstract record PaymentState
-            {
-                private PaymentState() { }
-                public string Label => GetType().Name;
-                public sealed record Pending : PaymentState;
-                public sealed record Settled(bool Refunded) : PaymentState;
-                public sealed record Failed(string Reason) : PaymentState;
-                {{extraVariants}}
-            }
-            """;
+        [Closed]
+        public abstract record PaymentState
+        {
+            private PaymentState() { }
+            public string Label => GetType().Name;
+            public sealed record Pending : PaymentState;
+            public sealed record Settled(bool Refunded) : PaymentState;
+            public sealed record Failed(string Reason) : PaymentState;
+            {{extraVariants}}
+        }
+        """;
 
     /// <summary>決済の状態への switch 式を持つ source</summary>
     /// <param name="arms">switch 式の arm</param>

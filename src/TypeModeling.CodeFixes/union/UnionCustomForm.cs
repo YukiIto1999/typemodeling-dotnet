@@ -35,24 +35,55 @@ internal static class UnionCustomForm
         INamedTypeSymbol type,
         ImmutableArray<ConstructorDeclarationSyntax> constructors,
         ImmutableArray<MethodDeclarationSyntax> methods,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var primary = constructors[0].Parent!;
         var migrated = solution;
-        foreach (var inTree in constructors.Concat<MemberDeclarationSyntax>(methods).GroupBy(member => member.SyntaxTree))
+        foreach (
+            var inTree in constructors
+                .Concat<MemberDeclarationSyntax>(methods)
+                .GroupBy(member => member.SyntaxTree)
+        )
         {
-            if (solution.GetDocument(inTree.Key) is not { } document || document is SourceGeneratedDocument)
+            if (
+                solution.GetDocument(inTree.Key) is not { } document
+                || document is SourceGeneratedDocument
+            )
                 continue;
 
-            var model = (await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false))!;
+            var model = (
+                await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false)
+            )!;
             var root = await inTree.Key.GetRootAsync(cancellationToken).ConfigureAwait(false);
-            var conversions = ((CSharpParseOptions)inTree.Key.Options).LanguageVersion < (LanguageVersion)CSharp15;
+            var conversions =
+                ((CSharpParseOptions)inTree.Key.Options).LanguageVersion
+                < (LanguageVersion)CSharp15;
             var cases = new HashSet<MemberDeclarationSyntax>(inTree);
             var rewritten = root.ReplaceNodes(
                 cases.Select(constructor => constructor.Parent!).Distinct(),
-                (original, _) => Rewrite((TypeDeclarationSyntax)original, original == primary, cases, type, model, conversions, cancellationToken));
-            var simplified = await Simplifier.ReduceAsync(document.WithSyntaxRoot(rewritten), Simplifier.Annotation, cancellationToken: cancellationToken).ConfigureAwait(false);
-            migrated = migrated.WithDocumentSyntaxRoot(document.Id, (await simplified.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false))!);
+                (original, _) =>
+                    Rewrite(
+                        (TypeDeclarationSyntax)original,
+                        original == primary,
+                        cases,
+                        type,
+                        model,
+                        conversions,
+                        cancellationToken
+                    )
+            );
+            var simplified = await Simplifier
+                .ReduceAsync(
+                    document.WithSyntaxRoot(rewritten),
+                    Simplifier.Annotation,
+                    cancellationToken: cancellationToken
+                )
+                .ConfigureAwait(false);
+            migrated = migrated.WithDocumentSyntaxRoot(
+                document.Id,
+                (await simplified.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false))!
+            );
         }
 
         return migrated;
@@ -74,7 +105,8 @@ internal static class UnionCustomForm
         INamedTypeSymbol type,
         SemanticModel model,
         bool conversions,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var last = declaration.Members.Last(cases.Contains);
         var members = new List<MemberDeclarationSyntax>();
@@ -86,7 +118,16 @@ internal static class UnionCustomForm
                 continue;
             }
 
-            members.AddRange(UnionCustomMembers.CaseMembers(member, declaration, type, model, conversions, cancellationToken));
+            members.AddRange(
+                UnionCustomMembers.CaseMembers(
+                    member,
+                    declaration,
+                    type,
+                    model,
+                    conversions,
+                    cancellationToken
+                )
+            );
             if (primary && member == last)
                 members.Add(UnionCustomMembers.ValueProperty(member, model));
         }
@@ -100,20 +141,44 @@ internal static class UnionCustomForm
     /// <returns>IUnion を基底の並びの最後に足した宣言</returns>
     private static TypeDeclarationSyntax WithUnionInterface(TypeDeclarationSyntax declaration)
     {
-        var union = SyntaxFactory.SimpleBaseType(SyntaxFactory.ParseTypeName(UnionInterface).WithAdditionalAnnotations(Simplifier.Annotation));
+        var union = SyntaxFactory.SimpleBaseType(
+            SyntaxFactory
+                .ParseTypeName(UnionInterface)
+                .WithAdditionalAnnotations(Simplifier.Annotation)
+        );
         if (declaration.BaseList is { Types: var types } baseList)
         {
             var last = types[types.Count - 1];
-            return declaration.WithBaseList(baseList.WithTypes(SyntaxFactory.SeparatedList(
-                types.Replace(last, last.WithoutTrailingTrivia()).Add(union.WithTrailingTrivia(last.GetTrailingTrivia())),
-                types.GetSeparators().Append(SyntaxFactory.Token(SyntaxKind.CommaToken).WithTrailingTrivia(SyntaxFactory.Space)))));
+            return declaration.WithBaseList(
+                baseList.WithTypes(
+                    SyntaxFactory.SeparatedList(
+                        types
+                            .Replace(last, last.WithoutTrailingTrivia())
+                            .Add(union.WithTrailingTrivia(last.GetTrailingTrivia())),
+                        types
+                            .GetSeparators()
+                            .Append(
+                                SyntaxFactory
+                                    .Token(SyntaxKind.CommaToken)
+                                    .WithTrailingTrivia(SyntaxFactory.Space)
+                            )
+                    )
+                )
+            );
         }
 
         var name = declaration.TypeParameterList?.GreaterThanToken ?? declaration.Identifier;
         return declaration
             .ReplaceToken(name, name.WithTrailingTrivia(SyntaxFactory.Space))
-            .WithBaseList(SyntaxFactory.BaseList(
-                SyntaxFactory.Token(SyntaxKind.ColonToken).WithTrailingTrivia(SyntaxFactory.Space),
-                SyntaxFactory.SingletonSeparatedList<BaseTypeSyntax>(union.WithTrailingTrivia(name.TrailingTrivia))));
+            .WithBaseList(
+                SyntaxFactory.BaseList(
+                    SyntaxFactory
+                        .Token(SyntaxKind.ColonToken)
+                        .WithTrailingTrivia(SyntaxFactory.Space),
+                    SyntaxFactory.SingletonSeparatedList<BaseTypeSyntax>(
+                        union.WithTrailingTrivia(name.TrailingTrivia)
+                    )
+                )
+            );
     }
 }

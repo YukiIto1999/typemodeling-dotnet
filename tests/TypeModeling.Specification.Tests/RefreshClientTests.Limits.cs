@@ -13,10 +13,15 @@ public sealed partial class RefreshClientTests
     [Test]
     public async Task A_document_body_beyond_the_limit_stops_the_transfer()
     {
-        await using var peer = new FakePeer((path, _) => path == "/robots.txt" ? Reply.Of(200, AllowAll) : Reply.Endless(1024 * 1024));
+        await using var peer = new FakePeer(
+            (path, _) =>
+                path == "/robots.txt" ? Reply.Of(200, AllowAll) : Reply.Endless(1024 * 1024)
+        );
         using var client = new PoliteClient(Policy(peer), TextWriter.Null);
 
-        await Assert.That(async () => await client.Get(peer.At("/doc"))).Throws<InvalidDataException>();
+        await Assert
+            .That(async () => await client.Get(peer.At("/doc")))
+            .Throws<InvalidDataException>();
     }
 
     /// <summary>上限を超える robots.txt の本文での文書の取得の無い停止</summary>
@@ -24,10 +29,14 @@ public sealed partial class RefreshClientTests
     [Test]
     public async Task A_robots_body_beyond_the_limit_stops_before_any_document()
     {
-        await using var peer = new FakePeer((path, _) => path == "/robots.txt" ? Reply.Endless(64 * 1024) : Reply.Of(200, "body"));
+        await using var peer = new FakePeer(
+            (path, _) => path == "/robots.txt" ? Reply.Endless(64 * 1024) : Reply.Of(200, "body")
+        );
         using var client = new PoliteClient(Policy(peer), TextWriter.Null);
 
-        await Assert.That(async () => await client.Get(peer.At("/doc"))).Throws<InvalidDataException>();
+        await Assert
+            .That(async () => await client.Get(peer.At("/doc")))
+            .Throws<InvalidDataException>();
         await Assert.That(string.Join(",", peer.Paths)).IsEqualTo("/robots.txt");
     }
 
@@ -37,11 +46,18 @@ public sealed partial class RefreshClientTests
     public async Task Gone_with_a_sunset_reports_the_notice_and_the_failure()
     {
         const string sunset = "Wed, 30 Jun 2027 23:59:59 GMT";
-        await using var peer = new FakePeer((path, _) => path == "/robots.txt" ? Reply.Of(200, AllowAll) : Reply.Of(410, "", ("Sunset", sunset)));
+        await using var peer = new FakePeer(
+            (path, _) =>
+                path == "/robots.txt"
+                    ? Reply.Of(200, AllowAll)
+                    : Reply.Of(410, "", ("Sunset", sunset))
+        );
         using var log = new StringWriter();
         using var client = new PoliteClient(Policy(peer), log);
 
-        var failure = await Assert.That(async () => await client.Get(peer.At("/doc"))).Throws<HttpRequestException>();
+        var failure = await Assert
+            .That(async () => await client.Get(peer.At("/doc")))
+            .Throws<HttpRequestException>();
         await Assert.That(failure!.StatusCode).IsEqualTo(HttpStatusCode.Gone);
         await Assert.That(log.ToString()).Contains($"{peer.Origin}/doc: Sunset: {sunset}");
         await Assert.That(client.ExitCode).IsEqualTo(1);
@@ -53,7 +69,12 @@ public sealed partial class RefreshClientTests
     [Test]
     public async Task Unknown_json_members_are_recorded_before_the_reader_fails()
     {
-        await using var peer = new FakePeer((path, _) => path == "/robots.txt" ? Reply.Of(200, AllowAll) : Reply.Of(200, """{"releases":["1.0.0"]}"""));
+        await using var peer = new FakePeer(
+            (path, _) =>
+                path == "/robots.txt"
+                    ? Reply.Of(200, AllowAll)
+                    : Reply.Of(200, """{"releases":["1.0.0"]}""")
+        );
         using var log = new StringWriter();
         using var client = new PoliteClient(Policy(peer), log);
 

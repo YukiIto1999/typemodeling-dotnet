@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>TypeModeling.Specification.Tests</AssemblyName>
@@ -11,7 +10,11 @@
     <ProjectReference Include="../../specification/TypeModeling.Specification/TypeModeling.Specification.csproj" />
     <!-- テストメソッドの名前は仕様を表すスネークケースの文
          抑止はその名前の CA1707 だけ -->
-    <ProjectReference Include="../TypeModeling.TestNames/TypeModeling.TestNames.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference
+      Include="../TypeModeling.TestNames/TypeModeling.TestNames.csproj"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+    />
   </ItemGroup>
 
   <ItemGroup>
@@ -23,7 +26,10 @@
   <ItemGroup>
     <!-- 文書と仕様の照合が読む利用者向けの文書
          WithCulture の無効化（README.ja.md を ja の satellite assembly に分けないため） -->
-    <EmbeddedResource Include="../../README.md;../../README.ja.md;../../CHANGELOG.md" LogicalName="docs/%(Filename)%(Extension)" WithCulture="false" />
+    <EmbeddedResource
+      Include="../../README.md;../../README.ja.md;../../CHANGELOG.md"
+      LogicalName="docs/%(Filename)%(Extension)"
+      WithCulture="false"
+    />
   </ItemGroup>
-
 </Project>

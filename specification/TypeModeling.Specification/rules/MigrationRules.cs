@@ -12,7 +12,10 @@ public static class MigrationRules
         let before = Cells.FormAt(capability, upgrade.Before)
         let after = Cells.FormAt(capability, upgrade.After)
         where before is not null && after is not null && before.Id != after.Id
-        where !capability.Migrations.Any(migration => migration.From.Id == before.Id && migration.To.Id == after.Id)
+        where
+            !capability.Migrations.Any(migration =>
+                migration.From.Id == before.Id && migration.To.Id == after.Id
+            )
         select new Violation(
             nameof(FormChangesHaveMigrations),
             capability.Id,
@@ -56,46 +59,92 @@ public static class MigrationRules
     {
         var exclusions = capability
             .Migrations.Concat(capability.RetiredForms.Select(retired => retired.Migration))
-            .SelectMany(migration => migration.Exclusions.Select(exclusion => (Migration: migration, Exclusion: exclusion)))
+            .SelectMany(migration =>
+                migration.Exclusions.Select(exclusion =>
+                    (Migration: migration, Exclusion: exclusion)
+                )
+            )
             .ToArray();
-        foreach (var (migration, exclusion) in exclusions.Where(entry => CompletenessRules.Blank(entry.Exclusion.Id) || entry.Exclusion.Id.Any(char.IsWhiteSpace) || CompletenessRules.Blank(entry.Exclusion.Reason)))
+        foreach (
+            var (migration, exclusion) in exclusions.Where(entry =>
+                CompletenessRules.Blank(entry.Exclusion.Id)
+                || entry.Exclusion.Id.Any(char.IsWhiteSpace)
+                || CompletenessRules.Blank(entry.Exclusion.Reason)
+            )
+        )
         {
-            yield return new(nameof(ExclusionsExplainThemselves), capability.Id, $"移行 {migration.From.Id} → {migration.To.Id} の除外「{exclusion.Id}」の名前が空か空白を含むか、理由が無い");
+            yield return new(
+                nameof(ExclusionsExplainThemselves),
+                capability.Id,
+                $"移行 {migration.From.Id} → {migration.To.Id} の除外「{exclusion.Id}」の名前が空か空白を含むか、理由が無い"
+            );
         }
 
-        foreach (var id in exclusions.GroupBy(entry => entry.Exclusion.Id, StringComparer.Ordinal).Where(group => group.Count() > 1).Select(group => group.Key))
+        foreach (
+            var id in exclusions
+                .GroupBy(entry => entry.Exclusion.Id, StringComparer.Ordinal)
+                .Where(group => group.Count() > 1)
+                .Select(group => group.Key)
+        )
         {
-            yield return new(nameof(ExclusionsExplainThemselves), capability.Id, $"移行の除外「{id}」が重なる");
+            yield return new(
+                nameof(ExclusionsExplainThemselves),
+                capability.Id,
+                $"移行の除外「{id}」が重なる"
+            );
         }
     }
 
     private static IEnumerable<Violation> BrokenMigrations(Capability capability)
     {
-        var bandForms = capability.Bands.Select(band => Forms.FormOf(band.Provision)).OfType<Form>().Select(form => form.Id).ToHashSet();
-        var retiredForms = capability.RetiredForms.Select(retired => retired.Migration.From.Id).ToHashSet();
+        var bandForms = capability
+            .Bands.Select(band => Forms.FormOf(band.Provision))
+            .OfType<Form>()
+            .Select(form => form.Id)
+            .ToHashSet();
+        var retiredForms = capability
+            .RetiredForms.Select(retired => retired.Migration.From.Id)
+            .ToHashSet();
         var known = bandForms.Union(retiredForms).ToHashSet();
-        var migrations = capability.Migrations.Concat(capability.RetiredForms.Select(retired => retired.Migration)).ToArray();
+        var migrations = capability
+            .Migrations.Concat(capability.RetiredForms.Select(retired => retired.Migration))
+            .ToArray();
 
-        foreach (var migration in migrations.Where(migration => !known.Contains(migration.From.Id) || !bandForms.Contains(migration.To.Id) || migration.From.Id == migration.To.Id))
+        foreach (
+            var migration in migrations.Where(migration =>
+                !known.Contains(migration.From.Id)
+                || !bandForms.Contains(migration.To.Id)
+                || migration.From.Id == migration.To.Id
+            )
+        )
         {
-            yield return Broken(capability, $"移行 {migration.From.Id} → {migration.To.Id} が帯の形か撤去した形を結ばない");
+            yield return Broken(
+                capability,
+                $"移行 {migration.From.Id} → {migration.To.Id} が帯の形か撤去した形を結ばない"
+            );
         }
 
-        var duplicates = migrations.GroupBy(migration => (From: migration.From.Id, To: migration.To.Id)).Where(group => group.Count() > 1).Select(group => group.Key);
+        var duplicates = migrations
+            .GroupBy(migration => (From: migration.From.Id, To: migration.To.Id))
+            .Where(group => group.Count() > 1)
+            .Select(group => group.Key);
         foreach (var (from, to) in duplicates)
         {
             yield return Broken(capability, $"移行 {from} → {to} が重なる");
         }
 
         var malformed = capability.RetiredForms.Where(retired =>
-            bandForms.Contains(retired.Migration.From.Id) ||
-            CompletenessRules.Blank(retired.Removed) ||
-            retired.Diagnostic.DefaultLevel != DiagnosticLevel.Error ||
-            !retired.Migration.Fix.Fixes.Contains(retired.Diagnostic)
+            bandForms.Contains(retired.Migration.From.Id)
+            || CompletenessRules.Blank(retired.Removed)
+            || retired.Diagnostic.DefaultLevel != DiagnosticLevel.Error
+            || !retired.Migration.Fix.Fixes.Contains(retired.Diagnostic)
         );
         foreach (var retired in malformed)
         {
-            yield return Broken(capability, $"撤去した形 {retired.Migration.From.Id} が帯に現れるか、撤去の版が無いか、診断が Error でないか、code fix が診断を直さない");
+            yield return Broken(
+                capability,
+                $"撤去した形 {retired.Migration.From.Id} が帯に現れるか、撤去の版が無いか、診断が Error でないか、code fix が診断を直さない"
+            );
         }
     }
 
@@ -109,7 +158,9 @@ public static class MigrationRules
 
     private static HashSet<string> Reachable(Capability capability, Form start)
     {
-        var edges = capability.Migrations.Concat(capability.RetiredForms.Select(retired => retired.Migration)).ToLookup(migration => migration.From.Id, migration => migration.To.Id);
+        var edges = capability
+            .Migrations.Concat(capability.RetiredForms.Select(retired => retired.Migration))
+            .ToLookup(migration => migration.From.Id, migration => migration.To.Id);
         var reached = new HashSet<string> { start.Id };
         var pending = new Queue<string>(reached);
         while (pending.TryDequeue(out var current))
@@ -123,5 +174,6 @@ public static class MigrationRules
         return reached;
     }
 
-    private static Violation Broken(Capability capability, string detail) => new(nameof(MigrationsConnectKnownForms), capability.Id, detail);
+    private static Violation Broken(Capability capability, string detail) =>
+        new(nameof(MigrationsConnectKnownForms), capability.Id, detail);
 }

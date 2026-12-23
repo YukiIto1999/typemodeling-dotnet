@@ -17,11 +17,14 @@ internal static class SolutionProjectClosureEvaluator
         string solutionFileName,
         string configuration,
         string outputRoot,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var queue = new Queue<string>(
-            await SolutionBuildGraph.SolutionProjectPathsAsync(repoRoot, solutionFileName, cancellationToken)
-                .ConfigureAwait(false));
+            await SolutionBuildGraph
+                .SolutionProjectPathsAsync(repoRoot, solutionFileName, cancellationToken)
+                .ConfigureAwait(false)
+        );
         var visited = new HashSet<string>(StringComparer.Ordinal);
         var projects = new List<EvaluatedSolutionProject>();
 
@@ -36,7 +39,8 @@ internal static class SolutionProjectClosureEvaluator
                     projectPath,
                     configuration,
                     outputRoot,
-                    cancellationToken)
+                    cancellationToken
+                )
                 .ConfigureAwait(false);
             projects.Add(project);
             foreach (var reference in references)
@@ -44,9 +48,7 @@ internal static class SolutionProjectClosureEvaluator
         }
 
         ThrowIfDuplicateAssemblyNames(projects);
-        return projects
-            .OrderBy(project => project.ProjectPath, StringComparer.Ordinal)
-            .ToArray();
+        return projects.OrderBy(project => project.ProjectPath, StringComparer.Ordinal).ToArray();
     }
 
     /// <summary>実行中の runtime で読む出力についての project の MSBuild 評価</summary>
@@ -61,22 +63,30 @@ internal static class SolutionProjectClosureEvaluator
     /// <param name="outputRoot">隔離した build output root</param>
     /// <param name="cancellationToken">処理中止 token</param>
     /// <returns>runtime で読む出力と評価済み ProjectReference の絶対パスの非同期取得</returns>
-    private static async Task<(EvaluatedSolutionProject Project, string[] References)> EvaluateRuntimeOutputAsync(
+    private static async Task<(
+        EvaluatedSolutionProject Project,
+        string[] References
+    )> EvaluateRuntimeOutputAsync(
         string repoRoot,
         string projectPath,
         string configuration,
         string outputRoot,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         string targetFrameworks;
-        using (var evaluation = await ClosureMsBuildQuery.EvaluateAsync(
-                       repoRoot,
-                       projectPath,
-                       configuration,
-                       outputRoot,
-                       targetFramework: null,
-                       cancellationToken)
-                   .ConfigureAwait(false))
+        using (
+            var evaluation = await ClosureMsBuildQuery
+                .EvaluateAsync(
+                    repoRoot,
+                    projectPath,
+                    configuration,
+                    outputRoot,
+                    targetFramework: null,
+                    cancellationToken
+                )
+                .ConfigureAwait(false)
+        )
         {
             if (ClosureMsBuildQuery.Property(evaluation, "TargetFramework").Length > 0)
                 return Read(projectPath, evaluation);
@@ -84,13 +94,15 @@ internal static class SolutionProjectClosureEvaluator
             targetFrameworks = ClosureMsBuildQuery.Property(evaluation, "TargetFrameworks");
         }
 
-        using var nearest = await ClosureMsBuildQuery.EvaluateAsync(
+        using var nearest = await ClosureMsBuildQuery
+            .EvaluateAsync(
                 repoRoot,
                 projectPath,
                 configuration,
                 outputRoot,
                 RuntimeTargetFramework.Nearest(projectPath, targetFrameworks, Environment.Version),
-                cancellationToken)
+                cancellationToken
+            )
             .ConfigureAwait(false);
         return Read(projectPath, nearest);
     }
@@ -101,29 +113,36 @@ internal static class SolutionProjectClosureEvaluator
     /// <returns>runtime で読む出力と評価済み ProjectReference の絶対パス</returns>
     private static (EvaluatedSolutionProject Project, string[] References) Read(
         string projectPath,
-        JsonDocument evaluation) =>
-        (new EvaluatedSolutionProject(
+        JsonDocument evaluation
+    ) =>
+        (
+            new EvaluatedSolutionProject(
                 projectPath,
                 ClosureMsBuildQuery.Property(evaluation, "AssemblyName"),
-                ClosureMsBuildQuery.Property(evaluation, "TargetPath")),
-            ClosureMsBuildQuery.ProjectReferences(evaluation).ToArray());
+                ClosureMsBuildQuery.Property(evaluation, "TargetPath")
+            ),
+            ClosureMsBuildQuery.ProjectReferences(evaluation).ToArray()
+        );
 
     /// <summary>AssemblyName 重複の拒否</summary>
     /// <param name="projects">評価済み managed project 出力</param>
     private static void ThrowIfDuplicateAssemblyNames(
-        IReadOnlyList<EvaluatedSolutionProject> projects)
+        IReadOnlyList<EvaluatedSolutionProject> projects
+    )
     {
         var duplicateAssemblyNames = projects
             .GroupBy(project => project.AssemblyName, StringComparer.Ordinal)
             .Where(group => group.Count() > 1)
             .Select(group =>
-                $"{group.Key}: {string.Join(", ", group.Select(project => project.ProjectPath))}")
+                $"{group.Key}: {string.Join(", ", group.Select(project => project.ProjectPath))}"
+            )
             .ToArray();
         if (duplicateAssemblyNames.Length > 0)
         {
             throw new InvalidOperationException(
-                "managed projectのAssemblyNameが重複している:\n  " +
-                string.Join("\n  ", duplicateAssemblyNames));
+                "managed projectのAssemblyNameが重複している:\n  "
+                    + string.Join("\n  ", duplicateAssemblyNames)
+            );
         }
     }
 }

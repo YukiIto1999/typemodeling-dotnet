@@ -139,12 +139,12 @@ public sealed class ResultUsageTests
             """
         );
 
-        await Assert.That(messages).IsEquivalentTo(
-            [
+        await Assert
+            .That(messages)
+            .IsEquivalentTo([
                 "'Parse' の値は使う必要がある。理由: 失敗を見落とす。捨てる場合は discard に代入して明示する。",
                 "'Count' の値は使う必要がある。捨てる場合は discard に代入して明示する。",
-            ]
-        );
+            ]);
     }
 
     /// <summary>生成 code の source への未初期化の Result と捨てた MustUse の値の規則の不適用</summary>
@@ -183,7 +183,11 @@ public sealed class ResultUsageTests
     /// <param name="source">検査対象の C# source</param>
     /// <returns>診断の文</returns>
     private static async Task<ImmutableArray<string>> Messages(string source) =>
-        [.. (await Diagnostics(source)).Select(diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture))];
+        [
+            .. (await Diagnostics(source)).Select(diagnostic =>
+                diagnostic.GetMessage(CultureInfo.InvariantCulture)
+            ),
+        ];
 
     /// <summary>Result の analyzer を当てた診断</summary>
     /// <param name="source">検査対象の C# source</param>
@@ -200,7 +204,11 @@ public sealed class ResultUsageTests
             )
         );
         return await compilation
-            .WithAnalyzers([new ResultUsageAnalyzer(), new UninitializedUnionAnalyzer(), new MustUseAnalyzer()])
+            .WithAnalyzers([
+                new ResultUsageAnalyzer(),
+                new UninitializedUnionAnalyzer(),
+                new MustUseAnalyzer(),
+            ])
             .GetAnalyzerDiagnosticsAsync()
             .WithoutAnalyzerFailures();
     }

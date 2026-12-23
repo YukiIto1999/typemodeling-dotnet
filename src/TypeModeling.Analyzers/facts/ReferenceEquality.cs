@@ -19,7 +19,14 @@ public static class ReferenceEquality
         type switch
         {
             IArrayTypeSymbol => true,
-            INamedTypeSymbol { TypeKind: TypeKind.Class, IsRecord: false, SpecialType: SpecialType.None } named => !OverridesEquals(named) && !IsEquatableToItself(named) && !Uninhabited.Is(named),
+            INamedTypeSymbol
+            {
+                TypeKind: TypeKind.Class,
+                IsRecord: false,
+                SpecialType: SpecialType.None
+            } named => !OverridesEquals(named)
+                && !IsEquatableToItself(named)
+                && !Uninhabited.Is(named),
             _ => false,
         };
 
@@ -28,9 +35,21 @@ public static class ReferenceEquality
     /// <returns>自身か System.Object より下の基底型が Equals(object) を上書きするなら true</returns>
     private static bool OverridesEquals(INamedTypeSymbol type)
     {
-        for (var current = type; current is not null && current.SpecialType != SpecialType.System_Object; current = current.BaseType)
+        for (
+            var current = type;
+            current is not null && current.SpecialType != SpecialType.System_Object;
+            current = current.BaseType
+        )
         {
-            if (current.GetMembers("Equals").OfType<IMethodSymbol>().Any(method => method is { IsOverride: true, Parameters.Length: 1 } && method.Parameters[0].Type.SpecialType == SpecialType.System_Object))
+            if (
+                current
+                    .GetMembers("Equals")
+                    .OfType<IMethodSymbol>()
+                    .Any(method =>
+                        method is { IsOverride: true, Parameters.Length: 1 }
+                        && method.Parameters[0].Type.SpecialType == SpecialType.System_Object
+                    )
+            )
                 return true;
         }
 
@@ -42,6 +61,13 @@ public static class ReferenceEquality
     /// <returns>IEquatable&lt;自身&gt; を実装するなら true</returns>
     private static bool IsEquatableToItself(INamedTypeSymbol type) =>
         type.AllInterfaces.Any(contract =>
-            contract is { Name: "IEquatable", IsGenericType: true, ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true } }
-            && SymbolEqualityComparer.Default.Equals(contract.TypeArguments[0], type));
+            contract
+                is {
+                    Name: "IEquatable",
+                    IsGenericType: true,
+                    ContainingNamespace:
+                    { Name: "System", ContainingNamespace.IsGlobalNamespace: true }
+                }
+            && SymbolEqualityComparer.Default.Equals(contract.TypeArguments[0], type)
+        );
 }

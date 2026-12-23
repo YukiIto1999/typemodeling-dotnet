@@ -30,7 +30,8 @@ public sealed class ClosedEnumRuleTests
     [Test]
     public async Task A_closed_enum_needs_a_member_for_zero()
     {
-        var diagnostics = await Run("""
+        var diagnostics = await Run(
+            """
             using TypeModeling.Domain;
 
             [Closed]
@@ -39,7 +40,8 @@ public sealed class ClosedEnumRuleTests
                 Low = 1,
                 High = 2,
             }
-            """);
+            """
+        );
 
         await Assert.That(Active(diagnostics, "TYPMOD018").Length).IsEqualTo(1);
     }
@@ -48,36 +50,44 @@ public sealed class ClosedEnumRuleTests
     [Test]
     public async Task Only_constants_of_declared_members_convert_to_a_closed_enum()
     {
-        var diagnostics = await Run(Color + """
-            internal static class Use
-            {
-                internal static Color Zero() => 0;
-                internal static Color Member() => (Color)1;
-                internal static Color Outside() => (Color)10;
-                internal static Color Variable(int value) => (Color)value;
-                internal static Color Same(Color color) => (Color)color;
-                internal static Open OpenOutside() => (Open)10;
-            }
-            """);
+        var diagnostics = await Run(
+            Color
+                + """
+                internal static class Use
+                {
+                    internal static Color Zero() => 0;
+                    internal static Color Member() => (Color)1;
+                    internal static Color Outside() => (Color)10;
+                    internal static Color Variable(int value) => (Color)value;
+                    internal static Color Same(Color color) => (Color)color;
+                    internal static Open OpenOutside() => (Open)10;
+                }
+                """
+        );
 
-        await Assert.That(Texts(diagnostics, "TYPMOD019")).IsEquivalentTo(["(Color)10", "(Color)value"]);
+        await Assert
+            .That(Texts(diagnostics, "TYPMOD019"))
+            .IsEquivalentTo(["(Color)10", "(Color)value"]);
     }
 
     /// <summary>member に当たらない値を作る演算の TYPMOD020 と比較の許可</summary>
     [Test]
     public async Task Operators_that_may_leave_the_declared_members_are_rejected()
     {
-        var diagnostics = await Run(Color + """
-            internal static class Use
-            {
-                internal static Color NextConstant() => Color.Red + 1;
-                internal static Color NextVariable(Color color) => color + 1;
-                internal static bool Compare(Color color) => color == Color.Blue;
-                internal static Color Increment(Color color) => ++color;
-                internal static Open OpenNext(Open open) => open + 1;
-                internal static int Sum(int left, int right) => left + right;
-            }
-            """);
+        var diagnostics = await Run(
+            Color
+                + """
+                internal static class Use
+                {
+                    internal static Color NextConstant() => Color.Red + 1;
+                    internal static Color NextVariable(Color color) => color + 1;
+                    internal static bool Compare(Color color) => color == Color.Blue;
+                    internal static Color Increment(Color color) => ++color;
+                    internal static Open OpenNext(Open open) => open + 1;
+                    internal static int Sum(int left, int right) => left + right;
+                }
+                """
+        );
 
         await Assert.That(Texts(diagnostics, "TYPMOD020")).IsEquivalentTo(["color + 1", "++color"]);
     }
@@ -86,18 +96,21 @@ public sealed class ClosedEnumRuleTests
     [Test]
     public async Task An_enum_type_arm_after_every_member_is_unreachable()
     {
-        var diagnostics = await Run(Color + """
-            internal static class Use
-            {
-                internal static int Describe(Color color) => color switch
+        var diagnostics = await Run(
+            Color
+                + """
+                internal static class Use
                 {
-                    Color.Red => 1,
-                    Color.Green => 2,
-                    Color.Blue => 3,
-                    Color => 4,
-                };
-            }
-            """);
+                    internal static int Describe(Color color) => color switch
+                    {
+                        Color.Red => 1,
+                        Color.Green => 2,
+                        Color.Blue => 3,
+                        Color => 4,
+                    };
+                }
+                """
+        );
 
         await Assert.That(Active(diagnostics, "TYPMOD006").Length).IsEqualTo(1);
     }
@@ -106,6 +119,12 @@ public sealed class ClosedEnumRuleTests
     /// <param name="diagnostics">検査結果の診断</param>
     /// <param name="id">探す診断の ID</param>
     /// <returns>診断の位置の source の文字列</returns>
-    private static IEnumerable<string> Texts(System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.Diagnostic> diagnostics, string id) =>
-        Active(diagnostics, id).Select(diagnostic => diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan));
+    private static IEnumerable<string> Texts(
+        System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.Diagnostic> diagnostics,
+        string id
+    ) =>
+        Active(diagnostics, id)
+            .Select(diagnostic =>
+                diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan)
+            );
 }

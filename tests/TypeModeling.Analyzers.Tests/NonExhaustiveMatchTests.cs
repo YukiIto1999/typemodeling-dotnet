@@ -31,8 +31,12 @@ public sealed class NonExhaustiveMatchTests
             """
         );
 
-        await Assert.That(Flagged(diagnostics, "TYPMOD034")).IsEquivalentTo(["switch", "switch", "switch"]);
-        await Assert.That(Active(diagnostics, "CS8509").Concat(Active(diagnostics, "CS8524"))).IsEmpty();
+        await Assert
+            .That(Flagged(diagnostics, "TYPMOD034"))
+            .IsEquivalentTo(["switch", "switch", "switch"]);
+        await Assert
+            .That(Active(diagnostics, "CS8509").Concat(Active(diagnostics, "CS8524")))
+            .IsEmpty();
     }
 
     /// <summary>残りの arm を持つ外の非網羅の型の照合の不報告
@@ -125,14 +129,16 @@ public sealed class NonExhaustiveMatchTests
     public async Task The_defining_assembly_matches_exhaustively_without_a_remainder()
     {
         var diagnostics = await Analyze(
-            TypesSource + AttributeSource + """
+            TypesSource
+                + AttributeSource
+                + """
 
-            static class Probe
-            {
-                static int Describe(Library.Event e) => e switch { Library.Started _ => 1, Library.Stopped _ => 2 };
-                static Library.Options Make() => new Library.Options("a");
-            }
-            """
+                static class Probe
+                {
+                    static int Describe(Library.Event e) => e switch { Library.Started _ => 1, Library.Stopped _ => 2 };
+                    static Library.Options Make() => new Library.Options("a");
+                }
+                """
         );
 
         await Assert.That(Flagged(diagnostics, "TYPMOD034")).IsEmpty();

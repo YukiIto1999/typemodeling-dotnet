@@ -34,7 +34,14 @@ public static class FillerPatterns
             if (!PositionLeaves(position, context, positionLeaves))
                 return null;
 
-            leaves.AddRange(positionLeaves.Select(leaf => leaf with { Pattern = position.Path.Wrap(leaf.Pattern) }));
+            leaves.AddRange(
+                positionLeaves.Select(leaf =>
+                    leaf with
+                    {
+                        Pattern = position.Path.Wrap(leaf.Pattern),
+                    }
+                )
+            );
         }
 
         var distinct = leaves.Distinct().ToArray();
@@ -49,7 +56,11 @@ public static class FillerPatterns
     /// <param name="context">pattern を作る switch の文脈</param>
     /// <param name="leaves">部分値に当てる pattern を足す一覧</param>
     /// <returns>全ての pattern を足したら true で閉じた class の階層が上限より深ければ false</returns>
-    private static bool PositionLeaves(PatternPosition position, Context context, List<Leaf> leaves) =>
+    private static bool PositionLeaves(
+        PatternPosition position,
+        Context context,
+        List<Leaf> leaves
+    ) =>
         position.Union is { } union
             ? UnionLeaves(union, position.MatchesUnion, context, leaves)
             : Leaves(position.Type, context, leaves, 0);
@@ -67,16 +78,30 @@ public static class FillerPatterns
     /// null は default の union の Value で取りうる値
     /// そのための null の非被覆と null の arm の到達の保持
     /// </remarks>
-    private static bool UnionLeaves(INamedTypeSymbol union, bool matchesUnion, Context context, List<Leaf> leaves)
+    private static bool UnionLeaves(
+        INamedTypeSymbol union,
+        bool matchesUnion,
+        Context context,
+        List<Leaf> leaves
+    )
     {
         var caseTypes = UnionTypeSet.CaseTypes(union);
         if (!matchesUnion)
-            leaves.Add(new Leaf($"not ({string.Join(" or ", caseTypes.Select(TypeText.Render))} or null)", AfterArms: false));
+            leaves.Add(
+                new Leaf(
+                    $"not ({string.Join(" or ", caseTypes.Select(TypeText.Render))} or null)",
+                    AfterArms: false
+                )
+            );
 
         if (!caseTypes.All(caseType => Leaves(caseType, context, leaves, 0)))
             return false;
 
-        leaves.AddRange(caseTypes.Where(Uninhabited.Is).Select(caseType => new Leaf(TypeText.Render(caseType), AfterArms: true)));
+        leaves.AddRange(
+            caseTypes
+                .Where(Uninhabited.Is)
+                .Select(caseType => new Leaf(TypeText.Render(caseType), AfterArms: true))
+        );
         return true;
     }
 
@@ -94,7 +119,10 @@ public static class FillerPatterns
     /// </remarks>
     private static bool Leaves(ITypeSymbol? type, Context context, List<Leaf> leaves, int depth)
     {
-        if (context.TypeText.HasListPatterns && DomainType.Is(type, DomainType.NonEmptyListMetadataName))
+        if (
+            context.TypeText.HasListPatterns
+            && DomainType.Is(type, DomainType.NonEmptyListMetadataName)
+        )
         {
             leaves.Add(new Leaf("[]", AfterArms: false));
             return true;
@@ -106,7 +134,10 @@ public static class FillerPatterns
         var typeName = TypeText.Render(type!);
         if (closedType.TypeKind == TypeKind.Enum)
         {
-            if (!context.Opened || !NonExhaustiveTypes.IsForeign(closedType, context.Compilation.Assembly))
+            if (
+                !context.Opened
+                || !NonExhaustiveTypes.IsForeign(closedType, context.Compilation.Assembly)
+            )
                 leaves.Add(EnumLeaf(typeName, closedType));
 
             return true;
@@ -154,11 +185,21 @@ public static class FillerPatterns
             return true;
 
         var names = subtypes.Select(subtype => TypeText.Render(subtype));
-        leaves.Add(new Leaf($"{typeName} and not ({string.Join(" or ", names)})", AfterArms: false));
-        if (!subtypes.Where(ClosedTypeSet.IsClosedClass).All(subtype => Leaves(subtype, context, leaves, depth + 1)))
+        leaves.Add(
+            new Leaf($"{typeName} and not ({string.Join(" or ", names)})", AfterArms: false)
+        );
+        if (
+            !subtypes
+                .Where(ClosedTypeSet.IsClosedClass)
+                .All(subtype => Leaves(subtype, context, leaves, depth + 1))
+        )
             return false;
 
-        leaves.AddRange(subtypes.Where(Uninhabited.Is).Select(subtype => new Leaf(TypeText.Render(subtype), AfterArms: true)));
+        leaves.AddRange(
+            subtypes
+                .Where(Uninhabited.Is)
+                .Select(subtype => new Leaf(TypeText.Render(subtype), AfterArms: true))
+        );
         return true;
     }
 

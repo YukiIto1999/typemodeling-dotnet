@@ -6,5 +6,9 @@ namespace TypeModeling.Domain;
 /// 単位の合わない演算は型が合わずに compile の時の拒否
 /// 単位を外すのは Value の明示の読み出し
 /// </remarks>
-[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false, AllowMultiple = false)]
+[AttributeUsage(
+    AttributeTargets.Class | AttributeTargets.Struct,
+    Inherited = false,
+    AllowMultiple = false
+)]
 public sealed class QuantityAttribute : Attribute;

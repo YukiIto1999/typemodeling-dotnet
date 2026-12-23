@@ -35,12 +35,24 @@ public abstract class TypeMigrationFix : CodeFixProvider
     /// <returns>登録の完了</returns>
     public sealed override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
-        if (await DiagnosedTypeAsync(context.Document, context.Span, context.CancellationToken).ConfigureAwait(false) is not { } type)
+        if (
+            await DiagnosedTypeAsync(context.Document, context.Span, context.CancellationToken)
+                .ConfigureAwait(false)
+            is not { } type
+        )
             return;
 
-        var migrated = await MigrateAsync(context.Document.Project.Solution, type, context.CancellationToken).ConfigureAwait(false);
+        var migrated = await MigrateAsync(
+                context.Document.Project.Solution,
+                type,
+                context.CancellationToken
+            )
+            .ConfigureAwait(false);
         if (migrated is not null)
-            context.RegisterCodeFix(CodeAction.Create(Title, _ => Task.FromResult(migrated), EquivalenceKey), context.Diagnostics);
+            context.RegisterCodeFix(
+                CodeAction.Create(Title, _ => Task.FromResult(migrated), EquivalenceKey),
+                context.Diagnostics
+            );
     }
 
     /// <summary>型の宣言と利用の書き換え</summary>
@@ -49,7 +61,11 @@ public abstract class TypeMigrationFix : CodeFixProvider
     /// <param name="cancellationToken">取消の token</param>
     /// <returns>書き換えた solution
     /// 書き換えられない形のときの null</returns>
-    protected abstract Task<Solution?> MigrateAsync(Solution solution, INamedTypeSymbol type, CancellationToken cancellationToken);
+    protected abstract Task<Solution?> MigrateAsync(
+        Solution solution,
+        INamedTypeSymbol type,
+        CancellationToken cancellationToken
+    );
 
     /// <summary>診断の位置の書き換える型</summary>
     /// <param name="document">診断の文書</param>
@@ -58,7 +74,11 @@ public abstract class TypeMigrationFix : CodeFixProvider
     /// <returns>型
     /// 既定は位置の型名を持つ宣言の型
     /// 位置が書き換える型を示さないときの null</returns>
-    protected virtual async Task<INamedTypeSymbol?> DiagnosedTypeAsync(Document document, TextSpan span, CancellationToken cancellationToken)
+    protected virtual async Task<INamedTypeSymbol?> DiagnosedTypeAsync(
+        Document document,
+        TextSpan span,
+        CancellationToken cancellationToken
+    )
     {
         var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
         if (root?.FindToken(span.Start).Parent is not BaseTypeDeclarationSyntax declaration)
@@ -83,14 +103,26 @@ public abstract class TypeMigrationFix : CodeFixProvider
             var targets = new List<(ProjectId Project, string Name)>();
             foreach (var location in diagnostics.Select(diagnostic => diagnostic.Location))
             {
-                if (solution.GetDocument(location.SourceTree) is { } document &&
-                    await fix.DiagnosedTypeAsync(document, location.SourceSpan, fixAllContext.CancellationToken).ConfigureAwait(false) is { } type)
+                if (
+                    solution.GetDocument(location.SourceTree) is { } document
+                    && await fix.DiagnosedTypeAsync(
+                            document,
+                            location.SourceSpan,
+                            fixAllContext.CancellationToken
+                        )
+                        .ConfigureAwait(false)
+                        is { } type
+                )
                     targets.Add((document.Project.Id, MetadataName(type)));
             }
 
             return targets.Count == 0
                 ? null
-                : CodeAction.Create(fix.Title, token => ApplyAsync(solution, targets.Distinct(), token), fix.EquivalenceKey);
+                : CodeAction.Create(
+                    fix.Title,
+                    token => ApplyAsync(solution, targets.Distinct(), token),
+                    fix.EquivalenceKey
+                );
         }
 
         /// <summary>GetTypeByMetadataName で引ける型の名前</summary>
@@ -101,7 +133,9 @@ public abstract class TypeMigrationFix : CodeFixProvider
             if (type.ContainingType is { } container)
                 return MetadataName(container) + "+" + type.MetadataName;
 
-            return type.ContainingNamespace.IsGlobalNamespace ? type.MetadataName : type.ContainingNamespace.ToDisplayString() + "." + type.MetadataName;
+            return type.ContainingNamespace.IsGlobalNamespace
+                ? type.MetadataName
+                : type.ContainingNamespace.ToDisplayString() + "." + type.MetadataName;
         }
 
         /// <summary>型を一つずつ書き換えた solution</summary>
@@ -109,13 +143,24 @@ public abstract class TypeMigrationFix : CodeFixProvider
         /// <param name="targets">型を宣言した project と型の metadata 名</param>
         /// <param name="cancellationToken">取消の token</param>
         /// <returns>書き換えた solution</returns>
-        private async Task<Solution> ApplyAsync(Solution solution, IEnumerable<(ProjectId Project, string Name)> targets, CancellationToken cancellationToken)
+        private async Task<Solution> ApplyAsync(
+            Solution solution,
+            IEnumerable<(ProjectId Project, string Name)> targets,
+            CancellationToken cancellationToken
+        )
         {
             foreach (var (project, name) in targets)
             {
-                var compilation = await solution.GetProject(project)!.GetCompilationAsync(cancellationToken).ConfigureAwait(false);
-                if (compilation?.GetTypeByMetadataName(name) is { } type &&
-                    await fix.MigrateAsync(solution, type, cancellationToken).ConfigureAwait(false) is { } migrated)
+                var compilation = await solution
+                    .GetProject(project)!
+                    .GetCompilationAsync(cancellationToken)
+                    .ConfigureAwait(false);
+                if (
+                    compilation?.GetTypeByMetadataName(name) is { } type
+                    && await fix.MigrateAsync(solution, type, cancellationToken)
+                        .ConfigureAwait(false)
+                        is { } migrated
+                )
                     solution = migrated;
             }
 
@@ -130,16 +175,22 @@ public abstract class TypeMigrationFix : CodeFixProvider
             switch (context.Scope)
             {
                 case FixAllScope.Project:
-                    return await context.GetAllDiagnosticsAsync(context.Project).ConfigureAwait(false);
+                    return await context
+                        .GetAllDiagnosticsAsync(context.Project)
+                        .ConfigureAwait(false);
                 case FixAllScope.Solution:
                     var all = new List<Diagnostic>();
                     foreach (var project in context.Solution.Projects)
-                        all.AddRange(await context.GetAllDiagnosticsAsync(project).ConfigureAwait(false));
+                        all.AddRange(
+                            await context.GetAllDiagnosticsAsync(project).ConfigureAwait(false)
+                        );
                     return all;
                 default:
                     return context.Document is null
                         ? ImmutableArray<Diagnostic>.Empty
-                        : await context.GetDocumentDiagnosticsAsync(context.Document).ConfigureAwait(false);
+                        : await context
+                            .GetDocumentDiagnosticsAsync(context.Document)
+                            .ConfigureAwait(false);
             }
         }
     }

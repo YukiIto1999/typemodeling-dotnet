@@ -20,28 +20,36 @@ public sealed class ResultUnionPatternLaws
         var tested = new Result<int, string>[1].Single();
         await Assert.That(tested is null).IsTrue();
         await Assert.That(tested is not null).IsFalse();
-        await Assert.That(tested switch
-        {
-            null => "uninitialized",
-            Succeeded<int> => "succeeded",
-            Failed<string> => "failed",
-        }).IsEqualTo("uninitialized");
+        await Assert
+            .That(
+                tested switch
+                {
+                    null => "uninitialized",
+                    Succeeded<int> => "succeeded",
+                    Failed<string> => "failed",
+                }
+            )
+            .IsEqualTo("uninitialized");
 
         var uninitialized = new Result<int, string>[1].Single();
         _ = Expect.Throws<InvalidOperationException>(() => uninitialized is Succeeded<int>);
         _ = Expect.Throws<InvalidOperationException>(() => uninitialized is Failed<string>);
-        _ = Expect.Throws<InvalidOperationException>(() => uninitialized switch
-        {
-            Succeeded<int> succeeded => succeeded.Value,
-            Failed<string> failed => failed.Failure.Length,
-        });
+        _ = Expect.Throws<InvalidOperationException>(() =>
+            uninitialized switch
+            {
+                Succeeded<int> succeeded => succeeded.Value,
+                Failed<string> failed => failed.Failure.Length,
+            }
+        );
         // 残りの arm を持つ照合での未初期化の結果の送出の観測
 #pragma warning disable TYPMOD021
-        _ = Expect.Throws<InvalidOperationException>(() => uninitialized switch
-        {
-            Succeeded<int> succeeded => succeeded.Value,
-            _ => 0,
-        });
+        _ = Expect.Throws<InvalidOperationException>(() =>
+            uninitialized switch
+            {
+                Succeeded<int> succeeded => succeeded.Value,
+                _ => 0,
+            }
+        );
         _ = Expect.Throws<InvalidOperationException>(() =>
         {
             switch (uninitialized)
@@ -63,7 +71,12 @@ public sealed class ResultUnionPatternLaws
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Matching))]
     public async Task Case_patterns_do_not_match_a_result_boxed_as_object()
     {
-        object[] boxed = [(Result<int, string>)Result.Succeeded(1), (Result<int, string>)Result.Failed("e"), new Result<int, string>[1].Single()];
+        object[] boxed =
+        [
+            (Result<int, string>)Result.Succeeded(1),
+            (Result<int, string>)Result.Failed("e"),
+            new Result<int, string>[1].Single(),
+        ];
         foreach (var value in boxed)
         {
             await Assert.That(value is Succeeded<int> or Failed<string>).IsFalse();
@@ -71,8 +84,17 @@ public sealed class ResultUnionPatternLaws
         }
 
 #if NET11_0_OR_GREATER
-        await Assert.That(boxed[0] is Result<int, string> succeeded && succeeded is Succeeded<int> { Value: 1 }).IsTrue();
-        await Assert.That(boxed[1] is Result<int, string> failed && failed is Failed<string> { Failure: "e" }).IsTrue();
+        await Assert
+            .That(
+                boxed[0] is Result<int, string> succeeded
+                    && succeeded is Succeeded<int> { Value: 1 }
+            )
+            .IsTrue();
+        await Assert
+            .That(
+                boxed[1] is Result<int, string> failed && failed is Failed<string> { Failure: "e" }
+            )
+            .IsTrue();
 #endif
     }
 }

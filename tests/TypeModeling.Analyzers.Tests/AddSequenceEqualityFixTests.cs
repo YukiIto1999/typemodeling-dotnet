@@ -20,7 +20,12 @@ namespace TypeModeling.Analyzers.Tests;
 public sealed partial class AddSequenceEqualityFixTests
 {
     private static readonly ImmutableArray<MetadataReference> References =
-        [.. CompilationReferences.Platform, MetadataReference.CreateFromFile(typeof(TypeModeling.Domain.EquatableAttribute).Assembly.Location)];
+    [
+        .. CompilationReferences.Platform,
+        MetadataReference.CreateFromFile(
+            typeof(TypeModeling.Domain.EquatableAttribute).Assembly.Location
+        ),
+    ];
 
     /// <summary>書いた等価の検査
     /// 期待と違う比較があるときのその比較の名前の戻り値</summary>
@@ -49,7 +54,9 @@ public sealed partial class AddSequenceEqualityFixTests
     [Arguments("public sealed record Tagged(Tag Label, int[] Points) : Shape;")]
     [Arguments("public sealed record Grid(int[][] Rows) : Shape;")]
     [Arguments("public sealed record Labels(List<Tag> Items) : Shape;")]
-    [Arguments("public sealed record Hashed(int[] Points) : Shape { public override int GetHashCode() => 0; }")]
+    [Arguments(
+        "public sealed record Hashed(int[] Points) : Shape { public override int GetHashCode() => 0; }"
+    )]
     public async Task Fix_is_not_offered_when_structure_is_unknown(string declaration)
     {
         var source = $$"""
@@ -64,7 +71,11 @@ public sealed partial class AddSequenceEqualityFixTests
             {{declaration}}
             """;
 
-        var (migrated, failure) = await CodeFixApplication.Apply(new FixSources(source, null), SpecifiedFixes.AddSequenceEquality, Environment(LanguageVersion.CSharp14));
+        var (migrated, failure) = await CodeFixApplication.Apply(
+            new FixSources(source, null),
+            SpecifiedFixes.AddSequenceEquality,
+            Environment(LanguageVersion.CSharp14)
+        );
 
         await Assert.That(migrated).IsNull();
         await Assert.That(failure).Contains("に TypeModeling.AddSequenceEquality を提示しない");
@@ -77,16 +88,25 @@ public sealed partial class AddSequenceEqualityFixTests
             new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable,
-                generalDiagnosticOption: ReportDiagnostic.Error),
+                generalDiagnosticOption: ReportDiagnostic.Error
+            ),
             References,
-            [new UnionGenerator().AsSourceGenerator(), new DerivationGenerator().AsSourceGenerator()],
+            [
+                new UnionGenerator().AsSourceGenerator(),
+                new DerivationGenerator().AsSourceGenerator(),
+            ],
             [new CaseShapeAnalyzer(), new DerivationAnalyzer()],
-            [new AddSequenceEqualityFix()]);
+            [new AddSequenceEqualityFix()]
+        );
 
     /// <summary>code fix を診断が尽きるまで適用した source</summary>
     private static async Task<string> Fix(string source, FixEnvironment environment)
     {
-        var (migrated, failure) = await CodeFixApplication.Apply(new FixSources(source, null), SpecifiedFixes.AddSequenceEquality, environment);
+        var (migrated, failure) = await CodeFixApplication.Apply(
+            new FixSources(source, null),
+            SpecifiedFixes.AddSequenceEquality,
+            environment
+        );
         if (failure is not null)
             throw new InvalidOperationException(failure);
 
@@ -100,8 +120,14 @@ public sealed partial class AddSequenceEqualityFixTests
         if (errors.Length > 0)
             return string.Join("\n", errors);
 
-        var compilation = CSharpCompilation.Create("Probe", [CSharpSyntaxTree.ParseText(source, environment.ParseOptions)], environment.References, environment.CompilationOptions);
-        CSharpGeneratorDriver.Create(environment.Generators, parseOptions: environment.ParseOptions)
+        var compilation = CSharpCompilation.Create(
+            "Probe",
+            [CSharpSyntaxTree.ParseText(source, environment.ParseOptions)],
+            environment.References,
+            environment.CompilationOptions
+        );
+        CSharpGeneratorDriver
+            .Create(environment.Generators, parseOptions: environment.ParseOptions)
             .RunGeneratorsAndUpdateCompilation(compilation, out var generated, out _);
         using var image = new MemoryStream();
         var emitted = generated.Emit(image);

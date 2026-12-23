@@ -38,8 +38,13 @@ public sealed class AddNullArmFix : CodeFixProvider
     /// <returns>登録の完了</returns>
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
-        var root = await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
-        if (root?.FindToken(context.Span.Start).Parent is not SwitchExpressionSyntax { Arms.Count: > 0 } switchExpression)
+        var root = await context
+            .Document.GetSyntaxRootAsync(context.CancellationToken)
+            .ConfigureAwait(false);
+        if (
+            root?.FindToken(context.Span.Start).Parent
+            is not SwitchExpressionSyntax { Arms.Count: > 0 } switchExpression
+        )
             return;
 
         foreach (var diagnostic in context.Diagnostics)
@@ -48,9 +53,19 @@ public sealed class AddNullArmFix : CodeFixProvider
             context.RegisterCodeFix(
                 CodeAction.Create(
                     Title,
-                    _ => Task.FromResult(context.Document.WithSyntaxRoot(root.ReplaceNode(switchExpression, WithNullArm(switchExpression, pattern)))),
-                    EquivalenceKey),
-                diagnostic);
+                    _ =>
+                        Task.FromResult(
+                            context.Document.WithSyntaxRoot(
+                                root.ReplaceNode(
+                                    switchExpression,
+                                    WithNullArm(switchExpression, pattern)
+                                )
+                            )
+                        ),
+                    EquivalenceKey
+                ),
+                diagnostic
+            );
         }
     }
 
@@ -59,23 +74,36 @@ public sealed class AddNullArmFix : CodeFixProvider
     /// <param name="pattern">扱わない null の値に当たる入力全体への pattern</param>
     /// <returns>最後の arm と同じ字下げで null の arm を足した switch 式
     /// 後ろの comma の有無は元のとおり</returns>
-    private static SwitchExpressionSyntax WithNullArm(SwitchExpressionSyntax switchExpression, string pattern)
+    private static SwitchExpressionSyntax WithNullArm(
+        SwitchExpressionSyntax switchExpression,
+        string pattern
+    )
     {
         var arms = switchExpression.Arms;
         var last = arms[arms.Count - 1];
         var separators = arms.GetSeparators().ToList();
-        var nullArm = ExhaustivenessProbe.Arms([pattern], "throw new global::System.NotImplementedException()")[0]
+        var nullArm = ExhaustivenessProbe
+            .Arms([pattern], "throw new global::System.NotImplementedException()")[0]
             .NormalizeWhitespace()
             .WithLeadingTrivia(last.GetLeadingTrivia());
         if (separators.Count == arms.Count)
         {
             var trailing = separators[separators.Count - 1];
-            separators.Add(SyntaxFactory.Token(SyntaxKind.CommaToken).WithTrailingTrivia(trailing.TrailingTrivia));
-            return switchExpression.WithArms(SyntaxFactory.SeparatedList(arms.Add(nullArm), separators));
+            separators.Add(
+                SyntaxFactory
+                    .Token(SyntaxKind.CommaToken)
+                    .WithTrailingTrivia(trailing.TrailingTrivia)
+            );
+            return switchExpression.WithArms(
+                SyntaxFactory.SeparatedList(arms.Add(nullArm), separators)
+            );
         }
 
-        separators.Add(SyntaxFactory.Token(SyntaxKind.CommaToken).WithTrailingTrivia(last.GetTrailingTrivia()));
-        var nodes = arms.Replace(last, last.WithoutTrailingTrivia()).Add(nullArm.WithTrailingTrivia(last.GetTrailingTrivia()));
+        separators.Add(
+            SyntaxFactory.Token(SyntaxKind.CommaToken).WithTrailingTrivia(last.GetTrailingTrivia())
+        );
+        var nodes = arms.Replace(last, last.WithoutTrailingTrivia())
+            .Add(nullArm.WithTrailingTrivia(last.GetTrailingTrivia()));
         return switchExpression.WithArms(SyntaxFactory.SeparatedList(nodes, separators));
     }
 }

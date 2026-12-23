@@ -20,21 +20,28 @@ internal static class RuntimeTargetFramework
     /// <param name="runtimeVersion">実行中の runtime の version</param>
     /// <returns>選んだ target framework</returns>
     /// <exception cref="InvalidOperationException">runtime で読める target framework が無い</exception>
-    internal static string Nearest(string projectPath, string targetFrameworks, Version runtimeVersion)
+    internal static string Nearest(
+        string projectPath,
+        string targetFrameworks,
+        Version runtimeVersion
+    )
     {
         var runtime = new Version(runtimeVersion.Major, runtimeVersion.Minor);
         return targetFrameworks
-                .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Select(targetFramework => Candidate.Parse(targetFramework))
-                .OfType<Candidate>()
-                .Where(candidate => candidate.Version <= (candidate.IsNetCore ? runtime : NetStandardLimit))
-                .OrderByDescending(candidate => candidate.IsNetCore)
-                .ThenByDescending(candidate => candidate.Version)
-                .ThenBy(candidate => candidate.HasPlatform)
-                .Select(candidate => candidate.TargetFramework)
-                .FirstOrDefault()
+            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(targetFramework => Candidate.Parse(targetFramework))
+            .OfType<Candidate>()
+            .Where(candidate =>
+                candidate.Version <= (candidate.IsNetCore ? runtime : NetStandardLimit)
+            )
+            .OrderByDescending(candidate => candidate.IsNetCore)
+            .ThenByDescending(candidate => candidate.Version)
+            .ThenBy(candidate => candidate.HasPlatform)
+            .Select(candidate => candidate.TargetFramework)
+            .FirstOrDefault()
             ?? throw new InvalidOperationException(
-                $"{projectPath} の TargetFrameworks ({targetFrameworks}) に、実行中の runtime (.NET {runtime}) で読める target framework が無い。");
+                $"{projectPath} の TargetFrameworks ({targetFrameworks}) に、実行中の runtime (.NET {runtime}) で読める target framework が無い。"
+            );
     }
 
     /// <summary>.NET Core 系か .NET Standard の target framework</summary>
@@ -46,7 +53,8 @@ internal static class RuntimeTargetFramework
         string TargetFramework,
         bool IsNetCore,
         Version Version,
-        bool HasPlatform)
+        bool HasPlatform
+    )
     {
         /// <summary>
         /// target framework の接頭辞と .NET Core 系であることの対
@@ -68,8 +76,9 @@ internal static class RuntimeTargetFramework
         internal static Candidate? Parse(string targetFramework)
         {
             var separator = targetFramework.IndexOf('-', StringComparison.Ordinal);
-            var framework = (separator < 0 ? targetFramework : targetFramework[..separator])
-                .ToLowerInvariant();
+            var framework = (
+                separator < 0 ? targetFramework : targetFramework[..separator]
+            ).ToLowerInvariant();
             foreach (var (prefix, isNetCore) in Families)
             {
                 if (!framework.StartsWith(prefix, StringComparison.Ordinal))

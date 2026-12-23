@@ -15,7 +15,8 @@ public static class ValueObjectContract
     internal const string AttributeMetadataName = "TypeModeling.Domain.ValueObjectAttribute";
 
     /// <summary>旧形の record に付ける基底値の型を型引数に取る ValueObject 属性の metadata 名</summary>
-    public const string RecordFormAttributeMetadataName = "TypeModeling.Domain.ValueObjectAttribute`1";
+    public const string RecordFormAttributeMetadataName =
+        "TypeModeling.Domain.ValueObjectAttribute`1";
 
     /// <summary>順序の生成を求める Comparable 属性の metadata 名</summary>
     public const string ComparableAttributeMetadataName = "TypeModeling.Domain.ComparableAttribute";
@@ -64,10 +65,16 @@ public static class ValueObjectContract
     /// compilation が解決できなければ null</param>
     /// <returns>属性の適用
     /// 付いていなければ null</returns>
-    internal static AttributeData? Application(INamedTypeSymbol type, INamedTypeSymbol? attribute) =>
+    internal static AttributeData? Application(
+        INamedTypeSymbol type,
+        INamedTypeSymbol? attribute
+    ) =>
         attribute is null
             ? null
-            : type.GetAttributes().FirstOrDefault(data => SymbolEqualityComparer.Default.Equals(data.AttributeClass, attribute));
+            : type.GetAttributes()
+                .FirstOrDefault(data =>
+                    SymbolEqualityComparer.Default.Equals(data.AttributeClass, attribute)
+                );
 
     /// <summary>検証の入口の署名かの判定</summary>
     /// <param name="method">判定対象の method</param>
@@ -76,17 +83,21 @@ public static class ValueObjectContract
     /// compilation が解決できなければ null</param>
     /// <returns>public static で型引数を持たず値渡しの引数を一つ以上取り Result&lt;自身, 失敗&gt; を返す Parse のときの true</returns>
     /// <remarks>引数一つは基底値一つの形・二つ以上は引数の列が field の列になる複数 field の形</remarks>
-    internal static bool IsParse(IMethodSymbol method, INamedTypeSymbol type, INamedTypeSymbol? result) =>
-        method is
-        {
-            Name: ParseName,
-            MethodKind: MethodKind.Ordinary,
-            IsStatic: true,
-            Arity: 0,
-            DeclaredAccessibility: Accessibility.Public,
-            Parameters.IsEmpty: false,
-            ReturnType: INamedTypeSymbol returned,
-        }
+    internal static bool IsParse(
+        IMethodSymbol method,
+        INamedTypeSymbol type,
+        INamedTypeSymbol? result
+    ) =>
+        method
+            is {
+                Name: ParseName,
+                MethodKind: MethodKind.Ordinary,
+                IsStatic: true,
+                Arity: 0,
+                DeclaredAccessibility: Accessibility.Public,
+                Parameters.IsEmpty: false,
+                ReturnType: INamedTypeSymbol returned,
+            }
         && method.Parameters.All(static parameter => parameter.RefKind == RefKind.None)
         && result is not null
         && SymbolEqualityComparer.Default.Equals(returned.OriginalDefinition, result)
@@ -148,15 +159,20 @@ public static class ValueObjectContract
                 DeclaredAccessibility: Accessibility.Private,
             }
         && constructor.Parameters.Length == fields.Count
-        && constructor.Parameters.Select((parameter, index) => (parameter, index)).All(pair =>
-            pair.parameter.RefKind == RefKind.None
-            && SymbolEqualityComparer.Default.Equals(pair.parameter.Type, fields[pair.index]));
+        && constructor
+            .Parameters.Select((parameter, index) => (parameter, index))
+            .All(pair =>
+                pair.parameter.RefKind == RefKind.None
+                && SymbolEqualityComparer.Default.Equals(pair.parameter.Type, fields[pair.index])
+            );
 
     /// <summary>複数 field の形の Parse の引数から作る property の名前</summary>
     /// <param name="parameter">Parse の引数</param>
     /// <returns>引数の名前の先頭を大文字にした名前</returns>
     internal static string FieldName(IParameterSymbol parameter) =>
-        parameter.Name.Length == 0 ? parameter.Name : char.ToUpperInvariant(parameter.Name[0]) + parameter.Name.Substring(1);
+        parameter.Name.Length == 0
+            ? parameter.Name
+            : char.ToUpperInvariant(parameter.Name[0]) + parameter.Name.Substring(1);
 
     /// <summary>generator が値オブジェクトに出力する公開の property の名前</summary>
     /// <param name="parse">検証の入口</param>

@@ -7,4 +7,5 @@ namespace TypeModeling.Testing.Closure;
 internal sealed record EvaluatedSolutionProject(
     string ProjectPath,
     string AssemblyName,
-    string TargetPath);
+    string TargetPath
+);

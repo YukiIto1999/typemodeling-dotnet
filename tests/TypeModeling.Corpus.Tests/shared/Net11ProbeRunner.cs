@@ -28,7 +28,9 @@ internal sealed class Net11ProbeRunner
     private readonly StringBuilder _errorTail = new();
 
     /// <summary>標準エラー出力の終端で完了する task</summary>
-    private readonly TaskCompletionSource _errorClosed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource _errorClosed = new(
+        TaskCreationOptions.RunContinuationsAsynchronously
+    );
 
     /// <summary>末尾より前を捨てた標準エラー出力の有無</summary>
     private bool _errorTruncated;
@@ -123,7 +125,9 @@ internal sealed class Net11ProbeRunner
 
         using (var grace = new CancellationTokenSource(StopLimit))
         {
-            await _process.WaitForExitAsync(grace.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            await _process
+                .WaitForExitAsync(grace.Token)
+                .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
 
         if (!_process.HasExited && KillTree() is { } kill)
@@ -137,7 +141,8 @@ internal sealed class Net11ProbeRunner
             await Collect(pending, "標準出力の読み取り", failures).ConfigureAwait(false);
         }
 
-        await Collect(_errorClosed.Task, "標準エラー出力の読み取り", failures).ConfigureAwait(false);
+        await Collect(_errorClosed.Task, "標準エラー出力の読み取り", failures)
+            .ConfigureAwait(false);
         _process.Dispose();
         return failures.Count == 0 ? ErrorTail() : throw new AggregateException(failures);
     }
@@ -152,7 +157,11 @@ internal sealed class Net11ProbeRunner
         await task.WaitAsync(StopLimit).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         if (!task.IsCompleted)
         {
-            failures.Add(new TimeoutException($"net11.0 の実行役の{stage}が {StopLimit} 以内に終わらなかった"));
+            failures.Add(
+                new TimeoutException(
+                    $"net11.0 の実行役の{stage}が {StopLimit} 以内に終わらなかった"
+                )
+            );
         }
         else if (task.Exception is { } exception)
         {
@@ -169,7 +178,12 @@ internal sealed class Net11ProbeRunner
             _process.Kill(entireProcessTree: true);
             return null;
         }
-        catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception or AggregateException)
+        catch (Exception exception)
+            when (exception
+                    is InvalidOperationException
+                        or System.ComponentModel.Win32Exception
+                        or AggregateException
+            )
         {
             return exception;
         }

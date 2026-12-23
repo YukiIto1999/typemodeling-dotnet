@@ -18,7 +18,8 @@ internal static class DotnetProcess
         string workingDirectory,
         IReadOnlyList<string> arguments,
         int timeoutMilliseconds,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var startInfo = new ProcessStartInfo(HostExecutables.Dotnet())
         {

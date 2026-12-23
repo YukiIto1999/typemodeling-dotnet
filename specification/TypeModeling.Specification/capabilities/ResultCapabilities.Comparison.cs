@@ -17,7 +17,8 @@ public static partial class ResultCapabilities
             Comparisons.Behavior,
             Comparisons.Trait,
         ],
-        Semantics = "二つの Result は同じ case を持ち、その値が等しいときに等しい。等しい Result は同じハッシュ値を持ち、== と != は Equals と一致する。",
+        Semantics =
+            "二つの Result は同じ case を持ち、その値が等しいときに等しい。等しい Result は同じハッシュ値を持ち、== と != は Equals と一致する。",
         Bands = Library(
             "StructuralEquality",
             "public bool Equals(Result<TValue, TFailure> other); public override int GetHashCode(); "
@@ -32,8 +33,15 @@ public static partial class ResultCapabilities
     {
         Group = Group.Result,
         Aspect = Aspect.RuntimeBehavior,
-        References = [Rust("impl-PartialOrd-for-Result%3CT,+E%3E"), Rust("impl-Ord-for-Result%3CT,+E%3E"), Comparisons.Behavior, Comparisons.Trait],
-        Semantics = "Result は Succeeded を Failed より前に置き、同じ case どうしはその値の順序で比べる。順序は成功と失敗の型がともに比較できるときだけ定まり、<、<=、>、>= は CompareTo と一致する。",
+        References =
+        [
+            Rust("impl-PartialOrd-for-Result%3CT,+E%3E"),
+            Rust("impl-Ord-for-Result%3CT,+E%3E"),
+            Comparisons.Behavior,
+            Comparisons.Trait,
+        ],
+        Semantics =
+            "Result は Succeeded を Failed より前に置き、同じ case どうしはその値の順序で比べる。順序は成功と失敗の型がともに比較できるときだけ定まり、<、<=、>、>= は CompareTo と一致する。",
         Bands = Spans.Everywhere(
             new Provision.ByAlternative(
                 new Form(

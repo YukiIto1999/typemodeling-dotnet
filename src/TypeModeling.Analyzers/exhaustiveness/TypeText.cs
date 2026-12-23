@@ -26,7 +26,8 @@ public sealed class TypeText(SemanticModel model, int position)
 
     /// <summary>switch の位置の言語が list pattern を持つか</summary>
     internal bool HasListPatterns =>
-        model.SyntaxTree.Options is CSharpParseOptions { LanguageVersion: >= LanguageVersion.CSharp11 };
+        model.SyntaxTree.Options
+            is CSharpParseOptions { LanguageVersion: >= LanguageVersion.CSharp11 };
 
     /// <summary>型 pattern に書く型の名前</summary>
     /// <param name="type">名前にする型</param>

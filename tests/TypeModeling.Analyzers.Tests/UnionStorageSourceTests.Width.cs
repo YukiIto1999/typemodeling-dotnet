@@ -22,29 +22,32 @@ public sealed partial class UnionStorageSourceTests
     public async Task Every_value_type_case_round_trips_across_the_byte_tag_boundary(int count)
     {
         var last = $"S{count - 1}";
-        var failures = Execute(WideUnion(count) + $$"""
+        var failures = Execute(
+            WideUnion(count)
+                + $$"""
 
-            public static class Check
-            {
-                public static string Run()
+                public static class Check
                 {
-                    var failures = new System.Collections.Generic.List<string>();
-                    var first = new Wide(new S0(1));
-                    var final = new Wide(new {{last}}(42));
-                    if (!final.HasValue || !(final.Value is {{last}} boxed) || boxed.Mark != 42)
-                        failures.Add("Value of the last case");
-                    if (!final.TryGetValue(out {{last}} got) || got.Mark != 42)
-                        failures.Add("TryGetValue of the last case");
-                    if (final.TryGetValue(out S{{count - 2}} _) || final.TryGetValue(out S0 _))
-                        failures.Add("TryGetValue of another case on the last case");
-                    if (!first.TryGetValue(out S0 head) || head.Mark != 1 || first.TryGetValue(out {{last}} _))
-                        failures.Add("TryGetValue on the first case");
-                    if (default(Wide).HasValue || default(Wide).Value is not null || default(Wide).TryGetValue(out {{last}} _))
-                        failures.Add("default");
-                    return string.Join(", ", failures);
+                    public static string Run()
+                    {
+                        var failures = new System.Collections.Generic.List<string>();
+                        var first = new Wide(new S0(1));
+                        var final = new Wide(new {{last}}(42));
+                        if (!final.HasValue || !(final.Value is {{last}} boxed) || boxed.Mark != 42)
+                            failures.Add("Value of the last case");
+                        if (!final.TryGetValue(out {{last}} got) || got.Mark != 42)
+                            failures.Add("TryGetValue of the last case");
+                        if (final.TryGetValue(out S{{count - 2}} _) || final.TryGetValue(out S0 _))
+                            failures.Add("TryGetValue of another case on the last case");
+                        if (!first.TryGetValue(out S0 head) || head.Mark != 1 || first.TryGetValue(out {{last}} _))
+                            failures.Add("TryGetValue on the first case");
+                        if (default(Wide).HasValue || default(Wide).Value is not null || default(Wide).TryGetValue(out {{last}} _))
+                            failures.Add("default");
+                        return string.Join(", ", failures);
+                    }
                 }
-            }
-            """);
+                """
+        );
 
         await Assert.That(failures).IsEmpty();
     }
@@ -67,11 +70,20 @@ public sealed partial class UnionStorageSourceTests
     {
         var builder = new StringBuilder("using System.Runtime.CompilerServices;\n\n");
         for (var index = 0; index < count; index++)
-            builder.AppendLine(CultureInfo.InvariantCulture, $"public readonly struct S{index} {{ public S{index}(int mark) => Mark = mark; public int Mark {{ get; }} }}");
+            builder.AppendLine(
+                CultureInfo.InvariantCulture,
+                $"public readonly struct S{index} {{ public S{index}(int mark) => Mark = mark; public int Mark {{ get; }} }}"
+            );
 
-        builder.AppendLine("[Union]").AppendLine("public readonly partial struct Wide").AppendLine("{");
+        builder
+            .AppendLine("[Union]")
+            .AppendLine("public readonly partial struct Wide")
+            .AppendLine("{");
         for (var index = 0; index < count; index++)
-            builder.AppendLine(CultureInfo.InvariantCulture, $"    partial void Case(S{index} value);");
+            builder.AppendLine(
+                CultureInfo.InvariantCulture,
+                $"    partial void Case(S{index} value);"
+            );
 
         return builder.AppendLine("}").ToString();
     }
@@ -83,7 +95,10 @@ public sealed partial class UnionStorageSourceTests
     private static string Execute(string source)
     {
         var compilation = Generate(source, LanguageVersion.CSharp14);
-        var problems = compilation.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning).ToArray();
+        var problems = compilation
+            .GetDiagnostics()
+            .Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning)
+            .ToArray();
         if (problems.Length > 0)
             return string.Join("\n", problems.Take(5));
 

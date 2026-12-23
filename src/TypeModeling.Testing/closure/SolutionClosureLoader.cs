@@ -23,43 +23,49 @@ public static class SolutionClosureLoader
     /// </exception>
     public static async Task<LoadedSolutionClosure> LoadAsync(
         SolutionClosureScan scan,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         cancellationToken.ThrowIfCancellationRequested();
         var repoRoot = Path.GetFullPath(scan.RepoRoot);
-        var expectedProjectPaths = await SolutionBuildGraph.DeclaredProjectPathsAsync(
+        var expectedProjectPaths = await SolutionBuildGraph
+            .DeclaredProjectPathsAsync(
                 repoRoot,
                 scan.SolutionFileName,
                 scan.Configuration,
-                cancellationToken)
+                cancellationToken
+            )
             .ConfigureAwait(false);
         var outputRoot = SolutionOutputRoot.Create();
-        await SolutionBuilder.EnsureRestoredAsync(
+        await SolutionBuilder
+            .EnsureRestoredAsync(
                 repoRoot,
                 scan.SolutionFileName,
                 expectedProjectPaths,
-                cancellationToken)
+                cancellationToken
+            )
             .ConfigureAwait(false);
-        await SolutionBuilder.BuildAsync(
+        await SolutionBuilder
+            .BuildAsync(
                 repoRoot,
                 scan.SolutionFileName,
                 scan.Configuration,
                 outputRoot,
-                cancellationToken)
+                cancellationToken
+            )
             .ConfigureAwait(false);
-        var evaluatedProjects = await SolutionProjectClosureEvaluator.EvaluateAsync(
+        var evaluatedProjects = await SolutionProjectClosureEvaluator
+            .EvaluateAsync(
                 repoRoot,
                 scan.SolutionFileName,
                 scan.Configuration,
                 outputRoot,
-                cancellationToken)
+                cancellationToken
+            )
             .ConfigureAwait(false);
         var projects = SolutionAssemblyLoader.LoadProjects(evaluatedProjects);
         var reflectionTypes = SolutionAssemblyLoader.GetReflectionTypes(projects);
-        var closure = new LoadedSolutionClosure(
-            expectedProjectPaths,
-            projects,
-            reflectionTypes);
+        var closure = new LoadedSolutionClosure(expectedProjectPaths, projects, reflectionTypes);
         LoadedSolutionClosureValidator.Validate(closure);
         return closure;
     }

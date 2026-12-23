@@ -9,7 +9,10 @@ namespace TypeModeling.Analysis.Tests;
 /// <remarks>旧 inventory が検出していた analyzer の届かない project に当たる部分
 /// 実行時の test に戻さない build の失敗による封じ</remarks>
 [NotInParallel]
-[Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.SolutionCoverage))]
+[Verifies(
+    typeof(AnalysisIntegrityCapabilities),
+    nameof(AnalysisIntegrityCapabilities.SolutionCoverage)
+)]
 public sealed class ReachTests
 {
     /// <summary>SDK の props より前に ImportDirectoryBuildProps を false にして取り込みを外した project</summary>

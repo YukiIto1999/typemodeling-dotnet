@@ -14,10 +14,12 @@ namespace TypeModeling.Analyzers.Facts;
 public static class UnionTypeSet
 {
     /// <summary>union 型を示す属性の metadata 名</summary>
-    public const string UnionAttributeMetadataName = "System.Runtime.CompilerServices.UnionAttribute";
+    public const string UnionAttributeMetadataName =
+        "System.Runtime.CompilerServices.UnionAttribute";
 
     /// <summary>compiler や generator が作った member を示す属性の metadata 名</summary>
-    internal const string CompilerGeneratedAttributeMetadataName = "System.Runtime.CompilerServices.CompilerGeneratedAttribute";
+    internal const string CompilerGeneratedAttributeMetadataName =
+        "System.Runtime.CompilerServices.CompilerGeneratedAttribute";
 
     /// <summary>union の内容を参照する property の名前</summary>
     public const string ValuePropertyName = "Value";
@@ -32,14 +34,20 @@ public static class UnionTypeSet
     /// <param name="type">判定対象の型</param>
     /// <returns>UnionAttribute を持つ class か struct なら true</returns>
     public static bool IsUnion(ITypeSymbol? type) =>
-        type is INamedTypeSymbol { TypeKind: TypeKind.Struct or TypeKind.Class } named &&
-        (named.OriginalDefinition.GetAttributes().Any(attribute =>
-            attribute.AttributeClass?.ToDisplayString() == UnionAttributeMetadataName) ||
-         IsLanguageUnion(named));
+        type is INamedTypeSymbol { TypeKind: TypeKind.Struct or TypeKind.Class } named
+        && (
+            named
+                .OriginalDefinition.GetAttributes()
+                .Any(attribute =>
+                    attribute.AttributeClass?.ToDisplayString() == UnionAttributeMetadataName
+                ) || IsLanguageUnion(named)
+        );
 
     /// <summary>C# 15 の union 宣言での compiler による暗黙の Value</summary>
     internal static bool IsLanguageUnion(INamedTypeSymbol type) =>
-        type.OriginalDefinition.GetMembers(ValuePropertyName).Any(member => member is IPropertySymbol { IsImplicitlyDeclared: true });
+        type
+            .OriginalDefinition.GetMembers(ValuePropertyName)
+            .Any(member => member is IPropertySymbol { IsImplicitlyDeclared: true });
 
     /// <summary>case 型を並べる宣言(C# 15 の union 宣言と [Union] の宣言の形)から作った union 型かの判定</summary>
     /// <param name="union">union 型</param>
@@ -49,9 +57,16 @@ public static class UnionTypeSet
     internal static bool IsDeclaredUnion(INamedTypeSymbol union)
     {
         var constructors = union.InstanceConstructors.Where(IsCreationMember).ToArray();
-        return constructors.Length > 0 && constructors.All(constructor =>
-            constructor.IsImplicitlyDeclared ||
-            constructor.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == CompilerGeneratedAttributeMetadataName));
+        return constructors.Length > 0
+            && constructors.All(constructor =>
+                constructor.IsImplicitlyDeclared
+                || constructor
+                    .GetAttributes()
+                    .Any(attribute =>
+                        attribute.AttributeClass?.ToDisplayString()
+                        == CompilerGeneratedAttributeMetadataName
+                    )
+            );
     }
 
     /// <summary>Value が null を取りうるかの判定</summary>
@@ -68,22 +83,26 @@ public static class UnionTypeSet
     /// それを数えたときの 7.3 の union の default の禁止の不可
     /// </remarks>
     internal static bool HasDeclaredNullableCase(INamedTypeSymbol union) =>
-        CaseTypes(union).Any(type =>
-            type is { IsReferenceType: true } and not ITypeParameterSymbol
-                ? type.NullableAnnotation == NullableAnnotation.Annotated
-                : CanBeNull(type));
+        CaseTypes(union)
+            .Any(type =>
+                type is { IsReferenceType: true } and not ITypeParameterSymbol
+                    ? type.NullableAnnotation == NullableAnnotation.Annotated
+                    : CanBeNull(type)
+            );
 
     /// <summary>case 型の値が null になりうるかの判定</summary>
     /// <param name="type">case 型</param>
     /// <returns>null を取りうる場合に true
     /// nullable の注釈の無い文脈の参照型も null を取る型</returns>
     /// <remarks>struct と unmanaged の制約を持つ型引数の値型としての最初の分岐での扱い</remarks>
-    internal static bool CanBeNull(ITypeSymbol type) => type switch
-    {
-        { IsValueType: true } => type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T,
-        ITypeParameterSymbol parameter => !parameter.HasNotNullConstraint,
-        _ => type.NullableAnnotation != NullableAnnotation.NotAnnotated,
-    };
+    internal static bool CanBeNull(ITypeSymbol type) =>
+        type switch
+        {
+            { IsValueType: true } => type.OriginalDefinition.SpecialType
+                == SpecialType.System_Nullable_T,
+            ITypeParameterSymbol parameter => !parameter.HasNotNullConstraint,
+            _ => type.NullableAnnotation != NullableAnnotation.NotAnnotated,
+        };
 
     /// <summary>union 型の case 型</summary>
     /// <param name="union">union 型</param>
@@ -92,16 +111,26 @@ public static class UnionTypeSet
     {
         if (MemberProvider(union) is { } provider)
         {
-            return [.. provider.GetMembers(FactoryMethodName)
-                .OfType<IMethodSymbol>()
-                .Where(method => method.IsStatic && IsCreationMember(method) &&
-                    SymbolEqualityComparer.Default.Equals(method.ReturnType, union))
-                .Select(method => method.Parameters[0].Type)];
+            return
+            [
+                .. provider
+                    .GetMembers(FactoryMethodName)
+                    .OfType<IMethodSymbol>()
+                    .Where(method =>
+                        method.IsStatic
+                        && IsCreationMember(method)
+                        && SymbolEqualityComparer.Default.Equals(method.ReturnType, union)
+                    )
+                    .Select(method => method.Parameters[0].Type),
+            ];
         }
 
-        return [.. union.InstanceConstructors
-            .Where(IsCreationMember)
-            .Select(constructor => constructor.Parameters[0].Type)];
+        return
+        [
+            .. union
+                .InstanceConstructors.Where(IsCreationMember)
+                .Select(constructor => constructor.Parameters[0].Type),
+        ];
     }
 
     /// <summary>union の内容を参照する property</summary>
@@ -112,13 +141,15 @@ public static class UnionTypeSet
     {
         var definingType = (ITypeSymbol?)MemberProvider(union) ?? union;
         var members = definingType.GetMembers(ValuePropertyName);
-        return members.Length == 1 &&
-            members[0] is IPropertySymbol
-            {
-                IsStatic: false,
-                Type.SpecialType: SpecialType.System_Object,
-                GetMethod.DeclaredAccessibility: Accessibility.Public,
-            } property
+        return
+            members.Length == 1
+            && members[0]
+                is IPropertySymbol
+                {
+                    IsStatic: false,
+                    Type.SpecialType: SpecialType.System_Object,
+                    GetMethod.DeclaredAccessibility: Accessibility.Public,
+                } property
             ? property
             : null;
     }
@@ -128,15 +159,18 @@ public static class UnionTypeSet
     /// <returns>union member provider の interface
     /// なければ null</returns>
     internal static INamedTypeSymbol? MemberProvider(INamedTypeSymbol union) =>
-        union.GetTypeMembers(MemberProviderName)
-            .FirstOrDefault(nested => nested.TypeKind == TypeKind.Interface &&
-                union.AllInterfaces.Contains(nested, SymbolEqualityComparer.Default));
+        union
+            .GetTypeMembers(MemberProviderName)
+            .FirstOrDefault(nested =>
+                nested.TypeKind == TypeKind.Interface
+                && union.AllInterfaces.Contains(nested, SymbolEqualityComparer.Default)
+            );
 
     /// <summary>union 構築子の判定</summary>
     /// <param name="method">判定対象の構築子か factory method</param>
     /// <returns>公開で値渡しか in の引数を一つだけ持つときの true</returns>
     private static bool IsCreationMember(IMethodSymbol method) =>
-        method.DeclaredAccessibility == Accessibility.Public &&
-        method.Parameters.Length == 1 &&
-        method.Parameters[0].RefKind is RefKind.None or RefKind.In;
+        method.DeclaredAccessibility == Accessibility.Public
+        && method.Parameters.Length == 1
+        && method.Parameters[0].RefKind is RefKind.None or RefKind.In;
 }

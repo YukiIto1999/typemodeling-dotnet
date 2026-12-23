@@ -15,8 +15,14 @@ public sealed partial class DocumentationConformanceTests
     private static ILookup<string, Migration> MigrationsByDiagnostic =>
         Capabilities
             .SelectMany(capability => capability.Migrations)
-            .SelectMany(migration => migration.Fix.Fixes.Select(diagnostic => (diagnostic.Id, Migration: migration)))
-            .Concat(Capabilities.SelectMany(capability => capability.RetiredForms).Select(retired => (retired.Diagnostic.Id, retired.Migration)))
+            .SelectMany(migration =>
+                migration.Fix.Fixes.Select(diagnostic => (diagnostic.Id, Migration: migration))
+            )
+            .Concat(
+                Capabilities
+                    .SelectMany(capability => capability.RetiredForms)
+                    .Select(retired => (retired.Diagnostic.Id, retired.Migration))
+            )
             .ToLookup(pair => pair.Id, pair => pair.Migration);
 
     /// <summary>
@@ -35,13 +41,15 @@ public sealed partial class DocumentationConformanceTests
         foreach (var readme in Readmes)
         {
             var section = Section(Document(readme.Resource), readme.MigrationHeading);
-            var rows = Rows(readme.Resource, section, 4, breaches).Where(row => migrations.Contains(row[0]));
+            var rows = Rows(readme.Resource, section, 4, breaches)
+                .Where(row => migrations.Contains(row[0]));
             breaches.AddRange(
                 from row in rows
                 let before = Words(string.Join(" ", CodeSpans(row[2])))
                 let after = Words(string.Join(" ", CodeSpans(row[3])))
                 where !migrations[row[0]].Any(migration => Shows(migration, before, after))
-                select $"{readme.Resource} {row[0]}: 前の語 {Show(before)} と後の語 {Show(after)} が、仕様の移行のどの前後の形の差とも合わない");
+                select $"{readme.Resource} {row[0]}: 前の語 {Show(before)} と後の語 {Show(after)} が、仕様の移行のどの前後の形の差とも合わない"
+            );
             breaches.AddRange(CommandBreaches(readme.Resource, section, migrations));
         }
 
@@ -80,33 +88,67 @@ public sealed partial class DocumentationConformanceTests
     /// <param name="section">移行の節の本文</param>
     /// <param name="migrations">診断の ID ごとの移行</param>
     /// <returns>挙げる書き換えの過不足と当てる順の食い違い</returns>
-    private static IEnumerable<string> CommandBreaches(string resource, string section, ILookup<string, Migration> migrations)
+    private static IEnumerable<string> CommandBreaches(
+        string resource,
+        string section,
+        ILookup<string, Migration> migrations
+    )
     {
         var newest = SupportRange.LanguageVersions[^1];
-        var expected = migrations.Where(group => group.Min(migration => migration.To.Requires) == newest).Select(group => group.Key).ToList();
-        var commands = section.Split('\n').Where(line => line.Contains("--diagnostics", StringComparison.Ordinal)).Select(MentionedIds).ToList();
-        var position = commands.SelectMany((ids, index) => ids.Select(id => (Id: id, Index: index))).DistinctBy(pair => pair.Id).ToDictionary(pair => pair.Id, pair => pair.Index);
+        var expected = migrations
+            .Where(group => group.Min(migration => migration.To.Requires) == newest)
+            .Select(group => group.Key)
+            .ToList();
+        var commands = section
+            .Split('\n')
+            .Where(line => line.Contains("--diagnostics", StringComparison.Ordinal))
+            .Select(MentionedIds)
+            .ToList();
+        var position = commands
+            .SelectMany((ids, index) => ids.Select(id => (Id: id, Index: index)))
+            .DistinctBy(pair => pair.Id)
+            .ToDictionary(pair => pair.Id, pair => pair.Index);
         var depths = expected
-            .Select(id => (Id: id, Unwrapping: migrations[id].Where(migration => Removed(migration).Contains(".Value")).ToList()))
+            .Select(id =>
+                (
+                    Id: id,
+                    Unwrapping: migrations[id]
+                        .Where(migration => Removed(migration).Contains(".Value"))
+                        .ToList()
+                )
+            )
             .Where(pair => pair.Unwrapping.Count > 0)
-            .ToDictionary(pair => pair.Id, pair => pair.Unwrapping.Max(migration => SwitchKeyword().Count(Code(migration.From))));
-        return SetBreaches(resource, "dotnet format", commands.SelectMany(ids => ids), expected).Concat(
-            from outer in depths
-            from inner in depths
-            where outer.Value > inner.Value
-            where position.TryGetValue(outer.Key, out var first) && position.TryGetValue(inner.Key, out var second) && first >= second
-            select $"{resource} dotnet format: 入れ子の .Value を外す {outer.Key} を、{inner.Key} より前の別のコマンドで当てない");
+            .ToDictionary(
+                pair => pair.Id,
+                pair =>
+                    pair.Unwrapping.Max(migration => SwitchKeyword().Count(Code(migration.From)))
+            );
+        return SetBreaches(resource, "dotnet format", commands.SelectMany(ids => ids), expected)
+            .Concat(
+                from outer in depths
+                from inner in depths
+                where outer.Value > inner.Value
+                where
+                    position.TryGetValue(outer.Key, out var first)
+                    && position.TryGetValue(inner.Key, out var second)
+                    && first >= second
+                select $"{resource} dotnet format: 入れ子の .Value を外す {outer.Key} を、{inner.Key} より前の別のコマンドで当てない"
+            );
     }
 
     /// <summary>形の代表の書き方のうち注釈の前のコード</summary>
     /// <param name="form">形</param>
     /// <returns>コードの後の括弧の注釈・句点・comment・日本語の説明を除いた書き方</returns>
-    private static string Code(Form form) => ExampleCommentary().Match(form.Example) is { Success: true } commentary ? form.Example[..commentary.Index] : form.Example;
+    private static string Code(Form form) =>
+        ExampleCommentary().Match(form.Example) is { Success: true } commentary
+            ? form.Example[..commentary.Index]
+            : form.Example;
 
     /// <summary>コードの形を分ける語</summary>
     /// <param name="code">コード</param>
     /// <returns>属性(型引数の有無を区別する)・.Value の access・宣言と式の keyword</returns>
-    private static HashSet<string> Words(string code) => FormWord().Matches(code).Select(Word).ToHashSet(StringComparer.Ordinal);
+    private static HashSet<string> Words(string code) =>
+        FormWord().Matches(code).Select(Word).ToHashSet(StringComparer.Ordinal);
 
     /// <summary>形を分ける語の比べる形</summary>
     /// <param name="match">語の一致</param>
@@ -127,7 +169,9 @@ public sealed partial class DocumentationConformanceTests
 
     /// <summary>形を分ける語</summary>
     /// <returns>属性・.Value の access・keyword の正規表現</returns>
-    [GeneratedRegex(@"\[(?<attribute>\w+)(?<generic><[^\]]*>)?\]|\.Value\b|(?<![\w.])(?:closed|union|record|class|struct|enum|partial|sealed|abstract|static|private|void|new|with)(?!\w)")]
+    [GeneratedRegex(
+        @"\[(?<attribute>\w+)(?<generic><[^\]]*>)?\]|\.Value\b|(?<![\w.])(?:closed|union|record|class|struct|enum|partial|sealed|abstract|static|private|void|new|with)(?!\w)"
+    )]
     private static partial Regex FormWord();
 
     /// <summary>switch の keyword</summary>

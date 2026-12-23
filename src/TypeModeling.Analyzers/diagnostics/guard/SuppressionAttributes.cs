@@ -98,7 +98,11 @@ internal static class SuppressionAttributes
         var location = attribute.GetLocation();
         var line = location.GetLineSpan().StartLinePosition.Line + 1;
         report(
-            string.Equals(id, DiagnosticGuardAnalyzer.DiagnosticId, StringComparison.OrdinalIgnoreCase)
+            string.Equals(
+                id,
+                DiagnosticGuardAnalyzer.DiagnosticId,
+                StringComparison.OrdinalIgnoreCase
+            )
                 ? Location.None
                 : location,
             $"{Path.GetFileName(attribute.SyntaxTree.FilePath)} の {line} 行目の {Display(constructor.ContainingType)} が '{id}' を抑止している"

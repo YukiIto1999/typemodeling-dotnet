@@ -27,7 +27,13 @@ public static class RetirementNotice
     private static bool IsNotice(string name, string value) =>
         name.Equals("Deprecation", StringComparison.OrdinalIgnoreCase)
         || name.Equals("Sunset", StringComparison.OrdinalIgnoreCase)
-        || (name.Equals("Link", StringComparison.OrdinalIgnoreCase) && Relations(value).Any(relation => NoticeRelations.Contains(relation, StringComparer.OrdinalIgnoreCase)));
+        || (
+            name.Equals("Link", StringComparison.OrdinalIgnoreCase)
+            && Relations(value)
+                .Any(relation =>
+                    NoticeRelations.Contains(relation, StringComparer.OrdinalIgnoreCase)
+                )
+        );
 
     /// <summary>Link の値の rel の関係の型
     /// rel の値の引用符の除去と空白での区切り(RFC 8288 §3.3)</summary>
@@ -35,6 +41,10 @@ public static class RetirementNotice
         link.Split(';')
             .Skip(1)
             .Select(parameter => parameter.Split('=', 2))
-            .Where(pair => pair.Length == 2 && pair[0].Trim().Equals("rel", StringComparison.OrdinalIgnoreCase))
-            .SelectMany(pair => pair[1].Trim().Trim('"').Split(' ', StringSplitOptions.RemoveEmptyEntries));
+            .Where(pair =>
+                pair.Length == 2 && pair[0].Trim().Equals("rel", StringComparison.OrdinalIgnoreCase)
+            )
+            .SelectMany(pair =>
+                pair[1].Trim().Trim('"').Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            );
 }

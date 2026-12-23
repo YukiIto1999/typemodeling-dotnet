@@ -11,5 +11,7 @@ internal static class Parsed
     /// <returns>成功の値</returns>
     /// <exception cref="InvalidOperationException">Parse の失敗</exception>
     internal static T Value<T>(Result<T, string> result) =>
-        result.IsFailed(out var failed, out var value) ? throw new InvalidOperationException("Parse が失敗した: " + failed.Failure) : value;
+        result.IsFailed(out var failed, out var value)
+            ? throw new InvalidOperationException("Parse が失敗した: " + failed.Failure)
+            : value;
 }

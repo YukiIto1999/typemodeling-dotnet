@@ -64,7 +64,10 @@ public sealed partial class PoliteClient : IDisposable
         }
         catch (OperationCanceledException exception) when (deadline.IsCancellationRequested)
         {
-            throw new TimeoutException($"{location} の取得が全体の上限 {policy.RequestTimeout} の間に終わらない", exception);
+            throw new TimeoutException(
+                $"{location} の取得が全体の上限 {policy.RequestTimeout} の間に終わらない",
+                exception
+            );
         }
     }
 
@@ -75,13 +78,19 @@ public sealed partial class PoliteClient : IDisposable
     /// <param name="known">読み手が知っている最上位の項目の名前</param>
     /// <returns>最上位の値
     /// 未知の項目の名前と送り手の書き出しの後</returns>
-    public async Task<JsonElement> GetJson(Uri location, string? accept, IReadOnlyCollection<string> known)
+    public async Task<JsonElement> GetJson(
+        Uri location,
+        string? accept,
+        IReadOnlyCollection<string> known
+    )
     {
         ArgumentNullException.ThrowIfNull(location);
         var (root, unknown) = ExternalJson.Read(await Get(location, accept), known);
         foreach (var name in unknown)
         {
-            await Record($"読まずに無視した未知の項目 {location.GetLeftPart(UriPartial.Path)}: {name}");
+            await Record(
+                $"読まずに無視した未知の項目 {location.GetLeftPart(UriPartial.Path)}: {name}"
+            );
         }
 
         return root;
@@ -125,13 +134,18 @@ public sealed partial class PoliteClient : IDisposable
 
     /// <summary>名前の解決と全ての address の判定と判定した address への接続
     /// 一つでも許さない address があるときの接続の拒否</summary>
-    private async ValueTask<Stream> Connect(SocketsHttpConnectionContext context, CancellationToken cancellation)
+    private async ValueTask<Stream> Connect(
+        SocketsHttpConnectionContext context,
+        CancellationToken cancellation
+    )
     {
         var host = context.DnsEndPoint.Host;
         var addresses = await Dns.GetHostAddressesAsync(host, cancellation);
         if (addresses.Length == 0 || !addresses.All(policy.AllowsAddress))
         {
-            throw new InvalidOperationException($"{host} の名前解決の結果 [{string.Join(", ", addresses.Select(address => address.ToString()))}] に接続を許さない address がある");
+            throw new InvalidOperationException(
+                $"{host} の名前解決の結果 [{string.Join(", ", addresses.Select(address => address.ToString()))}] に接続を許さない address がある"
+            );
         }
 
         var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };

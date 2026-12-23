@@ -19,7 +19,14 @@ public static class FSharpDocumentExclusions
             FSharpSources.Results,
             FSharpSources.Records,
             FSharpSources.UnitsOfMeasure,
-        }.SelectMany(source => Excluding.Sections(source, NotNormative, "関連の文書への参照の一覧で、規範でない。", "see-also")),
+        }.SelectMany(source =>
+            Excluding.Sections(
+                source,
+                NotNormative,
+                "関連の文書への参照の一覧で、規範でない。",
+                "see-also"
+            )
+        ),
     ];
 
     /// <summary>C# の pattern がそのまま与える F# の pattern</summary>

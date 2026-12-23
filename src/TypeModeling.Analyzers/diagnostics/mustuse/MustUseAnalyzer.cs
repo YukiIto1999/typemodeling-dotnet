@@ -29,7 +29,8 @@ public sealed class MustUseAnalyzer : DiagnosticAnalyzer
         messageFormat: "'{0}' の値は使う必要がある。{1}捨てる場合は discard に代入して明示する。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>対応する診断規則</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
@@ -52,17 +53,24 @@ public sealed class MustUseAnalyzer : DiagnosticAnalyzer
         if (discarded.Type is not { SpecialType: not SpecialType.System_Void } type)
             return;
 
-        var produced = discarded is IAwaitOperation awaited ? WhenNotNull(awaited.Operation) : discarded;
+        var produced = discarded is IAwaitOperation awaited
+            ? WhenNotNull(awaited.Operation)
+            : discarded;
         var (name, attribute) = produced switch
         {
-            IInvocationOperation invocation => (invocation.TargetMethod.Name, MethodAttribute(invocation.TargetMethod) ?? TypeAttribute(type)),
+            IInvocationOperation invocation => (
+                invocation.TargetMethod.Name,
+                MethodAttribute(invocation.TargetMethod) ?? TypeAttribute(type)
+            ),
             IObjectCreationOperation { Type: { } created } => (created.Name, TypeAttribute(type)),
             _ => (string.Empty, null),
         };
         if (attribute is null)
             return;
 
-        context.ReportDiagnostic(Diagnostic.Create(Rule, statement.Syntax.GetLocation(), name, ReasonText(attribute)));
+        context.ReportDiagnostic(
+            Diagnostic.Create(Rule, statement.Syntax.GetLocation(), name, ReasonText(attribute))
+        );
     }
 
     /// <summary>条件付きのアクセスが null でないときに評価する式</summary>
@@ -83,7 +91,11 @@ public sealed class MustUseAnalyzer : DiagnosticAnalyzer
     /// 無ければ null</returns>
     private static AttributeData? MethodAttribute(IMethodSymbol method)
     {
-        for (var current = method.ReducedFrom ?? method; current is not null; current = current.OverriddenMethod)
+        for (
+            var current = method.ReducedFrom ?? method;
+            current is not null;
+            current = current.OverriddenMethod
+        )
         {
             if ((Attribute(current) ?? ContractAttribute(current)) is { } attribute)
                 return attribute;
@@ -102,9 +114,16 @@ public sealed class MustUseAnalyzer : DiagnosticAnalyzer
             return null;
 
         var implementation = method.ConstructedFrom;
-        return type.AllInterfaces
-            .SelectMany(contract => contract.GetMembers(method.Name).OfType<IMethodSymbol>())
-            .Where(member => SymbolEqualityComparer.Default.Equals(type.FindImplementationForInterfaceMember(member), implementation))
+        return type
+            .AllInterfaces.SelectMany(contract =>
+                contract.GetMembers(method.Name).OfType<IMethodSymbol>()
+            )
+            .Where(member =>
+                SymbolEqualityComparer.Default.Equals(
+                    type.FindImplementationForInterfaceMember(member),
+                    implementation
+                )
+            )
             .Select(Attribute)
             .FirstOrDefault(attribute => attribute is not null);
     }
@@ -130,7 +149,11 @@ public sealed class MustUseAnalyzer : DiagnosticAnalyzer
     /// <returns>属性
     /// 無ければ null</returns>
     private static AttributeData? Attribute(ISymbol symbol) =>
-        symbol.GetAttributes().FirstOrDefault(attribute => DomainType.Is(attribute.AttributeClass, MustUseAttributeMetadataName));
+        symbol
+            .GetAttributes()
+            .FirstOrDefault(attribute =>
+                DomainType.Is(attribute.AttributeClass, MustUseAttributeMetadataName)
+            );
 
     /// <summary>診断の文に含める理由の文</summary>
     /// <param name="attribute">MustUse 属性</param>

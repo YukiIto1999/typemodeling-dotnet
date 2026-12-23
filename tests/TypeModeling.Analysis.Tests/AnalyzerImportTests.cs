@@ -12,7 +12,10 @@ public sealed class AnalyzerImportTests
 {
     /// <summary>analyzer への参照を書かない新しい project に閉じた型の規則を守らせること</summary>
     [Test]
-    [Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.SolutionCoverage))]
+    [Verifies(
+        typeof(AnalysisIntegrityCapabilities),
+        nameof(AnalysisIntegrityCapabilities.SolutionCoverage)
+    )]
     public async Task A_project_without_its_own_reference_is_checked_by_the_analyzer()
     {
         using var fixture = new ConsumerFixture();
@@ -66,7 +69,10 @@ public sealed class AnalyzerImportTests
 
     /// <summary>親を取り込む入れ子の Directory.Build.props の下の入れ子の project への到達</summary>
     [Test]
-    [Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.SolutionCoverage))]
+    [Verifies(
+        typeof(AnalysisIntegrityCapabilities),
+        nameof(AnalysisIntegrityCapabilities.SolutionCoverage)
+    )]
     public async Task A_nested_Directory_Build_props_that_chains_to_its_parent_still_reaches_the_project()
     {
         using var fixture = new ConsumerFixture();
@@ -87,7 +93,10 @@ public sealed class AnalyzerImportTests
 
     /// <summary>props が指す analyzer project が checkout に無いときの build の失敗</summary>
     [Test]
-    [Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.AnalyzerAttachment))]
+    [Verifies(
+        typeof(AnalysisIntegrityCapabilities),
+        nameof(AnalysisIntegrityCapabilities.AnalyzerAttachment)
+    )]
     public async Task A_checkout_without_the_analyzer_project_fails_the_build()
     {
         var incomplete = Path.Combine(

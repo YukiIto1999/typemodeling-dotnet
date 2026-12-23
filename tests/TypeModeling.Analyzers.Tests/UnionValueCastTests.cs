@@ -45,19 +45,26 @@ public sealed class UnionValueCastTests
     [Arguments("struct")]
     public async Task Casting_the_value_of_a_declared_union_is_rejected(string kind)
     {
-        var messages = await Messages(Cases + $$"""
-            [Union]
-            public partial {{kind}} Pet
-            {
-                partial void Case(Cat value);
-                partial void Case(Dog value);
-            }
-            """ + Use, LanguageVersion.CSharp14);
+        var messages = await Messages(
+            Cases
+                + $$"""
+                [Union]
+                public partial {{kind}} Pet
+                {
+                    partial void Case(Cat value);
+                    partial void Case(Dog value);
+                }
+                """
+                + Use,
+            LanguageVersion.CSharp14
+        );
 
-        await Assert.That(messages).IsEquivalentTo([
-            "Pet の Value を case 型へ cast すると、他の case で例外になる。網羅した switch 式、型の照合で取り出す。",
-            "Pet の Value を case 型へ cast すると、他の case で例外になる。網羅した switch 式、型の照合で取り出す。",
-        ]);
+        await Assert
+            .That(messages)
+            .IsEquivalentTo([
+                "Pet の Value を case 型へ cast すると、他の case で例外になる。網羅した switch 式、型の照合で取り出す。",
+                "Pet の Value を case 型へ cast すると、他の case で例外になる。網羅した switch 式、型の照合で取り出す。",
+            ]);
     }
 
     /// <summary>C# 15 の union 宣言での TYPMOD016</summary>
@@ -65,7 +72,10 @@ public sealed class UnionValueCastTests
     [Test]
     public async Task Casting_the_value_of_a_language_union_is_rejected()
     {
-        var messages = await Messages(Cases + "public union Pet(Cat, Dog);\n" + Use, LanguageVersion.Preview);
+        var messages = await Messages(
+            Cases + "public union Pet(Cat, Dog);\n" + Use,
+            LanguageVersion.Preview
+        );
 
         await Assert.That(messages.Count).IsEqualTo(2);
     }
@@ -75,34 +85,49 @@ public sealed class UnionValueCastTests
     [Test]
     public async Task Casting_the_value_of_a_custom_union_points_to_its_TryGetValue()
     {
-        var messages = await Messages(Cases + """
-            [Union]
-            public readonly struct Pet : IUnion
-            {
-                public Pet(Cat value) => Value = value;
-                public Pet(Dog value) => Value = value;
-                public object? Value { get; }
-                public bool TryGetValue(out Cat? value) { value = Value as Cat; return value is not null; }
-            }
-            """ + Use, LanguageVersion.CSharp14);
+        var messages = await Messages(
+            Cases
+                + """
+                [Union]
+                public readonly struct Pet : IUnion
+                {
+                    public Pet(Cat value) => Value = value;
+                    public Pet(Dog value) => Value = value;
+                    public object? Value { get; }
+                    public bool TryGetValue(out Cat? value) { value = Value as Cat; return value is not null; }
+                }
+                """
+                + Use,
+            LanguageVersion.CSharp14
+        );
 
-        await Assert.That(messages).IsEquivalentTo([
-            "Pet の Value を case 型へ cast すると、他の case で例外になる。網羅した switch 式、型の照合、TryGetValue で取り出す。",
-            "Pet の Value を case 型へ cast すると、他の case で例外になる。網羅した switch 式、型の照合、TryGetValue で取り出す。",
-        ]);
+        await Assert
+            .That(messages)
+            .IsEquivalentTo([
+                "Pet の Value を case 型へ cast すると、他の case で例外になる。網羅した switch 式、型の照合、TryGetValue で取り出す。",
+                "Pet の Value を case 型へ cast すると、他の case で例外になる。網羅した switch 式、型の照合、TryGetValue で取り出す。",
+            ]);
     }
 
     /// <summary>union の generator を通した compilation に TYPMOD016 の analyzer を当てた診断の文</summary>
     /// <param name="source">検査対象の C# source</param>
     /// <param name="version">言語の版</param>
     /// <returns>診断の文</returns>
-    private static async Task<ImmutableArray<string>> Messages(string source, LanguageVersion version)
+    private static async Task<ImmutableArray<string>> Messages(
+        string source,
+        LanguageVersion version
+    )
     {
         var diagnostics = await UnionFixture
             .Generate(source, version)
             .WithAnalyzers([new ResultUsageAnalyzer()])
             .GetAnalyzerDiagnosticsAsync()
             .WithoutAnalyzerFailures();
-        return [.. diagnostics.Select(diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture))];
+        return
+        [
+            .. diagnostics.Select(diagnostic =>
+                diagnostic.GetMessage(CultureInfo.InvariantCulture)
+            ),
+        ];
     }
 }

@@ -58,13 +58,32 @@ public sealed class PreviewLanguageTests
         CSharpGeneratorDriver
             .Create(CorpusHost.Generators, parseOptions: Preview)
             .RunGeneratorsAndUpdateCompilation(
-                CSharpCompilation.Create("Probe", [CSharpSyntaxTree.ParseText(Source, Preview)], references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)),
+                CSharpCompilation.Create(
+                    "Probe",
+                    [CSharpSyntaxTree.ParseText(Source, Preview)],
+                    references,
+                    new CSharpCompilationOptions(
+                        OutputKind.DynamicallyLinkedLibrary,
+                        nullableContextOptions: NullableContextOptions.Enable
+                    )
+                ),
                 out var compilation,
-                out _);
-        var diagnostics = await compilation.WithAnalyzers(CorpusHost.Analyzers, new AnalyzerOptions([])).GetAllDiagnosticsAsync().ConfigureAwait(false);
+                out _
+            );
+        var diagnostics = await compilation
+            .WithAnalyzers(CorpusHost.Analyzers, new AnalyzerOptions([]))
+            .GetAllDiagnosticsAsync()
+            .ConfigureAwait(false);
         var ids = diagnostics.Select(diagnostic => diagnostic.Id).ToHashSet(StringComparer.Ordinal);
 
-        await Assert.That(string.Join(", ", diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error))).IsEmpty();
+        await Assert
+            .That(
+                string.Join(
+                    ", ",
+                    diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+                )
+            )
+            .IsEmpty();
         await Assert.That(ids.Contains("TYPMOD301")).IsEqualTo(unions);
         await Assert.That(ids.Contains("TYPMOD302")).IsEqualTo(unions);
         await Assert.That(ids.Contains("TYPMOD303")).IsEqualTo(closed);
@@ -77,7 +96,10 @@ public sealed class PreviewLanguageTests
     private static bool Accepts(string text, string kind)
     {
         var tree = CSharpSyntaxTree.ParseText(text, Preview);
-        return !tree.GetDiagnostics().Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error) &&
-            tree.GetRoot().DescendantNodesAndTokens().Any(element => element.Kind().ToString() == kind);
+        return !tree.GetDiagnostics()
+                .Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+            && tree.GetRoot()
+                .DescendantNodesAndTokens()
+                .Any(element => element.Kind().ToString() == kind);
     }
 }

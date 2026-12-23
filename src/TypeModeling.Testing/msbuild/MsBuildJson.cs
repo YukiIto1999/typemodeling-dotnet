@@ -31,19 +31,24 @@ internal static class MsBuildJson
         string standardOutput,
         string source,
         IReadOnlyCollection<string> propertyNames,
-        IReadOnlyCollection<string> itemNames)
+        IReadOnlyCollection<string> itemNames
+    )
     {
         JsonDocument evaluation;
         try
         {
-            evaluation = JsonDocument.Parse(standardOutput.AsMemory(
-                standardOutput.LastIndexOf("\n{", StringComparison.Ordinal) + 1));
+            evaluation = JsonDocument.Parse(
+                standardOutput.AsMemory(
+                    standardOutput.LastIndexOf("\n{", StringComparison.Ordinal) + 1
+                )
+            );
         }
         catch (JsonException exception)
         {
             throw new InvalidOperationException(
                 $"{source}のMSBuild評価の出力がJSONでない。\n{standardOutput}",
-                exception);
+                exception
+            );
         }
 
         try
@@ -52,14 +57,16 @@ internal static class MsBuildJson
             if (missing.Length > 0)
             {
                 throw new InvalidOperationException(
-                    $"{source}のMSBuild評価のJSONに問うたpropertyが無い: {string.Join(", ", missing)}\n{standardOutput}");
+                    $"{source}のMSBuild評価のJSONに問うたpropertyが無い: {string.Join(", ", missing)}\n{standardOutput}"
+                );
             }
 
             var ignored = IgnoredNames(evaluation.RootElement, propertyNames, itemNames);
             if (ignored.Length > 0)
             {
                 TraceWarnings.Post(
-                    $"{source}のMSBuild評価のJSONの未知の項目を無視した: {string.Join(", ", ignored)}");
+                    $"{source}のMSBuild評価のJSONの未知の項目を無視した: {string.Join(", ", ignored)}"
+                );
             }
 
             return evaluation;
@@ -76,20 +83,15 @@ internal static class MsBuildJson
     /// <param name="propertyName">property 名</param>
     /// <returns>property 値</returns>
     internal static string Property(JsonDocument evaluation, string propertyName) =>
-        evaluation.RootElement
-            .GetProperty("Properties")
-            .GetProperty(propertyName)
-            .ToString();
+        evaluation.RootElement.GetProperty("Properties").GetProperty(propertyName).ToString();
 
     /// <summary>MSBuild item 集合の取得</summary>
     /// <param name="evaluation">MSBuild 評価 JSON</param>
     /// <param name="itemName">item 名</param>
     /// <returns>item JSON 集合</returns>
-    internal static IReadOnlyList<JsonElement> Items(
-        JsonDocument evaluation,
-        string itemName) =>
-        evaluation.RootElement.TryGetProperty("Items", out var items) &&
-        items.TryGetProperty(itemName, out var values)
+    internal static IReadOnlyList<JsonElement> Items(JsonDocument evaluation, string itemName) =>
+        evaluation.RootElement.TryGetProperty("Items", out var items)
+        && items.TryGetProperty(itemName, out var values)
             ? values.EnumerateArray().ToArray()
             : [];
 
@@ -98,28 +100,29 @@ internal static class MsBuildJson
     /// <param name="name">metadata 名</param>
     /// <returns>metadata 値</returns>
     internal static string ItemValue(JsonElement item, string name) =>
-        item.TryGetProperty(name, out var value)
-            ? value.ToString()
-            : "";
+        item.TryGetProperty(name, out var value) ? value.ToString() : "";
 
     /// <summary>問うたのに JSON に無い property 名の列挙</summary>
     /// <param name="root">MSBuild 評価 JSON の根</param>
     /// <param name="propertyNames">問うた property 名</param>
     /// <returns>欠けた property 名</returns>
-    private static string[] MissingProperties(JsonElement root, IReadOnlyCollection<string> propertyNames)
+    private static string[] MissingProperties(
+        JsonElement root,
+        IReadOnlyCollection<string> propertyNames
+    )
     {
         if (propertyNames.Count == 0)
             return [];
-        if (root.ValueKind != JsonValueKind.Object
+        if (
+            root.ValueKind != JsonValueKind.Object
             || !root.TryGetProperty("Properties", out var properties)
-            || properties.ValueKind != JsonValueKind.Object)
+            || properties.ValueKind != JsonValueKind.Object
+        )
         {
             return ["Properties"];
         }
 
-        return propertyNames
-            .Where(name => !properties.TryGetProperty(name, out _))
-            .ToArray();
+        return propertyNames.Where(name => !properties.TryGetProperty(name, out _)).ToArray();
     }
 
     /// <summary>問うていない項目の名前の列挙</summary>
@@ -134,23 +137,30 @@ internal static class MsBuildJson
     private static string[] IgnoredNames(
         JsonElement root,
         IReadOnlyCollection<string> propertyNames,
-        IReadOnlyCollection<string> itemNames) =>
+        IReadOnlyCollection<string> itemNames
+    ) =>
         root.EnumerateObject()
-            .SelectMany(section => section.Name switch
-            {
-                "Properties" => UnaskedNames(section, propertyNames),
-                "Items" => UnaskedNames(section, itemNames),
-                _ => [section.Name],
-            })
+            .SelectMany(section =>
+                section.Name switch
+                {
+                    "Properties" => UnaskedNames(section, propertyNames),
+                    "Items" => UnaskedNames(section, itemNames),
+                    _ => [section.Name],
+                }
+            )
             .ToArray();
 
     /// <summary>Properties か Items の中の問うていない名前の列挙</summary>
     /// <param name="section">Properties か Items の項目</param>
     /// <param name="askedNames">問うた名前</param>
     /// <returns>所在の接頭辞つきの問うていない名前</returns>
-    private static IEnumerable<string> UnaskedNames(JsonProperty section, IReadOnlyCollection<string> askedNames) =>
+    private static IEnumerable<string> UnaskedNames(
+        JsonProperty section,
+        IReadOnlyCollection<string> askedNames
+    ) =>
         section.Value.ValueKind == JsonValueKind.Object
-            ? section.Value.EnumerateObject()
+            ? section
+                .Value.EnumerateObject()
                 .Select(entry => entry.Name)
                 .Where(name => !askedNames.Contains(name, StringComparer.Ordinal))
                 .Select(name => section.Name + "." + name)

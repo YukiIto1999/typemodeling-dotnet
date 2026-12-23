@@ -27,7 +27,10 @@ public static partial class RustReferenceOutline
                 .Select(rule =>
                 {
                     var id = rule.Rule.Groups["id"].Value;
-                    return new OutlineSection($"r-{id}", Title(Paragraph(lines, rule.Index + 1)) ?? id);
+                    return new OutlineSection(
+                        $"r-{id}",
+                        Title(Paragraph(lines, rule.Index + 1)) ?? id
+                    );
                 }),
         ];
     }
@@ -35,27 +38,35 @@ public static partial class RustReferenceOutline
     /// <summary>rule の後の最初の段落
     /// 引用の記号と注意書きの種類の行を外した形</summary>
     private static string[] Paragraph(string[] lines, int start) =>
-    [
-        .. lines
-            .Skip(start)
-            .SkipWhile(string.IsNullOrWhiteSpace)
-            .TakeWhile(line => !string.IsNullOrWhiteSpace(line) && !Rule().IsMatch(line))
-            .Select(line => Quote().Replace(line, ""))
-            .Where(line => !Admonition().IsMatch(line)),
-    ];
+        [
+            .. lines
+                .Skip(start)
+                .SkipWhile(string.IsNullOrWhiteSpace)
+                .TakeWhile(line => !string.IsNullOrWhiteSpace(line) && !Rule().IsMatch(line))
+                .Select(line => Quote().Replace(line, ""))
+                .Where(line => !Admonition().IsMatch(line)),
+        ];
 
     private static string? Title(string[] paragraph) =>
         paragraph switch
         {
             [] => null,
             [var first, ..] when Fence().IsMatch(first) || first.StartsWith('<') => null,
-            [var first, ..] when Heading().Match(first) is { Success: true } heading => MarkdownOutline.Plain(heading.Groups["title"].Value, Linked),
-            _ => MarkdownOutline.Plain(FirstSentence(ListMarker().Replace(string.Join(" ", paragraph.Select(line => line.Trim())), "")), Linked),
+            [var first, ..] when Heading().Match(first) is { Success: true } heading =>
+                MarkdownOutline.Plain(heading.Groups["title"].Value, Linked),
+            _ => MarkdownOutline.Plain(
+                FirstSentence(
+                    ListMarker()
+                        .Replace(string.Join(" ", paragraph.Select(line => line.Trim())), "")
+                ),
+                Linked
+            ),
         };
 
     /// <summary>最初の文
     /// code span の中の記号と略語(e.g.・i.e.・etc.・vs.)の点では切らない区切り</summary>
-    private static string FirstSentence(string markdown) => Sentence().Match(markdown) is { Success: true } sentence ? sentence.Value : markdown;
+    private static string FirstSentence(string markdown) =>
+        Sentence().Match(markdown) is { Success: true } sentence ? sentence.Value : markdown;
 
     private static bool Linked(string label) => true;
 
@@ -77,6 +88,8 @@ public static partial class RustReferenceOutline
     [GeneratedRegex(@"^(?:[*+-]|\d+[.)])\s+")]
     private static partial Regex ListMarker();
 
-    [GeneratedRegex(@"^(?:(?<code>`+).+?\k<code>|[^`])+?[.!?](?<!\b(?:e\.g|i\.e|etc|vs)\.)(?=\s|$)")]
+    [GeneratedRegex(
+        @"^(?:(?<code>`+).+?\k<code>|[^`])+?[.!?](?<!\b(?:e\.g|i\.e|etc|vs)\.)(?=\s|$)"
+    )]
     private static partial Regex Sentence();
 }

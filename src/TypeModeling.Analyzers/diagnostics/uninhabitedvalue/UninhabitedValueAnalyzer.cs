@@ -24,7 +24,8 @@ public sealed class UninhabitedValueAnalyzer : DiagnosticAnalyzer
         messageFormat: "'{0}' は値を持たない型で、null、default、cast、引数なしの構築で値を作れない。完了しない式は throw 式で書く。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>対応する診断規則</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
@@ -35,7 +36,12 @@ public sealed class UninhabitedValueAnalyzer : DiagnosticAnalyzer
     {
         context.EnableConcurrentExecution();
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
-        context.RegisterOperationAction(Analyze, OperationKind.Conversion, OperationKind.DefaultValue, OperationKind.ObjectCreation);
+        context.RegisterOperationAction(
+            Analyze,
+            OperationKind.Conversion,
+            OperationKind.DefaultValue,
+            OperationKind.ObjectCreation
+        );
     }
 
     /// <summary>値を持たない型の値を作る式の報告</summary>
@@ -45,12 +51,23 @@ public sealed class UninhabitedValueAnalyzer : DiagnosticAnalyzer
         var type = context.Operation switch
         {
             IConversionOperation conversion when CreatesNever(conversion) => conversion.Type,
-            IDefaultValueOperation { Type: var created } when IsNeverOrUninhabitedStruct(created) => created,
-            IObjectCreationOperation { Constructor.Parameters.IsEmpty: true, Type: { IsValueType: true } created } when Uninhabited.Is(created) => created,
+            IDefaultValueOperation { Type: var created } when IsNeverOrUninhabitedStruct(created) =>
+                created,
+            IObjectCreationOperation
+            {
+                Constructor.Parameters.IsEmpty: true,
+                Type: { IsValueType: true } created
+            } when Uninhabited.Is(created) => created,
             _ => null,
         };
         if (type is not null)
-            context.ReportDiagnostic(Diagnostic.Create(Rule, context.Operation.Syntax.GetLocation(), type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
+            context.ReportDiagnostic(
+                Diagnostic.Create(
+                    Rule,
+                    context.Operation.Syntax.GetLocation(),
+                    type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)
+                )
+            );
     }
 
     /// <summary>Never への変換が Never の値を作るかの判定</summary>

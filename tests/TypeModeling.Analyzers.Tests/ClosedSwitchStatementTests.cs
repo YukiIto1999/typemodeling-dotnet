@@ -16,46 +16,54 @@ public sealed class ClosedSwitchStatementTests
     [Test]
     public async Task Appends_sections_after_the_last_section_of_a_statement_without_default()
     {
-        const string source = Shapes + """
-            public static class Describer
-            {
-                public static string Describe(Shape shape)
+        const string source =
+            Shapes
+            + """
+                public static class Describer
                 {
-                    var text = "";
-                    switch (shape)
+                    public static string Describe(Shape shape)
                     {
-                        case Circle c:
-                            text = "circle";
-                            break;
-                    }
+                        var text = "";
+                        switch (shape)
+                        {
+                            case Circle c:
+                                text = "circle";
+                                break;
+                        }
 
-                    return text;
+                        return text;
+                    }
                 }
-            }
-            """;
-        const string expected = Shapes + """
-            public static class Describer
-            {
-                public static string Describe(Shape shape)
+                """;
+        const string expected =
+            Shapes
+            + """
+                public static class Describer
                 {
-                    var text = "";
-                    switch (shape)
+                    public static string Describe(Shape shape)
                     {
-                        case Circle c:
-                            text = "circle";
-                            break;
-                        case Square _:
-                            throw new global::System.NotImplementedException();
-                        case Triangle _:
-                            throw new global::System.NotImplementedException();
+                        var text = "";
+                        switch (shape)
+                        {
+                            case Circle c:
+                                text = "circle";
+                                break;
+                            case Square _:
+                                throw new global::System.NotImplementedException();
+                            case Triangle _:
+                                throw new global::System.NotImplementedException();
+                        }
+
+                        return text;
                     }
-
-                    return text;
                 }
-            }
-            """;
+                """;
 
-        var (migrated, failure) = await CodeFixApplication.Apply(new FixSources(source, null), SpecifiedFixes.AddMissingCases, Probe);
+        var (migrated, failure) = await CodeFixApplication.Apply(
+            new FixSources(source, null),
+            SpecifiedFixes.AddMissingCases,
+            Probe
+        );
 
         await Assert.That(failure).IsNull();
         await Assert.That(migrated!.Source).IsEqualTo(expected);
@@ -113,7 +121,11 @@ public sealed class ClosedSwitchStatementTests
             }
             """;
 
-        var (migrated, failure) = await CodeFixApplication.Apply(new FixSources(source, null), SpecifiedFixes.AddMissingCases, Probe);
+        var (migrated, failure) = await CodeFixApplication.Apply(
+            new FixSources(source, null),
+            SpecifiedFixes.AddMissingCases,
+            Probe
+        );
 
         await Assert.That(failure).IsNull();
         await Assert.That(migrated!.Source).IsEqualTo(expected);
@@ -149,7 +161,11 @@ public sealed class ClosedSwitchStatementTests
             }
             """;
 
-        var reported = await CodeFixApplication.Reported(new FixSources(source, null), SpecifiedFixes.AddMissingCases, Probe);
+        var reported = await CodeFixApplication.Reported(
+            new FixSources(source, null),
+            SpecifiedFixes.AddMissingCases,
+            Probe
+        );
 
         await Assert.That(reported).IsEmpty();
     }
@@ -159,23 +175,29 @@ public sealed class ClosedSwitchStatementTests
     [Test]
     public async Task Reports_nothing_for_a_statement_with_a_default_section_that_does_not_throw()
     {
-        const string source = Shapes + """
-            public static class Describer
-            {
-                public static string Describe(Shape shape)
+        const string source =
+            Shapes
+            + """
+                public static class Describer
                 {
-                    switch (shape)
+                    public static string Describe(Shape shape)
                     {
-                        case Circle c:
-                            return "circle";
-                        default:
-                            return "other";
+                        switch (shape)
+                        {
+                            case Circle c:
+                                return "circle";
+                            default:
+                                return "other";
+                        }
                     }
                 }
-            }
-            """;
+                """;
 
-        var reported = await CodeFixApplication.Reported(new FixSources(source, null), SpecifiedFixes.AddMissingCases, Probe);
+        var reported = await CodeFixApplication.Reported(
+            new FixSources(source, null),
+            SpecifiedFixes.AddMissingCases,
+            Probe
+        );
 
         await Assert.That(reported).IsEmpty();
     }

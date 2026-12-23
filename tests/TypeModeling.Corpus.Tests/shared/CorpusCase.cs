@@ -138,13 +138,17 @@ internal sealed record CorpusCase(string CapabilityId, string Name)
     /// 無いときの null
     /// </returns>
     public FormSection? SectionFor(string formId, LanguageVersion version) =>
-        Sections.Where(section => section.FormId == formId && section.From <= version).MaxBy(section => section.From);
+        Sections
+            .Where(section => section.FormId == formId && section.From <= version)
+            .MaxBy(section => section.From);
 
     /// <summary>key に使う節の名前</summary>
     /// <param name="section">形の節</param>
     /// <returns>形の最初の節での形の ID と後の節での「{形の ID}~{版}」</returns>
     public string Label(FormSection section) =>
-        ReferenceEquals(Sections.First(candidate => candidate.FormId == section.FormId), section) ? section.FormId : $"{section.FormId}~{section.From}";
+        ReferenceEquals(Sections.First(candidate => candidate.FormId == section.FormId), section)
+            ? section.FormId
+            : $"{section.FormId}~{section.From}";
 
     /// <summary>形の節の期待の診断</summary>
     /// <param name="section">
@@ -154,7 +158,11 @@ internal sealed record CorpusCase(string CapabilityId, string Name)
     /// <param name="nullable">セルが nullable の文脈を有効にするか</param>
     /// <returns>セルで期待する診断</returns>
     public IReadOnlyList<Expectation> ExpectationsFor(FormSection? section, bool nullable) =>
-        [.. (section is { Overrides: true } ? section.Expectations : Expectations).Where(expectation => !expectation.NullableOnly || nullable)];
+        [
+            .. (section is { Overrides: true } ? section.Expectations : Expectations).Where(
+                expectation => !expectation.NullableOnly || nullable
+            ),
+        ];
 
     /// <summary>形の節の Probe.Run の期待の戻り値</summary>
     /// <param name="section">
@@ -165,5 +173,6 @@ internal sealed record CorpusCase(string CapabilityId, string Name)
     /// 期待の戻り値
     /// null のときの実行しない扱い
     /// </returns>
-    public string? PrintsFor(FormSection? section) => section is { Overrides: true } ? section.Prints : Prints;
+    public string? PrintsFor(FormSection? section) =>
+        section is { Overrides: true } ? section.Prints : Prints;
 }

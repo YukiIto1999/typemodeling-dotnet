@@ -24,19 +24,26 @@ public sealed class SolutionClosureOutputCleanupTests
     {
         var tempRoot = Path.Combine(
             Path.GetTempPath(),
-            "typemodeling-testing-tmpdir-" + Guid.NewGuid().ToString("N"));
+            "typemodeling-testing-tmpdir-" + Guid.NewGuid().ToString("N")
+        );
         Directory.CreateDirectory(tempRoot);
         try
         {
             // どの OS でも動いている process ID にならない int.MaxValue
-            Directory.CreateDirectory(Path.Combine(tempRoot, OutputPrefix + int.MaxValue + "-abandoned"));
-            var running = Directory.CreateDirectory(
-                Path.Combine(tempRoot, OutputPrefix + Environment.ProcessId + "-running")).FullName;
+            Directory.CreateDirectory(
+                Path.Combine(tempRoot, OutputPrefix + int.MaxValue + "-abandoned")
+            );
+            var running = Directory
+                .CreateDirectory(
+                    Path.Combine(tempRoot, OutputPrefix + Environment.ProcessId + "-running")
+                )
+                .FullName;
 
             var (exitCode, output) = await RunLoaderTestAsync(tempRoot);
 
             await Assert.That(exitCode).IsEqualTo(0).Because(output);
-            await Assert.That(Directory.EnumerateDirectories(tempRoot, OutputPrefix + "*"))
+            await Assert
+                .That(Directory.EnumerateDirectories(tempRoot, OutputPrefix + "*"))
                 .IsEquivalentTo([running]);
         }
         finally
@@ -58,15 +65,24 @@ public sealed class SolutionClosureOutputCleanupTests
             RedirectStandardError = true,
             UseShellExecute = false,
         };
-        if (string.Equals(Path.GetFileNameWithoutExtension(host), "dotnet", StringComparison.Ordinal))
+        if (
+            string.Equals(
+                Path.GetFileNameWithoutExtension(host),
+                "dotnet",
+                StringComparison.Ordinal
+            )
+        )
             start.ArgumentList.Add(typeof(SolutionClosureOutputCleanupTests).Assembly.Location);
-        foreach (var argument in (string[])[
-                     "--treenode-filter",
-                     "/*/*/SolutionClosureLoaderTests/A_transitive_project_reference_solution_is_built_evaluated_and_loaded",
-                     "--no-ansi",
-                     "--disable-logo",
-                     "--no-progress",
-                 ])
+        foreach (
+            var argument in (string[])
+                [
+                    "--treenode-filter",
+                    "/*/*/SolutionClosureLoaderTests/A_transitive_project_reference_solution_is_built_evaluated_and_loaded",
+                    "--no-ansi",
+                    "--disable-logo",
+                    "--no-progress",
+                ]
+        )
         {
             start.ArgumentList.Add(argument);
         }

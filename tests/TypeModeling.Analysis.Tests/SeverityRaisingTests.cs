@@ -7,7 +7,10 @@ namespace TypeModeling.Analysis.Tests;
 
 /// <summary>TypeModeling の診断の重大度を上げる設定が build に効き TYPMOD022 にならないこと</summary>
 [NotInParallel]
-[Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.SeverityConfiguration))]
+[Verifies(
+    typeof(AnalysisIntegrityCapabilities),
+    nameof(AnalysisIntegrityCapabilities.SeverityConfiguration)
+)]
 public sealed class SeverityRaisingTests
 {
     /// <summary>MustUse の値を捨てる source

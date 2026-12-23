@@ -43,7 +43,8 @@ public static partial class OptionCapabilities
             CSharp("union-creation-members"),
             CSharp("union-conversions"),
         ],
-        Semantics = "Some は値から値を持つ Option を、None は値を持たない Option を作り、case の値は Option へ暗黙に変換できる。",
+        Semantics =
+            "Some は値から値を持つ Option を、None は値を持たない Option を作り、case の値は Option へ暗黙に変換できる。",
         Bands = Library(
             "CaseConversion",
             "public static Some<T> Some<T>(T value); public static None None { get; } "
@@ -67,15 +68,27 @@ public static partial class OptionCapabilities
             ValueOptions("using-value-options"),
             CSharp("union-matching"),
         ],
-        Semantics = "Option の照合は持つ case の値に pattern を当て、Some と None の二つの arm で網羅になる。",
+        Semantics =
+            "Option の照合は持つ case の値に pattern を当て、Some と None の二つの arm で網羅になる。",
         Bands =
         [
             Spans.Between(
                 LanguageVersion.CSharp73,
                 LanguageVersion.CSharp14,
-                new Provision.ByLibrary(ValueMatching) { EnforcedBy = [Diagnostics.UnionTypePatternBeforeCSharp15, Diagnostics.UnionValuePatternBeforeCSharp15] }
+                new Provision.ByLibrary(ValueMatching)
+                {
+                    EnforcedBy =
+                    [
+                        Diagnostics.UnionTypePatternBeforeCSharp15,
+                        Diagnostics.UnionValuePatternBeforeCSharp15,
+                    ],
+                }
             ),
-            Spans.Between(LanguageVersion.CSharp15, LanguageVersion.CSharp15, new Provision.ByLanguage(UnionMatching)),
+            Spans.Between(
+                LanguageVersion.CSharp15,
+                LanguageVersion.CSharp15,
+                new Provision.ByLanguage(UnionMatching)
+            ),
         ],
         Migrations = [new(ValueMatching, UnionMatching, CodeFixes.MigrateUnionMatching)],
         Verifications = [Verification.Corpus],
@@ -86,8 +99,15 @@ public static partial class OptionCapabilities
     {
         Group = Group.Option,
         Aspect = Aspect.RuntimeBehavior,
-        References = [CSharp("value-property"), CSharp("non-boxing-access-members"), CSharp("the-non-boxing-union-access-pattern"), CSharp("trygetvalue-and-nullable-analysis")],
-        Semantics = "Some の値は、Some を持つことを確かめる問い合わせでだけ取り出せ、確かめずに取り出す経路は無い。",
+        References =
+        [
+            CSharp("value-property"),
+            CSharp("non-boxing-access-members"),
+            CSharp("the-non-boxing-union-access-pattern"),
+            CSharp("trygetvalue-and-nullable-analysis"),
+        ],
+        Semantics =
+            "Some の値は、Some を持つことを確かめる問い合わせでだけ取り出せ、確かめずに取り出す経路は無い。",
         Bands = Library(
             "TryGetValue",
             "public bool HasValue { get; } public bool TryGetValue(out Some<T> value); public bool TryGetValue(out None value); "
@@ -103,7 +123,12 @@ public static partial class OptionCapabilities
     {
         Group = Group.Option,
         Aspect = Aspect.RuntimeBehavior,
-        References = [Rust("impl-Default-for-Option%3CT%3E"), ValueOptions("definition"), CSharp("well-formedness")],
+        References =
+        [
+            Rust("impl-Default-for-Option%3CT%3E"),
+            ValueOptions("definition"),
+            CSharp("well-formedness"),
+        ],
         Semantics = "Option の既定値は None で、default と引数なしの構築も case を持つ値を作る。",
         Bands = Library(
             "DefaultIsNone",
@@ -120,21 +145,39 @@ public static partial class OptionCapabilities
             LanguageVersion.CSharp73
         );
 
-    private static Form UnionMatching => new("UnionMatching", "found switch { Some<int>(var value) => value, None => 0 }", LanguageVersion.CSharp15);
+    private static Form UnionMatching =>
+        new(
+            "UnionMatching",
+            "found switch { Some<int>(var value) => value, None => 0 }",
+            LanguageVersion.CSharp15
+        );
 
     private static SectionRef Rust(string anchor) => new(RustSources.Option, anchor);
 
     private static SectionRef[] FSharp(string name) =>
-        [new(FSharpSources.OptionModule, $"Option.{name}"), new(FSharpSources.OptionModule, $"ValueOption.{name}")];
+        [
+            new(FSharpSources.OptionModule, $"Option.{name}"),
+            new(FSharpSources.OptionModule, $"ValueOption.{name}"),
+        ];
 
     private static SectionRef Options(string anchor) => new(FSharpSources.Options, anchor);
 
-    private static SectionRef ValueOptions(string anchor) => new(FSharpSources.ValueOptions, anchor);
+    private static SectionRef ValueOptions(string anchor) =>
+        new(FSharpSources.ValueOptions, anchor);
 
     private static SectionRef CSharp(string anchor) => new(CSharpSources.Unions, anchor);
 
     private static SectionRef Try(string anchor) => new(RustSources.OperatorExpressions, anchor);
 
-    private static Band[] Library(string formId, string example, params DiagnosticSpec[] enforcedBy) =>
-        Spans.Everywhere(new Provision.ByLibrary(new Form(formId, example, LanguageVersion.CSharp73)) { EnforcedBy = enforcedBy });
+    private static Band[] Library(
+        string formId,
+        string example,
+        params DiagnosticSpec[] enforcedBy
+    ) =>
+        Spans.Everywhere(
+            new Provision.ByLibrary(new Form(formId, example, LanguageVersion.CSharp73))
+            {
+                EnforcedBy = enforcedBy,
+            }
+        );
 }

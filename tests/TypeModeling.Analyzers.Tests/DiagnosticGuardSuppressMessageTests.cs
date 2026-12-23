@@ -102,7 +102,9 @@ public sealed class DiagnosticGuardSuppressMessageTests
             .OrderBy(diagnostic => diagnostic.Location.SourceSpan.Start)
             .ToArray();
         await Assert
-            .That(reported.Select(diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture)))
+            .That(
+                reported.Select(diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture))
+            )
             .IsEquivalentTo([
                 "Source.cs の 3 行目の SuppressMessage が 'TYPMOD004' を抑止している",
                 "Source.cs の 6 行目の UnconditionalSuppressMessage が 'TYPMOD005' を抑止している",
@@ -167,8 +169,7 @@ public sealed class DiagnosticGuardSuppressMessageTests
     /// <returns>報告した範囲の文字列</returns>
     private static async Task<string> Reported(Diagnostic diagnostic)
     {
-        var tree =
-            diagnostic.Location.SourceTree
+        var tree = diagnostic.Location.SourceTree
             ?? throw new InvalidOperationException("the diagnostic has no source tree");
         var text = await tree.GetTextAsync(CancellationToken.None);
         return text.ToString(diagnostic.Location.SourceSpan);

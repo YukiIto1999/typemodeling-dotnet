@@ -13,7 +13,8 @@ namespace TypeModeling.Analyzers.Diagnostics.UnionType;
 public sealed class UnionTypeAnalyzer : DiagnosticAnalyzer
 {
     /// <summary>対応する診断規則</summary>
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = UnionTypeRules.All;
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
+        UnionTypeRules.All;
 
     /// <summary>型の宣言の解析の登録</summary>
     /// <param name="context">解析登録 context</param>
@@ -30,7 +31,10 @@ public sealed class UnionTypeAnalyzer : DiagnosticAnalyzer
     {
         var type = (INamedTypeSymbol)context.Symbol;
         // 撤去した partial コンストラクタの形は TYPMOD304 だけが報告
-        if (!UnionTypeSet.IsUnion(type) || !UnionPartialConstructorFormAnalyzer.CaseConstructors(type).IsEmpty)
+        if (
+            !UnionTypeSet.IsUnion(type)
+            || !UnionPartialConstructorFormAnalyzer.CaseConstructors(type).IsEmpty
+        )
             return;
 
         var location = type.Locations.FirstOrDefault();
@@ -40,13 +44,20 @@ public sealed class UnionTypeAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (CSharp15.CompilerChecksUnionTypes || (location?.SourceTree is { } tree && CSharp15.HasUnions(tree)))
+        if (
+            CSharp15.CompilerChecksUnionTypes
+            || (location?.SourceTree is { } tree && CSharp15.HasUnions(tree))
+        )
             return;
 
         if (UnionTypeSet.CaseTypes(type).IsEmpty)
-            context.ReportDiagnostic(Diagnostic.Create(UnionTypeRules.MissingCaseTypes, location, type.Name));
+            context.ReportDiagnostic(
+                Diagnostic.Create(UnionTypeRules.MissingCaseTypes, location, type.Name)
+            );
 
         if (UnionTypeSet.ValueProperty(type) is null)
-            context.ReportDiagnostic(Diagnostic.Create(UnionTypeRules.MissingValueProperty, location, type.Name));
+            context.ReportDiagnostic(
+                Diagnostic.Create(UnionTypeRules.MissingValueProperty, location, type.Name)
+            );
     }
 }

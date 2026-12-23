@@ -25,9 +25,12 @@ public sealed class Net11ProbesTests
             var line = new string('x', 4096);
             for (var index = 0; index < 1024; index++) System.Console.Error.WriteLine(line);
             return "flooded";
-            """);
+            """
+        );
 
-        await Assert.That(await Net11Probes.Run(probe, null, null).WaitAsync(StepTimeout)).IsEqualTo("flooded");
+        await Assert
+            .That(await Net11Probes.Run(probe, null, null).WaitAsync(StepTimeout))
+            .IsEqualTo("flooded");
     }
 
     /// <summary>
@@ -43,13 +46,22 @@ public sealed class Net11ProbesTests
             System.Console.Error.WriteLine("hanging-probe");
             System.Threading.Thread.Sleep(System.Threading.Timeout.Infinite);
             return "";
-            """);
+            """
+        );
 
-        var reason = await Net11Probes.Run(hanging, null, null, TimeSpan.FromSeconds(2)).WaitAsync(StepTimeout);
+        var reason = await Net11Probes
+            .Run(hanging, null, null, TimeSpan.FromSeconds(2))
+            .WaitAsync(StepTimeout);
 
         await Assert.That(reason).Contains("以内に答えなかった");
         await Assert.That(reason).Contains("hanging-probe");
-        await Assert.That(await Net11Probes.Run(Compile("return \"next\";"), null, null).WaitAsync(StepTimeout)).IsEqualTo("next");
+        await Assert
+            .That(
+                await Net11Probes
+                    .Run(Compile("return \"next\";"), null, null)
+                    .WaitAsync(StepTimeout)
+            )
+            .IsEqualTo("next");
     }
 
     /// <summary>
@@ -65,13 +77,20 @@ public sealed class Net11ProbesTests
             System.Console.Error.WriteLine("exiting-probe");
             System.Environment.Exit(3);
             return "";
-            """);
+            """
+        );
 
         var reason = await Net11Probes.Run(exiting, null, null).WaitAsync(StepTimeout);
 
         await Assert.That(reason).Contains("実行役が終わった");
         await Assert.That(reason).Contains("exiting-probe");
-        await Assert.That(await Net11Probes.Run(Compile("return \"next\";"), null, null).WaitAsync(StepTimeout)).IsEqualTo("next");
+        await Assert
+            .That(
+                await Net11Probes
+                    .Run(Compile("return \"next\";"), null, null)
+                    .WaitAsync(StepTimeout)
+            )
+            .IsEqualTo("next");
     }
 
     /// <summary>Probe.Run() の本体からの net11.0 の probe の image</summary>
@@ -81,9 +100,14 @@ public sealed class Net11ProbesTests
     {
         var compilation = CSharpCompilation.Create(
             $"probe-{Guid.NewGuid():N}",
-            [CSharpSyntaxTree.ParseText($"public static class Probe {{ public static string Run() {{ {body} }} }}")],
+            [
+                CSharpSyntaxTree.ParseText(
+                    $"public static class Probe {{ public static string Run() {{ {body} }} }}"
+                ),
+            ],
             Basic.Reference.Assemblies.Net110.References.All,
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
+        );
         using var image = new MemoryStream();
         var emitted = compilation.Emit(image);
         return emitted.Success

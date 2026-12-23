@@ -8,7 +8,10 @@ namespace TypeModeling.Analysis.Tests;
 /// <summary>取り込んだ analyzer を外す記述が build を失敗させること</summary>
 /// <remarks>旧 AnalyzerAttachmentMutationTests・AnalyzerAttachmentConditionalImportTests・AnalyzerAttachmentUnresolvedImportTests・AnalyzerAttachmentBuildDimensionTests の性質に当たる部分</remarks>
 [NotInParallel]
-[Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.AnalyzerAttachment))]
+[Verifies(
+    typeof(AnalysisIntegrityCapabilities),
+    nameof(AnalysisIntegrityCapabilities.AnalyzerAttachment)
+)]
 public sealed class AnalyzerRemovalTests
 {
     /// <summary>外す記述の本体

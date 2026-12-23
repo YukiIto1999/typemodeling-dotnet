@@ -18,7 +18,8 @@ public sealed class DerivationAnalyzer : DiagnosticAnalyzer
         messageFormat: "'{0}' の順序を導けない。{1}",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     private static readonly DiagnosticDescriptor ByReference = new(
         id: "TYPMOD057",
@@ -26,10 +27,12 @@ public sealed class DerivationAnalyzer : DiagnosticAnalyzer
         messageFormat: "'{0}' の '{1}' は参照で比べる型 '{2}' なので、同じ内容の値が等しくならない。値で比べる型にするか、Equals を書く。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>対応する診断規則</summary>
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [WithoutOrder, ByReference];
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
+    [WithoutOrder, ByReference];
 
     /// <summary>型の宣言の解析の登録</summary>
     /// <param name="context">解析登録 context</param>
@@ -59,18 +62,37 @@ public sealed class DerivationAnalyzer : DiagnosticAnalyzer
         if (!GeneratesEquality(type) || DeclaresEquality(type))
             return;
 
-        foreach (var field in Fields(type).Where(field => ReferenceEquality.ComparesByReference(field.Type)))
+        foreach (
+            var field in Fields(type)
+                .Where(field => ReferenceEquality.ComparesByReference(field.Type))
+        )
         {
             var member = field.AssociatedSymbol ?? field;
-            context.ReportDiagnostic(Diagnostic.Create(ByReference, member.Locations.FirstOrDefault(), type.Name, member.Name,
-                field.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
+            context.ReportDiagnostic(
+                Diagnostic.Create(
+                    ByReference,
+                    member.Locations.FirstOrDefault(),
+                    type.Name,
+                    member.Name,
+                    field.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)
+                )
+            );
         }
     }
 
     private static bool DeclaresEquality(INamedTypeSymbol type) =>
-        type.GetMembers("Equals").OfType<IMethodSymbol>().Any(method =>
-            method.Parameters.Length == 1 && SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type, type)
-            && !method.GetAttributes().Any(data => Comparability.FullName(data.AttributeClass) == "System.CodeDom.Compiler.GeneratedCodeAttribute"));
+        type.GetMembers("Equals")
+            .OfType<IMethodSymbol>()
+            .Any(method =>
+                method.Parameters.Length == 1
+                && SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type, type)
+                && !method
+                    .GetAttributes()
+                    .Any(data =>
+                        Comparability.FullName(data.AttributeClass)
+                        == "System.CodeDom.Compiler.GeneratedCodeAttribute"
+                    )
+            );
 
     /// <summary>Parse が受け取る型の引数の順の比較</summary>
     private static void CheckValueObject(SymbolAnalysisContext context, INamedTypeSymbol type)
@@ -78,11 +100,19 @@ public sealed class DerivationAnalyzer : DiagnosticAnalyzer
         var parse = Parse(type, context.Compilation.GetTypeByMetadataName(ResultMetadataName));
         if (parse is null)
             return;
-        foreach (var parameter in parse.Parameters.Where(parameter => !Comparability.Comparable(parameter.Type)))
+        foreach (
+            var parameter in parse.Parameters.Where(parameter =>
+                !Comparability.Comparable(parameter.Type)
+            )
+        )
         {
-            Report(context, parameter, parse.Parameters.Length == 1
-                ? $"基底値の型 '{parameter.Type}' が順序を持たない。"
-                : $"field '{FieldName(parameter)}' の型 '{parameter.Type}' が順序を持たない。");
+            Report(
+                context,
+                parameter,
+                parse.Parameters.Length == 1
+                    ? $"基底値の型 '{parameter.Type}' が順序を持たない。"
+                    : $"field '{FieldName(parameter)}' の型 '{parameter.Type}' が順序を持たない。"
+            );
         }
     }
 
@@ -91,7 +121,11 @@ public sealed class DerivationAnalyzer : DiagnosticAnalyzer
     {
         if (UnionTypeSet.IsUnion(type))
         {
-            foreach (var item in UnionTypeSet.CaseTypes(type).Where(item => !Comparability.Comparable(item)))
+            foreach (
+                var item in UnionTypeSet
+                    .CaseTypes(type)
+                    .Where(item => !Comparability.Comparable(item))
+            )
                 Report(context, type, $"union の case 型 '{item}' が順序を持たない。");
             return;
         }
@@ -119,13 +153,24 @@ public sealed class DerivationAnalyzer : DiagnosticAnalyzer
         ClosedSubtypes.TryGetDirectSubtypeDefinitions(root, context.Compilation, out var cases);
         foreach (var nested in cases)
         {
-            if (!SymbolEqualityComparer.Default.Equals(nested.ContainingType, root) || nested.Locations[0].SourceTree != root.Locations[0].SourceTree)
+            if (
+                !SymbolEqualityComparer.Default.Equals(nested.ContainingType, root)
+                || nested.Locations[0].SourceTree != root.Locations[0].SourceTree
+            )
                 Report(context, nested, $"case '{nested.Name}' は同じファイルで入れ子に宣言する。");
             else if (nested.IsAbstract)
             {
-                if (!nested.AllInterfaces.Any(contract => Comparability.FullName(contract) == "System.IComparable`1"
-                    && SymbolEqualityComparer.Default.Equals(contract.TypeArguments[0], nested)))
-                    Report(context, nested, $"abstract の case '{nested.Name}' は IComparable<自身> を実装する。");
+                if (
+                    !nested.AllInterfaces.Any(contract =>
+                        Comparability.FullName(contract) == "System.IComparable`1"
+                        && SymbolEqualityComparer.Default.Equals(contract.TypeArguments[0], nested)
+                    )
+                )
+                    Report(
+                        context,
+                        nested,
+                        $"abstract の case '{nested.Name}' は IComparable<自身> を実装する。"
+                    );
             }
             else
             {
@@ -137,18 +182,37 @@ public sealed class DerivationAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>根自身の private な状態は読める一方で case の状態に要る根からの可視性</summary>
-    private static void CheckFields(SymbolAnalysisContext context, INamedTypeSymbol root, INamedTypeSymbol type)
+    private static void CheckFields(
+        SymbolAnalysisContext context,
+        INamedTypeSymbol root,
+        INamedTypeSymbol type
+    )
     {
         foreach (var field in Fields(type))
         {
             var member = field.AssociatedSymbol ?? field;
             if (!Readable(field, root, context.Compilation))
-                Report(context, member, $"case の member '{member.Name}' を '{root.Name}' から読み取れない。");
+                Report(
+                    context,
+                    member,
+                    $"case の member '{member.Name}' を '{root.Name}' から読み取れない。"
+                );
             else if (!Comparability.Comparable(field.Type))
-                Report(context, member, $"member '{member.Name}' の型 '{field.Type}' が順序を持たない。");
+                Report(
+                    context,
+                    member,
+                    $"member '{member.Name}' の型 '{field.Type}' が順序を持たない。"
+                );
         }
     }
 
     private static void Report(SymbolAnalysisContext context, ISymbol site, string reason) =>
-        context.ReportDiagnostic(Diagnostic.Create(WithoutOrder, site.Locations.FirstOrDefault(), context.Symbol.Name, reason));
+        context.ReportDiagnostic(
+            Diagnostic.Create(
+                WithoutOrder,
+                site.Locations.FirstOrDefault(),
+                context.Symbol.Name,
+                reason
+            )
+        );
 }

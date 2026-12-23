@@ -12,7 +12,10 @@ internal static class SubtypeConstruction
     /// <param name="subtypeDefinition">直接の派生の元定義</param>
     /// <param name="closedType">使用位置での閉じた class の型</param>
     /// <returns>構築の可否と構築形</returns>
-    internal static SubtypeCandidate Construct(INamedTypeSymbol subtypeDefinition, INamedTypeSymbol closedType)
+    internal static SubtypeCandidate Construct(
+        INamedTypeSymbol subtypeDefinition,
+        INamedTypeSymbol closedType
+    )
     {
         if (subtypeDefinition.BaseType is not { } baseType)
             return SubtypeCandidate.Impossible;
@@ -21,16 +24,22 @@ internal static class SubtypeConstruction
             return ConstructNested(subtypeDefinition, closedType);
 
         var variables = subtypeDefinition.TypeParameters;
-        var bindings = new Dictionary<ITypeParameterSymbol, ITypeSymbol>(SymbolEqualityComparer.Default);
+        var bindings = new Dictionary<ITypeParameterSymbol, ITypeSymbol>(
+            SymbolEqualityComparer.Default
+        );
         var verdict = Unify(baseType, closedType, variables, bindings);
         if (verdict != Unification.Matched)
-            return verdict == Unification.Mismatched ? SubtypeCandidate.Impossible : SubtypeCandidate.Unspeakable;
+            return verdict == Unification.Mismatched
+                ? SubtypeCandidate.Impossible
+                : SubtypeCandidate.Unspeakable;
 
         if (variables.IsEmpty)
             return SubtypeCandidate.Possible(subtypeDefinition);
 
         return variables.All(bindings.ContainsKey)
-            ? SubtypeCandidate.Possible(subtypeDefinition.Construct([.. variables.Select(variable => bindings[variable])]))
+            ? SubtypeCandidate.Possible(
+                subtypeDefinition.Construct([.. variables.Select(variable => bindings[variable])])
+            )
             : SubtypeCandidate.Unspeakable;
     }
 
@@ -40,12 +49,22 @@ internal static class SubtypeConstruction
     /// <returns>外側の型をそのまま基底にする派生なら構築形・それ以外は判定不能</returns>
     /// <remarks>使用位置の閉じた class の入れ子としての必ず引ける名前
     /// 理由: 外側の型を基底にする直接の派生の外側は閉じた class 自身</remarks>
-    private static SubtypeCandidate ConstructNested(INamedTypeSymbol subtypeDefinition, INamedTypeSymbol closedType)
+    private static SubtypeCandidate ConstructNested(
+        INamedTypeSymbol subtypeDefinition,
+        INamedTypeSymbol closedType
+    )
     {
-        if (!SymbolEqualityComparer.Default.Equals(subtypeDefinition.BaseType, subtypeDefinition.ContainingType))
+        if (
+            !SymbolEqualityComparer.Default.Equals(
+                subtypeDefinition.BaseType,
+                subtypeDefinition.ContainingType
+            )
+        )
             return SubtypeCandidate.Unspeakable;
 
-        return SubtypeCandidate.Possible(closedType.GetTypeMembers(subtypeDefinition.Name, subtypeDefinition.Arity)[0]);
+        return SubtypeCandidate.Possible(
+            closedType.GetTypeMembers(subtypeDefinition.Name, subtypeDefinition.Arity)[0]
+        );
     }
 
     /// <summary>generic な型に入れ子かの判定</summary>
@@ -53,7 +72,11 @@ internal static class SubtypeConstruction
     /// <returns>外側の型のいずれかが generic なら true</returns>
     private static bool IsNestedInGeneric(INamedTypeSymbol type)
     {
-        for (var container = type.ContainingType; container is not null; container = container.ContainingType)
+        for (
+            var container = type.ContainingType;
+            container is not null;
+            container = container.ContainingType
+        )
         {
             if (container.IsGenericType)
                 return true;
@@ -72,20 +95,37 @@ internal static class SubtypeConstruction
         ITypeSymbol pattern,
         ITypeSymbol actual,
         IReadOnlyCollection<ITypeParameterSymbol> variables,
-        Dictionary<ITypeParameterSymbol, ITypeSymbol> bindings)
+        Dictionary<ITypeParameterSymbol, ITypeSymbol> bindings
+    )
     {
-        if (pattern is ITypeParameterSymbol variable && variables.Contains(variable, SymbolEqualityComparer.Default))
+        if (
+            pattern is ITypeParameterSymbol variable
+            && variables.Contains(variable, SymbolEqualityComparer.Default)
+        )
             return Bind(variable, actual, bindings);
 
         if (pattern is ITypeParameterSymbol || actual is ITypeParameterSymbol)
-            return SymbolEqualityComparer.Default.Equals(pattern, actual) ? Unification.Matched : Unification.Undecidable;
+            return SymbolEqualityComparer.Default.Equals(pattern, actual)
+                ? Unification.Matched
+                : Unification.Undecidable;
 
         return (pattern, actual) switch
         {
-            (INamedTypeSymbol named, INamedTypeSymbol other) => UnifyNamed(named, other, variables, bindings),
-            (IArrayTypeSymbol array, IArrayTypeSymbol other) when array.Rank == other.Rank =>
-                Unify(array.ElementType, other.ElementType, variables, bindings),
-            _ => SymbolEqualityComparer.Default.Equals(pattern, actual) ? Unification.Matched : Unification.Mismatched,
+            (INamedTypeSymbol named, INamedTypeSymbol other) => UnifyNamed(
+                named,
+                other,
+                variables,
+                bindings
+            ),
+            (IArrayTypeSymbol array, IArrayTypeSymbol other) when array.Rank == other.Rank => Unify(
+                array.ElementType,
+                other.ElementType,
+                variables,
+                bindings
+            ),
+            _ => SymbolEqualityComparer.Default.Equals(pattern, actual)
+                ? Unification.Matched
+                : Unification.Mismatched,
         };
     }
 
@@ -99,13 +139,24 @@ internal static class SubtypeConstruction
         INamedTypeSymbol pattern,
         INamedTypeSymbol actual,
         IReadOnlyCollection<ITypeParameterSymbol> variables,
-        Dictionary<ITypeParameterSymbol, ITypeSymbol> bindings)
+        Dictionary<ITypeParameterSymbol, ITypeSymbol> bindings
+    )
     {
-        if (!SymbolEqualityComparer.Default.Equals(pattern.OriginalDefinition, actual.OriginalDefinition))
+        if (
+            !SymbolEqualityComparer.Default.Equals(
+                pattern.OriginalDefinition,
+                actual.OriginalDefinition
+            )
+        )
             return Unification.Mismatched;
 
         var verdict = Unification.Matched;
-        foreach (var (patternArgument, actualArgument) in pattern.TypeArguments.Zip(actual.TypeArguments, (left, right) => (left, right)))
+        foreach (
+            var (patternArgument, actualArgument) in pattern.TypeArguments.Zip(
+                actual.TypeArguments,
+                (left, right) => (left, right)
+            )
+        )
         {
             var argumentVerdict = Unify(patternArgument, actualArgument, variables, bindings);
             if (argumentVerdict == Unification.Mismatched)
@@ -126,7 +177,8 @@ internal static class SubtypeConstruction
     private static Unification Bind(
         ITypeParameterSymbol variable,
         ITypeSymbol actual,
-        Dictionary<ITypeParameterSymbol, ITypeSymbol> bindings)
+        Dictionary<ITypeParameterSymbol, ITypeSymbol> bindings
+    )
     {
         if (!bindings.TryGetValue(variable, out var bound))
         {

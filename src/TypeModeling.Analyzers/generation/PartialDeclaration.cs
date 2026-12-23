@@ -14,10 +14,13 @@ internal static class PartialDeclaration
     /// <param name="type">入れ子の型</param>
     /// <returns>外側の型の全ての宣言が partial なら true</returns>
     internal static bool AllContainersArePartial(INamedTypeSymbol type) =>
-        Containers(type).All(container => container.DeclaringSyntaxReferences
-            .Select(reference => reference.GetSyntax())
-            .OfType<TypeDeclarationSyntax>()
-            .All(syntax => syntax.Modifiers.Any(SyntaxKind.PartialKeyword)));
+        Containers(type)
+            .All(container =>
+                container
+                    .DeclaringSyntaxReferences.Select(reference => reference.GetSyntax())
+                    .OfType<TypeDeclarationSyntax>()
+                    .All(syntax => syntax.Modifiers.Any(SyntaxKind.PartialKeyword))
+            );
 
     /// <summary>型を囲む namespace と外側の型の partial の宣言の書き出し</summary>
     /// <param name="builder">source の書き込み先</param>
@@ -29,7 +32,9 @@ internal static class PartialDeclaration
         var depth = 0;
         if (!type.ContainingNamespace.IsGlobalNamespace)
         {
-            builder.AppendLine($"namespace {type.ContainingNamespace.ToDisplayString()}").AppendLine("{");
+            builder
+                .AppendLine($"namespace {type.ContainingNamespace.ToDisplayString()}")
+                .AppendLine("{");
             depth++;
         }
 
@@ -58,26 +63,31 @@ internal static class PartialDeclaration
     /// <returns>完全修飾の名前に末尾を付けた hint 名</returns>
     internal static string HintName(INamedTypeSymbol type, string suffix) =>
         type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
-            .Replace("global::", "").Replace('<', '[').Replace('>', ']') + suffix;
+            .Replace("global::", "")
+            .Replace('<', '[')
+            .Replace('>', ']') + suffix;
 
     /// <summary>partial 宣言の型の種類の keyword</summary>
     /// <param name="type">宣言する型</param>
     /// <returns>class・struct・record・record struct・union・interface のいずれか</returns>
-    internal static string Keyword(INamedTypeSymbol type) => (type.IsRecord, type.TypeKind) switch
-    {
-        (true, TypeKind.Struct) => "record struct",
-        (true, _) => "record",
-        (false, TypeKind.Struct) when Facts.UnionTypeSet.IsLanguageUnion(type) => "union",
-        (false, TypeKind.Struct) => "struct",
-        (false, TypeKind.Interface) => "interface",
-        _ => "class",
-    };
+    internal static string Keyword(INamedTypeSymbol type) =>
+        (type.IsRecord, type.TypeKind) switch
+        {
+            (true, TypeKind.Struct) => "record struct",
+            (true, _) => "record",
+            (false, TypeKind.Struct) when Facts.UnionTypeSet.IsLanguageUnion(type) => "union",
+            (false, TypeKind.Struct) => "struct",
+            (false, TypeKind.Interface) => "interface",
+            _ => "class",
+        };
 
     /// <summary>型引数を含む型の宣言名</summary>
     /// <param name="type">宣言する型</param>
     /// <returns>型引数の並びを含む名前</returns>
     internal static string Name(INamedTypeSymbol type) =>
-        type.TypeParameters.IsEmpty ? Escape(type.Name) : $"{Escape(type.Name)}<{string.Join(", ", type.TypeParameters.Select(parameter => Escape(parameter.Name)))}>";
+        type.TypeParameters.IsEmpty
+            ? Escape(type.Name)
+            : $"{Escape(type.Name)}<{string.Join(", ", type.TypeParameters.Select(parameter => Escape(parameter.Name)))}>";
 
     /// <summary>keyword と衝突する識別子の escape</summary>
     /// <param name="identifier">識別子</param>
@@ -91,7 +101,11 @@ internal static class PartialDeclaration
     private static List<INamedTypeSymbol> Containers(INamedTypeSymbol type)
     {
         var containers = new List<INamedTypeSymbol>();
-        for (var container = type.ContainingType; container is not null; container = container.ContainingType)
+        for (
+            var container = type.ContainingType;
+            container is not null;
+            container = container.ContainingType
+        )
             containers.Insert(0, container);
 
         return containers;

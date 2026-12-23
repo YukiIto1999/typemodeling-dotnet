@@ -55,14 +55,25 @@ internal static class UnionDeclarationShape
     /// <returns>利用者が実装を書かない引数一つの partial void の宣言のときの true</returns>
     /// <remarks>generator は空の実装を足すので generator の出力を含む compilation では実装が生成 source にある宣言も case の宣言</remarks>
     private static bool IsCaseMethod(IMethodSymbol method) =>
-        method is { IsStatic: false, ReturnsVoid: true, Parameters.Length: 1, IsPartialDefinition: true } &&
-        method.Parameters[0].RefKind is RefKind.None or RefKind.In &&
-        (method.PartialImplementationPart is null || IsGeneratedBody(method.PartialImplementationPart));
+        method
+            is {
+                IsStatic: false,
+                ReturnsVoid: true,
+                Parameters.Length: 1,
+                IsPartialDefinition: true
+            }
+        && method.Parameters[0].RefKind is RefKind.None or RefKind.In
+        && (
+            method.PartialImplementationPart is null
+            || IsGeneratedBody(method.PartialImplementationPart)
+        );
 
     /// <summary>generator が足した空の実装かの判定</summary>
     /// <param name="implementation">partial method の実装</param>
     /// <returns>実装が union の生成 source にあるなら true</returns>
     private static bool IsGeneratedBody(IMethodSymbol implementation) =>
-        implementation.Locations.Length == 1 &&
-        implementation.Locations[0].SourceTree?.FilePath.EndsWith(SourceSuffix, System.StringComparison.Ordinal) == true;
+        implementation.Locations.Length == 1
+        && implementation
+            .Locations[0]
+            .SourceTree?.FilePath.EndsWith(SourceSuffix, System.StringComparison.Ordinal) == true;
 }

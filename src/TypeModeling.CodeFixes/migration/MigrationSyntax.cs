@@ -15,7 +15,9 @@ internal static class MigrationSyntax
     /// <returns>文書
     /// generator の出力の構文木のときの null</returns>
     internal static Document? UserDocument(Solution solution, SyntaxTree? tree) =>
-        solution.GetDocument(tree) is { } document and not SourceGeneratedDocument ? document : null;
+        solution.GetDocument(tree) is { } document and not SourceGeneratedDocument
+            ? document
+            : null;
 
     /// <summary>同じ範囲を持つ種類の構文の取得</summary>
     /// <typeparam name="T">構文の種類</typeparam>
@@ -29,16 +31,28 @@ internal static class MigrationSyntax
     /// <summary>member の前の空行とそれに続く字下げと comment への分割</summary>
     /// <param name="trivia">member の前の trivia</param>
     /// <returns>空行の trivia と残りの trivia（Remainder）</returns>
-    internal static (SyntaxTriviaList Blank, SyntaxTriviaList Remainder) SplitBlankLines(SyntaxTriviaList trivia)
+    internal static (SyntaxTriviaList Blank, SyntaxTriviaList Remainder) SplitBlankLines(
+        SyntaxTriviaList trivia
+    )
     {
         var end = 0;
-        for (var index = 0; index < trivia.Count && trivia[index].Kind() is SyntaxKind.WhitespaceTrivia or SyntaxKind.EndOfLineTrivia; index++)
+        for (
+            var index = 0;
+            index < trivia.Count
+                && trivia[index].Kind()
+                    is SyntaxKind.WhitespaceTrivia
+                        or SyntaxKind.EndOfLineTrivia;
+            index++
+        )
         {
             if (trivia[index].IsKind(SyntaxKind.EndOfLineTrivia))
                 end = index + 1;
         }
 
-        return (SyntaxFactory.TriviaList(trivia.Take(end)), SyntaxFactory.TriviaList(trivia.Skip(end)));
+        return (
+            SyntaxFactory.TriviaList(trivia.Take(end)),
+            SyntaxFactory.TriviaList(trivia.Skip(end))
+        );
     }
 
     /// <summary>宣言が使う改行の文字列</summary>
@@ -46,7 +60,10 @@ internal static class MigrationSyntax
     /// <returns>宣言の最初の改行
     /// 改行が無いときの LF</returns>
     internal static string EndOfLine(SyntaxNode node) =>
-        node.DescendantTrivia().FirstOrDefault(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia)) is { RawKind: not 0 } found ? found.ToString() : "\n";
+        node.DescendantTrivia().FirstOrDefault(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia))
+            is { RawKind: not 0 } found
+            ? found.ToString()
+            : "\n";
 
     /// <summary>token の直前の字下げ</summary>
     /// <param name="trivia">token の前の trivia</param>
@@ -60,17 +77,32 @@ internal static class MigrationSyntax
     /// <param name="right">型</param>
     /// <returns>同じ assembly の同じ名前の型なら true</returns>
     internal static bool Same(ITypeSymbol? left, ITypeSymbol? right) =>
-        left is not null && right is not null &&
-        (SymbolEqualityComparer.Default.Equals(left.OriginalDefinition, right.OriginalDefinition) ||
-         (left.OriginalDefinition.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) == right.OriginalDefinition.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) &&
-          left.ContainingAssembly?.Name == right.ContainingAssembly?.Name));
+        left is not null
+        && right is not null
+        && (
+            SymbolEqualityComparer.Default.Equals(left.OriginalDefinition, right.OriginalDefinition)
+            || (
+                left.OriginalDefinition.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+                    == right.OriginalDefinition.ToDisplayString(
+                        SymbolDisplayFormat.FullyQualifiedFormat
+                    )
+                && left.ContainingAssembly?.Name == right.ContainingAssembly?.Name
+            )
+        );
 
     /// <summary>型を宣言した project とその project を参照する project の文書</summary>
     /// <param name="solution">solution</param>
     /// <param name="project">型を宣言した project</param>
     /// <returns>利用者が書いた文書</returns>
-    internal static IEnumerable<Document> DependentDocuments(Solution solution, ProjectId project) =>
+    internal static IEnumerable<Document> DependentDocuments(
+        Solution solution,
+        ProjectId project
+    ) =>
         new[] { project }
-            .Concat(solution.GetProjectDependencyGraph().GetProjectsThatTransitivelyDependOnThisProject(project))
+            .Concat(
+                solution
+                    .GetProjectDependencyGraph()
+                    .GetProjectsThatTransitivelyDependOnThisProject(project)
+            )
             .SelectMany(id => solution.GetProject(id)!.Documents);
 }

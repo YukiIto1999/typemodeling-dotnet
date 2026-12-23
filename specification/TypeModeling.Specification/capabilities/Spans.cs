@@ -6,14 +6,16 @@ internal static class Spans
     /// <summary>対応の範囲の全ての組を一つの提供で覆う帯</summary>
     /// <param name="provision">提供の仕方</param>
     /// <returns>帯の列</returns>
-    internal static Band[] Everywhere(Provision provision) => [new(SupportRange.LanguageVersions[0], SupportRange.LanguageVersions[^1], provision)];
+    internal static Band[] Everywhere(Provision provision) =>
+        [new(SupportRange.LanguageVersions[0], SupportRange.LanguageVersions[^1], provision)];
 
     /// <summary>言語の版の範囲を全ての実行時で一つの提供で覆う帯</summary>
     /// <param name="from">最初の言語の版</param>
     /// <param name="to">最後の言語の版(この版を含む範囲)</param>
     /// <param name="provision">提供の仕方</param>
     /// <returns>帯</returns>
-    internal static Band Between(LanguageVersion from, LanguageVersion to, Provision provision) => new(from, to, provision);
+    internal static Band Between(LanguageVersion from, LanguageVersion to, Provision provision) =>
+        new(from, to, provision);
 
     /// <summary>
     /// 言語に構文が無いために提供できない版ごとの帯
@@ -27,13 +29,21 @@ internal static class Spans
     /// <param name="reason">提供できない理由
     /// どの構文が無いか</param>
     /// <returns>帯の列</returns>
-    internal static IEnumerable<Band> LanguageLacks(LanguageVersion from, LanguageVersion before, Form attempted, string reason) =>
+    internal static IEnumerable<Band> LanguageLacks(
+        LanguageVersion from,
+        LanguageVersion before,
+        Form attempted,
+        string reason
+    ) =>
         SupportRange
             .LanguageVersions.Where(version => from <= version && version < before)
             .Select(version => new Band(
                 version,
                 version,
-                new Provision.Impossible(reason, new Detection.RejectedByCompiler(attempted, [FeatureUnavailable(version)]))
+                new Provision.Impossible(
+                    reason,
+                    new Detection.RejectedByCompiler(attempted, [FeatureUnavailable(version)])
+                )
             ));
 
     /// <summary>その言語の版では使えない機能を使ったときのコンパイラの error の ID</summary>
@@ -52,6 +62,10 @@ internal static class Spans
             LanguageVersion.CSharp12 => "CS9202",
             LanguageVersion.CSharp13 => "CS9260",
             LanguageVersion.CSharp14 => "CS9327",
-            _ => throw new ArgumentOutOfRangeException(nameof(version), version, "対応の範囲の最新の版より前の版だけを扱う"),
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(version),
+                version,
+                "対応の範囲の最新の版より前の版だけを扱う"
+            ),
         };
 }

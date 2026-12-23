@@ -28,5 +28,6 @@ public sealed class UseUnionValueExpressionFix : CodeFixProvider
     /// <summary>診断の位置の照合を書き換える code action の登録</summary>
     /// <param name="context">code fix の context</param>
     /// <returns>登録の完了</returns>
-    public override Task RegisterCodeFixesAsync(CodeFixContext context) => UnionValueAccess.Register(context, Title, EquivalenceKey);
+    public override Task RegisterCodeFixesAsync(CodeFixContext context) =>
+        UnionValueAccess.Register(context, Title, EquivalenceKey);
 }

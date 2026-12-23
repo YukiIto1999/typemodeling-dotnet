@@ -20,7 +20,11 @@ public sealed partial class PoliteClient
     // 残りの回数が 0 の相手の origin と復帰時刻
     private readonly Dictionary<string, DateTimeOffset> exhausted = new(StringComparer.Ordinal);
 
-    private async Task<HttpResponseMessage> Send(Uri location, string? accept, CancellationToken deadline)
+    private async Task<HttpResponseMessage> Send(
+        Uri location,
+        string? accept,
+        CancellationToken deadline
+    )
     {
         var origin = location.GetLeftPart(UriPartial.Authority);
         var retries = 0;
@@ -39,7 +43,8 @@ public sealed partial class PoliteClient
             if (retries >= policy.MaxThrottleRetries || wait > policy.MaxWait)
             {
                 throw new InvalidOperationException(
-                    $"{location} が速度の超過の {status} を返し、求めた待ち {Describe(wait)} か再送の回数 {retries + 1} が上限(待ち {policy.MaxWait}、{policy.MaxThrottleRetries} 回)を超える");
+                    $"{location} が速度の超過の {status} を返し、求めた待ち {Describe(wait)} か再送の回数 {retries + 1} が上限(待ち {policy.MaxWait}、{policy.MaxThrottleRetries} 回)を超える"
+                );
             }
 
             await Task.Delay(wait, policy.Clock, deadline);
@@ -59,7 +64,9 @@ public sealed partial class PoliteClient
         var wait = reset - policy.Clock.GetUtcNow();
         if (wait > policy.MaxWait)
         {
-            throw new InvalidOperationException($"{origin} の残りの回数が 0 で復帰時刻 {reset:O} までの待ちが上限の {policy.MaxWait} を超える");
+            throw new InvalidOperationException(
+                $"{origin} の残りの回数が 0 で復帰時刻 {reset:O} までの待ちが上限の {policy.MaxWait} を超える"
+            );
         }
 
         if (wait > TimeSpan.Zero)
@@ -91,8 +98,12 @@ public sealed partial class PoliteClient
     /// 速度の超過でない応答での null と待ちの指定が無いときの TimeSpan.MaxValue</summary>
     private TimeSpan? Throttled(string origin, HttpResponseMessage response)
     {
-        var limited = response.StatusCode == HttpStatusCode.TooManyRequests
-            || (response.StatusCode == HttpStatusCode.Forbidden && Header(response, RemainingHeader) == 0);
+        var limited =
+            response.StatusCode == HttpStatusCode.TooManyRequests
+            || (
+                response.StatusCode == HttpStatusCode.Forbidden
+                && Header(response, RemainingHeader) == 0
+            );
         if (!limited)
         {
             return null;
@@ -119,18 +130,28 @@ public sealed partial class PoliteClient
 
     private static long? Header(HttpResponseMessage response, string name) =>
         response.Headers.TryGetValues(name, out var values)
-        && long.TryParse(values.LastOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out var value)
+        && long.TryParse(
+            values.LastOrDefault(),
+            NumberStyles.None,
+            CultureInfo.InvariantCulture,
+            out var value
+        )
             ? value
             : null;
 
-    private static string Describe(TimeSpan wait) => wait == TimeSpan.MaxValue ? "(指定無し)" : wait.ToString();
+    private static string Describe(TimeSpan wait) =>
+        wait == TimeSpan.MaxValue ? "(指定無し)" : wait.ToString();
 
     /// <summary>一度の送信とヘッダーまでの受信と廃止の告知の書き出し</summary>
     /// <remarks>
     /// 応答のヘッダーの上限の超過と接続の確立の上限の超過の時間切れとしての区別
     /// 届かない相手(接続先の判定の拒否を含む)での何も取得しない停止
     /// </remarks>
-    private async Task<HttpResponseMessage> SendOnce(Uri location, string? accept, CancellationToken deadline)
+    private async Task<HttpResponseMessage> SendOnce(
+        Uri location,
+        string? accept,
+        CancellationToken deadline
+    )
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, location);
         if (accept is not null)
@@ -142,17 +163,32 @@ public sealed partial class PoliteClient
         headers.CancelAfter(policy.ResponseTimeout);
         try
         {
-            var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, headers.Token);
+            var response = await http.SendAsync(
+                request,
+                HttpCompletionOption.ResponseHeadersRead,
+                headers.Token
+            );
             await Notice(location, response);
             return response;
         }
-        catch (OperationCanceledException exception) when (!deadline.IsCancellationRequested && headers.IsCancellationRequested)
+        catch (OperationCanceledException exception)
+            when (!deadline.IsCancellationRequested && headers.IsCancellationRequested)
         {
-            throw new TimeoutException($"{location} の応答のヘッダーが上限の {policy.ResponseTimeout} の間に届かない", exception);
+            throw new TimeoutException(
+                $"{location} の応答のヘッダーが上限の {policy.ResponseTimeout} の間に届かない",
+                exception
+            );
         }
-        catch (Exception exception) when (!deadline.IsCancellationRequested && exception is OperationCanceledException or HttpRequestException && exception.InnerException is TimeoutException)
+        catch (Exception exception)
+            when (!deadline.IsCancellationRequested
+                && exception is OperationCanceledException or HttpRequestException
+                && exception.InnerException is TimeoutException
+            )
         {
-            throw new TimeoutException($"{location} への接続の確立が上限の {policy.ConnectTimeout} の間に終わらない", exception);
+            throw new TimeoutException(
+                $"{location} への接続の確立が上限の {policy.ConnectTimeout} の間に終わらない",
+                exception
+            );
         }
         catch (HttpRequestException exception)
         {

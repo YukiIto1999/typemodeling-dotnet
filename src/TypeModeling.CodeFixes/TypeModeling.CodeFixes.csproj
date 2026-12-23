@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <!-- TypeModeling の診断を直す code fix
        読み手は analyzer と同じ取り込みから読む IDE と dotnet format
        コンパイラが読む analyzer の assembly との分離（Workspaces を参照するため） -->
@@ -16,5 +15,4 @@
     <!-- 型の判定での analyzer の public の部品の利用 -->
     <ProjectReference Include="../TypeModeling.Analyzers/TypeModeling.Analyzers.csproj" />
   </ItemGroup>
-
 </Project>

@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <!--
     corpus の case を netstandard2.0 の利用者として compile するための参照の出力への集約
     netstandard2.0 の library としての TypeModeling の参照
@@ -18,5 +17,4 @@
   <ItemGroup>
     <ProjectReference Include="../../../src/TypeModeling/TypeModeling.csproj" />
   </ItemGroup>
-
 </Project>

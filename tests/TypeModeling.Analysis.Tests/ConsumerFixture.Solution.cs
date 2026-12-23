@@ -52,8 +52,8 @@ internal sealed partial class ConsumerFixture
         foreach (var argument in BuildArguments.Concat(arguments))
             start.ArgumentList.Add(argument);
 
-        using var process =
-            Process.Start(start) ?? throw new InvalidOperationException("dotnet を起動できない");
+        using var process = Process.Start(start)
+            ?? throw new InvalidOperationException("dotnet を起動できない");
         var output = process.StandardOutput.ReadToEndAsync();
         var error = process.StandardError.ReadToEndAsync();
         using var timeout = new CancellationTokenSource(BuildTimeout);

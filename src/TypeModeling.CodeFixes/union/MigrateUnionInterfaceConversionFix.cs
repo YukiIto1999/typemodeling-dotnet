@@ -11,7 +11,10 @@ namespace TypeModeling.CodeFixes.Union;
 /// <summary>interface 型の case の値からの union の構築の C# 15 の union 変換への書き換え</summary>
 /// <remarks><c>new Pet(animal)</c> から <c>animal</c> への書き換え
 /// 構築の前後の trivia の保持</remarks>
-[ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(MigrateUnionInterfaceConversionFix)), Shared]
+[
+    ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(MigrateUnionInterfaceConversionFix)),
+    Shared
+]
 public sealed class MigrateUnionInterfaceConversionFix : CodeFixProvider
 {
     /// <summary>書き換えの一文</summary>
@@ -32,16 +35,30 @@ public sealed class MigrateUnionInterfaceConversionFix : CodeFixProvider
     /// <returns>登録の完了</returns>
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
-        var root = await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
-        if (root?.FindNode(context.Span, getInnermostNodeForTie: true).FirstAncestorOrSelf<BaseObjectCreationExpressionSyntax>() is not
-            { ArgumentList.Arguments: { Count: 1 } arguments } creation)
+        var root = await context
+            .Document.GetSyntaxRootAsync(context.CancellationToken)
+            .ConfigureAwait(false);
+        if (
+            root
+                ?.FindNode(context.Span, getInnermostNodeForTie: true)
+                .FirstAncestorOrSelf<BaseObjectCreationExpressionSyntax>()
+            is not { ArgumentList.Arguments: { Count: 1 } arguments } creation
+        )
             return;
 
-        var value = arguments[0].Expression
-            .WithLeadingTrivia(creation.GetLeadingTrivia())
+        var value = arguments[0]
+            .Expression.WithLeadingTrivia(creation.GetLeadingTrivia())
             .WithTrailingTrivia(creation.GetTrailingTrivia());
         context.RegisterCodeFix(
-            CodeAction.Create(Title, _ => Task.FromResult(context.Document.WithSyntaxRoot(root.ReplaceNode(creation, value))), EquivalenceKey),
-            context.Diagnostics);
+            CodeAction.Create(
+                Title,
+                _ =>
+                    Task.FromResult(
+                        context.Document.WithSyntaxRoot(root.ReplaceNode(creation, value))
+                    ),
+                EquivalenceKey
+            ),
+            context.Diagnostics
+        );
     }
 }

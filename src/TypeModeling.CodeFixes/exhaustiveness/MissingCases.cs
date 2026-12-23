@@ -25,9 +25,16 @@ internal static class MissingCases
     /// <param name="cancellationToken">書き換えの cancellation token</param>
     /// <returns>ラベルの後に置いても到達できて compile できる葉
     /// 宣言の順</returns>
-    internal static ImmutableArray<MissingCase> Of(SwitchStatementSyntax statement, SemanticModel model, CancellationToken cancellationToken)
+    internal static ImmutableArray<MissingCase> Of(
+        SwitchStatementSyntax statement,
+        SemanticModel model,
+        CancellationToken cancellationToken
+    )
     {
-        if (model.GetOperation(statement, cancellationToken) is not ISwitchOperation { Value: var value })
+        if (
+            model.GetOperation(statement, cancellationToken)
+            is not ISwitchOperation { Value: var value }
+        )
             return [];
 
         var leaves = Leaves(value, new TypeText(model, statement.SpanStart), model.Compilation);
@@ -38,7 +45,12 @@ internal static class MissingCases
         {
             [statement] = new FillerPlan([], [.. leaves.Select(leaf => leaf.Pattern)]),
         };
-        var outcome = StatementProbe.Run(new ProbeCompilation(model.Compilation), model.SyntaxTree, plans, cancellationToken)[statement];
+        var outcome = StatementProbe.Run(
+            new ProbeCompilation(model.Compilation),
+            model.SyntaxTree,
+            plans,
+            cancellationToken
+        )[statement];
         var labelCount = StatementProbe.Labels(statement).Count();
         return [.. leaves.Where((_, index) => IsReachable(outcome, labelCount + index))];
     }
@@ -49,10 +61,20 @@ internal static class MissingCases
     /// <param name="compilation">派生を探す compilation</param>
     /// <returns>値を持つ case 型か派生の型の pattern か閉じた enum での名前付きの member の定数
     /// 入力が閉じた型でも union でもないときの空</returns>
-    private static ImmutableArray<MissingCase> Leaves(IOperation value, TypeText typeText, Compilation compilation)
+    private static ImmutableArray<MissingCase> Leaves(
+        IOperation value,
+        TypeText typeText,
+        Compilation compilation
+    )
     {
         var unionMatching = CSharp15.HasUnions(value.Syntax.SyntaxTree);
-        if ((PositionCollector.UnionOfValue(value) ?? PositionCollector.MatchedUnion(value.Type, unionMatching)) is { } union)
+        if (
+            (
+                PositionCollector.UnionOfValue(value)
+                ?? PositionCollector.MatchedUnion(value.Type, unionMatching)
+            ) is
+            { } union
+        )
             return Types(UnionTypeSet.CaseTypes(union));
 
         if (ClosedTypeSet.EffectiveClosedType(value.Type) is not { } closedType)
@@ -60,9 +82,22 @@ internal static class MissingCases
 
         if (closedType.TypeKind != TypeKind.Enum)
             return Types(
-                FillerPatterns.PossibleSubtypes(closedType, typeText, compilation)
-                    .OrderBy(subtype => subtype.Locations.FirstOrDefault(location => location.IsInSource)?.SourceTree?.FilePath, System.StringComparer.Ordinal)
-                    .ThenBy(subtype => subtype.Locations.FirstOrDefault(location => location.IsInSource)?.SourceSpan.Start ?? int.MaxValue));
+                FillerPatterns
+                    .PossibleSubtypes(closedType, typeText, compilation)
+                    .OrderBy(
+                        subtype =>
+                            subtype
+                                .Locations.FirstOrDefault(location => location.IsInSource)
+                                ?.SourceTree?.FilePath,
+                        System.StringComparer.Ordinal
+                    )
+                    .ThenBy(subtype =>
+                        subtype
+                            .Locations.FirstOrDefault(location => location.IsInSource)
+                            ?.SourceSpan.Start
+                        ?? int.MaxValue
+                    )
+            );
 
         var typeName = TypeText.Render(closedType);
         return
@@ -71,7 +106,10 @@ internal static class MissingCases
                 .GetMembers()
                 .OfType<IFieldSymbol>()
                 .Where(field => field.HasConstantValue)
-                .Select(field => new MissingCase(typeName + "." + Identifier(field.Name), IsConstant: true)),
+                .Select(field => new MissingCase(
+                    typeName + "." + Identifier(field.Name),
+                    IsConstant: true
+                )),
         ];
     }
 
@@ -81,7 +119,12 @@ internal static class MissingCases
     /// 値を持たない型の除外
     /// 理由: 扱わなくても網羅であること</returns>
     private static ImmutableArray<MissingCase> Types(IEnumerable<ITypeSymbol> types) =>
-        [.. types.Where(type => !Uninhabited.Is(type)).Select(type => new MissingCase(TypeText.Render(type), IsConstant: false)).Distinct()];
+        [
+            .. types
+                .Where(type => !Uninhabited.Is(type))
+                .Select(type => new MissingCase(TypeText.Render(type), IsConstant: false))
+                .Distinct(),
+        ];
 
     /// <summary>member の名前を識別子に書いた文字列</summary>
     /// <param name="name">member の名前</param>
@@ -96,7 +139,10 @@ internal static class MissingCases
     private static bool IsReachable(ProbeOutcome outcome, int armIndex)
     {
         var span = outcome.Probe.Arms[armIndex].Span;
-        return !outcome.IsUnreachable(armIndex) &&
-               !outcome.Diagnostics.Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error && span.Contains(diagnostic.Location.SourceSpan));
+        return !outcome.IsUnreachable(armIndex)
+            && !outcome.Diagnostics.Any(diagnostic =>
+                diagnostic.Severity == DiagnosticSeverity.Error
+                && span.Contains(diagnostic.Location.SourceSpan)
+            );
     }
 }

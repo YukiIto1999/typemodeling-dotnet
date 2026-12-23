@@ -10,7 +10,7 @@ public sealed record Violation(string Rule, string Subject, string Detail);
 /// <remarks>規則の入力: 仕様の全体
 /// 規則の出力: 違反の全て
 /// 仕様の完成の条件: 違反が無いこと</remarks>
-public static class CompletenessRules
+public static partial class CompletenessRules
 {
     /// <summary>全ての規則</summary>
     public static IReadOnlyList<Func<SpecificationModel, IEnumerable<Violation>>> All { get; } =
@@ -38,7 +38,8 @@ public static class CompletenessRules
     /// <summary>全ての規則の違反</summary>
     /// <param name="model">仕様</param>
     /// <returns>違反の一覧</returns>
-    public static IReadOnlyList<Violation> Check(SpecificationModel model) => [.. All.SelectMany(rule => rule(model))];
+    public static IReadOnlyList<Violation> Check(SpecificationModel model) =>
+        [.. All.SelectMany(rule => rule(model))];
 
     /// <summary>能力・診断・参照の文書が一つ以上あること</summary>
     /// <param name="model">仕様</param>
@@ -69,7 +70,10 @@ public static class CompletenessRules
     {
         foreach (var (holder, field, capability) in model.Capabilities)
         {
-            if (holder != $"{capability.Group}Capabilities" || capability.Id != $"{capability.Group}.{field}")
+            if (
+                holder != $"{capability.Group}Capabilities"
+                || capability.Id != $"{capability.Group}.{field}"
+            )
             {
                 yield return new(
                     nameof(IdentifiersFollowTheirPlace),
@@ -81,10 +85,18 @@ public static class CompletenessRules
 
         var misnamed = model
             .Diagnostics.Select(entry => entry.Value.Id)
-            .Where(id => id.Length != 9 || !id.StartsWith("TYPMOD", StringComparison.Ordinal) || !id[6..].All(char.IsAsciiDigit));
+            .Where(id =>
+                id.Length != 9
+                || !id.StartsWith("TYPMOD", StringComparison.Ordinal)
+                || !id[6..].All(char.IsAsciiDigit)
+            );
         foreach (var id in misnamed)
         {
-            yield return new(nameof(IdentifiersFollowTheirPlace), id, "診断の ID は TYPMOD と 3 桁の数字");
+            yield return new(
+                nameof(IdentifiersFollowTheirPlace),
+                id,
+                "診断の ID は TYPMOD と 3 桁の数字"
+            );
         }
     }
 
@@ -104,62 +116,27 @@ public static class CompletenessRules
         {
             foreach (var duplicate in ids.GroupBy(id => id).Where(group => group.Count() > 1))
             {
-                yield return new(nameof(IdentifiersAreUnique), duplicate.Key, $"{kind}の ID が重なる");
+                yield return new(
+                    nameof(IdentifiersAreUnique),
+                    duplicate.Key,
+                    $"{kind}の ID が重なる"
+                );
             }
         }
 
         foreach (var capability in model.Capabilities.Select(entry => entry.Value))
         {
-            var clashing = Forms.Of(capability).GroupBy(form => form.Id).Where(group => group.Distinct().Count() > 1);
+            var clashing = Forms
+                .Of(capability)
+                .GroupBy(form => form.Id)
+                .Where(group => group.Distinct().Count() > 1);
             foreach (var clash in clashing)
             {
-                yield return new(nameof(IdentifiersAreUnique), capability.Id, $"形の ID {clash.Key} が違う形に重なる");
-            }
-        }
-    }
-
-    /// <summary>参照の意味からの差・提供できない理由・意味の一文・ライブラリ独自の理由の空でないこと</summary>
-    /// <param name="model">仕様</param>
-    /// <returns>違反</returns>
-    public static IEnumerable<Violation> DeviationsExplainThemselves(SpecificationModel model)
-    {
-        foreach (var capability in model.Capabilities.Select(entry => entry.Value))
-        {
-            foreach (var missing in MissingExplanations(capability))
-            {
-                yield return new(nameof(DeviationsExplainThemselves), capability.Id, missing);
-            }
-        }
-    }
-
-    private static IEnumerable<string> MissingExplanations(Capability capability)
-    {
-        if (string.IsNullOrWhiteSpace(capability.Semantics))
-        {
-            yield return "意味の一文が無い";
-        }
-
-        if (capability.References.Count == 0 == string.IsNullOrWhiteSpace(capability.LibraryRationale))
-        {
-            yield return "参照の節か、ライブラリ独自の理由の、どちらか一方だけを書く";
-        }
-
-        foreach (var band in capability.Bands)
-        {
-            var missing = band.Provision switch
-            {
-                Provision.ByAlternative alternative when Blank(alternative.Difference) || Blank(alternative.Reason) => "代わりの形の差か理由が無い",
-                Provision.Impossible impossible when Blank(impossible.Reason) => "提供できない理由が無い",
-                Provision.Impossible { Detection: Detection.Unwritable unwritable } when Blank(unwritable.Explanation) => "書く形が無いことの説明が無い",
-                Provision.Impossible { Detection: Detection.RejectedByCompiler rejected }
-                    when rejected.DiagnosticIds.Count == 0 || !rejected.DiagnosticIds.All(IsCompilerDiagnosticId) =>
-                    $"コンパイラの診断の ID [{string.Join(", ", rejected.DiagnosticIds)}] が無いか、CS と 4 桁の数字でないものがある",
-                Provision.ByLanguage or Provision.ByLibrary or Provision.ByAlternative
-                    or Provision.Impossible { Detection: Detection.Unwritable or Detection.RejectedByCompiler or Detection.ReportedBy } => null,
-            };
-            if (missing is not null)
-            {
-                yield return $"{band.From}〜{band.To}: {missing}";
+                yield return new(
+                    nameof(IdentifiersAreUnique),
+                    capability.Id,
+                    $"形の ID {clash.Key} が違う形に重なる"
+                );
             }
         }
     }
@@ -167,13 +144,26 @@ public static class CompletenessRules
     /// <summary>予定の形が対応の範囲より後の版にありその版で書ける形で確度を書くこと</summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
-    public static IEnumerable<Violation> PlannedFormsLieBeyondTheSupportRange(SpecificationModel model)
+    public static IEnumerable<Violation> PlannedFormsLieBeyondTheSupportRange(
+        SpecificationModel model
+    )
     {
         foreach (var capability in model.Capabilities.Select(entry => entry.Value))
         {
-            if (capability.Planned is { } planned && (planned.Version <= SupportRange.LanguageVersions[^1] || planned.Form.Requires != planned.Version || Blank(planned.Status)))
+            if (
+                capability.Planned is { } planned
+                && (
+                    planned.Version <= SupportRange.LanguageVersions[^1]
+                    || planned.Form.Requires != planned.Version
+                    || Blank(planned.Status)
+                )
+            )
             {
-                yield return new(nameof(PlannedFormsLieBeyondTheSupportRange), capability.Id, $"予定の形 {planned.Form.Id} の版 {planned.Version} が範囲の後でないか、形の版と違うか、確度が無い");
+                yield return new(
+                    nameof(PlannedFormsLieBeyondTheSupportRange),
+                    capability.Id,
+                    $"予定の形 {planned.Form.Id} の版 {planned.Version} が範囲の後でないか、形の版と違うか、確度が無い"
+                );
             }
         }
     }
@@ -181,16 +171,22 @@ public static class CompletenessRules
     /// <summary>全ての能力が確かめる検査を一つ以上重ねずに挙げること</summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
-    public static IEnumerable<Violation> CapabilitiesNameTheirVerification(SpecificationModel model) =>
+    public static IEnumerable<Violation> CapabilitiesNameTheirVerification(
+        SpecificationModel model
+    ) =>
         model
             .Capabilities.Select(entry => entry.Value)
-            .Where(capability => capability.Verifications.Count == 0 || capability.Verifications.Distinct().Count() != capability.Verifications.Count)
-            .Select(capability => new Violation(nameof(CapabilitiesNameTheirVerification), capability.Id, "検査の種類が無いか重なる"));
+            .Where(capability =>
+                capability.Verifications.Count == 0
+                || capability.Verifications.Distinct().Count() != capability.Verifications.Count
+            )
+            .Select(capability => new Violation(
+                nameof(CapabilitiesNameTheirVerification),
+                capability.Id,
+                "検査の種類が無いか重なる"
+            ));
 
     internal static bool Blank(string text) => string.IsNullOrWhiteSpace(text);
-
-    private static bool IsCompilerDiagnosticId(string id) =>
-        id.Length == 6 && id.StartsWith("CS", StringComparison.Ordinal) && id[2..].All(char.IsAsciiDigit);
 }
 
 /// <summary>能力が持つ形</summary>
@@ -203,8 +199,16 @@ internal static class Forms
         capability
             .Bands.Select(band => FormOf(band.Provision) ?? AttemptedIn(band.Provision))
             .OfType<Form>()
-            .Concat(capability.Migrations.SelectMany(migration => new[] { migration.From, migration.To }))
-            .Concat(capability.RetiredForms.SelectMany(retired => new[] { retired.Migration.From, retired.Migration.To }))
+            .Concat(
+                capability.Migrations.SelectMany(migration =>
+                    new[] { migration.From, migration.To }
+                )
+            )
+            .Concat(
+                capability.RetiredForms.SelectMany(retired =>
+                    new[] { retired.Migration.From, retired.Migration.To }
+                )
+            )
             .Concat(capability.Planned is { } planned ? [planned.Form] : []);
 
     /// <summary>提供の仕方が持つ形
@@ -227,9 +231,12 @@ internal static class Forms
     public static Form? AttemptedIn(Provision provision) =>
         provision switch
         {
-            Provision.Impossible { Detection: Detection.RejectedByCompiler rejected } => rejected.Attempted,
+            Provision.Impossible { Detection: Detection.RejectedByCompiler rejected } =>
+                rejected.Attempted,
             Provision.Impossible { Detection: Detection.ReportedBy reported } => reported.Attempted,
-            Provision.ByLanguage or Provision.ByLibrary or Provision.ByAlternative
-                or Provision.Impossible { Detection: Detection.Unwritable } => null,
+            Provision.ByLanguage
+            or Provision.ByLibrary
+            or Provision.ByAlternative
+            or Provision.Impossible { Detection: Detection.Unwritable } => null,
         };
 }

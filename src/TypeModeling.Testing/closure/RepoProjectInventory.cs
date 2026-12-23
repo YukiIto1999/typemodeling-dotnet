@@ -25,8 +25,8 @@ internal static class RepoProjectInventory
     /// </remarks>
     internal static Task<IReadOnlyList<string>> ProjectPathsAsync(
         string repoRoot,
-        CancellationToken cancellationToken) =>
-        ProjectPathsAsync(repoRoot, GitTimeoutMilliseconds, cancellationToken);
+        CancellationToken cancellationToken
+    ) => ProjectPathsAsync(repoRoot, GitTimeoutMilliseconds, cancellationToken);
 
     /// <summary>git を待つ上限を与えた project の相対パス列挙</summary>
     /// <param name="repoRoot">棚卸し対象の repository root</param>
@@ -39,22 +39,31 @@ internal static class RepoProjectInventory
     internal static async Task<IReadOnlyList<string>> ProjectPathsAsync(
         string repoRoot,
         int gitTimeoutMilliseconds,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         cancellationToken.ThrowIfCancellationRequested();
         var fileSystemPaths = await Task.Run(
-                () => IsGitRepository(repoRoot) ? null : FileSystemProjectPaths(repoRoot, cancellationToken),
-                cancellationToken)
+                () =>
+                    IsGitRepository(repoRoot)
+                        ? null
+                        : FileSystemProjectPaths(repoRoot, cancellationToken),
+                cancellationToken
+            )
             .ConfigureAwait(false);
         if (fileSystemPaths is not null)
             return fileSystemPaths;
 
-        var result = await ChildProcess.RunAsync(GitStartInfo(repoRoot), gitTimeoutMilliseconds, cancellationToken)
+        var result = await ChildProcess
+            .RunAsync(GitStartInfo(repoRoot), gitTimeoutMilliseconds, cancellationToken)
             .ConfigureAwait(false);
         if (result.ExitCode != 0)
             throw Failed(result.StandardError);
 
-        return await Task.Run(() => ExistingPaths(repoRoot, result.StandardOutput, cancellationToken), cancellationToken)
+        return await Task.Run(
+                () => ExistingPaths(repoRoot, result.StandardOutput, cancellationToken),
+                cancellationToken
+            )
             .ConfigureAwait(false);
     }
 
@@ -69,7 +78,10 @@ internal static class RepoProjectInventory
     /// <param name="repoRoot">棚卸し対象の directory</param>
     /// <param name="cancellationToken">見つけた file ごとに確かめる処理中止 token</param>
     /// <returns>序数順の project 相対パス</returns>
-    private static string[] FileSystemProjectPaths(string repoRoot, CancellationToken cancellationToken) =>
+    private static string[] FileSystemProjectPaths(
+        string repoRoot,
+        CancellationToken cancellationToken
+    ) =>
         Directory
             .EnumerateFiles(
                 repoRoot,
@@ -113,7 +125,10 @@ internal static class RepoProjectInventory
                 .ToArray()
         )
             start.Environment.Remove(name);
-        foreach (var argument in (string[])["ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", "*.csproj"])
+        foreach (
+            var argument in (string[])
+                ["ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", "*.csproj"]
+        )
             start.ArgumentList.Add(argument);
         return start;
     }
@@ -130,7 +145,11 @@ internal static class RepoProjectInventory
     /// <param name="cancellationToken">存在の確認ごとに確かめる処理中止 token</param>
     /// <returns>序数順の project 相対パス</returns>
     /// <remarks>索引にあって作業木から消した project の数え外し</remarks>
-    private static string[] ExistingPaths(string repoRoot, string paths, CancellationToken cancellationToken) =>
+    private static string[] ExistingPaths(
+        string repoRoot,
+        string paths,
+        CancellationToken cancellationToken
+    ) =>
         paths
             .Split('\0', StringSplitOptions.RemoveEmptyEntries)
             .Where(path =>

@@ -38,7 +38,10 @@ public sealed partial class UnionValueAccessFixTests
 
     private static readonly FixEnvironment Probe = new(
         new CSharpParseOptions(LanguageVersion.CSharp14),
-        new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable),
+        new CSharpCompilationOptions(
+            OutputKind.DynamicallyLinkedLibrary,
+            nullableContextOptions: NullableContextOptions.Enable
+        ),
         CompilationReferences.Platform,
         [new UnionGenerator().AsSourceGenerator()],
         [new UnionPatternAnalyzer()],
@@ -52,30 +55,34 @@ public sealed partial class UnionValueAccessFixTests
     [Test]
     public async Task Switch_expression_reads_value_and_unwraps_value_patterns_under_combinators()
     {
-        const string source = Declarations + """
-            public static class Use
-            {
-                public static string Describe(Pet pet) =>
-                    pet switch
-                    {
-                        Cat c when c.Name == "Tama" => "tama",
-                        Cat or Dog => "pet",
-                        not { Value: Cat or Dog } => "other",
-                    };
-            }
-            """;
-        const string expected = Declarations + """
-            public static class Use
-            {
-                public static string Describe(Pet pet) =>
-                    pet.Value switch
-                    {
-                        Cat c when c.Name == "Tama" => "tama",
-                        Cat or Dog => "pet",
-                        not (Cat or Dog) => "other",
-                    };
-            }
-            """;
+        const string source =
+            Declarations
+            + """
+                public static class Use
+                {
+                    public static string Describe(Pet pet) =>
+                        pet switch
+                        {
+                            Cat c when c.Name == "Tama" => "tama",
+                            Cat or Dog => "pet",
+                            not { Value: Cat or Dog } => "other",
+                        };
+                }
+                """;
+        const string expected =
+            Declarations
+            + """
+                public static class Use
+                {
+                    public static string Describe(Pet pet) =>
+                        pet.Value switch
+                        {
+                            Cat c when c.Name == "Tama" => "tama",
+                            Cat or Dog => "pet",
+                            not (Cat or Dog) => "other",
+                        };
+                }
+                """;
 
         await AssertFixed(source, expected, SpecifiedFixes.AddUnionValueAccess);
     }
@@ -85,44 +92,48 @@ public sealed partial class UnionValueAccessFixTests
     [Test]
     public async Task Switch_statement_labels_and_is_type_keep_their_types_against_value()
     {
-        const string source = Declarations + """
-            public static class Use
-            {
-                public static string Describe(Pet pet, bool loud)
+        const string source =
+            Declarations
+            + """
+                public static class Use
                 {
-                    if (pet is Dog)
-                        return "dog";
-                    switch (pet)
+                    public static string Describe(Pet pet, bool loud)
                     {
-                        case Cat c when loud:
-                            return c.Name.ToUpperInvariant();
-                        case Cat:
-                            return "cat";
-                        default:
-                            return "none";
+                        if (pet is Dog)
+                            return "dog";
+                        switch (pet)
+                        {
+                            case Cat c when loud:
+                                return c.Name.ToUpperInvariant();
+                            case Cat:
+                                return "cat";
+                            default:
+                                return "none";
+                        }
                     }
                 }
-            }
-            """;
-        const string expected = Declarations + """
-            public static class Use
-            {
-                public static string Describe(Pet pet, bool loud)
+                """;
+        const string expected =
+            Declarations
+            + """
+                public static class Use
                 {
-                    if (pet.Value is Dog)
-                        return "dog";
-                    switch (pet.Value)
+                    public static string Describe(Pet pet, bool loud)
                     {
-                        case Cat c when loud:
-                            return c.Name.ToUpperInvariant();
-                        case Cat:
-                            return "cat";
-                        default:
-                            return "none";
+                        if (pet.Value is Dog)
+                            return "dog";
+                        switch (pet.Value)
+                        {
+                            case Cat c when loud:
+                                return c.Name.ToUpperInvariant();
+                            case Cat:
+                                return "cat";
+                            default:
+                                return "none";
+                        }
                     }
                 }
-            }
-            """;
+                """;
 
         await AssertFixed(source, expected, SpecifiedFixes.AddUnionValueAccess);
     }
@@ -132,18 +143,22 @@ public sealed partial class UnionValueAccessFixTests
     [Test]
     public async Task Value_property_pattern_on_nullable_union_reads_value_conditionally()
     {
-        const string source = Declarations + """
-            public static class Use
-            {
-                public static string Describe(Pet? pet) => pet is { Value: Cat c } ? c.Name : "";
-            }
-            """;
-        const string expected = Declarations + """
-            public static class Use
-            {
-                public static string Describe(Pet? pet) => pet?.Value is Cat c ? c.Name : "";
-            }
-            """;
+        const string source =
+            Declarations
+            + """
+                public static class Use
+                {
+                    public static string Describe(Pet? pet) => pet is { Value: Cat c } ? c.Name : "";
+                }
+                """;
+        const string expected =
+            Declarations
+            + """
+                public static class Use
+                {
+                    public static string Describe(Pet? pet) => pet?.Value is Cat c ? c.Name : "";
+                }
+                """;
 
         await AssertFixed(source, expected, SpecifiedFixes.UseUnionValueExpression);
     }
@@ -157,23 +172,39 @@ public sealed partial class UnionValueAccessFixTests
     [Arguments("(pet, 1) is ({ Value: Cat }, 1) ? 1 : 2")]
     public async Task Matching_with_union_level_or_nested_patterns_is_not_fixed(string match)
     {
-        var source = Declarations + $$"""
-            public static class Use
-            {
-                public static int Describe(Pet pet) => {{match}};
-            }
-            """;
-        var fix = match.Contains("Value", StringComparison.Ordinal) ? SpecifiedFixes.UseUnionValueExpression : SpecifiedFixes.AddUnionValueAccess;
+        var source =
+            Declarations
+            + $$"""
+                public static class Use
+                {
+                    public static int Describe(Pet pet) => {{match}};
+                }
+                """;
+        var fix = match.Contains("Value", StringComparison.Ordinal)
+            ? SpecifiedFixes.UseUnionValueExpression
+            : SpecifiedFixes.AddUnionValueAccess;
 
-        var (migrated, failure) = await CodeFixApplication.Apply(new FixSources(source, null), fix, Probe);
+        var (migrated, failure) = await CodeFixApplication.Apply(
+            new FixSources(source, null),
+            fix,
+            Probe
+        );
 
         await Assert.That(migrated).IsNull();
         await Assert.That(failure).Contains("を提示しない");
     }
 
-    private static async Task AssertFixed(string source, string expected, Specification.CodeFixSpec fix)
+    private static async Task AssertFixed(
+        string source,
+        string expected,
+        Specification.CodeFixSpec fix
+    )
     {
-        var (migrated, failure) = await CodeFixApplication.Apply(new FixSources(source, null), fix, Probe);
+        var (migrated, failure) = await CodeFixApplication.Apply(
+            new FixSources(source, null),
+            fix,
+            Probe
+        );
 
         await Assert.That(failure).IsNull();
         await Assert.That(migrated!.Source).IsEqualTo(expected);

@@ -34,7 +34,10 @@ public sealed class UnionProviderMigrationTests
 
     private static readonly FixEnvironment Preview = new(
         new CSharpParseOptions(LanguageVersion.Preview),
-        new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable),
+        new CSharpCompilationOptions(
+            OutputKind.DynamicallyLinkedLibrary,
+            nullableContextOptions: NullableContextOptions.Enable
+        ),
         CompilationReferences.Platform,
         [new UnionGenerator().AsSourceGenerator()],
         [new UnionMatchingMigrationAnalyzer()],
@@ -46,20 +49,35 @@ public sealed class UnionProviderMigrationTests
     /// <param name="after">移行後の照合</param>
     /// <returns>照合の完了</returns>
     [Test]
-    [Arguments("((Outcome.IUnionMembers)outcome).Value switch { int n => n.ToString(), string s => s }", "outcome switch { int n => n.ToString(), string s => s }")]
-    [Arguments("(((Outcome.IUnionMembers)outcome).Value, 1) is (int n, 1) ? n.ToString() : \"\"", "(outcome, 1) is (int n, 1) ? n.ToString() : \"\"")]
-    public async Task Provider_cast_value_matching_migrates_to_union_matching(string before, string after)
+    [Arguments(
+        "((Outcome.IUnionMembers)outcome).Value switch { int n => n.ToString(), string s => s }",
+        "outcome switch { int n => n.ToString(), string s => s }"
+    )]
+    [Arguments(
+        "(((Outcome.IUnionMembers)outcome).Value, 1) is (int n, 1) ? n.ToString() : \"\"",
+        "(outcome, 1) is (int n, 1) ? n.ToString() : \"\""
+    )]
+    public async Task Provider_cast_value_matching_migrates_to_union_matching(
+        string before,
+        string after
+    )
     {
-        var (migrated, failure) = await CodeFixApplication.Apply(new FixSources(Use(before), null), SpecifiedFixes.MigrateUnionMatching, Preview);
+        var (migrated, failure) = await CodeFixApplication.Apply(
+            new FixSources(Use(before), null),
+            SpecifiedFixes.MigrateUnionMatching,
+            Preview
+        );
 
         await Assert.That(failure).IsNull();
         await Assert.That(migrated!.Source).IsEqualTo(Use(after));
     }
 
-    private static string Use(string match) => Declarations + $$"""
-        public static class Use
-        {
-            public static string Describe(Outcome outcome) => {{match}};
-        }
-        """;
+    private static string Use(string match) =>
+        Declarations
+        + $$"""
+            public static class Use
+            {
+                public static string Describe(Outcome outcome) => {{match}};
+            }
+            """;
 }

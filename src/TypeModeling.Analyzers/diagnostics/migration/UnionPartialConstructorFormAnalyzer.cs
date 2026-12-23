@@ -23,7 +23,8 @@ public sealed class UnionPartialConstructorFormAnalyzer : DiagnosticAnalyzer
         messageFormat: "partial コンストラクタで case 型 '{0}' を宣言する形は 0.6.0 で撤去した。partial void Case の宣言に書き換える。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>対応する診断規則</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
@@ -46,19 +47,30 @@ public sealed class UnionPartialConstructorFormAnalyzer : DiagnosticAnalyzer
             return;
 
         foreach (var constructor in CaseConstructors(type))
-            context.ReportDiagnostic(Diagnostic.Create(Rule, constructor.Locations[0], constructor.Parameters[0].Type.ToDisplayString()));
+            context.ReportDiagnostic(
+                Diagnostic.Create(
+                    Rule,
+                    constructor.Locations[0],
+                    constructor.Parameters[0].Type.ToDisplayString()
+                )
+            );
     }
 
     /// <summary>case 型を宣言する撤去した形の partial コンストラクタ</summary>
     /// <param name="type">union 型</param>
     /// <returns>引数を一つだけ持つ partial コンストラクタの宣言</returns>
     public static ImmutableArray<IMethodSymbol> CaseConstructors(INamedTypeSymbol type) =>
-        [.. type.InstanceConstructors.Where(constructor => constructor is { Parameters.Length: 1, IsPartialDefinition: true })];
+        [
+            .. type.InstanceConstructors.Where(constructor =>
+                constructor is { Parameters.Length: 1, IsPartialDefinition: true }
+            ),
+        ];
 
     /// <summary>同じ型の移行先の形の case の宣言</summary>
     /// <param name="type">union 型</param>
     /// <returns>case 型を宣言する partial void Case の宣言</returns>
-    public static ImmutableArray<IMethodSymbol> CaseMethods(INamedTypeSymbol type) => UnionDeclarationShape.CaseMethods(type);
+    public static ImmutableArray<IMethodSymbol> CaseMethods(INamedTypeSymbol type) =>
+        UnionDeclarationShape.CaseMethods(type);
 
     /// <summary>union の generator が足した source かの判定</summary>
     /// <param name="tree">判定対象の tree</param>

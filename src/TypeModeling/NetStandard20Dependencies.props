@@ -11,7 +11,10 @@
     <_TypeModelingFrameworkProvidesBcl>$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))</_TypeModelingFrameworkProvidesBcl>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="System.Text.Json" Condition="'$(_TypeModelingFrameworkProvidesBcl)' != 'true'" />
+    <PackageReference
+      Include="System.Text.Json"
+      Condition="'$(_TypeModelingFrameworkProvidesBcl)' != 'true'"
+    />
     <PackageReference Include="Microsoft.Bcl.HashCode" />
   </ItemGroup>
 </Project>

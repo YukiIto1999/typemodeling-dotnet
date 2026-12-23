@@ -24,20 +24,36 @@ internal static class CorpusPairs
     /// <summary>対の case ごとの元の case との期待の一致</summary>
     /// <param name="cases">case</param>
     /// <returns>key「corpus-coverage:{能力}/{対の case}/agreement」と一致と食い違いの説明</returns>
-    public static IEnumerable<(string Key, bool Covered, string Reason)> Agreements(IReadOnlyList<CorpusCase> cases)
+    public static IEnumerable<(string Key, bool Covered, string Reason)> Agreements(
+        IReadOnlyList<CorpusCase> cases
+    )
     {
         var byName = cases.ToDictionary(@case => (@case.CapabilityId, @case.Name));
-        foreach (var @case in cases.Where(@case => @case.Name.Contains(Marker, StringComparison.Ordinal) || @case.Differences.Count > 0))
+        foreach (
+            var @case in cases.Where(@case =>
+                @case.Name.Contains(Marker, StringComparison.Ordinal) || @case.Differences.Count > 0
+            )
+        )
         {
             var key = $"{CorpusCoverage.Scope}{@case.CapabilityId}/{@case.Name}/agreement";
             var marker = @case.Name.IndexOf(Marker, StringComparison.Ordinal);
             if (marker < 0)
             {
-                yield return (key, false, $"「{Marker}」の名前の対の case でないのに //@ differs を書く。固有差は対の case にだけ宣言する");
+                yield return (
+                    key,
+                    false,
+                    $"「{Marker}」の名前の対の case でないのに //@ differs を書く。固有差は対の case にだけ宣言する"
+                );
             }
-            else if (!byName.TryGetValue((@case.CapabilityId, @case.Name[..marker]), out var original))
+            else if (
+                !byName.TryGetValue((@case.CapabilityId, @case.Name[..marker]), out var original)
+            )
             {
-                yield return (key, false, $"対の元の case「{@case.Name[..marker]}」が同じ能力に無い");
+                yield return (
+                    key,
+                    false,
+                    $"対の元の case「{@case.Name[..marker]}」が同じ能力に無い"
+                );
             }
             else
             {
@@ -49,13 +65,18 @@ internal static class CorpusPairs
 
     private static string? Disagreement(CorpusCase original, CorpusCase pair)
     {
-        var differing = Displays(original).Except(Displays(pair)).Concat(Displays(pair).Except(Displays(original))).ToHashSet(StringComparer.Ordinal);
+        var differing = Displays(original)
+            .Except(Displays(pair))
+            .Concat(Displays(pair).Except(Displays(original)))
+            .ToHashSet(StringComparer.Ordinal);
         if (original.Prints != pair.Prints)
         {
             differing.Add(PrintsItem);
         }
 
-        var declared = pair.Differences.Select(difference => difference.Item).ToHashSet(StringComparer.Ordinal);
+        var declared = pair
+            .Differences.Select(difference => difference.Item)
+            .ToHashSet(StringComparer.Ordinal);
         var undeclared = differing.Except(declared).Order(StringComparer.Ordinal).ToArray();
         var stale = declared.Except(differing).Order(StringComparer.Ordinal).ToArray();
         if (undeclared.Length + stale.Length == 0)
@@ -76,6 +97,10 @@ internal static class CorpusPairs
     private static IEnumerable<string> Displays(CorpusCase @case) =>
         @case
             .Expectations.GroupBy(expectation => expectation.Display, StringComparer.Ordinal)
-            .SelectMany(group => group.Select((expectation, index) => index == 0 ? group.Key : $"{group.Key}~{index + 1}"))
+            .SelectMany(group =>
+                group.Select(
+                    (expectation, index) => index == 0 ? group.Key : $"{group.Key}~{index + 1}"
+                )
+            )
             .Order(StringComparer.Ordinal);
 }

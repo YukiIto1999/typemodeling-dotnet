@@ -13,7 +13,8 @@ public static partial class OptionCapabilities
             Rust("impl-Sum%3COption%3CU%3E%3E-for-Option%3CT%3E"),
             Rust("impl-Product%3COption%3CU%3E%3E-for-Option%3CT%3E"),
         ],
-        Semantics = "Sequence は Option の列を、全て Some なら値の列の Some に、そうでなければ None にまとめ、最初の None の後の要素を評価しない。Traverse は要素を関数で Option に写してから同じくまとめる。束ねた値の列は読み取り専用で、書き換えられる collection の型へ cast しても書き換えられない。和と積は束ねた後の Map で求める。",
+        Semantics =
+            "Sequence は Option の列を、全て Some なら値の列の Some に、そうでなければ None にまとめ、最初の None の後の要素を評価しない。Traverse は要素を関数で Option に写してから同じくまとめる。束ねた値の列は読み取り専用で、書き換えられる collection の型へ cast しても書き換えられない。和と積は束ねた後の Map で求める。",
         Bands = Library(
             "Sequence",
             "public static Option<IReadOnlyList<T>> Sequence(this IEnumerable<Option<T>> options); "
@@ -37,7 +38,8 @@ public static partial class OptionCapabilities
             .. FSharp("map2"),
             .. FSharp("map3"),
         ],
-        Semantics = "Zip は全てが Some のときだけ値の組か、値を関数で組み合わせた値の Some を返す。Unzip は組の Option を Option の組に分ける。Reduce は両方が Some なら関数で組み合わせ、一方だけが Some ならその Some を返す。",
+        Semantics =
+            "Zip は全てが Some のときだけ値の組か、値を関数で組み合わせた値の Some を返す。Unzip は組の Option を Option の組に分ける。Reduce は両方が Some なら関数で組み合わせ、一方だけが Some ならその Some を返す。",
         Bands = Library(
             "Zip",
             "public static Option<(T, TOther)> Zip(this Option<T> option, Option<TOther> other); "
@@ -64,7 +66,8 @@ public static partial class OptionCapabilities
             Try("r-expr.try.intro"),
             Try("r-expr.try.restricted-types"),
         ],
-        Semantics = "Option の式が None なら、囲む関数の Option として直ちに None を返し、Some なら値を式の値として続ける。",
+        Semantics =
+            "Option の式が None なら、囲む関数の Option として直ちに None を返し、Some なら値を式の値として続ける。",
         Bands = Spans.Everywhere(
             new Provision.ByAlternative(
                 new Form(

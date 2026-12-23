@@ -25,15 +25,19 @@ public sealed partial class SentenceEndingTests
     {
         var root = RepositoryRoot();
         var breaches = new List<string>();
-        foreach (var path in (await TrackedFiles(root)).Where(path =>
-                     path.StartsWith(GenerationDirectory, StringComparison.Ordinal)
-                     && path.EndsWith(".cs", StringComparison.Ordinal)))
+        foreach (
+            var path in (await TrackedFiles(root)).Where(path =>
+                path.StartsWith(GenerationDirectory, StringComparison.Ordinal)
+                && path.EndsWith(".cs", StringComparison.Ordinal)
+            )
+        )
         {
             var text = await File.ReadAllTextAsync(Path.Combine(root, path));
             breaches.AddRange(
                 from comment in GeneratedDocumentation(text)
                 where LabelBreaches(comment.Text)
-                select $"{path}:{comment.Line}: {comment.Text.Trim()}");
+                select $"{path}:{comment.Line}: {comment.Text.Trim()}"
+            );
         }
 
         await Assert.That(string.Join('\n', breaches)).IsEmpty();
@@ -45,23 +49,30 @@ public sealed partial class SentenceEndingTests
     private static IEnumerable<CommentLine> GeneratedDocumentation(string text)
     {
         var root = CSharpSyntaxTree.ParseText(text, SourceOptions).GetRoot();
-        return
-            from node in root.DescendantNodes()
+        return from node in root.DescendantNodes()
             let lines = node switch
             {
-                LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.StringLiteralExpression)
-                    => StringLines([literal.Token]),
+                LiteralExpressionSyntax literal
+                    when literal.IsKind(SyntaxKind.StringLiteralExpression) => StringLines([
+                    literal.Token,
+                ]),
                 InterpolatedStringExpressionSyntax interpolated => StringLines(
-                    interpolated.Contents.Select(content => content is InterpolatedStringTextSyntax textPart
-                        ? (SyntaxNodeOrToken)textPart.TextToken
-                        : content)),
+                    interpolated.Contents.Select(content =>
+                        content is InterpolatedStringTextSyntax textPart
+                            ? (SyntaxNodeOrToken)textPart.TextToken
+                            : content
+                    )
+                ),
                 _ => [],
             }
             from line in lines
             let match = GeneratedDocumentationLine().Match(line.Text)
             where match.Success
             from comment in DocumentationLine(match.Value)
-            select comment with { Line = line.Line };
+            select comment with
+            {
+                Line = line.Line,
+            };
     }
 
     /// <summary>文字列の部品の source の行ごとの値</summary>
@@ -89,7 +100,9 @@ public sealed partial class SentenceEndingTests
 
             var token = part.AsToken();
             var multiLine = span.EndLinePosition.Line > span.StartLinePosition.Line;
-            var pieces = (multiLine ? token.Text : token.ValueText).ReplaceLineEndings("\n").Split('\n');
+            var pieces = (multiLine ? token.Text : token.ValueText)
+                .ReplaceLineEndings("\n")
+                .Split('\n');
             lines[^1].Text.Append(pieces[0]);
             for (var index = 1; index < pieces.Length; index++)
                 lines.Add((multiLine ? start + index : start, new StringBuilder(pieces[index])));
@@ -104,9 +117,14 @@ public sealed partial class SentenceEndingTests
     /// <remarks>行ごとの解析で閉じない要素の残りの本文の文字の扱い</remarks>
     private static IEnumerable<CommentLine> DocumentationLine(string line)
     {
-        var declaration = CSharpSyntaxTree.ParseText(line + "\nclass C { }", SourceOptions)
-            .GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>().Single();
-        return declaration.GetLeadingTrivia()
+        var declaration = CSharpSyntaxTree
+            .ParseText(line + "\nclass C { }", SourceOptions)
+            .GetRoot()
+            .DescendantNodes()
+            .OfType<ClassDeclarationSyntax>()
+            .Single();
+        return declaration
+            .GetLeadingTrivia()
             .Select(trivia => trivia.GetStructure())
             .OfType<DocumentationCommentTriviaSyntax>()
             .SelectMany(DocumentationText);

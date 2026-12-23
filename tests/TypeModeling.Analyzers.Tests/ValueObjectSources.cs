@@ -10,22 +10,21 @@ internal static class ValueObjectSources
     /// <param name="declaration">属性の直後に置く型宣言の頭</param>
     /// <param name="members">型宣言の本体へ足す member</param>
     /// <returns>generator に渡す source</returns>
-    internal static string Declare(string declaration, string members = "") =>
-        $$"""
-            using TypeModeling.Domain;
+    internal static string Declare(string declaration, string members = "") => $$"""
+        using TypeModeling.Domain;
 
-            namespace Probe;
+        namespace Probe;
 
-            public sealed record ValidationFailure;
+        public sealed record ValidationFailure;
 
-            public class Base;
+        public class Base;
 
-            [ValueObject]
-            {{declaration}}
-            {
-                {{members}}
+        [ValueObject]
+        {{declaration}}
+        {
+            {{members}}
 
-                public static Result<Positive, ValidationFailure> Parse(int raw) => throw null!;
-            }
-            """;
+            public static Result<Positive, ValidationFailure> Parse(int raw) => throw null!;
+        }
+        """;
 }

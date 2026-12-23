@@ -17,8 +17,16 @@ public sealed class EquatableClassFixTests
 {
     private static readonly FixEnvironment Probe = new(
         new CSharpParseOptions(LanguageVersion.CSharp14),
-        new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable),
-        [.. CompilationReferences.Platform, MetadataReference.CreateFromFile(typeof(TypeModeling.Domain.EquatableAttribute).Assembly.Location)],
+        new CSharpCompilationOptions(
+            OutputKind.DynamicallyLinkedLibrary,
+            nullableContextOptions: NullableContextOptions.Enable
+        ),
+        [
+            .. CompilationReferences.Platform,
+            MetadataReference.CreateFromFile(
+                typeof(TypeModeling.Domain.EquatableAttribute).Assembly.Location
+            ),
+        ],
         [new DerivationGenerator().AsSourceGenerator()],
         [new EquatableClassAnalyzer()],
         [new MigrateEquatableClassFix()]
@@ -150,7 +158,11 @@ public sealed class EquatableClassFixTests
     [Test]
     public async Task Class_becomes_positional_record_and_with_calls_become_with_expressions()
     {
-        var (migrated, failure) = await CodeFixApplication.Apply(new FixSources(ClassUse, ClassLibrary), SpecifiedFixes.MigrateEquatableClass, Probe);
+        var (migrated, failure) = await CodeFixApplication.Apply(
+            new FixSources(ClassUse, ClassLibrary),
+            SpecifiedFixes.MigrateEquatableClass,
+            Probe
+        );
 
         await Assert.That(failure).IsNull();
         await Assert.That(migrated!.Library).IsEqualTo(RecordLibrary);
@@ -164,7 +176,11 @@ public sealed class EquatableClassFixTests
     [Test]
     public async Task Comparable_class_keeps_partial_and_loses_empty_body()
     {
-        var (migrated, failure) = await CodeFixApplication.Apply(new FixSources(ComparableClass, null), SpecifiedFixes.MigrateEquatableClass, Probe);
+        var (migrated, failure) = await CodeFixApplication.Apply(
+            new FixSources(ComparableClass, null),
+            SpecifiedFixes.MigrateEquatableClass,
+            Probe
+        );
 
         await Assert.That(failure).IsNull();
         await Assert.That(migrated!.Source).IsEqualTo(ComparableRecord);
@@ -192,7 +208,11 @@ public sealed class EquatableClassFixTests
             }
             """;
 
-        var (_, failure) = await CodeFixApplication.Apply(new FixSources(source, null), SpecifiedFixes.MigrateEquatableClass, Probe);
+        var (_, failure) = await CodeFixApplication.Apply(
+            new FixSources(source, null),
+            SpecifiedFixes.MigrateEquatableClass,
+            Probe
+        );
 
         await Assert.That(failure).IsNotNull().And.Contains("を提示しない");
     }

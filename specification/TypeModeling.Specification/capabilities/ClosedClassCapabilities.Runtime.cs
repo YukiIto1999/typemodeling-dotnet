@@ -6,14 +6,18 @@ namespace TypeModeling.Specification;
 public static partial class ClosedClassCapabilities
 {
     /// <summary>閉じた階層が実装しない interface への変換の禁止</summary>
-    public static readonly Capability InterfaceConvertibility = new("ClosedClass.InterfaceConvertibility")
+    public static readonly Capability InterfaceConvertibility = new(
+        "ClosedClass.InterfaceConvertibility"
+    )
     {
         Group = Group.ClosedClass,
         Aspect = Aspect.ConstructionAndConversion,
         References = [ClosedHierarchies("interface-convertibility-of-closed-classes")],
         Semantics =
             "派生が全て sealed か閉じた階層を持つ閉じた class は、階層のどの型も実装しない interface へ明示に変換できない(sealed の class から実装しない interface への変換と同じ)。",
-        Bands = Spans.Everywhere(Library(AttributeOrModifierForm, Diagnostics.ClosedClassInterfaceConversion)),
+        Bands = Spans.Everywhere(
+            Library(AttributeOrModifierForm, Diagnostics.ClosedClassInterfaceConversion)
+        ),
         Verifications = [Verification.Corpus],
     };
 
@@ -28,8 +32,14 @@ public static partial class ClosedClassCapabilities
         Bands =
         [
             Spans.Between(CSharp73, CSharp14, Library(AttributeForm)),
-            new(CSharp15, CSharp15, Library(ModifierForm)) { Runtimes = [Runtime.NetStandard20, Runtime.Net10] },
-            new(CSharp15, CSharp15, new Provision.ByLanguage(ModifierForm)) { Runtimes = [Runtime.Net11] },
+            new(CSharp15, CSharp15, Library(ModifierForm))
+            {
+                Runtimes = [Runtime.NetStandard20, Runtime.Net10],
+            },
+            new(CSharp15, CSharp15, new Provision.ByLanguage(ModifierForm))
+            {
+                Runtimes = [Runtime.Net11],
+            },
         ],
         Migrations = [new(AttributeForm, ModifierForm, CodeFixes.MigrateClosedClass)],
         Verifications = [Verification.Corpus, Verification.BuildIntegration],
@@ -40,7 +50,11 @@ public static partial class ClosedClassCapabilities
     {
         Group = Group.ClosedClass,
         Aspect = Aspect.DeclarationConstraint,
-        References = [ClosedHierarchies("blocking-subtyping-from-other-languagescompilers"), ClosedHierarchies("multiple-compilerfeaturerequiredattributes")],
+        References =
+        [
+            ClosedHierarchies("blocking-subtyping-from-other-languagescompilers"),
+            ClosedHierarchies("multiple-compilerfeaturerequiredattributes"),
+        ],
         Semantics =
             "閉じた class の全てのコンストラクタは CompilerFeatureRequired(\"ClosedClasses\") を持ち、閉じた class を知らない言語と compiler は派生できない。他の必須の機能も同じコンストラクタに別の CompilerFeatureRequired で並ぶ。",
         Bands =
@@ -64,5 +78,9 @@ public static partial class ClosedClassCapabilities
     };
 
     private static Form AttributeOrModifierForm =>
-        new("ClosedHierarchyConversion", "(IComparable)shape(Shape の階層が全て sealed か閉じていて、どれも IComparable を実装しないとき error)", CSharp73);
+        new(
+            "ClosedHierarchyConversion",
+            "(IComparable)shape(Shape の階層が全て sealed か閉じていて、どれも IComparable を実装しないとき error)",
+            CSharp73
+        );
 }

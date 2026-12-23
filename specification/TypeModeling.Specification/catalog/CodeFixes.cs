@@ -19,19 +19,33 @@ public static partial class CodeFixes
     );
 
     /// <summary>網羅の意図の switch 文への扱わない値の節の追加</summary>
-    public static readonly CodeFixSpec AddMissingCases = new("TypeModeling.AddMissingCases", "扱わない case の節を足す")
+    public static readonly CodeFixSpec AddMissingCases = new(
+        "TypeModeling.AddMissingCases",
+        "扱わない case の節を足す"
+    )
     {
-        Fixes = [Diagnostics.ExhaustiveStatementMissesCase, Diagnostics.ClosedSwitchStatementNotExhaustive],
+        Fixes =
+        [
+            Diagnostics.ExhaustiveStatementMissesCase,
+            Diagnostics.ClosedSwitchStatementNotExhaustive,
+        ],
     };
 
     /// <summary>参照で比べる member が列だけの型への列を要素で比べる等価の記述</summary>
-    public static readonly CodeFixSpec AddSequenceEquality = new("TypeModeling.AddSequenceEquality", "列の member を要素で比べる Equals と GetHashCode を書く")
+    public static readonly CodeFixSpec AddSequenceEquality = new(
+        "TypeModeling.AddSequenceEquality",
+        "列の member を要素で比べる Equals と GetHashCode を書く"
+    )
     {
         Fixes = [Diagnostics.CaseEqualityByReference, Diagnostics.EquatableMemberByReference],
     };
 
     /// <summary>null の arm の追加</summary>
-    public static readonly CodeFixSpec AddNullArm = Fix("TypeModeling.AddNullArm", "null の arm を足す", Diagnostics.UnionNullUnhandled);
+    public static readonly CodeFixSpec AddNullArm = Fix(
+        "TypeModeling.AddNullArm",
+        "null の arm を足す",
+        Diagnostics.UnionNullUnhandled
+    );
 
     /// <summary>[Union] の宣言の union 宣言への書き換え</summary>
     public static readonly CodeFixSpec MigrateUnionDeclaration = Fix(
@@ -83,5 +97,6 @@ public static partial class CodeFixes
         Diagnostics.ValueObjectRecordFormRetired
     );
 
-    private static CodeFixSpec Fix(string id, string title, DiagnosticSpec fixes) => new(id, title) { Fixes = [fixes] };
+    private static CodeFixSpec Fix(string id, string title, DiagnosticSpec fixes) =>
+        new(id, title) { Fixes = [fixes] };
 }

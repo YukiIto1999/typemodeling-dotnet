@@ -37,7 +37,13 @@ internal static class ExhaustivenessPlans
             var operation = model.GetOperation(node, cancellationToken);
             if (
                 PositionCollector.Collect(operation) is not { } positions
-                || FillerPatterns.For(positions, new TypeText(model, node.SpanStart), model.Compilation, opened: false) is not { } plan
+                || FillerPatterns.For(
+                    positions,
+                    new TypeText(model, node.SpanStart),
+                    model.Compilation,
+                    opened: false
+                )
+                    is not { } plan
             )
                 continue;
 
@@ -77,11 +83,20 @@ internal static class ExhaustivenessPlans
             if (
                 types.IsEmpty
                 || PositionCollector.Collect(operation) is not { } positions
-                || FillerPatterns.For(positions, new TypeText(model, node.SpanStart), model.Compilation, opened: true) is not { } fillers
+                || FillerPatterns.For(
+                    positions,
+                    new TypeText(model, node.SpanStart),
+                    model.Compilation,
+                    opened: true
+                )
+                    is not { } fillers
             )
                 continue;
 
-            plans.Add(node, new OpenedPlan(fillers with { Opened = nodes }, string.Join(", ", types)));
+            plans.Add(
+                node,
+                new OpenedPlan(fillers with { Opened = nodes }, string.Join(", ", types))
+            );
         }
 
         return plans.ToImmutable();

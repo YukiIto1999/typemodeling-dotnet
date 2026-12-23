@@ -26,13 +26,17 @@ internal sealed class UnionPatternMigration
     /// <param name="pattern">元の tree の pattern</param>
     /// <returns>捨てる pattern と case の値に当たる pattern でのそのものか他の <c>{ Value: P }</c></returns>
     internal PatternSyntax Rewrite(PatternSyntax pattern) =>
-        pattern is DiscardPatternSyntax || patterns.Keeps(pattern) ? pattern : UnionPatternSyntax.Wrap(pattern);
+        pattern is DiscardPatternSyntax || patterns.Keeps(pattern)
+            ? pattern
+            : UnionPatternSyntax.Wrap(pattern);
 
     /// <summary>switch 文の case の定数か型のラベルの値と同じ値に当たる union への pattern</summary>
     /// <param name="value">元の tree の <c>case X:</c> の X</param>
     /// <returns>case の値に当たるときの X の定数の pattern か他の <c>{ Value: X }</c></returns>
     internal PatternSyntax Rewrite(ExpressionSyntax value) =>
-        patterns.KeepsConstant(value) ? SyntaxFactory.ConstantPattern(value) : UnionPatternSyntax.Wrap(SyntaxFactory.ConstantPattern(value));
+        patterns.KeepsConstant(value)
+            ? SyntaxFactory.ConstantPattern(value)
+            : UnionPatternSyntax.Wrap(SyntaxFactory.ConstantPattern(value));
 
     /// <summary>Value に当てた switch 文のラベルと同じ値に当たる union へのラベル</summary>
     /// <param name="label">元の tree のラベル</param>
@@ -41,13 +45,16 @@ internal sealed class UnionPatternMigration
     internal SwitchLabelSyntax Rewrite(SwitchLabelSyntax label) =>
         label switch
         {
-            CasePatternSwitchLabelSyntax casePattern => casePattern.WithPattern(Rewrite(casePattern.Pattern)),
+            CasePatternSwitchLabelSyntax casePattern => casePattern.WithPattern(
+                Rewrite(casePattern.Pattern)
+            ),
             CaseSwitchLabelSyntax caseLabel when !patterns.KeepsConstant(caseLabel.Value) =>
                 SyntaxFactory.CasePatternSwitchLabel(
                     caseLabel.Keyword,
                     UnionPatternSyntax.Wrap(SyntaxFactory.ConstantPattern(caseLabel.Value)),
                     whenClause: null,
-                    caseLabel.ColonToken),
+                    caseLabel.ColonToken
+                ),
             _ => label,
         };
 

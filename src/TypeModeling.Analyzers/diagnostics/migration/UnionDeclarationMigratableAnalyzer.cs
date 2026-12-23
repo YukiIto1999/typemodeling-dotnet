@@ -15,8 +15,10 @@ namespace TypeModeling.Analyzers.Diagnostics.Migration;
 public sealed class UnionDeclarationMigratableAnalyzer : DiagnosticAnalyzer
 {
     /// <summary>case 型を表示する nullable の注釈を保つ短い書式</summary>
-    private static readonly SymbolDisplayFormat CaseTypeFormat = SymbolDisplayFormat.MinimallyQualifiedFormat
-        .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
+    private static readonly SymbolDisplayFormat CaseTypeFormat =
+        SymbolDisplayFormat.MinimallyQualifiedFormat.AddMiscellaneousOptions(
+            SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier
+        );
 
     /// <summary>書き換えられる宣言の診断</summary>
     private static readonly DiagnosticDescriptor Rule = new(
@@ -25,7 +27,8 @@ public sealed class UnionDeclarationMigratableAnalyzer : DiagnosticAnalyzer
         messageFormat: "[Union] と Case で宣言した '{0}' は、C# 15 の union 宣言 'union {0}({1})' に書き換えられる。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Info,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>対応する診断規則</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
@@ -44,10 +47,22 @@ public sealed class UnionDeclarationMigratableAnalyzer : DiagnosticAnalyzer
     private static void Analyze(SymbolAnalysisContext context)
     {
         var type = (INamedTypeSymbol)context.Symbol;
-        if (UnionDeclarationMigration.Migratable(type, context.CancellationToken) is not { Declaration: var declaration })
+        if (
+            UnionDeclarationMigration.Migratable(type, context.CancellationToken)
+            is not { Declaration: var declaration }
+        )
             return;
 
-        var caseTypes = UnionDeclarationShape.CaseMethods(type).Select(method => method.Parameters[0].Type.ToDisplayString(CaseTypeFormat));
-        context.ReportDiagnostic(Diagnostic.Create(Rule, declaration.Identifier.GetLocation(), type.Name, string.Join(", ", caseTypes)));
+        var caseTypes = UnionDeclarationShape
+            .CaseMethods(type)
+            .Select(method => method.Parameters[0].Type.ToDisplayString(CaseTypeFormat));
+        context.ReportDiagnostic(
+            Diagnostic.Create(
+                Rule,
+                declaration.Identifier.GetLocation(),
+                type.Name,
+                string.Join(", ", caseTypes)
+            )
+        );
     }
 }

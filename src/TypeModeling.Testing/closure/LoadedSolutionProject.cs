@@ -13,4 +13,5 @@ public sealed record LoadedSolutionProject(
     string AssemblyName,
     string TargetPath,
     Guid TargetMvid,
-    Assembly Assembly);
+    Assembly Assembly
+);

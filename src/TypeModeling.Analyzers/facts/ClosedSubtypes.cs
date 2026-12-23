@@ -12,10 +12,14 @@ namespace TypeModeling.Analyzers.Facts;
 internal static class ClosedSubtypes
 {
     /// <summary>compilation ごとの assembly 別の派生索引</summary>
-    private static readonly ConditionalWeakTable<Compilation, AssemblyIndexes> IndexesByCompilation = new();
+    private static readonly ConditionalWeakTable<
+        Compilation,
+        AssemblyIndexes
+    > IndexesByCompilation = new();
 
     /// <summary>TypeModeling の generator が直接の派生の数を残す assembly 属性の metadata 名</summary>
-    private const string SubtypeCountAttributeMetadataName = "TypeModeling.Domain.ClosedSubtypeCountAttribute";
+    private const string SubtypeCountAttributeMetadataName =
+        "TypeModeling.Domain.ClosedSubtypeCountAttribute";
 
     /// <summary>閉じた class の定義から見た直接の派生定義の取得</summary>
     /// <param name="closedDefinition">閉じた class の元定義</param>
@@ -27,14 +31,18 @@ internal static class ClosedSubtypes
     internal static bool TryGetDirectSubtypeDefinitions(
         INamedTypeSymbol closedDefinition,
         Compilation compilation,
-        out ImmutableArray<INamedTypeSymbol> subtypes)
+        out ImmutableArray<INamedTypeSymbol> subtypes
+    )
     {
         var index = IndexesByCompilation
             .GetValue(compilation, _ => new AssemblyIndexes())
             .For(closedDefinition.ContainingAssembly);
         subtypes = index.TryGetValue(closedDefinition, out var found) ? found : [];
-        return SymbolEqualityComparer.Default.Equals(closedDefinition.ContainingAssembly, compilation.Assembly) ||
-            RecordedSubtypeCount(closedDefinition) == subtypes.Length;
+        return SymbolEqualityComparer.Default.Equals(
+                closedDefinition.ContainingAssembly,
+                compilation.Assembly
+            )
+            || RecordedSubtypeCount(closedDefinition) == subtypes.Length;
     }
 
     /// <summary>assembly 内の全ての名前付き型</summary>
@@ -60,12 +68,17 @@ internal static class ClosedSubtypes
     /// <returns>記録された数
     /// 記録がなければ null</returns>
     private static int? RecordedSubtypeCount(INamedTypeSymbol closedDefinition) =>
-        closedDefinition.ContainingAssembly.GetAttributes()
+        closedDefinition
+            .ContainingAssembly.GetAttributes()
             .Where(attribute =>
-                attribute.AttributeClass?.ToDisplayString() == SubtypeCountAttributeMetadataName &&
-                attribute.ConstructorArguments.Length == 2 &&
-                attribute.ConstructorArguments[0].Value is INamedTypeSymbol recorded &&
-                SymbolEqualityComparer.Default.Equals(recorded.OriginalDefinition, closedDefinition))
+                attribute.AttributeClass?.ToDisplayString() == SubtypeCountAttributeMetadataName
+                && attribute.ConstructorArguments.Length == 2
+                && attribute.ConstructorArguments[0].Value is INamedTypeSymbol recorded
+                && SymbolEqualityComparer.Default.Equals(
+                    recorded.OriginalDefinition,
+                    closedDefinition
+                )
+            )
             .Select(attribute => attribute.ConstructorArguments[1].Value as int?)
             .FirstOrDefault();
 
@@ -73,25 +86,39 @@ internal static class ClosedSubtypes
     private sealed class AssemblyIndexes
     {
         /// <summary>作成済みの索引</summary>
-        private readonly ConcurrentDictionary<IAssemblySymbol, ImmutableDictionary<INamedTypeSymbol, ImmutableArray<INamedTypeSymbol>>> _indexes =
-            new(SymbolEqualityComparer.Default);
+        private readonly ConcurrentDictionary<
+            IAssemblySymbol,
+            ImmutableDictionary<INamedTypeSymbol, ImmutableArray<INamedTypeSymbol>>
+        > _indexes = new(SymbolEqualityComparer.Default);
 
         /// <summary>assembly の索引の取得か作成</summary>
         /// <param name="assembly">索引を引く assembly</param>
         /// <returns>基底定義から直接の派生定義への索引</returns>
-        internal ImmutableDictionary<INamedTypeSymbol, ImmutableArray<INamedTypeSymbol>> For(IAssemblySymbol assembly) =>
-            _indexes.GetOrAdd(assembly, Build);
+        internal ImmutableDictionary<INamedTypeSymbol, ImmutableArray<INamedTypeSymbol>> For(
+            IAssemblySymbol assembly
+        ) => _indexes.GetOrAdd(assembly, Build);
 
         /// <summary>assembly 内の型の直接の基底による分類</summary>
         /// <param name="assembly">走査する assembly</param>
         /// <returns>基底定義から直接の派生定義への索引</returns>
-        private static ImmutableDictionary<INamedTypeSymbol, ImmutableArray<INamedTypeSymbol>> Build(IAssemblySymbol assembly) =>
+        private static ImmutableDictionary<
+            INamedTypeSymbol,
+            ImmutableArray<INamedTypeSymbol>
+        > Build(IAssemblySymbol assembly) =>
             DeclaredTypes(assembly)
                 .Where(type => type.BaseType is not null)
-                .GroupBy<INamedTypeSymbol, INamedTypeSymbol>(type => type.BaseType!.OriginalDefinition, SymbolEqualityComparer.Default)
-                .ToImmutableDictionary<IGrouping<INamedTypeSymbol, INamedTypeSymbol>, INamedTypeSymbol, ImmutableArray<INamedTypeSymbol>>(
+                .GroupBy<INamedTypeSymbol, INamedTypeSymbol>(
+                    type => type.BaseType!.OriginalDefinition,
+                    SymbolEqualityComparer.Default
+                )
+                .ToImmutableDictionary<
+                    IGrouping<INamedTypeSymbol, INamedTypeSymbol>,
+                    INamedTypeSymbol,
+                    ImmutableArray<INamedTypeSymbol>
+                >(
                     group => group.Key,
                     group => group.Select(type => type.OriginalDefinition).ToImmutableArray(),
-                    SymbolEqualityComparer.Default);
+                    SymbolEqualityComparer.Default
+                );
     }
 }

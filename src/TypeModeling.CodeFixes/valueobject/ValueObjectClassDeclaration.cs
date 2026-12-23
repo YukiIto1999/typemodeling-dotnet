@@ -14,7 +14,13 @@ namespace TypeModeling.CodeFixes.ValueObject;
 /// <param name="Self">自身の型名</param>
 /// <param name="Validate">旧い Parse の新しい名前</param>
 /// <param name="QualifiedMap">Map を拡張 method として呼べずに ResultMapping を修飾して呼ぶときの true</param>
-internal sealed record ParseNames(string Result, string Underlying, string Self, string Validate, bool QualifiedMap);
+internal sealed record ParseNames(
+    string Result,
+    string Underlying,
+    string Self,
+    string Validate,
+    bool QualifiedMap
+);
 
 /// <summary>[ValueObject&lt;T&gt;] の record の宣言を [ValueObject] の sealed partial class の宣言にする構文の書き換え</summary>
 internal static class ValueObjectClassDeclaration
@@ -26,7 +32,12 @@ internal static class ValueObjectClassDeclaration
     /// この宣言に無いときの null</param>
     /// <param name="parse">旧い Parse の前に置く新しい Parse の宣言</param>
     /// <returns>属性・修飾子・member・trivia を保った class の宣言</returns>
-    internal static ClassDeclarationSyntax Class(RecordDeclarationSyntax record, ICollection<SyntaxNode> attributes, MethodDeclarationSyntax? validate, MemberDeclarationSyntax parse)
+    internal static ClassDeclarationSyntax Class(
+        RecordDeclarationSyntax record,
+        ICollection<SyntaxNode> attributes,
+        MethodDeclarationSyntax? validate,
+        MemberDeclarationSyntax parse
+    )
     {
         var members = record.Members;
         if (validate is not null)
@@ -34,29 +45,50 @@ internal static class ValueObjectClassDeclaration
             var (blank, rest) = MigrationSyntax.SplitBlankLines(validate.GetLeadingTrivia());
             var index = members.IndexOf(validate);
             members = members
-                .Replace(validate, validate.WithLeadingTrivia(TriviaList(EndOfLine(MigrationSyntax.EndOfLine(record))).AddRange(rest)))
+                .Replace(
+                    validate,
+                    validate.WithLeadingTrivia(
+                        TriviaList(EndOfLine(MigrationSyntax.EndOfLine(record))).AddRange(rest)
+                    )
+                )
                 .Insert(index, parse.WithLeadingTrivia(blank.AddRange(parse.GetLeadingTrivia())));
         }
 
         var keyword = Token(
             record.Keyword.LeadingTrivia,
             SyntaxKind.ClassKeyword,
-            record.ClassOrStructKeyword.IsKind(SyntaxKind.None) ? record.Keyword.TrailingTrivia : record.ClassOrStructKeyword.TrailingTrivia);
+            record.ClassOrStructKeyword.IsKind(SyntaxKind.None)
+                ? record.Keyword.TrailingTrivia
+                : record.ClassOrStructKeyword.TrailingTrivia
+        );
         var bodyless = record.OpenBraceToken.IsKind(SyntaxKind.None);
         var declaration = ClassDeclaration(
-            List(record.AttributeLists.Select(list => list.ReplaceNodes(
-                list.Attributes.Where(attributes.Contains),
-                (_, attribute) => attribute.WithName(NonGeneric(attribute.Name))))),
+            List(
+                record.AttributeLists.Select(list =>
+                    list.ReplaceNodes(list.Attributes.Where(attributes.Contains), (_, attribute) =>
+                        attribute.WithName(NonGeneric(attribute.Name))
+                    )
+                )
+            ),
             record.Modifiers,
             keyword,
             record.Identifier,
             record.TypeParameterList,
             record.BaseList,
             record.ConstraintClauses,
-            bodyless ? Token(TriviaList(Space), SyntaxKind.OpenBraceToken, TriviaList(Space)) : record.OpenBraceToken,
+            bodyless
+                ? Token(TriviaList(Space), SyntaxKind.OpenBraceToken, TriviaList(Space))
+                : record.OpenBraceToken,
             members,
-            bodyless ? Token(TriviaList(), SyntaxKind.CloseBraceToken, record.SemicolonToken.TrailingTrivia) : record.CloseBraceToken,
-            bodyless ? default : record.SemicolonToken);
+            bodyless
+                ? Token(
+                    TriviaList(),
+                    SyntaxKind.CloseBraceToken,
+                    record.SemicolonToken.TrailingTrivia
+                )
+                : record.CloseBraceToken,
+            bodyless ? default : record.SemicolonToken
+        );
         return declaration;
     }
 
@@ -68,29 +100,39 @@ internal static class ValueObjectClassDeclaration
     /// <returns>字下げと文書化の comment を前に改行を後に持つ宣言</returns>
     /// <remarks>引数の名前は生成した旧い Create と同じ raw
     /// 名前付きの引数で Create を呼ぶ呼び出しの Parse への書き換えでの通過</remarks>
-    internal static MemberDeclarationSyntax Parse(ParseNames names, string indent, string endOfLine, bool documented)
+    internal static MemberDeclarationSyntax Parse(
+        ParseNames names,
+        string indent,
+        string endOfLine,
+        bool documented
+    )
     {
         var map = $"validated => new {names.Self}(validated)";
         var body = names.QualifiedMap
             ? $"global::TypeModeling.Domain.ResultMapping.Map({names.Validate}(raw), {map})"
             : $"{names.Validate}(raw).Map({map})";
         var documentation = documented
-            ? $"{indent}/// <summary>外部表現の検証を経た値オブジェクトの構築</summary>{endOfLine}" +
-              $"{indent}/// <param name=\"raw\">検証していない外部表現</param>{endOfLine}" +
-              $"{indent}/// <returns>検証に成功した値オブジェクトまたは検証の理由を持つ失敗</returns>{endOfLine}"
+            ? $"{indent}/// <summary>外部表現の検証を経た値オブジェクトの構築</summary>{endOfLine}"
+                + $"{indent}/// <param name=\"raw\">検証していない外部表現</param>{endOfLine}"
+                + $"{indent}/// <returns>検証に成功した値オブジェクトまたは検証の理由を持つ失敗</returns>{endOfLine}"
             : "";
         return ParseMemberDeclaration(
-            $"{documentation}{indent}public static {names.Result} Parse({names.Underlying} raw) => {body};{endOfLine}")!;
+            $"{documentation}{indent}public static {names.Result} Parse({names.Underlying} raw) => {body};{endOfLine}"
+        )!;
     }
 
     /// <summary>型引数を除いた属性の名前</summary>
     /// <param name="name">[ValueObject&lt;T&gt;] の属性の名前</param>
     /// <returns>修飾と trivia を保った型引数の無い名前</returns>
-    private static NameSyntax NonGeneric(NameSyntax name) => name switch
-    {
-        GenericNameSyntax generic => IdentifierName(generic.Identifier).WithTriviaFrom(generic),
-        QualifiedNameSyntax { Right: GenericNameSyntax generic } qualified => qualified.WithRight(IdentifierName(generic.Identifier).WithTriviaFrom(generic)),
-        AliasQualifiedNameSyntax { Name: GenericNameSyntax generic } alias => alias.WithName(IdentifierName(generic.Identifier).WithTriviaFrom(generic)),
-        _ => name,
-    };
+    private static NameSyntax NonGeneric(NameSyntax name) =>
+        name switch
+        {
+            GenericNameSyntax generic => IdentifierName(generic.Identifier).WithTriviaFrom(generic),
+            QualifiedNameSyntax { Right: GenericNameSyntax generic } qualified =>
+                qualified.WithRight(IdentifierName(generic.Identifier).WithTriviaFrom(generic)),
+            AliasQualifiedNameSyntax { Name: GenericNameSyntax generic } alias => alias.WithName(
+                IdentifierName(generic.Identifier).WithTriviaFrom(generic)
+            ),
+            _ => name,
+        };
 }

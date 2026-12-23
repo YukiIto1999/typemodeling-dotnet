@@ -33,12 +33,28 @@ internal static class FixCompilation
     /// <param name="references">metadata の参照</param>
     /// <param name="errors">error の集め先</param>
     /// <returns>generator の出力を含む compilation</returns>
-    private static Compilation Compile(string name, string source, FixEnvironment environment, IEnumerable<MetadataReference> references, List<Diagnostic> errors)
+    private static Compilation Compile(
+        string name,
+        string source,
+        FixEnvironment environment,
+        IEnumerable<MetadataReference> references,
+        List<Diagnostic> errors
+    )
     {
-        var compilation = CSharpCompilation.Create(name, [CSharpSyntaxTree.ParseText(source, environment.ParseOptions)], references, environment.CompilationOptions);
-        CSharpGeneratorDriver.Create(environment.Generators, parseOptions: environment.ParseOptions)
+        var compilation = CSharpCompilation.Create(
+            name,
+            [CSharpSyntaxTree.ParseText(source, environment.ParseOptions)],
+            references,
+            environment.CompilationOptions
+        );
+        CSharpGeneratorDriver
+            .Create(environment.Generators, parseOptions: environment.ParseOptions)
             .RunGeneratorsAndUpdateCompilation(compilation, out var generated, out var diagnostics);
-        errors.AddRange(diagnostics.Concat(generated.GetDiagnostics()).Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
+        errors.AddRange(
+            diagnostics
+                .Concat(generated.GetDiagnostics())
+                .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+        );
         return generated;
     }
 }

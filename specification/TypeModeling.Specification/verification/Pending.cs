@@ -13,7 +13,10 @@ public sealed record PendingItem(string Key, string Stage, string Reason);
 /// <summary>一つの検査の結果</summary>
 /// <param name="Evaluated">評価した key の全て</param>
 /// <param name="Failures">失敗した key と失敗の説明</param>
-public sealed record CheckOutcome(IReadOnlyCollection<string> Evaluated, IReadOnlyDictionary<string, string> Failures);
+public sealed record CheckOutcome(
+    IReadOnlyCollection<string> Evaluated,
+    IReadOnlyDictionary<string, string> Failures
+);
 
 /// <summary>
 /// まだ満たさない検査の台帳(verification/pending/*.tsv)
@@ -35,7 +38,8 @@ public static class Pending
     /// <param name="scope">この検査が受け持つ key の先頭</param>
     /// <param name="outcome">検査の結果</param>
     /// <returns>台帳に無い失敗・台帳にあるのに通った key・台帳にあるのに評価しなかった key の説明</returns>
-    public static IReadOnlyList<string> Reconcile(string scope, CheckOutcome outcome) => Reconcile(scope, outcome, Items);
+    public static IReadOnlyList<string> Reconcile(string scope, CheckOutcome outcome) =>
+        Reconcile(scope, outcome, Items);
 
     /// <summary>検査の結果の台帳との照合と食い違いの戻り値</summary>
     /// <remarks>
@@ -46,12 +50,18 @@ public static class Pending
     /// <param name="outcome">検査の結果</param>
     /// <param name="items">台帳</param>
     /// <returns>台帳に無い失敗・台帳にあるのに通った key・台帳にあるのに評価しなかった型の説明</returns>
-    public static IReadOnlyList<string> Reconcile(string scope, CheckOutcome outcome, IReadOnlyDictionary<string, PendingItem> items)
+    public static IReadOnlyList<string> Reconcile(
+        string scope,
+        CheckOutcome outcome,
+        IReadOnlyDictionary<string, PendingItem> items
+    )
     {
         var unexpected = outcome
             .Failures.Where(failure => !items.Keys.Any(pattern => Matches(pattern, failure.Key)))
             .Select(failure => $"{failure.Key}: {failure.Value}");
-        var mismatches = items.Keys.Where(pattern => Governs(scope, pattern)).SelectMany(pattern => Disagreements(pattern, outcome));
+        var mismatches = items
+            .Keys.Where(pattern => Governs(scope, pattern))
+            .SelectMany(pattern => Disagreements(pattern, outcome));
         return [.. unexpected.Concat(mismatches).Order(StringComparer.Ordinal)];
     }
 
@@ -62,7 +72,8 @@ public static class Pending
     public static bool Governs(string scope, string pattern)
     {
         var star = pattern.IndexOf('*', StringComparison.Ordinal);
-        return pattern.StartsWith(scope, StringComparison.Ordinal) || (star >= 0 && scope.StartsWith(pattern[..star], StringComparison.Ordinal));
+        return pattern.StartsWith(scope, StringComparison.Ordinal)
+            || (star >= 0 && scope.StartsWith(pattern[..star], StringComparison.Ordinal));
     }
 
     /// <summary>key が台帳の型に当たるか
@@ -95,7 +106,8 @@ public static class Pending
             position = found + part.Length;
         }
 
-        return key.Length - position >= parts[^1].Length && key.EndsWith(parts[^1], StringComparison.Ordinal);
+        return key.Length - position >= parts[^1].Length
+            && key.EndsWith(parts[^1], StringComparison.Ordinal);
     }
 
     private static IEnumerable<string> Disagreements(string pattern, CheckOutcome outcome)
@@ -103,22 +115,36 @@ public static class Pending
         var matched = outcome.Evaluated.Where(key => Matches(pattern, key)).ToArray();
         return matched.Length == 0
             ? [$"{pattern}: 台帳にあるが検査に無い。台帳から消すか key を直す"]
-            : matched.Where(key => !outcome.Failures.ContainsKey(key)).Select(key => $"{key}: 台帳の {pattern} にあるが通った。台帳を狭めるか消す");
+            : matched
+                .Where(key => !outcome.Failures.ContainsKey(key))
+                .Select(key => $"{key}: 台帳の {pattern} にあるが通った。台帳を狭めるか消す");
     }
 
     private static Dictionary<string, PendingItem> Load()
     {
         var assembly = typeof(Pending).Assembly;
         var items = new Dictionary<string, PendingItem>(StringComparer.Ordinal);
-        foreach (var name in assembly.GetManifestResourceNames().Where(name => name.StartsWith("verification/pending/", StringComparison.Ordinal)))
+        foreach (
+            var name in assembly
+                .GetManifestResourceNames()
+                .Where(name => name.StartsWith("verification/pending/", StringComparison.Ordinal))
+        )
         {
             using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
-            foreach (var line in reader.ReadToEnd().Split('\n').Select(line => line.TrimEnd('\r')).Where(line => line.Length > 0 && line[0] != '#'))
+            foreach (
+                var line in reader
+                    .ReadToEnd()
+                    .Split('\n')
+                    .Select(line => line.TrimEnd('\r'))
+                    .Where(line => line.Length > 0 && line[0] != '#')
+            )
             {
                 var item = Parse(name, line);
                 if (!items.TryAdd(item.Key, item))
                 {
-                    throw new InvalidOperationException($"{name} の key {item.Key} が台帳の別の行と重なる");
+                    throw new InvalidOperationException(
+                        $"{name} の key {item.Key} が台帳の別の行と重なる"
+                    );
                 }
             }
         }
@@ -131,7 +157,9 @@ public static class Pending
         var fields = line.Split('\t');
         if (fields.Length != 3 || fields.Any(string.IsNullOrWhiteSpace))
         {
-            throw new InvalidOperationException($"{file} の行が「key、段階、理由」のタブ区切りでない: {line}");
+            throw new InvalidOperationException(
+                $"{file} の行が「key、段階、理由」のタブ区切りでない: {line}"
+            );
         }
 
         return new(fields[0], fields[1], fields[2]);

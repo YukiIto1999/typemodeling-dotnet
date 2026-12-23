@@ -49,7 +49,8 @@ internal static class ChildProcess
     internal static async Task<ChildProcessResult> RunAsync(
         ProcessStartInfo startInfo,
         int timeoutMilliseconds,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         startInfo.RedirectStandardOutput = true;
         startInfo.RedirectStandardError = true;
@@ -65,17 +66,23 @@ internal static class ChildProcess
         using var timeoutSource = new CancellationTokenSource(timeoutMilliseconds);
         using var stopSource = CancellationTokenSource.CreateLinkedTokenSource(
             cancellationToken,
-            timeoutSource.Token);
-        var stopRequested = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            timeoutSource.Token
+        );
+        var stopRequested = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
         using (stopSource.Token.Register(() => stopRequested.TrySetResult()))
         {
-            if (!await RanToEndAsync([exit, standardOutput, standardError], stopRequested.Task)
-                    .ConfigureAwait(false))
+            if (
+                !await RanToEndAsync([exit, standardOutput, standardError], stopRequested.Task)
+                    .ConfigureAwait(false)
+            )
             {
                 await StopAsync(process, exit, standardOutput, standardError).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
                 throw new TimeoutException(
-                    $"{Display(startInfo)} が {timeoutMilliseconds}ms 以内に終了しなかった");
+                    $"{Display(startInfo)} が {timeoutMilliseconds}ms 以内に終了しなかった"
+                );
             }
         }
 
@@ -128,12 +135,15 @@ internal static class ChildProcess
         Process process,
         Task exit,
         Task<string> standardOutput,
-        Task<string> standardError)
+        Task<string> standardError
+    )
     {
         var stopFailure = KillTree(process);
         var children = Task.WhenAll(exit, standardOutput, standardError);
         await children.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-        var failures = new List<Exception>(children.Exception?.InnerExceptions ?? Enumerable.Empty<Exception>());
+        var failures = new List<Exception>(
+            children.Exception?.InnerExceptions ?? Enumerable.Empty<Exception>()
+        );
         if (stopFailure is not null)
             failures.Add(stopFailure);
 
@@ -177,10 +187,12 @@ internal static class ChildProcess
         ProcessStartInfo startInfo,
         int exitCode,
         string standardOutput,
-        string standardError) =>
+        string standardError
+    ) =>
         Signal(exitCode) is { } signal
             ? new InvalidOperationException(
-                $"{Display(startInfo)} が signal {signal} で止められた。\n{standardOutput}\n{standardError}")
+                $"{Display(startInfo)} が signal {signal} で止められた。\n{standardOutput}\n{standardError}"
+            )
             : null;
 
     /// <summary>終了 code からの子を止めた signal の番号の読み取り</summary>
@@ -196,7 +208,8 @@ internal static class ChildProcess
     /// (git の 129 は使い方の誤りでこの型の呼び出し元が渡す固定の引数では起きない値)
     /// </remarks>
     private static int? Signal(int exitCode) =>
-        !OperatingSystem.IsWindows() && exitCode is > SignalExitCodeBase and <= SignalExitCodeBase + MaxSignal
+        !OperatingSystem.IsWindows()
+        && exitCode is > SignalExitCodeBase and <= SignalExitCodeBase + MaxSignal
             ? exitCode - SignalExitCodeBase
             : null;
 
@@ -204,5 +217,8 @@ internal static class ChildProcess
     /// <param name="startInfo">起動した実行ファイルと引数</param>
     /// <returns>実行ファイルの名前と引数を空白で区切った文字列</returns>
     private static string Display(ProcessStartInfo startInfo) =>
-        string.Join(' ', [Path.GetFileNameWithoutExtension(startInfo.FileName), .. startInfo.ArgumentList]);
+        string.Join(
+            ' ',
+            [Path.GetFileNameWithoutExtension(startInfo.FileName), .. startInfo.ArgumentList]
+        );
 }

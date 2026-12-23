@@ -35,25 +35,26 @@ public sealed class ClosedClassPolyfillGenerator : IIncrementalGenerator
             .Select(static (found, _) => !found.IsEmpty);
         var missing = declaresClosed
             .Combine(context.CompilationProvider)
-            .Select(static (pair, _) =>
-                pair.Left
-                    ? new Missing(
-                        !HasAccessible(pair.Right, ClosedTypeSet.IsClosedTypeAttributeMetadataName),
-                        !HasAccessible(pair.Right, CompilerFeatureRequiredMetadataName)
-                    )
-                    : default
+            .Select(
+                static (pair, _) =>
+                    pair.Left
+                        ? new Missing(
+                            !HasAccessible(
+                                pair.Right,
+                                ClosedTypeSet.IsClosedTypeAttributeMetadataName
+                            ),
+                            !HasAccessible(pair.Right, CompilerFeatureRequiredMetadataName)
+                        )
+                        : default
             );
-        context.RegisterSourceOutput(
-            missing,
-            static (production, need) =>
-            {
-                if (!need.IsClosedType && !need.CompilerFeatureRequired)
-                    return;
+        context.RegisterSourceOutput(missing, static (production, need) =>
+        {
+            if (!need.IsClosedType && !need.CompilerFeatureRequired)
+                return;
 
-                production.AddSource(EmbeddedAttributeSource.HintName, EmbeddedAttributeSource.Text);
-                production.AddSource(HintName, Source(need));
-            }
-        );
+            production.AddSource(EmbeddedAttributeSource.HintName, EmbeddedAttributeSource.Text);
+            production.AddSource(HintName, Source(need));
+        });
     }
 
     /// <summary>closed の修飾子を持つ class か record class の宣言かの判定</summary>
@@ -62,7 +63,9 @@ public sealed class ClosedClassPolyfillGenerator : IIncrementalGenerator
     /// <remarks>C# 15 を扱う Roslyn でだけの発見
     /// 理由: closed を知らない Roslyn での修飾子としての非解析</remarks>
     private static bool IsClosedDeclaration(SyntaxNode node) =>
-        node is ClassDeclarationSyntax or RecordDeclarationSyntax { ClassOrStructKeyword.ValueText: not "struct" }
+        node
+            is ClassDeclarationSyntax
+                or RecordDeclarationSyntax { ClassOrStructKeyword.ValueText: not "struct" }
         && ((TypeDeclarationSyntax)node).Modifiers.Any(modifier => modifier.ValueText == "closed");
 
     /// <summary>compilation の assembly から使える型の定義があるかの判定</summary>

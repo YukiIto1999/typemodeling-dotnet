@@ -9,7 +9,10 @@ namespace TypeModeling.Analysis.Tests;
 /// <remarks>旧 AnalyzerAttachmentPragmaTests の性質に当たる部分
 /// SuppressMessage は旧 test に無い分</remarks>
 [NotInParallel]
-[Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.UnweakenedDiagnostics))]
+[Verifies(
+    typeof(AnalysisIntegrityCapabilities),
+    nameof(AnalysisIntegrityCapabilities.UnweakenedDiagnostics)
+)]
 public sealed class SuppressionAttemptTests
 {
     /// <summary>TypeModeling の診断を無効にする #pragma warning disable による restore の有無によらない build の TYPMOD022 の失敗</summary>

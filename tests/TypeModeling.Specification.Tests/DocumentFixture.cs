@@ -12,8 +12,12 @@ internal static partial class DocumentFixture
     /// <returns>改行を LF に揃えた本文</returns>
     internal static string Document(string resource)
     {
-        using var stream = typeof(DocumentFixture).Assembly.GetManifestResourceStream($"docs/{resource}")
-            ?? throw new InvalidOperationException($"{resource} が test の assembly に埋め込まれていない");
+        using var stream = typeof(DocumentFixture).Assembly.GetManifestResourceStream(
+            $"docs/{resource}"
+        )
+            ?? throw new InvalidOperationException(
+                $"{resource} が test の assembly に埋め込まれていない"
+            );
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd().ReplaceLineEndings("\n");
     }
@@ -71,16 +75,29 @@ internal static partial class DocumentFixture
     /// <param name="columns">表の列の数</param>
     /// <param name="breaches">列の数が違う行を足す食い違い</param>
     /// <returns>見出しの行と区切りの行を除き列の数が合う行の前後の空白を除いた欄</returns>
-    internal static List<string[]> Rows(string resource, string section, int columns, List<string> breaches)
+    internal static List<string[]> Rows(
+        string resource,
+        string section,
+        int columns,
+        List<string> breaches
+    )
     {
         var rows = new List<string[]>();
-        foreach (var line in section.Split('\n').SkipWhile(line => !line.StartsWith('|')).TakeWhile(line => line.StartsWith('|')).Skip(2))
+        foreach (
+            var line in section
+                .Split('\n')
+                .SkipWhile(line => !line.StartsWith('|'))
+                .TakeWhile(line => line.StartsWith('|'))
+                .Skip(2)
+        )
         {
             var cells = line.Trim().Trim('|').Split('|').Select(cell => cell.Trim()).ToArray();
             if (cells.Length == columns)
                 rows.Add(cells);
             else
-                breaches.Add($"{resource}: 表の行の列が {cells.Length} で {columns} でない: {line}");
+                breaches.Add(
+                    $"{resource}: 表の行の列が {cells.Length} で {columns} でない: {line}"
+                );
         }
 
         return rows;
@@ -92,13 +109,31 @@ internal static partial class DocumentFixture
     /// <param name="listed">表が挙げる ID</param>
     /// <param name="expected">仕様が求める ID</param>
     /// <returns>重複・欠落・余分の ID の食い違い</returns>
-    internal static IEnumerable<string> SetBreaches(string resource, string heading, IEnumerable<string> listed, IEnumerable<string> expected)
+    internal static IEnumerable<string> SetBreaches(
+        string resource,
+        string heading,
+        IEnumerable<string> listed,
+        IEnumerable<string> expected
+    )
     {
         var listedIds = listed.ToList();
         var expectedIds = expected.ToHashSet(StringComparer.Ordinal);
-        return listedIds.GroupBy(id => id, StringComparer.Ordinal).Where(group => group.Count() > 1).Select(group => $"{resource} {heading}: {group.Key} が重複する")
-            .Concat(expectedIds.Except(listedIds, StringComparer.Ordinal).Order(StringComparer.Ordinal).Select(id => $"{resource} {heading}: {id} が無い"))
-            .Concat(listedIds.Except(expectedIds, StringComparer.Ordinal).Order(StringComparer.Ordinal).Select(id => $"{resource} {heading}: {id} は仕様が求めない"));
+        return listedIds
+            .GroupBy(id => id, StringComparer.Ordinal)
+            .Where(group => group.Count() > 1)
+            .Select(group => $"{resource} {heading}: {group.Key} が重複する")
+            .Concat(
+                expectedIds
+                    .Except(listedIds, StringComparer.Ordinal)
+                    .Order(StringComparer.Ordinal)
+                    .Select(id => $"{resource} {heading}: {id} が無い")
+            )
+            .Concat(
+                listedIds
+                    .Except(expectedIds, StringComparer.Ordinal)
+                    .Order(StringComparer.Ordinal)
+                    .Select(id => $"{resource} {heading}: {id} は仕様が求めない")
+            );
     }
 
     /// <summary>本文が挙げる診断の ID
@@ -111,7 +146,9 @@ internal static partial class DocumentFixture
         foreach (var groups in DiagnosticMention().Matches(text).Select(match => match.Groups))
         {
             var first = int.Parse(groups["first"].Value, CultureInfo.InvariantCulture);
-            var last = groups["last"].Success ? int.Parse(groups["last"].Value, CultureInfo.InvariantCulture) : first;
+            var last = groups["last"].Success
+                ? int.Parse(groups["last"].Value, CultureInfo.InvariantCulture)
+                : first;
             for (var number = first; number <= last; number++)
                 ids.Add($"TYPMOD{number.ToString("000", CultureInfo.InvariantCulture)}");
         }
@@ -125,9 +162,7 @@ internal static partial class DocumentFixture
     internal static string VersionText(LanguageVersion version)
     {
         var value = (int)version;
-        return value % 100 == 0
-            ? $"C# {value / 100}"
-            : $"C# {value / 100}.{value % 100}";
+        return value % 100 == 0 ? $"C# {value / 100}" : $"C# {value / 100}.{value % 100}";
     }
 
     /// <summary>実行時の文書での書き方</summary>
@@ -144,14 +179,17 @@ internal static partial class DocumentFixture
     /// <summary>本文の code span の中身</summary>
     /// <param name="text">本文</param>
     /// <returns>backtick で囲んだ中身</returns>
-    internal static IEnumerable<string> CodeSpans(string text) => CodeSpan().Matches(text).Select(match => match.Groups["code"].Value);
+    internal static IEnumerable<string> CodeSpans(string text) =>
+        CodeSpan().Matches(text).Select(match => match.Groups["code"].Value);
 
     /// <summary>本文の文
     /// 行と句点か終止符と空白での区切り</summary>
     /// <param name="text">本文</param>
     /// <returns>空でない文</returns>
     internal static IEnumerable<string> Sentences(string text) =>
-        text.Split('\n').SelectMany(line => SentenceEnd().Split(line)).Where(sentence => sentence.Length > 0);
+        text.Split('\n')
+            .SelectMany(line => SentenceEnd().Split(line))
+            .Where(sentence => sentence.Length > 0);
 
     /// <summary>code span</summary>
     /// <returns>backtick で囲んだ中身の正規表現</returns>

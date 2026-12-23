@@ -22,7 +22,10 @@ public static partial class UnionCapabilities
             new(FSharpSources.DiscriminatedUnions, "syntax"),
             new(FSharpSources.DiscriminatedUnions, "remarks"),
             new(FSharpSources.DiscriminatedUnions, "struct-discriminated-unions"),
-            new(FSharpSources.DiscriminatedUnions, "using-discriminated-unions-for-tree-data-structures"),
+            new(
+                FSharpSources.DiscriminatedUnions,
+                "using-discriminated-unions-for-tree-data-structures"
+            ),
             new(FSharpSources.DiscriminatedUnions, "mutually-recursive-discriminated-unions"),
             new(FSharpSources.DiscriminatedUnions, "members"),
             RustEnum("r-items.enum"),
@@ -41,7 +44,11 @@ public static partial class UnionCapabilities
             "union の宣言は case 型の列を持つ struct で、case 型ごとの公開のコンストラクタ、Value、IUnion の実装を持ち、本体に member を足せる。"
             + "Value の型は ValueTypes の決まりに従い、C# 8 からは null を取りうる case 型を持つときだけ object? で他は object、nullable の注釈の無い C# 7.3 では object で、C# 15 の Value の既定の null 状態と一致する。"
             + "case 型は object に変換できる任意の型で、重なり、入れ子、null を許す。",
-        Bands = [Spans.Between(CSharp73, CSharp14, Library(CaseForm)), Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(UnionForm))],
+        Bands =
+        [
+            Spans.Between(CSharp73, CSharp14, Library(CaseForm)),
+            Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(UnionForm)),
+        ],
         Migrations = [ToUnionForm],
         RetiredForms =
         [
@@ -59,7 +66,12 @@ public static partial class UnionCapabilities
     {
         Group = Group.Union,
         Aspect = Aspect.DeclarationConstraint,
-        References = [Unions("union-declarations"), Unions("resolved-union-declaration-members"), Unions("lowering")],
+        References =
+        [
+            Unions("union-declarations"),
+            Unions("resolved-union-declaration-members"),
+            Unions("lowering"),
+        ],
         Semantics =
             "union の宣言は instance の field、自動 property、field 風の event を持たず、引数一つの公開コンストラクタを明示せず、明示のコンストラクタは this(...) で生成のコンストラクタへ委ね、生成の member と衝突する member を宣言しない。",
         Bands =
@@ -114,7 +126,11 @@ public static partial class UnionCapabilities
     public static readonly IReadOnlyList<NullMatching> NullMatches =
     [
         new(CaseCanBeNull: false, WithoutNullArm: null, NullArmAfterCases: null),
-        new(CaseCanBeNull: true, WithoutNullArm: Diagnostics.UnionNullUnhandled, NullArmAfterCases: null),
+        new(
+            CaseCanBeNull: true,
+            WithoutNullArm: Diagnostics.UnionNullUnhandled,
+            NullArmAfterCases: null
+        ),
     ];
 
     private static Form CaseForm =>
@@ -124,7 +140,8 @@ public static partial class UnionCapabilities
             CSharp73
         );
 
-    private static Form UnionForm => new("UnionDeclaration", "public union Pet(Cat, Dog);", CSharp15);
+    private static Form UnionForm =>
+        new("UnionDeclaration", "public union Pet(Cat, Dog);", CSharp15);
 
     private static Migration ToUnionForm =>
         new(CaseForm, UnionForm, CodeFixes.MigrateUnionDeclaration)
@@ -138,15 +155,22 @@ public static partial class UnionCapabilities
             ],
         };
 
-    private static Form ConstructorForm => new("PartialConstructorDeclaration", "[Union] public partial struct Pet { public partial Pet(Cat value); public partial Pet(Dog value); }", CSharp14);
+    private static Form ConstructorForm =>
+        new(
+            "PartialConstructorDeclaration",
+            "[Union] public partial struct Pet { public partial Pet(Cat value); public partial Pet(Dog value); }",
+            CSharp14
+        );
 
-    private static Provision.ByLibrary Library(Form form, params DiagnosticSpec[] enforcedBy) => new(form) { EnforcedBy = enforcedBy };
+    private static Provision.ByLibrary Library(Form form, params DiagnosticSpec[] enforcedBy) =>
+        new(form) { EnforcedBy = enforcedBy };
 
     private static SectionRef Unions(string anchor) => new(CSharpSources.Unions, anchor);
 
     private static SectionRef RustEnum(string anchor) => new(RustSources.Enumerations, anchor);
 
-    private static SectionRef FSharpPattern(string anchor) => new(FSharpSources.PatternMatching, anchor);
+    private static SectionRef FSharpPattern(string anchor) =>
+        new(FSharpSources.PatternMatching, anchor);
 
     /// <summary>Value の型の決まり</summary>
     /// <param name="From">決まりの効く最初の言語版
@@ -161,5 +185,9 @@ public static partial class UnionCapabilities
     /// 診断なしのときの null</param>
     /// <param name="NullArmAfterCases">全ての case 型の arm の後の null の arm への診断
     /// 診断なしのときの null</param>
-    public sealed record NullMatching(bool CaseCanBeNull, DiagnosticSpec? WithoutNullArm, DiagnosticSpec? NullArmAfterCases);
+    public sealed record NullMatching(
+        bool CaseCanBeNull,
+        DiagnosticSpec? WithoutNullArm,
+        DiagnosticSpec? NullArmAfterCases
+    );
 }

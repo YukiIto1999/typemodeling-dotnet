@@ -46,16 +46,40 @@ internal sealed partial class UnionStorage
     internal UnionStorage(ITypeSymbol[] caseTypes, bool annotations)
     {
         _annotations = annotations;
-        _referenceCases = [.. caseTypes.Where(caseType => caseType.IsReferenceType).Distinct(SymbolEqualityComparer.Default).Cast<ITypeSymbol>()];
-        _slots = [.. caseTypes.Where(UnionDeclarationShape.IsValueTypeCase).Select(Stored).Distinct(SymbolEqualityComparer.Default).Cast<ITypeSymbol>()];
+        _referenceCases =
+        [
+            .. caseTypes
+                .Where(caseType => caseType.IsReferenceType)
+                .Distinct(SymbolEqualityComparer.Default)
+                .Cast<ITypeSymbol>(),
+        ];
+        _slots =
+        [
+            .. caseTypes
+                .Where(UnionDeclarationShape.IsValueTypeCase)
+                .Select(Stored)
+                .Distinct(SymbolEqualityComparer.Default)
+                .Cast<ITypeSymbol>(),
+        ];
         _slotPositions = new Dictionary<ITypeSymbol, int>(SymbolEqualityComparer.Default);
         for (var slot = 0; slot < _slots.Length; slot++)
             _slotPositions.Add(_slots[slot], slot);
 
         _anyOpenSlot = _slots.Any(IsOpen);
-        _parameterSlots = [.. Enumerable.Range(0, _slots.Length).Where(slot => _slots[slot].TypeKind == TypeKind.TypeParameter)];
+        _parameterSlots =
+        [
+            .. Enumerable
+                .Range(0, _slots.Length)
+                .Where(slot => _slots[slot].TypeKind == TypeKind.TypeParameter),
+        ];
         _referenceMayHoldValue = _referenceCases.Any(MayHoldBoxedValue);
-        _accessTypes = [.. caseTypes.Select(caseType => caseType.IsReferenceType ? caseType : Stored(caseType)).Distinct(SymbolEqualityComparer.Default).Cast<ITypeSymbol>()];
+        _accessTypes =
+        [
+            .. caseTypes
+                .Select(caseType => caseType.IsReferenceType ? caseType : Stored(caseType))
+                .Distinct(SymbolEqualityComparer.Default)
+                .Cast<ITypeSymbol>(),
+        ];
         _tagType = TagTypeFor(SlotTag(_slots.Length - 1));
     }
 
@@ -64,7 +88,12 @@ internal sealed partial class UnionStorage
     /// <param name="type">union 型</param>
     /// <param name="declarations">case 型を宣言する partial void Case</param>
     /// <param name="valueType">Value の型</param>
-    internal void Append(StringBuilder builder, INamedTypeSymbol type, ImmutableArray<IMethodSymbol> declarations, string valueType)
+    internal void Append(
+        StringBuilder builder,
+        INamedTypeSymbol type,
+        ImmutableArray<IMethodSymbol> declarations,
+        string valueType
+    )
     {
         AppendFields(builder);
         AppendValue(builder, valueType);
@@ -110,7 +139,9 @@ internal sealed partial class UnionStorage
         for (var slot = 0; slot < _slots.Length; slot++)
         {
             builder.AppendLine();
-            builder.AppendLine($"    /// <summary>判別子 {SlotTag(slot)} の値型の case の値</summary>");
+            builder.AppendLine(
+                $"    /// <summary>判別子 {SlotTag(slot)} の値型の case の値</summary>"
+            );
             builder.AppendLine($"    private readonly {Plain(_slots[slot])} __value{slot + 1};");
         }
     }

@@ -24,7 +24,8 @@ public sealed class NonExhaustiveConstructionAnalyzer : DiagnosticAnalyzer
         messageFormat: "{0} は定義した assembly の外では後から member を足せるので、{1}できない。定義した assembly が用意した生成の method と property を使う。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true
+    );
 
     /// <summary>対応する診断規則</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
@@ -38,7 +39,10 @@ public sealed class NonExhaustiveConstructionAnalyzer : DiagnosticAnalyzer
         context.RegisterOperationAction(AnalyzeCreation, OperationKind.ObjectCreation);
         context.RegisterOperationAction(AnalyzeWith, OperationKind.With);
         context.RegisterOperationAction(AnalyzePattern, OperationKind.RecursivePattern);
-        context.RegisterOperationAction(AnalyzeDeconstruction, OperationKind.DeconstructionAssignment);
+        context.RegisterOperationAction(
+            AnalyzeDeconstruction,
+            OperationKind.DeconstructionAssignment
+        );
         context.RegisterSymbolAction(AnalyzeDerivation, SymbolKind.NamedType);
     }
 
@@ -63,7 +67,11 @@ public sealed class NonExhaustiveConstructionAnalyzer : DiagnosticAnalyzer
     private static void AnalyzePattern(OperationAnalysisContext context)
     {
         var pattern = (IRecursivePatternOperation)context.Operation;
-        if (pattern.DeconstructSymbol is null || pattern.Syntax is not RecursivePatternSyntax { PositionalPatternClause: { } positional })
+        if (
+            pattern.DeconstructSymbol is null
+            || pattern.Syntax
+                is not RecursivePatternSyntax { PositionalPatternClause: { } positional }
+        )
             return;
 
         Report(context, pattern.MatchedType, positional.GetLocation(), "位置の pattern で分解");
@@ -82,15 +90,25 @@ public sealed class NonExhaustiveConstructionAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeDerivation(SymbolAnalysisContext context)
     {
         var type = (INamedTypeSymbol)context.Symbol;
-        if (type.BaseType is not { } baseType ||
-            ClosedTypeSet.IsClosedClass(baseType) ||
-            !NonExhaustiveTypes.IsForeign(baseType, context.Compilation.Assembly))
+        if (
+            type.BaseType is not { } baseType
+            || ClosedTypeSet.IsClosedClass(baseType)
+            || !NonExhaustiveTypes.IsForeign(baseType, context.Compilation.Assembly)
+        )
             return;
 
-        foreach (var syntax in type.DeclaringSyntaxReferences.Select(reference => reference.GetSyntax(context.CancellationToken)).OfType<TypeDeclarationSyntax>())
+        foreach (
+            var syntax in type
+                .DeclaringSyntaxReferences.Select(reference =>
+                    reference.GetSyntax(context.CancellationToken)
+                )
+                .OfType<TypeDeclarationSyntax>()
+        )
         {
             if (syntax.BaseList?.Types.FirstOrDefault() is { } baseSyntax)
-                context.ReportDiagnostic(Diagnostic.Create(Rule, baseSyntax.GetLocation(), Name(baseType), "派生"));
+                context.ReportDiagnostic(
+                    Diagnostic.Create(Rule, baseSyntax.GetLocation(), Name(baseType), "派生")
+                );
         }
     }
 
@@ -100,7 +118,12 @@ public sealed class NonExhaustiveConstructionAnalyzer : DiagnosticAnalyzer
     /// 型が無ければ null</param>
     /// <param name="location">報告する位置</param>
     /// <param name="action">禁じる操作の名前</param>
-    private static void Report(OperationAnalysisContext context, ITypeSymbol? type, Location location, string action)
+    private static void Report(
+        OperationAnalysisContext context,
+        ITypeSymbol? type,
+        Location location,
+        string action
+    )
     {
         if (NonExhaustiveTypes.IsForeignStruct(type, context.Compilation.Assembly))
             context.ReportDiagnostic(Diagnostic.Create(Rule, location, Name(type!), action));
@@ -109,5 +132,6 @@ public sealed class NonExhaustiveConstructionAnalyzer : DiagnosticAnalyzer
     /// <summary>診断に出す型の名前</summary>
     /// <param name="type">型</param>
     /// <returns>文脈の名前空間を省いた型の名前</returns>
-    private static string Name(ITypeSymbol type) => type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
+    private static string Name(ITypeSymbol type) =>
+        type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
 }

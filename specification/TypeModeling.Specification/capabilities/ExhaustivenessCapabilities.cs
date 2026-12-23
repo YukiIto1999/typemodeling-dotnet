@@ -29,8 +29,21 @@ public static partial class ExhaustivenessCapabilities
             "閉じた型の値の switch 式は、全ての case を扱えば網羅で警告を出さず、扱わない case があればコンパイル時の error になり(TypeModeling.Analysis.props が compiler の CS8509、CS8524、CS8846 を error に上げる)、実行時はその値で例外を投げる。",
         Bands =
         [
-            .. Spans.LanguageLacks(CSharp73, CSharp8, SwitchArms, "C# 7.3 に switch 式が無い。網羅は default 節の無い switch 文か、default 節が throw だけの switch 文で書く。"),
-            Spans.Between(CSharp8, CSharp15, Library(SwitchArms, Diagnostics.ClosedSwitchNotExhaustive, Diagnostics.ClosedSwitchGuardedRemainder)),
+            .. Spans.LanguageLacks(
+                CSharp73,
+                CSharp8,
+                SwitchArms,
+                "C# 7.3 に switch 式が無い。網羅は default 節の無い switch 文か、default 節が throw だけの switch 文で書く。"
+            ),
+            Spans.Between(
+                CSharp8,
+                CSharp15,
+                Library(
+                    SwitchArms,
+                    Diagnostics.ClosedSwitchNotExhaustive,
+                    Diagnostics.ClosedSwitchGuardedRemainder
+                )
+            ),
         ],
         Verifications = [Verification.Corpus, Verification.BuildIntegration],
     };
@@ -54,12 +67,24 @@ public static partial class ExhaustivenessCapabilities
             "C# の switch 文は網羅を確かめないが、F# と Rust の match と同じく、閉じた型(閉じた class、閉じた enum、union の Value、C# 15 の union と closed の class)の値の switch 文は、default 節が無ければ全ての case を扱い、扱わない case があればコンパイル時の error になる。一部の case だけを扱う意図は default 節で明示する(Rust の _ => {} に当たる)。文の位置から名指せない派生(外側から見た private の派生など)は節を書けなくても値として届くので扱わない case に数え、default 節が要る。pattern の入れ子の深さか switch 全体の部分 pattern の数が判定の上限を超える文は、判定できないまま通さず、扱わない case を残す文として error にする。default 節が throw だけの文は ThrowingDefaultStatement が扱い、二つの診断は重ならない。",
         Bands =
         [
-            Spans.Between(CSharp73, CSharp14, Library(ExhaustiveStatement, Diagnostics.ClosedSwitchStatementNotExhaustive)),
-            Spans.Between(CSharp15, CSharp15, Library(LanguageExhaustiveStatement, Diagnostics.ClosedSwitchStatementNotExhaustive)),
+            Spans.Between(
+                CSharp73,
+                CSharp14,
+                Library(ExhaustiveStatement, Diagnostics.ClosedSwitchStatementNotExhaustive)
+            ),
+            Spans.Between(
+                CSharp15,
+                CSharp15,
+                Library(LanguageExhaustiveStatement, Diagnostics.ClosedSwitchStatementNotExhaustive)
+            ),
         ],
         Migrations =
         [
-            new Migration(ExhaustiveStatement, LanguageExhaustiveStatement, CodeFixes.MigrateUnionMatching)
+            new Migration(
+                ExhaustiveStatement,
+                LanguageExhaustiveStatement,
+                CodeFixes.MigrateUnionMatching
+            )
             {
                 Exclusions =
                 [
@@ -75,7 +100,9 @@ public static partial class ExhaustivenessCapabilities
     };
 
     /// <summary>default 節が throw だけの switch 文の網羅の意図としての確認</summary>
-    public static readonly Capability ThrowingDefaultStatement = new("Exhaustiveness.ThrowingDefaultStatement")
+    public static readonly Capability ThrowingDefaultStatement = new(
+        "Exhaustiveness.ThrowingDefaultStatement"
+    )
     {
         Group = Group.Exhaustiveness,
         Aspect = Aspect.ExhaustivenessAndReachability,
@@ -88,7 +115,9 @@ public static partial class ExhaustivenessCapabilities
         ],
         Semantics =
             "default 節が throw だけの閉じた型の値の switch 文は全ての case を扱う意図で、扱わない case があればコンパイル時の error になる。文の位置から名指せない派生と、判定の上限を超えて判定できない文も、扱わない case を残すものとして error にする。値を返す method で、C# が網羅を知らずに求める文の後の到達を throw で閉じる形。default 節が throw でない文は一部の case だけを扱う意図として知らせない。",
-        Bands = Spans.Everywhere(Library(ThrowingDefault, Diagnostics.ExhaustiveStatementMissesCase)),
+        Bands = Spans.Everywhere(
+            Library(ThrowingDefault, Diagnostics.ExhaustiveStatementMissesCase)
+        ),
         CodeFixes = [CodeFixes.AddMissingCases],
         Verifications = [Verification.Corpus, Verification.BuildIntegration],
     };
@@ -153,14 +182,24 @@ public static partial class ExhaustivenessCapabilities
         );
 
     private static Form UnreachableBaseArm =>
-        new("UnreachableArm", "switch (shape) { case Circle c: …; case Square s: …; case Shape other: … }(8 から switch 式の arm も同じ)", CSharp73);
+        new(
+            "UnreachableArm",
+            "switch (shape) { case Circle c: …; case Square s: …; case Shape other: … }(8 から switch 式の arm も同じ)",
+            CSharp73
+        );
 
     private static Form CatchAll =>
-        new("CatchAllArm", "switch (shape) { case Circle c: …; default: …; }(8 から shape switch { Circle c => …, _ => … })", CSharp73);
+        new(
+            "CatchAllArm",
+            "switch (shape) { case Circle c: …; default: …; }(8 から shape switch { Circle c => …, _ => … })",
+            CSharp73
+        );
 
-    private static Provision.ByLibrary Library(Form form, params DiagnosticSpec[] enforcedBy) => new(form) { EnforcedBy = enforcedBy };
+    private static Provision.ByLibrary Library(Form form, params DiagnosticSpec[] enforcedBy) =>
+        new(form) { EnforcedBy = enforcedBy };
 
-    private static SectionRef ClosedHierarchies(string anchor) => new(CSharpSources.ClosedHierarchies, anchor);
+    private static SectionRef ClosedHierarchies(string anchor) =>
+        new(CSharpSources.ClosedHierarchies, anchor);
 
     private static SectionRef ClosedEnums(string anchor) => new(CSharpSources.ClosedEnums, anchor);
 
@@ -170,7 +209,9 @@ public static partial class ExhaustivenessCapabilities
 
     private static SectionRef RustPattern(string anchor) => new(RustSources.Patterns, anchor);
 
-    private static SectionRef FSharpMatch(string anchor) => new(FSharpSources.MatchExpressions, anchor);
+    private static SectionRef FSharpMatch(string anchor) =>
+        new(FSharpSources.MatchExpressions, anchor);
 
-    private static SectionRef FSharpPattern(string anchor) => new(FSharpSources.PatternMatching, anchor);
+    private static SectionRef FSharpPattern(string anchor) =>
+        new(FSharpSources.PatternMatching, anchor);
 }

@@ -14,15 +14,23 @@ public sealed class NonEmptyListJsonConverterFactory : JsonConverterFactory
     /// <param name="typeToConvert">変換を求められた型</param>
     /// <returns>NonEmptyList の構築型なら true</returns>
     public override bool CanConvert(Type typeToConvert) =>
-        typeToConvert.IsGenericType && typeToConvert.GetGenericTypeDefinition() == typeof(NonEmptyList<>);
+        typeToConvert.IsGenericType
+        && typeToConvert.GetGenericTypeDefinition() == typeof(NonEmptyList<>);
 
     /// <summary>要素の型に合わせた converter の構築</summary>
     /// <param name="typeToConvert">NonEmptyList の構築型</param>
     /// <param name="options">JSON serializer 設定</param>
     /// <returns>その要素の型の空でない並びの converter</returns>
-    public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options) =>
-        (JsonConverter)Activator.CreateInstance(
-            typeof(NonEmptyListJsonConverter<>).MakeGenericType(typeToConvert.GetGenericArguments()[0]))!;
+    public override JsonConverter CreateConverter(
+        Type typeToConvert,
+        JsonSerializerOptions options
+    ) =>
+        (JsonConverter)
+            Activator.CreateInstance(
+                typeof(NonEmptyListJsonConverter<>).MakeGenericType(
+                    typeToConvert.GetGenericArguments()[0]
+                )
+            )!;
 }
 
 /// <summary>空でない並びを JSON の配列で読み書きする converter</summary>
@@ -40,7 +48,11 @@ internal sealed class NonEmptyListJsonConverter<T> : JsonConverter<NonEmptyList<
     /// <param name="options">JSON serializer 設定</param>
     /// <returns>配列の要素を並べた空でない並び</returns>
     /// <exception cref="JsonException">配列でない値か空の配列か要素の中の重複した項目名</exception>
-    public override NonEmptyList<T> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    public override NonEmptyList<T> Read(
+        ref Utf8JsonReader reader,
+        Type typeToConvert,
+        JsonSerializerOptions options
+    )
     {
         if (reader.TokenType != JsonTokenType.StartArray)
             throw new JsonException("空でない並びは JSON の配列で書く。");
@@ -59,7 +71,11 @@ internal sealed class NonEmptyListJsonConverter<T> : JsonConverter<NonEmptyList<
     /// <param name="writer">書き出し先</param>
     /// <param name="value">書き出す並び</param>
     /// <param name="options">JSON serializer 設定</param>
-    public override void Write(Utf8JsonWriter writer, NonEmptyList<T> value, JsonSerializerOptions options)
+    public override void Write(
+        Utf8JsonWriter writer,
+        NonEmptyList<T> value,
+        JsonSerializerOptions options
+    )
     {
         writer.WriteStartArray();
         for (var index = 0; index < value.Count; index++)

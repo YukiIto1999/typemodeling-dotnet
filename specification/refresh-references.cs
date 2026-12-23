@@ -22,16 +22,50 @@ using TypeModeling.Specification;
 const string RustRepository = "rust-lang/rust";
 const string RustReference = "rust-lang/reference";
 string[] rustReferenceSubmodule = ["src", "doc", "reference"];
+
 // 読む JSON の最上位の項目
 // これに無い項目の読まずに名前だけの報告
 string[] nugetIndexMembers = ["versions"];
 string[] releaseMembers =
 [
-    "url", "html_url", "assets_url", "upload_url", "tarball_url", "zipball_url", "discussion_url", "id", "node_id", "tag_name",
-    "target_commitish", "name", "body", "draft", "prerelease", "immutable", "created_at", "updated_at", "published_at", "author",
-    "assets", "reactions", "mentions_count",
+    "url",
+    "html_url",
+    "assets_url",
+    "upload_url",
+    "tarball_url",
+    "zipball_url",
+    "discussion_url",
+    "id",
+    "node_id",
+    "tag_name",
+    "target_commitish",
+    "name",
+    "body",
+    "draft",
+    "prerelease",
+    "immutable",
+    "created_at",
+    "updated_at",
+    "published_at",
+    "author",
+    "assets",
+    "reactions",
+    "mentions_count",
 ];
-string[] contentMembers = ["type", "submodule_git_url", "size", "name", "path", "sha", "url", "git_url", "html_url", "download_url", "_links"];
+string[] contentMembers =
+[
+    "type",
+    "submodule_git_url",
+    "size",
+    "name",
+    "path",
+    "sha",
+    "url",
+    "git_url",
+    "html_url",
+    "download_url",
+    "_links",
+];
 
 var policy = new RefreshPolicy
 {
@@ -48,10 +82,20 @@ var policy = new RefreshPolicy
         "https://doc.rust-lang.org",
     },
 };
-var directory = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(EntryFile())!, "TypeModeling.Specification", "references")).FullName;
+var directory = Directory
+    .CreateDirectory(
+        Path.Combine(
+            Path.GetDirectoryName(EntryFile())!,
+            "TypeModeling.Specification",
+            "references"
+        )
+    )
+    .FullName;
 using var client = new PoliteClient(policy, Console.Error);
 var commits = new Dictionary<(string Repository, string Branch), string>();
-var packages = new Dictionary<string, (string Version, string Repository, string Commit)>(StringComparer.OrdinalIgnoreCase);
+var packages = new Dictionary<string, (string Version, string Repository, string Commit)>(
+    StringComparer.OrdinalIgnoreCase
+);
 (string Version, string ReferenceCommit)? rust = null;
 var written = new HashSet<string>(StringComparer.Ordinal);
 
@@ -69,34 +113,62 @@ foreach (var source in Catalog.Current.Sources.Select(entry => entry.Value))
     written.Add(path);
 }
 
-foreach (var stale in Directory.EnumerateFiles(directory, "*.sections").Where(path => !written.Contains(path)))
+foreach (
+    var stale in Directory
+        .EnumerateFiles(directory, "*.sections")
+        .Where(path => !written.Contains(path))
+)
 {
     File.Delete(stale);
 }
 
 return client.ExitCode;
 
-async Task<(Uri Location, string Revision, IReadOnlyList<OutlineSection> Sections)> FetchGitHubFile(Origin.GitHubFile file)
+async Task<(Uri Location, string Revision, IReadOnlyList<OutlineSection> Sections)> FetchGitHubFile(
+    Origin.GitHubFile file
+)
 {
     var commit = await Commit(file.Repository, file.Branch);
-    return (RefreshLocations.Blob(file.Repository, commit, file.Path), commit, Outlined(await Raw(file.Repository, commit, file.Path), file.Outline));
+    return (
+        RefreshLocations.Blob(file.Repository, commit, file.Path),
+        commit,
+        Outlined(await Raw(file.Repository, commit, file.Path), file.Outline)
+    );
 }
 
-async Task<(Uri Location, string Revision, IReadOnlyList<OutlineSection> Sections)> FetchPackageFile(Origin.NuGetPackage package)
+async Task<(
+    Uri Location,
+    string Revision,
+    IReadOnlyList<OutlineSection> Sections
+)> FetchPackageFile(Origin.NuGetPackage package)
 {
     var (version, repository, commit) = await Package(package.PackageId);
-    return (RefreshLocations.Blob(repository, commit, package.Path), version, Outlined(await Raw(repository, commit, package.Path), package.Outline));
+    return (
+        RefreshLocations.Blob(repository, commit, package.Path),
+        version,
+        Outlined(await Raw(repository, commit, package.Path), package.Outline)
+    );
 }
 
-async Task<(Uri Location, string Revision, IReadOnlyList<OutlineSection> Sections)> FetchRustReference(Origin.RustReference reference)
+async Task<(
+    Uri Location,
+    string Revision,
+    IReadOnlyList<OutlineSection> Sections
+)> FetchRustReference(Origin.RustReference reference)
 {
     var (version, commit) = await Rust();
-    return (RefreshLocations.Blob(RustReference, commit, reference.Path), version, RustReferenceOutline.Read(await Raw(RustReference, commit, reference.Path)));
+    return (
+        RefreshLocations.Blob(RustReference, commit, reference.Path),
+        version,
+        RustReferenceOutline.Read(await Raw(RustReference, commit, reference.Path))
+    );
 }
 
 // doc.rust-lang.org の robots.txt が版の下の path(/1.)を禁じるための stable の下の page の取得
 // page の channel が最新の安定版と同じことを確かめた後の版の下の location としての記録
-async Task<(Uri Location, string Revision, IReadOnlyList<OutlineSection> Sections)> FetchRustDoc(Origin.RustDoc doc)
+async Task<(Uri Location, string Revision, IReadOnlyList<OutlineSection> Sections)> FetchRustDoc(
+    Origin.RustDoc doc
+)
 {
     var (version, _) = await Rust();
     var stable = RefreshLocations.RustDoc("stable", doc.Path);
@@ -104,7 +176,9 @@ async Task<(Uri Location, string Revision, IReadOnlyList<OutlineSection> Section
     var channel = RustDocOutline.Channel(page);
     return channel == version
         ? (RefreshLocations.RustDoc(version, doc.Path), version, RustDocOutline.Read(page))
-        : throw new InvalidOperationException($"{stable} の channel {channel ?? "(rustdoc-vars の data-channel が無い)"} が最新の安定版 {version} でない");
+        : throw new InvalidOperationException(
+            $"{stable} の channel {channel ?? "(rustdoc-vars の data-channel が無い)"} が最新の安定版 {version} でない"
+        );
 }
 
 static IReadOnlyList<OutlineSection> Outlined(string text, Outline outline) =>
@@ -114,13 +188,17 @@ static IReadOnlyList<OutlineSection> Outlined(string text, Outline outline) =>
         Outline.FSharpSignature => FSharpSignatureOutline.Read(text),
     };
 
-Task<string> Raw(string repository, string commit, string path) => client.Get(RefreshLocations.Raw(repository, commit, path));
+Task<string> Raw(string repository, string commit, string path) =>
+    client.Get(RefreshLocations.Raw(repository, commit, path));
 
 async Task<string> Commit(string repository, string branch)
 {
     if (!commits.TryGetValue((repository, branch), out var commit))
     {
-        var sha = await client.Get(RefreshLocations.GitHubRepositoryApi(repository, "commits", branch), "application/vnd.github.sha");
+        var sha = await client.Get(
+            RefreshLocations.GitHubRepositoryApi(repository, "commits", branch),
+            "application/vnd.github.sha"
+        );
         commit = RefreshLocations.Commit(sha.Trim());
         commits[(repository, branch)] = commit;
     }
@@ -135,12 +213,32 @@ async Task<(string Version, string Repository, string Commit)> Package(string id
     if (!packages.TryGetValue(id, out var package))
     {
         var lowered = id.ToLowerInvariant();
-        var index = await client.GetJson(RefreshLocations.NuGet(lowered, "index.json"), null, nugetIndexMembers);
-        var version = RefreshLocations.StableVersion(index.GetProperty("versions").EnumerateArray().Select(entry => entry.GetString()!).Last(entry => !entry.Contains('-')));
-        var nuspec = XDocument.Parse(await client.Get(RefreshLocations.NuGet(lowered, version, $"{lowered}.nuspec")));
-        var annotation = nuspec.Descendants().Single(element => element.Name.LocalName == "repository");
-        var repository = RefreshLocations.RepositoryOf(new Uri((string)annotation.Attribute("url")!));
-        package = (version, repository, RefreshLocations.Commit((string)annotation.Attribute("commit")!));
+        var index = await client.GetJson(
+            RefreshLocations.NuGet(lowered, "index.json"),
+            null,
+            nugetIndexMembers
+        );
+        var version = RefreshLocations.StableVersion(
+            index
+                .GetProperty("versions")
+                .EnumerateArray()
+                .Select(entry => entry.GetString()!)
+                .Last(entry => !entry.Contains('-'))
+        );
+        var nuspec = XDocument.Parse(
+            await client.Get(RefreshLocations.NuGet(lowered, version, $"{lowered}.nuspec"))
+        );
+        var annotation = nuspec
+            .Descendants()
+            .Single(element => element.Name.LocalName == "repository");
+        var repository = RefreshLocations.RepositoryOf(
+            new Uri((string)annotation.Attribute("url")!)
+        );
+        package = (
+            version,
+            repository,
+            RefreshLocations.Commit((string)annotation.Attribute("commit")!)
+        );
         packages[id] = package;
     }
 
@@ -153,10 +251,21 @@ async Task<(string Version, string ReferenceCommit)> Rust()
     if (rust is not { } found)
     {
         const string accept = "application/vnd.github+json";
-        var release = await client.GetJson(RefreshLocations.GitHubRepositoryApi(RustRepository, "releases", "latest"), accept, releaseMembers);
+        var release = await client.GetJson(
+            RefreshLocations.GitHubRepositoryApi(RustRepository, "releases", "latest"),
+            accept,
+            releaseMembers
+        );
         var version = RefreshLocations.StableVersion(release.GetProperty("tag_name").GetString()!);
-        var contents = RefreshLocations.GitHubRepositoryApi(RustRepository, ["contents", .. rustReferenceSubmodule]);
-        var submodule = await client.GetJson(RefreshLocations.WithQuery(contents, "ref", version), accept, contentMembers);
+        var contents = RefreshLocations.GitHubRepositoryApi(
+            RustRepository,
+            ["contents", .. rustReferenceSubmodule]
+        );
+        var submodule = await client.GetJson(
+            RefreshLocations.WithQuery(contents, "ref", version),
+            accept,
+            contentMembers
+        );
         found = (version, RefreshLocations.Commit(submodule.GetProperty("sha").GetString()!));
         rust = found;
     }

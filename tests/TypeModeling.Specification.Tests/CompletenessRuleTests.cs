@@ -10,7 +10,8 @@ public sealed class CompletenessRuleTests
 {
     /// <summary>規則ごとの破り方</summary>
     /// <returns>破り方</returns>
-    public static IEnumerable<Func<Breach>> AllBreaches() => Breaches.All.Select(breach => (Func<Breach>)(() => breach));
+    public static IEnumerable<Func<Breach>> AllBreaches() =>
+        Breaches.All.Select(breach => (Func<Breach>)(() => breach));
 
     /// <summary>規則を一つも破らない仕様でのどの規則の報告も無いこと</summary>
     /// <returns>確認の完了</returns>
@@ -25,7 +26,11 @@ public sealed class CompletenessRuleTests
     [MethodDataSource(nameof(AllBreaches))]
     public async Task A_breach_is_reported_by_exactly_the_rules_it_breaks(Breach breach)
     {
-        var reported = CompletenessRules.Check(breach.Model).Select(violation => violation.Rule).Distinct().Order();
+        var reported = CompletenessRules
+            .Check(breach.Model)
+            .Select(violation => violation.Rule)
+            .Distinct()
+            .Order();
 
         await Assert.That(reported).IsEquivalentTo(breach.Rules.Order());
     }
@@ -46,5 +51,16 @@ public sealed class CompletenessRuleTests
     /// <returns>確認の完了</returns>
     [Test]
     public async Task The_current_specification_has_no_violations() =>
-        await Assert.That(string.Join("\n", CompletenessRules.Check(Catalog.Current).Select(violation => $"{violation.Rule} {violation.Subject}: {violation.Detail}"))).IsEmpty();
+        await Assert
+            .That(
+                string.Join(
+                    "\n",
+                    CompletenessRules
+                        .Check(Catalog.Current)
+                        .Select(violation =>
+                            $"{violation.Rule} {violation.Subject}: {violation.Detail}"
+                        )
+                )
+            )
+            .IsEmpty();
 }

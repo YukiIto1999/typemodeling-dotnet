@@ -18,10 +18,17 @@ public sealed partial class RefreshClientTests
     [Test]
     public async Task Robots_429_with_a_wait_beyond_the_limit_stops_before_any_document()
     {
-        await using var peer = new FakePeer((path, _) => path == "/robots.txt" ? Reply.Of(429, "", ("Retry-After", "120")) : Reply.Of(200, "body"));
+        await using var peer = new FakePeer(
+            (path, _) =>
+                path == "/robots.txt"
+                    ? Reply.Of(429, "", ("Retry-After", "120"))
+                    : Reply.Of(200, "body")
+        );
         using var client = new PoliteClient(Policy(peer), TextWriter.Null);
 
-        await Assert.That(async () => await client.Get(peer.At("/doc"))).Throws<InvalidOperationException>();
+        await Assert
+            .That(async () => await client.Get(peer.At("/doc")))
+            .Throws<InvalidOperationException>();
         await Assert.That(string.Join(",", peer.Paths)).IsEqualTo("/robots.txt");
     }
 
@@ -30,15 +37,20 @@ public sealed partial class RefreshClientTests
     [Test]
     public async Task Robots_429_within_the_limit_is_read_again_after_the_wait_and_then_obeyed()
     {
-        await using var peer = new FakePeer((path, count) => (path, count) switch
-        {
-            ("/robots.txt", 0) => Reply.Of(429, "", ("Retry-After", "1")),
-            ("/robots.txt", _) => Reply.Of(200, "User-agent: *\nDisallow: /private\n"),
-            _ => Reply.Of(200, "secret"),
-        });
+        await using var peer = new FakePeer(
+            (path, count) =>
+                (path, count) switch
+                {
+                    ("/robots.txt", 0) => Reply.Of(429, "", ("Retry-After", "1")),
+                    ("/robots.txt", _) => Reply.Of(200, "User-agent: *\nDisallow: /private\n"),
+                    _ => Reply.Of(200, "secret"),
+                }
+        );
         using var client = new PoliteClient(Policy(peer), TextWriter.Null);
 
-        await Assert.That(async () => await client.Get(peer.At("/private/a"))).Throws<InvalidOperationException>();
+        await Assert
+            .That(async () => await client.Get(peer.At("/private/a")))
+            .Throws<InvalidOperationException>();
         var times = peer.Times("/robots.txt");
         await Assert.That(string.Join(",", peer.Paths)).IsEqualTo("/robots.txt,/robots.txt");
         await Assert.That(times[1] - times[0]).IsGreaterThanOrEqualTo(Waited);
@@ -49,12 +61,19 @@ public sealed partial class RefreshClientTests
     [Test]
     public async Task Document_429_with_an_http_date_is_waited_for_and_then_fetched()
     {
-        await using var peer = new FakePeer((path, count) => (path, count) switch
-        {
-            ("/robots.txt", _) => Reply.Of(200, AllowAll),
-            ("/doc", 0) => Reply.Of(429, "", ("Retry-After", HttpDate(TimeSpan.FromSeconds(3)))),
-            _ => Reply.Of(200, "body"),
-        });
+        await using var peer = new FakePeer(
+            (path, count) =>
+                (path, count) switch
+                {
+                    ("/robots.txt", _) => Reply.Of(200, AllowAll),
+                    ("/doc", 0) => Reply.Of(
+                        429,
+                        "",
+                        ("Retry-After", HttpDate(TimeSpan.FromSeconds(3)))
+                    ),
+                    _ => Reply.Of(200, "body"),
+                }
+        );
         using var client = new PoliteClient(Policy(peer), TextWriter.Null);
 
         await Assert.That(await client.Get(peer.At("/doc"))).IsEqualTo("body");
@@ -67,14 +86,27 @@ public sealed partial class RefreshClientTests
     [Test]
     public async Task An_exhausted_quota_with_a_distant_reset_stops_the_next_request()
     {
-        var reset = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
-        await using var peer = new FakePeer((path, _) => path == "/robots.txt"
-            ? Reply.Of(200, AllowAll)
-            : Reply.Of(200, "body", ("x-ratelimit-remaining", "0"), ("x-ratelimit-reset", reset)));
+        var reset = DateTimeOffset
+            .UtcNow.AddHours(1)
+            .ToUnixTimeSeconds()
+            .ToString(CultureInfo.InvariantCulture);
+        await using var peer = new FakePeer(
+            (path, _) =>
+                path == "/robots.txt"
+                    ? Reply.Of(200, AllowAll)
+                    : Reply.Of(
+                        200,
+                        "body",
+                        ("x-ratelimit-remaining", "0"),
+                        ("x-ratelimit-reset", reset)
+                    )
+        );
         using var client = new PoliteClient(Policy(peer), TextWriter.Null);
 
         await Assert.That(await client.Get(peer.At("/a"))).IsEqualTo("body");
-        await Assert.That(async () => await client.Get(peer.At("/b"))).Throws<InvalidOperationException>();
+        await Assert
+            .That(async () => await client.Get(peer.At("/b")))
+            .Throws<InvalidOperationException>();
         await Assert.That(string.Join(",", peer.Paths)).IsEqualTo("/robots.txt,/a");
     }
 
@@ -84,13 +116,24 @@ public sealed partial class RefreshClientTests
     public async Task Forbidden_with_an_exhausted_quota_waits_for_the_reset_and_then_fetches()
     {
         // 秒の単位の切り捨てでも Waited を超える待ち
-        var reset = DateTimeOffset.UtcNow.AddSeconds(3).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
-        await using var peer = new FakePeer((path, count) => (path, count) switch
-        {
-            ("/robots.txt", _) => Reply.Of(200, AllowAll),
-            ("/doc", 0) => Reply.Of(403, "", ("x-ratelimit-remaining", "0"), ("x-ratelimit-reset", reset)),
-            _ => Reply.Of(200, "body", ("x-ratelimit-remaining", "59")),
-        });
+        var reset = DateTimeOffset
+            .UtcNow.AddSeconds(3)
+            .ToUnixTimeSeconds()
+            .ToString(CultureInfo.InvariantCulture);
+        await using var peer = new FakePeer(
+            (path, count) =>
+                (path, count) switch
+                {
+                    ("/robots.txt", _) => Reply.Of(200, AllowAll),
+                    ("/doc", 0) => Reply.Of(
+                        403,
+                        "",
+                        ("x-ratelimit-remaining", "0"),
+                        ("x-ratelimit-reset", reset)
+                    ),
+                    _ => Reply.Of(200, "body", ("x-ratelimit-remaining", "59")),
+                }
+        );
         using var client = new PoliteClient(Policy(peer), TextWriter.Null);
 
         await Assert.That(await client.Get(peer.At("/doc"))).IsEqualTo("body");
@@ -104,7 +147,13 @@ public sealed partial class RefreshClientTests
     public async Task A_peer_that_never_answers_times_out_at_the_response_limit()
     {
         await using var peer = new FakePeer((_, _) => Reply.Stall);
-        using var client = new PoliteClient(Policy(peer) with { ResponseTimeout = TimeSpan.FromMilliseconds(500) }, TextWriter.Null);
+        using var client = new PoliteClient(
+            Policy(peer) with
+            {
+                ResponseTimeout = TimeSpan.FromMilliseconds(500),
+            },
+            TextWriter.Null
+        );
         var started = DateTimeOffset.UtcNow;
 
         await Assert.That(async () => await client.Get(peer.At("/doc"))).Throws<TimeoutException>();
@@ -123,5 +172,6 @@ public sealed partial class RefreshClientTests
             RobotsMaxBytes = 1024,
         };
 
-    private static string HttpDate(TimeSpan after) => (DateTimeOffset.UtcNow + after).ToString("r", CultureInfo.InvariantCulture);
+    private static string HttpDate(TimeSpan after) =>
+        (DateTimeOffset.UtcNow + after).ToString("r", CultureInfo.InvariantCulture);
 }

@@ -17,19 +17,29 @@ internal static class DocumentationText
     /// 要素が無いか本文が空のときの null</returns>
     internal static string? Element(SyntaxNode declaration, string element, string? name)
     {
-        var found = declaration.GetLeadingTrivia()
+        var found = declaration
+            .GetLeadingTrivia()
             .Select(trivia => trivia.GetStructure())
             .OfType<DocumentationCommentTriviaSyntax>()
             .SelectMany(comment => comment.Content.OfType<XmlElementSyntax>())
-            .FirstOrDefault(candidate => candidate.StartTag.Name.LocalName.ValueText == element &&
-                (name is null || candidate.StartTag.Attributes.OfType<XmlNameAttributeSyntax>().Any(attribute => attribute.Identifier.Identifier.ValueText == name)));
+            .FirstOrDefault(candidate =>
+                candidate.StartTag.Name.LocalName.ValueText == element
+                && (
+                    name is null
+                    || candidate
+                        .StartTag.Attributes.OfType<XmlNameAttributeSyntax>()
+                        .Any(attribute => attribute.Identifier.Identifier.ValueText == name)
+                )
+            );
         if (found is null)
             return null;
 
         var lines = string.Concat(found.Content.Select(content => content.ToFullString()))
             .Split(['\n'], StringSplitOptions.None)
             .Select(line => line.Trim())
-            .Select(line => line.StartsWith("///", StringComparison.Ordinal) ? line.Substring(3).Trim() : line)
+            .Select(line =>
+                line.StartsWith("///", StringComparison.Ordinal) ? line.Substring(3).Trim() : line
+            )
             .Where(line => line.Length > 0);
         var text = string.Join(" ", lines);
         return text.Length == 0 ? null : text;

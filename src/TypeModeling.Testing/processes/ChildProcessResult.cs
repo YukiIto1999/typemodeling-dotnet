@@ -7,4 +7,5 @@ namespace TypeModeling.Testing.Processes;
 internal readonly record struct ChildProcessResult(
     int ExitCode,
     string StandardOutput,
-    string StandardError);
+    string StandardError
+);

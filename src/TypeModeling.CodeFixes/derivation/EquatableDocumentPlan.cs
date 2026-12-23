@@ -32,27 +32,49 @@ internal sealed class EquatableDocumentPlan
     /// <returns>書き換えた構文木の根</returns>
     internal SyntaxNode Apply(SyntaxNode root)
     {
-        var withs = Withs.ToDictionary(entry => (SyntaxNode)MigrationSyntax.Find<InvocationExpressionSyntax>(root, entry.Key), entry => entry.Value);
+        var withs = Withs.ToDictionary(
+            entry => (SyntaxNode)MigrationSyntax.Find<InvocationExpressionSyntax>(root, entry.Key),
+            entry => entry.Value
+        );
         var crefs = Crefs.ToDictionary(
-            entry => (SyntaxNode)root.FindToken(entry.Key, findInsideTrivia: true).Parent!.AncestorsAndSelf().OfType<NameMemberCrefSyntax>().First(),
-            entry => entry.Value);
+            entry =>
+                (SyntaxNode)
+                    root.FindToken(entry.Key, findInsideTrivia: true)
+                        .Parent!.AncestorsAndSelf()
+                        .OfType<NameMemberCrefSyntax>()
+                        .First(),
+            entry => entry.Value
+        );
         var nodes = withs.Keys.Concat(crefs.Keys).ToList();
         if (Declaration is { } declaration)
             nodes.Add(MigrationSyntax.Find<ClassDeclarationSyntax>(root, declaration.Span));
 
-        var tokens = Arguments.ToDictionary(entry => root.FindToken(entry.Key), entry => entry.Value);
+        var tokens = Arguments.ToDictionary(
+            entry => root.FindToken(entry.Key),
+            entry => entry.Value
+        );
         return root.ReplaceSyntax(
             nodes,
-            (original, rewritten) => original switch
-            {
-                _ when withs.TryGetValue(original, out var property) => With((InvocationExpressionSyntax)original, (InvocationExpressionSyntax)rewritten, property),
-                _ when crefs.TryGetValue(original, out var property) => NameMemberCref(IdentifierName(property)).WithTriviaFrom(rewritten),
-                _ => Declaration!.Value.Parts.Record((ClassDeclarationSyntax)rewritten),
-            },
+            (original, rewritten) =>
+                original switch
+                {
+                    _ when withs.TryGetValue(original, out var property) => With(
+                        (InvocationExpressionSyntax)original,
+                        (InvocationExpressionSyntax)rewritten,
+                        property
+                    ),
+                    _ when crefs.TryGetValue(original, out var property) => NameMemberCref(
+                            IdentifierName(property)
+                        )
+                        .WithTriviaFrom(rewritten),
+                    _ => Declaration!.Value.Parts.Record((ClassDeclarationSyntax)rewritten),
+                },
             tokens.Keys,
-            (original, rewritten) => Identifier(rewritten.LeadingTrivia, tokens[original], rewritten.TrailingTrivia),
+            (original, rewritten) =>
+                Identifier(rewritten.LeadingTrivia, tokens[original], rewritten.TrailingTrivia),
             [],
-            (_, rewritten) => rewritten);
+            (_, rewritten) => rewritten
+        );
     }
 
     /// <summary>With の method の呼び出しを with 式にした式</summary>
@@ -62,9 +84,15 @@ internal sealed class EquatableDocumentPlan
     /// <returns>受け手の with 式
     /// 式の文のときの破棄への代入
     /// 優先順位で必要なときの括弧での包み</returns>
-    private static ExpressionSyntax With(InvocationExpressionSyntax original, InvocationExpressionSyntax rewritten, string property)
+    private static ExpressionSyntax With(
+        InvocationExpressionSyntax original,
+        InvocationExpressionSyntax rewritten,
+        string property
+    )
     {
-        ExpressionSyntax receiver = rewritten.Expression is MemberAccessExpressionSyntax access ? access.Expression.WithoutTrivia() : ThisExpression();
+        ExpressionSyntax receiver = rewritten.Expression is MemberAccessExpressionSyntax access
+            ? access.Expression.WithoutTrivia()
+            : ThisExpression();
         var value = rewritten.ArgumentList.Arguments[0].Expression.WithoutTrivia();
         var copy = WithExpression(
             receiver.WithTrailingTrivia(Space),
@@ -72,19 +100,25 @@ internal sealed class EquatableDocumentPlan
             InitializerExpression(
                 SyntaxKind.WithInitializerExpression,
                 Token(TriviaList(), SyntaxKind.OpenBraceToken, TriviaList(Space)),
-                SingletonSeparatedList<ExpressionSyntax>(AssignmentExpression(
-                    SyntaxKind.SimpleAssignmentExpression,
-                    IdentifierName(property).WithTrailingTrivia(Space),
-                    Token(TriviaList(), SyntaxKind.EqualsToken, TriviaList(Space)),
-                    value.WithTrailingTrivia(Space))),
-                Token(SyntaxKind.CloseBraceToken)));
+                SingletonSeparatedList<ExpressionSyntax>(
+                    AssignmentExpression(
+                        SyntaxKind.SimpleAssignmentExpression,
+                        IdentifierName(property).WithTrailingTrivia(Space),
+                        Token(TriviaList(), SyntaxKind.EqualsToken, TriviaList(Space)),
+                        value.WithTrailingTrivia(Space)
+                    )
+                ),
+                Token(SyntaxKind.CloseBraceToken)
+            )
+        );
         ExpressionSyntax replaced = original.Parent switch
         {
             ExpressionStatementSyntax => AssignmentExpression(
                 SyntaxKind.SimpleAssignmentExpression,
                 IdentifierName("_").WithTrailingTrivia(Space),
                 Token(TriviaList(), SyntaxKind.EqualsToken, TriviaList(Space)),
-                copy),
+                copy
+            ),
             _ when Parenthesized(original) => ParenthesizedExpression(copy),
             _ => copy,
         };
@@ -94,12 +128,20 @@ internal sealed class EquatableDocumentPlan
     /// <summary>with 式を括弧で包む位置かの判定</summary>
     /// <param name="original">書き換える前の呼び出し</param>
     /// <returns>式の全体を受け取る位置でなければ true</returns>
-    private static bool Parenthesized(InvocationExpressionSyntax original) => original.Parent switch
-    {
-        ArgumentSyntax or EqualsValueClauseSyntax or ArrowExpressionClauseSyntax or ReturnStatementSyntax or ParenthesizedExpressionSyntax
-            or InitializerExpressionSyntax or YieldStatementSyntax or SwitchExpressionArmSyntax or LambdaExpressionSyntax => false,
-        AssignmentExpressionSyntax assignment => assignment.Right != original,
-        ConditionalExpressionSyntax conditional => conditional.Condition == original,
-        _ => true,
-    };
+    private static bool Parenthesized(InvocationExpressionSyntax original) =>
+        original.Parent switch
+        {
+            ArgumentSyntax
+            or EqualsValueClauseSyntax
+            or ArrowExpressionClauseSyntax
+            or ReturnStatementSyntax
+            or ParenthesizedExpressionSyntax
+            or InitializerExpressionSyntax
+            or YieldStatementSyntax
+            or SwitchExpressionArmSyntax
+            or LambdaExpressionSyntax => false,
+            AssignmentExpressionSyntax assignment => assignment.Right != original,
+            ConditionalExpressionSyntax conditional => conditional.Condition == original,
+            _ => true,
+        };
 }

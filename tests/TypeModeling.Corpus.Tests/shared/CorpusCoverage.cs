@@ -25,24 +25,59 @@ internal static class CorpusCoverage
     public static CheckOutcome Outcome(IReadOnlyList<CorpusCase> cases)
     {
         var written = cases
-            .SelectMany(@case => @case.Sections.Select(section => $"{Scope}{@case.CapabilityId}/{section.FormId}"))
+            .SelectMany(@case =>
+                @case.Sections.Select(section => $"{Scope}{@case.CapabilityId}/{section.FormId}")
+            )
             .ToHashSet(StringComparer.Ordinal);
         var capabilities = Catalog.Current.Capabilities.Select(entry => entry.Value).ToArray();
         var forms = capabilities
             .Where(capability => capability.Verifications.Contains(Verification.Corpus))
-            .SelectMany(capability => CorpusCells.FormIds(capability).Select(form => $"{Scope}{capability.Id}/{form}"))
+            .SelectMany(capability =>
+                CorpusCells.FormIds(capability).Select(form => $"{Scope}{capability.Id}/{form}")
+            )
             .ToArray();
-        var chains = capabilities.SelectMany(capability => Chains(capability, cases)).DistinctBy(chain => chain.Key, StringComparer.Ordinal).ToArray();
+        var chains = capabilities
+            .SelectMany(capability => Chains(capability, cases))
+            .DistinctBy(chain => chain.Key, StringComparer.Ordinal)
+            .ToArray();
         var referenced = References(cases);
-        var oracles = capabilities.SelectMany(capability => Oracles(capability, cases, referenced)).ToArray();
+        var oracles = capabilities
+            .SelectMany(capability => Oracles(capability, cases, referenced))
+            .ToArray();
         var pairs = CorpusPairs.Agreements(cases).ToArray();
         var failures = forms
             .Where(key => !written.Contains(key))
             .Select(key => (Key: key, Reason: "どの case にもこの形の節が無い"))
-            .Concat(chains.Where(chain => !chain.Covered).Select(chain => (chain.Key, Reason: "出発点の形の節を持ち、道の移行の除外を名指さない case が無い")))
-            .Concat(oracles.Concat(pairs).Where(check => !check.Covered).Select(check => (check.Key, check.Reason)))
-            .ToDictionary(failure => failure.Key, failure => failure.Reason, StringComparer.Ordinal);
-        return new CheckOutcome([.. forms, .. chains.Select(chain => chain.Key), .. oracles.Select(oracle => oracle.Key), .. pairs.Select(pair => pair.Key)], failures);
+            .Concat(
+                chains
+                    .Where(chain => !chain.Covered)
+                    .Select(chain =>
+                        (
+                            chain.Key,
+                            Reason: "出発点の形の節を持ち、道の移行の除外を名指さない case が無い"
+                        )
+                    )
+            )
+            .Concat(
+                oracles
+                    .Concat(pairs)
+                    .Where(check => !check.Covered)
+                    .Select(check => (check.Key, check.Reason))
+            )
+            .ToDictionary(
+                failure => failure.Key,
+                failure => failure.Reason,
+                StringComparer.Ordinal
+            );
+        return new CheckOutcome(
+            [
+                .. forms,
+                .. chains.Select(chain => chain.Key),
+                .. oracles.Select(oracle => oracle.Key),
+                .. pairs.Select(pair => pair.Key),
+            ],
+            failures
+        );
     }
 
     /// <summary>C# 15 を受け付けるコンパイラの計画が参照のセルを作る case</summary>
@@ -52,9 +87,13 @@ internal static class CorpusCoverage
     /// host のコンパイラに依らない計画
     /// 理由: C# 15 を受け付けない host でも同じ覆いの判定
     /// </remarks>
-    private static HashSet<(string CapabilityId, string Name)> References(IReadOnlyList<CorpusCase> cases)
+    private static HashSet<(string CapabilityId, string Name)> References(
+        IReadOnlyList<CorpusCase> cases
+    )
     {
-        var newest = SupportRange.Compilers.First(compiler => SupportRange.MaximumLanguageVersion(compiler) == SupportRange.LanguageVersions[^1]);
+        var newest = SupportRange.Compilers.First(compiler =>
+            SupportRange.MaximumLanguageVersion(compiler) == SupportRange.LanguageVersions[^1]
+        );
         return CorpusCells
             .Plan(newest, cases)
             .Cells.Where(cell => cell.Expected is CellExpectation.Reference)
@@ -62,42 +101,75 @@ internal static class CorpusCoverage
             .ToHashSet();
     }
 
-    private static IEnumerable<(string Key, bool Covered)> Chains(Capability capability, IReadOnlyList<CorpusCase> cases)
+    private static IEnumerable<(string Key, bool Covered)> Chains(
+        Capability capability,
+        IReadOnlyList<CorpusCase> cases
+    )
     {
-        var starts = CorpusCells.FormIds(capability).Concat(capability.RetiredForms.Select(retired => retired.Migration.From.Id)).Distinct(StringComparer.Ordinal);
+        var starts = CorpusCells
+            .FormIds(capability)
+            .Concat(capability.RetiredForms.Select(retired => retired.Migration.From.Id))
+            .Distinct(StringComparer.Ordinal);
         foreach (var start in starts)
         {
-            foreach (var path in SupportRange.Runtimes.Select(runtime => CorpusChains.Path(capability, start, runtime)).OfType<IReadOnlyList<Migration>>().Where(path => path.Count > 0))
+            foreach (
+                var path in SupportRange
+                    .Runtimes.Select(runtime => CorpusChains.Path(capability, start, runtime))
+                    .OfType<IReadOnlyList<Migration>>()
+                    .Where(path => path.Count > 0)
+            )
             {
                 yield return (
                     $"{Scope}{capability.Id}/{start}>{string.Join(">", path.Select(migration => migration.To.Id))}",
                     cases.Any(@case =>
                         @case.CapabilityId == capability.Id
                         && @case.Sections.Any(section => section.FormId == start)
-                        && (CorpusChains.ExcludedMigration(capability, @case) is not { } excluded || !path.Contains(excluded))
+                        && (
+                            CorpusChains.ExcludedMigration(capability, @case) is not { } excluded
+                            || !path.Contains(excluded)
+                        )
                     )
                 );
             }
         }
     }
 
-    private static IEnumerable<(string Key, bool Covered, string Reason)> Oracles(Capability capability, IReadOnlyList<CorpusCase> cases, HashSet<(string CapabilityId, string Name)> referenced)
+    private static IEnumerable<(string Key, bool Covered, string Reason)> Oracles(
+        Capability capability,
+        IReadOnlyList<CorpusCase> cases,
+        HashSet<(string CapabilityId, string Name)> referenced
+    )
     {
-        var language = CorpusCells.FormIds(capability).FirstOrDefault(form => CorpusCells.ProvidedByLanguage(capability, form));
+        var language = CorpusCells
+            .FormIds(capability)
+            .FirstOrDefault(form => CorpusCells.ProvidedByLanguage(capability, form));
         if (language is null || !capability.Verifications.Contains(Verification.Corpus))
         {
             yield break;
         }
 
-        var libraries = capability.Bands.Select(band => band.Provision).OfType<Provision.ByLibrary>().Select(library => library.Form.Id).ToHashSet(StringComparer.Ordinal);
+        var libraries = capability
+            .Bands.Select(band => band.Provision)
+            .OfType<Provision.ByLibrary>()
+            .Select(library => library.Form.Id)
+            .ToHashSet(StringComparer.Ordinal);
         var own = cases.Where(@case => @case.CapabilityId == capability.Id).ToArray();
-        foreach (var @case in own.Where(@case => @case.Sections.Any(section => libraries.Contains(section.FormId))))
+        foreach (
+            var @case in own.Where(@case =>
+                @case.Sections.Any(section => libraries.Contains(section.FormId))
+            )
+        )
         {
             yield return (
                 $"{Scope}{capability.Id}/{@case.Name}/oracle",
                 own.Any(candidate =>
-                    (ReferenceEquals(candidate, @case) || candidate.Name.StartsWith($"{@case.Name}-on-language-", StringComparison.Ordinal))
-                    && referenced.Contains((capability.Id, candidate.Name))
+                    (
+                        ReferenceEquals(candidate, @case)
+                        || candidate.Name.StartsWith(
+                            $"{@case.Name}-on-language-",
+                            StringComparison.Ordinal
+                        )
+                    ) && referenced.Contains((capability.Id, candidate.Name))
                 ),
                 $"ライブラリの形の節を持つのに、C# 15 で言語が提供する形 {language} の参照のセルが同じ case からも「{@case.Name}-on-language-…」の case からも作られない。言語の形の節を足し、shared が TypeModeling を名指すか generator の case の宣言を書くなら言語だけで書いた「//# shared language」を足して、言語の実コンパイラを期待の出所にする"
             );

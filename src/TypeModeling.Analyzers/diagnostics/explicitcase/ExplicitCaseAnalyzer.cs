@@ -82,7 +82,14 @@ public sealed class ExplicitCaseAnalyzer : DiagnosticAnalyzer
     )
     {
         var conversions = new TypeConversions(context.Compilation);
-        foreach (var catchAll in CatchAllArms.Find(value, arms, conversions, context.Compilation.Assembly))
+        foreach (
+            var catchAll in CatchAllArms.Find(
+                value,
+                arms,
+                conversions,
+                context.Compilation.Assembly
+            )
+        )
             context.ReportDiagnostic(
                 Diagnostic.Create(Rule, catchAll.Node.GetLocation(), catchAll.Family)
             );

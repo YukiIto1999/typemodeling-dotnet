@@ -22,7 +22,11 @@ public static partial class UnionCapabilities
         ],
         Semantics =
             "case 型への標準の暗黙の変換を持つ値は union と struct の union の Nullable へ暗黙に変換され、その case の作成の member を呼ぶ。利用者定義の暗黙の変換が優先し、union 変換は他の変換と連鎖せず、明示の union 変換は無い。",
-        Bands = [Spans.Between(CSharp73, CSharp14, Library(ImplicitForm)), Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(ImplicitForm))],
+        Bands =
+        [
+            Spans.Between(CSharp73, CSharp14, Library(ImplicitForm)),
+            Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(ImplicitForm)),
+        ],
         Verifications = [Verification.Corpus],
     };
 
@@ -31,7 +35,11 @@ public static partial class UnionCapabilities
     {
         Group = Group.Union,
         Aspect = Aspect.ConstructionAndConversion,
-        References = [Unions("resolved-block-union-conversion-from-an-instance-of-an-interface-type"), Unions("union-conversions")],
+        References =
+        [
+            Unions("resolved-block-union-conversion-from-an-instance-of-an-interface-type"),
+            Unions("union-conversions"),
+        ],
         Semantics = "interface 型の case の値からも union 変換で union を作る。",
         Bands =
         [
@@ -46,7 +54,14 @@ public static partial class UnionCapabilities
             ),
             Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(InterfaceImplicitForm)),
         ],
-        Migrations = [new(ExplicitCaseConstruction, InterfaceImplicitForm, CodeFixes.MigrateUnionInterfaceConversion)],
+        Migrations =
+        [
+            new(
+                ExplicitCaseConstruction,
+                InterfaceImplicitForm,
+                CodeFixes.MigrateUnionInterfaceConversion
+            ),
+        ],
         Verifications = [Verification.Corpus],
     };
 
@@ -81,12 +96,26 @@ public static partial class UnionCapabilities
     };
 
     private static Form ImplicitForm =>
-        new("ImplicitConversion", "Pet pet = cat;([Union] の宣言には case ごとの implicit 演算子を生成し、custom union は利用者が演算子を書く)", CSharp73);
+        new(
+            "ImplicitConversion",
+            "Pet pet = cat;([Union] の宣言には case ごとの implicit 演算子を生成し、custom union は利用者が演算子を書く)",
+            CSharp73
+        );
 
-    private static Form ExplicitCaseConstruction => new("InterfaceCaseConstructor", "Pet pet = new Pet(animal);(animal は interface 型の case の値)", CSharp73);
+    private static Form ExplicitCaseConstruction =>
+        new(
+            "InterfaceCaseConstructor",
+            "Pet pet = new Pet(animal);(animal は interface 型の case の値)",
+            CSharp73
+        );
 
-    private static Form InterfaceImplicitForm => new("InterfaceCaseImplicitConversion", "Pet pet = animal;", CSharp15);
+    private static Form InterfaceImplicitForm =>
+        new("InterfaceCaseImplicitConversion", "Pet pet = animal;", CSharp15);
 
     private static Form CaseValueOnly =>
-        new("CaseValueOnly", "Pet pet = new Pet(cat);(default(Pet) と new Pet() は、default が case を持たない union の struct では TYPMOD015 の error)", CSharp73);
+        new(
+            "CaseValueOnly",
+            "Pet pet = new Pet(cat);(default(Pet) と new Pet() は、default が case を持たない union の struct では TYPMOD015 の error)",
+            CSharp73
+        );
 }

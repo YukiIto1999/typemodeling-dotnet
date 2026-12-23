@@ -87,9 +87,8 @@ internal static class ValueObjectGeneratorDiagnosticFixture
         /// <summary>追加する source の登録</summary>
         /// <param name="context">incremental generator の初期化 context</param>
         public void Initialize(IncrementalGeneratorInitializationContext context) =>
-            context.RegisterSourceOutput(
-                context.CompilationProvider,
-                (production, _) => production.AddSource("OtherGenerator.g.cs", source)
+            context.RegisterSourceOutput(context.CompilationProvider, (production, _) =>
+                production.AddSource("OtherGenerator.g.cs", source)
             );
     }
 
@@ -114,8 +113,7 @@ internal static class ValueObjectGeneratorDiagnosticFixture
             )
             .IsEqualTo("ValueObject の Parse 署名が不適合");
         await Assert.That(diagnostic.Descriptor.Category).IsEqualTo("TypeModeling");
-        var sourceTree =
-            diagnostic.Location.SourceTree
+        var sourceTree = diagnostic.Location.SourceTree
             ?? throw new InvalidOperationException("TYPMOD002 diagnostic has no source tree");
         var sourceText = await sourceTree.GetTextAsync(CancellationToken.None);
         await Assert
@@ -123,9 +121,7 @@ internal static class ValueObjectGeneratorDiagnosticFixture
             .IsEqualTo("Positive");
         await Assert
             .That(diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture))
-            .IsEqualTo(
-                $"型 Positive には {required} が必要。" + reason
-            );
+            .IsEqualTo($"型 Positive には {required} が必要。" + reason);
         await Assert.That(result.GeneratedSources).IsEmpty();
     }
 

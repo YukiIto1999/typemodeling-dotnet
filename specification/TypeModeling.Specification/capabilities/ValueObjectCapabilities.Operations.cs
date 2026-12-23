@@ -8,8 +8,14 @@ public static partial class ValueObjectCapabilities
     {
         Group = Group.ValueObject,
         Aspect = Aspect.RuntimeBehavior,
-        References = [new SectionRef(FSharpSources.Records, "differences-between-records-and-classes"), Comparisons.Behavior, Comparisons.Trait],
-        Semantics = "値オブジェクトは型と基底値(複数 field では全ての field)が等しいときに等しく、hash は等価と一致し、== と != は Equals と一致する",
+        References =
+        [
+            new SectionRef(FSharpSources.Records, "differences-between-records-and-classes"),
+            Comparisons.Behavior,
+            Comparisons.Trait,
+        ],
+        Semantics =
+            "値オブジェクトは型と基底値(複数 field では全ての field)が等しいときに等しく、hash は等価と一致し、== と != は Equals と一致する",
         Bands = Spans.Everywhere(new Provision.ByLibrary(EqualityForm)),
         Verifications = [Verification.Corpus, Verification.RuntimeLaws],
     };
@@ -19,9 +25,20 @@ public static partial class ValueObjectCapabilities
     {
         Group = Group.ValueObject,
         Aspect = Aspect.RuntimeBehavior,
-        References = [new SectionRef(FSharpSources.DiscriminatedUnions, "common-attributes"), Comparisons.Behavior, Comparisons.Trait],
-        Semantics = "比較を求めた値オブジェクトは基底値の順序(複数 field では Parse の引数の順の辞書式の順序)で並び、順序は等価と一致し、<、<=、>、>= は CompareTo と一致する",
-        Bands = Spans.Everywhere(new Provision.ByLibrary(OrderingForm) { EnforcedBy = [Diagnostics.ComparableWithoutOrder] }),
+        References =
+        [
+            new SectionRef(FSharpSources.DiscriminatedUnions, "common-attributes"),
+            Comparisons.Behavior,
+            Comparisons.Trait,
+        ],
+        Semantics =
+            "比較を求めた値オブジェクトは基底値の順序(複数 field では Parse の引数の順の辞書式の順序)で並び、順序は等価と一致し、<、<=、>、>= は CompareTo と一致する",
+        Bands = Spans.Everywhere(
+            new Provision.ByLibrary(OrderingForm)
+            {
+                EnforcedBy = [Diagnostics.ComparableWithoutOrder],
+            }
+        ),
         Verifications = [Verification.Corpus, Verification.RuntimeLaws],
     };
 
@@ -35,12 +52,16 @@ public static partial class ValueObjectCapabilities
             new SectionRef(FSharpSources.UnitsOfMeasure, "units-of-measure"),
             new SectionRef(FSharpSources.UnitsOfMeasure, "syntax"),
             new SectionRef(FSharpSources.UnitsOfMeasure, "remarks"),
-            new SectionRef(FSharpSources.UnitsOfMeasure, "primitive-types-supporting-units-of-measure"),
+            new SectionRef(
+                FSharpSources.UnitsOfMeasure,
+                "primitive-types-supporting-units-of-measure"
+            ),
             new SectionRef(FSharpSources.UnitsOfMeasure, "units-at-runtime"),
             new SectionRef(FSharpSources.UnitsOfMeasure, "conversions"),
             new SectionRef(FSharpSources.UnitsOfMeasure, "pre-defined-units-of-measure"),
         ],
-        Semantics = "数の値に単位を付け、単位の合わない演算を compile の時に拒み、単位を外す変換は明示する",
+        Semantics =
+            "数の値に単位を付け、単位の合わない演算を compile の時に拒み、単位を外す変換は明示する",
         Bands = Spans.Everywhere(
             new Provision.ByAlternative(
                 QuantityForm,
@@ -62,13 +83,18 @@ public static partial class ValueObjectCapabilities
         References =
         [
             new SectionRef(FSharpSources.UnitsOfMeasure, "using-generic-units"),
-            new SectionRef(FSharpSources.UnitsOfMeasure, "creating-collection-types-with-generic-units"),
+            new SectionRef(
+                FSharpSources.UnitsOfMeasure,
+                "creating-collection-types-with-generic-units"
+            ),
         ],
         Semantics = "関数と型は単位を引数に取り、引数の単位から結果の単位を推論する",
         Bands = Spans.Everywhere(
             new Provision.Impossible(
                 "C# の generic は単位の式を型引数に取れず、単位の積と商を推論しない。単位ごとの [Quantity] の型と、その型ごとの多重定義で書く",
-                new Detection.Unwritable("float<'u> に当たる、単位の変数を持つ数の型を書く構文が無い")
+                new Detection.Unwritable(
+                    "float<'u> に当たる、単位の変数を持つ数の型を書く構文が無い"
+                )
             )
         ),
         Verifications = [Verification.Corpus],

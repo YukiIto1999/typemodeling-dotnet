@@ -1,14 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <AssemblyName>TypeModeling.Tests</AssemblyName>
     <!-- 参照先は同じ TFM の TypeModeling
          net11.0 の追加は SDK 11 以上だけ(TypeModeling.csproj と同じ条件) -->
     <TargetFramework />
     <TargetFrameworks>net10.0</TargetFrameworks>
-    <TargetFrameworks Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0'))">$(TargetFrameworks);net11.0</TargetFrameworks>
+    <TargetFrameworks
+      Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0'))"
+      >$(TargetFrameworks);net11.0</TargetFrameworks>
   </PropertyGroup>
 
   <Import Project="RuntimeLawTests.props" />
-
 </Project>

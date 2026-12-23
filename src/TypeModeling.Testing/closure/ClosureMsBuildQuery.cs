@@ -23,7 +23,8 @@ internal static class ClosureMsBuildQuery
         string configuration,
         string outputRoot,
         string? targetFramework,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         string[] targetFrameworkArguments = targetFramework is null
             ? []
@@ -41,7 +42,8 @@ internal static class ClosureMsBuildQuery
                 "-getProperty:AssemblyName",
                 "-getItem:ProjectReference",
             ],
-            cancellationToken);
+            cancellationToken
+        );
     }
 
     /// <summary>project の MSBuild 評価による property の値の取得</summary>
@@ -59,7 +61,8 @@ internal static class ClosureMsBuildQuery
         string projectPath,
         string configuration,
         IReadOnlyList<string> propertyNames,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         // property を 1 つだけ問うときの MSBuild の出力は JSON でなく値だけ
         // project 名を足して JSON に揃える問い
@@ -71,12 +74,14 @@ internal static class ClosureMsBuildQuery
                     "-getProperty:MSBuildProjectName",
                     .. propertyNames.Select(name => "-getProperty:" + name),
                 ],
-                cancellationToken)
+                cancellationToken
+            )
             .ConfigureAwait(false);
         return propertyNames.ToDictionary(
             name => name,
             name => Property(evaluation, name),
-            StringComparer.Ordinal);
+            StringComparer.Ordinal
+        );
     }
 
     /// <summary>MSBuild 評価 property の取得</summary>
@@ -93,7 +98,8 @@ internal static class ClosureMsBuildQuery
     /// <param name="evaluation">MSBuild 評価 JSON</param>
     /// <returns>ProjectReference の絶対パス</returns>
     internal static IEnumerable<string> ProjectReferences(JsonDocument evaluation) =>
-        MsBuildJson.Items(evaluation, "ProjectReference")
+        MsBuildJson
+            .Items(evaluation, "ProjectReference")
             .Where(item => MsBuildJson.ItemValue(item, "OutputItemType") != "Analyzer")
             .Select(item => MsBuildJson.ItemValue(item, "FullPath"));
 
@@ -108,30 +114,33 @@ internal static class ClosureMsBuildQuery
         string repoRoot,
         string projectPath,
         IReadOnlyList<string> queryArguments,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        var result = await DotnetProcess.RunAsync(
+        var result = await DotnetProcess
+            .RunAsync(
                 repoRoot,
-                [
-                    "msbuild",
-                    projectPath,
-                    .. queryArguments,
-                ],
+                ["msbuild", projectPath, .. queryArguments],
                 timeoutMilliseconds: 60_000,
-                cancellationToken)
+                cancellationToken
+            )
             .ConfigureAwait(false);
         if (result.ExitCode != 0)
         {
             throw new InvalidOperationException(
-                $"{projectPath}のMSBuild評価に失敗した。\n" +
-                result.StandardOutput + "\n" + result.StandardError);
+                $"{projectPath}のMSBuild評価に失敗した。\n"
+                    + result.StandardOutput
+                    + "\n"
+                    + result.StandardError
+            );
         }
 
         return MsBuildJson.Parse(
             result.StandardOutput,
             projectPath,
             AskedNames(queryArguments, "-getProperty:"),
-            AskedNames(queryArguments, "-getItem:"));
+            AskedNames(queryArguments, "-getItem:")
+        );
     }
 
     /// <summary>query の引数からの問うた名前の取り出し</summary>

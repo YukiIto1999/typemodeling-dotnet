@@ -44,15 +44,18 @@ public sealed class CSharp15SuppressionTests
     [Arguments(
         "CS8509",
         "TYPMOD101",
-        "internal static int Describe(PaymentState state) => state switch { PaymentState.Pending => 1, PaymentState.Settled => 2 };")]
+        "internal static int Describe(PaymentState state) => state switch { PaymentState.Pending => 1, PaymentState.Settled => 2 };"
+    )]
     [Arguments(
         "CS8524",
         "TYPMOD102",
-        "internal static int Describe(Light light) => light switch { Light.Red => 1, Light.Green => 2 };")]
+        "internal static int Describe(Light light) => light switch { Light.Red => 1, Light.Green => 2 };"
+    )]
     [Arguments(
         "CS8846",
         "TYPMOD103",
-        "internal static int Describe(PaymentState state, bool flag) => state switch { { } when flag => 0, PaymentState.Pending => 1, PaymentState.Settled => 2 };")]
+        "internal static int Describe(PaymentState state, bool flag) => state switch { { } when flag => 0, PaymentState.Pending => 1, PaymentState.Settled => 2 };"
+    )]
     public async Task Exhaustive_switches_on_attribute_closed_types_are_suppressed_by_their_rule_in_CSharp15(
         string diagnosticId,
         string suppressionId,
@@ -62,14 +65,16 @@ public sealed class CSharp15SuppressionTests
         await Assert.That(Enum.IsDefined(CSharp15)).IsTrue();
 
         var suppressions = await SuppressionIds(
-            Declarations + $$"""
+            Declarations
+                + $$"""
                 internal static class Handler
                 {
                     {{handler}}
                 }
                 """,
             CSharp15,
-            diagnosticId);
+            diagnosticId
+        );
 
         await Assert.That(suppressions).IsEquivalentTo([suppressionId]);
     }

@@ -65,11 +65,14 @@ internal static class GitRepository
     /// <returns>標準出力</returns>
     private static async Task<string> RunAsync(ProcessStartInfo start, string display)
     {
-        var result = await ChildProcess.RunAsync(start, TimeoutMilliseconds, CancellationToken.None)
+        var result = await ChildProcess
+            .RunAsync(start, TimeoutMilliseconds, CancellationToken.None)
             .ConfigureAwait(false);
         return result.ExitCode == 0
             ? result.StandardOutput
-            : throw new InvalidOperationException($"{display} が終了 code {result.ExitCode} で失敗した: {result.StandardError}");
+            : throw new InvalidOperationException(
+                $"{display} が終了 code {result.ExitCode} で失敗した: {result.StandardError}"
+            );
     }
 
     /// <summary>PATH 上の git 実行ファイルの絶対パス</summary>
@@ -78,7 +81,9 @@ internal static class GitRepository
     internal static string GitPath() =>
         (Environment.GetEnvironmentVariable("PATH") ?? "")
             .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-            .Select(directory => Path.Combine(directory, OperatingSystem.IsWindows() ? "git.exe" : "git"))
+            .Select(directory =>
+                Path.Combine(directory, OperatingSystem.IsWindows() ? "git.exe" : "git")
+            )
             .FirstOrDefault(File.Exists)
         ?? throw new InvalidOperationException("テストの PATH から git を見つけられない");
 }

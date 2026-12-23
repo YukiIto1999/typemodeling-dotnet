@@ -9,15 +9,22 @@ using static TypeModeling.Analyzers.Generation.PartialDeclaration;
 namespace TypeModeling.Analyzers.Generation.Derivation;
 
 /// <summary>構造の等価と順序の partial 宣言の組み立て</summary>
-internal sealed partial class DerivationSource(INamedTypeSymbol type, Compilation compilation, bool annotations)
+internal sealed partial class DerivationSource(
+    INamedTypeSymbol type,
+    Compilation compilation,
+    bool annotations
+)
 {
     private const string Collections = "global::System.Collections.Generic";
-    private static readonly SymbolDisplayFormat Annotated = SymbolDisplayFormat.FullyQualifiedFormat
-        .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
+    private static readonly SymbolDisplayFormat Annotated =
+        SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(
+            SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier
+        );
     private readonly StringBuilder _source = new();
     private readonly string _self = Name(type);
     private readonly string _nullable = annotations ? "?" : "";
-    private readonly string _operand = Name(type) + (annotations && type.IsReferenceType ? "?" : "");
+    private readonly string _operand =
+        Name(type) + (annotations && type.IsReferenceType ? "?" : "");
 
     /// <summary>属性に対応する interface と member の生成</summary>
     internal GeneratedSource Build(bool equality, bool order)
@@ -56,17 +63,27 @@ internal sealed partial class DerivationSource(INamedTypeSymbol type, Compilatio
     }
 
     /// <summary>生成した member への生成物の印の付与</summary>
-    private void Member(string declaration) => _source.AppendLine($"    {GeneratedCode.Attribute}").AppendLine($"    {declaration}");
+    private void Member(string declaration) =>
+        _source.AppendLine($"    {GeneratedCode.Attribute}").AppendLine($"    {declaration}");
 
     /// <summary>nullable の注釈を使える版でだけ付ける型名</summary>
-    private string Display(ITypeSymbol symbol) => symbol.ToDisplayString(annotations ? Annotated : SymbolDisplayFormat.FullyQualifiedFormat);
+    private string Display(ITypeSymbol symbol) =>
+        symbol.ToDisplayString(annotations ? Annotated : SymbolDisplayFormat.FullyQualifiedFormat);
 
     /// <summary>自動実装の property の暗黙の field の代わりの property 名での読み</summary>
-    private static string FieldName(IFieldSymbol field) => Escape((field.AssociatedSymbol ?? field).Name);
+    private static string FieldName(IFieldSymbol field) =>
+        Escape((field.AssociatedSymbol ?? field).Name);
 
     /// <summary>利用者が同じ引数の演算子を宣言済みかの判定</summary>
-    private bool HasOperator(string name) => type.GetMembers(name).OfType<IMethodSymbol>().Any(method =>
-        method.Parameters.Length == 2 && method.Parameters.All(parameter => SymbolEqualityComparer.Default.Equals(parameter.Type, type)));
+    private bool HasOperator(string name) =>
+        type.GetMembers(name)
+            .OfType<IMethodSymbol>()
+            .Any(method =>
+                method.Parameters.Length == 2
+                && method.Parameters.All(parameter =>
+                    SymbolEqualityComparer.Default.Equals(parameter.Type, type)
+                )
+            );
 
     /// <summary>等価の二つの入口と等価と同じ field に基づく hash と演算子</summary>
     private void AppendEquality(IReadOnlyList<IFieldSymbol> fields)
@@ -80,18 +97,26 @@ internal sealed partial class DerivationSource(INamedTypeSymbol type, Compilatio
             foreach (var field in fields)
             {
                 var name = FieldName(field);
-                _source.AppendLine($"        if (!{Collections}.EqualityComparer<{Display(field.Type)}>.Default.Equals(this.{name}, other.{name})) return false;");
+                _source.AppendLine(
+                    $"        if (!{Collections}.EqualityComparer<{Display(field.Type)}>.Default.Equals(this.{name}, other.{name})) return false;"
+                );
             }
             _source.AppendLine("        return true;").AppendLine("    }");
         }
         if (!Implements(type, "Equals", compilation.GetSpecialType(SpecialType.System_Object)))
-            Member($"public override bool Equals(object{_nullable} obj) => obj is {_self} other && Equals(other);");
+            Member(
+                $"public override bool Equals(object{_nullable} obj) => obj is {_self} other && Equals(other);"
+            );
         if (type.GetMembers("GetHashCode").IsEmpty)
             AppendHashCode(fields);
         if (!HasOperator("op_Equality"))
-            Member($"public static bool operator ==({_operand} left, {_operand} right) => {Collections}.EqualityComparer<{_self}>.Default.Equals(left, right);");
+            Member(
+                $"public static bool operator ==({_operand} left, {_operand} right) => {Collections}.EqualityComparer<{_self}>.Default.Equals(left, right);"
+            );
         if (!HasOperator("op_Inequality"))
-            Member($"public static bool operator !=({_operand} left, {_operand} right) => !(left == right);");
+            Member(
+                $"public static bool operator !=({_operand} left, {_operand} right) => !(left == right);"
+            );
     }
 
     /// <summary>System.HashCode を持たない netstandard2.0 でも使える hash の組み合わせ</summary>
@@ -100,7 +125,9 @@ internal sealed partial class DerivationSource(INamedTypeSymbol type, Compilatio
         Member("public override int GetHashCode()");
         _source.AppendLine("    {").AppendLine("        int hash = 17;");
         foreach (var field in fields)
-            _source.AppendLine($"        hash = unchecked(hash * 31 + {Collections}.EqualityComparer<{Display(field.Type)}>.Default.GetHashCode(this.{FieldName(field)}));");
+            _source.AppendLine(
+                $"        hash = unchecked(hash * 31 + {Collections}.EqualityComparer<{Display(field.Type)}>.Default.GetHashCode(this.{FieldName(field)}));"
+            );
         _source.AppendLine("        return hash;").AppendLine("    }");
     }
 }

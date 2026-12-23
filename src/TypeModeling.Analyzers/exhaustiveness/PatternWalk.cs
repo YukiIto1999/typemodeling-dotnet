@@ -69,7 +69,13 @@ internal sealed class PatternWalk
     /// <param name="isPosition">部分値に当てた pattern の最上位なら true</param>
     /// <param name="opaque">not か list pattern の内部を通る経路なら true</param>
     /// <param name="depth">入力に当てた pattern からの入れ子の深さ</param>
-    private void Visit(IPatternOperation pattern, PatternPath path, bool isPosition, bool opaque, int depth)
+    private void Visit(
+        IPatternOperation pattern,
+        PatternPath path,
+        bool isPosition,
+        bool opaque,
+        int depth
+    )
     {
         if (_truncated)
             return;
@@ -108,12 +114,23 @@ internal sealed class PatternWalk
     /// <param name="path">pattern が当たる部分値への経路</param>
     /// <param name="opaque">not か list pattern の内部を通る経路なら true</param>
     /// <param name="depth">部分 pattern の入れ子の深さ</param>
-    private void VisitRecursive(IRecursivePatternOperation recursive, PatternPath path, bool opaque, int depth)
+    private void VisitRecursive(
+        IRecursivePatternOperation recursive,
+        PatternPath path,
+        bool opaque,
+        int depth
+    )
     {
         var narrowing = Narrowing(recursive);
         var elements = recursive.DeconstructionSubpatterns;
         for (var index = 0; index < elements.Length && !_truncated; index++)
-            Visit(elements[index], path.Element(narrowing, index, elements.Length), true, opaque, depth);
+            Visit(
+                elements[index],
+                path.Element(narrowing, index, elements.Length),
+                true,
+                opaque,
+                depth
+            );
 
         foreach (var property in recursive.PropertySubpatterns)
         {

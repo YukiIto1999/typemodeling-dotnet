@@ -18,8 +18,10 @@ namespace TypeModeling.Analyzers.Generation.Union;
 internal static class UnionDeclarationSource
 {
     /// <summary>引数の型を書く nullable の注釈を保つ完全修飾の書式</summary>
-    private static readonly SymbolDisplayFormat ParameterTypeFormat = SymbolDisplayFormat.FullyQualifiedFormat
-        .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
+    private static readonly SymbolDisplayFormat ParameterTypeFormat =
+        SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(
+            SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier
+        );
 
     /// <summary>union 宣言の形の型の生成 source</summary>
     /// <param name="type">union 型</param>
@@ -42,11 +44,18 @@ internal static class UnionDeclarationSource
             builder.AppendLine("#nullable enable");
 
         var depth = AppendOpening(builder, type);
-        builder.AppendLine($"partial {Keyword(type)} {Name(type)} : global::System.Runtime.CompilerServices.IUnion").AppendLine("{");
+        builder
+            .AppendLine(
+                $"partial {Keyword(type)} {Name(type)} : global::System.Runtime.CompilerServices.IUnion"
+            )
+            .AppendLine("{");
         AppendMembers(builder, type, methods, new(CSharp15.HasUnions(tree), annotations));
         builder.AppendLine("}");
         AppendClosing(builder, depth);
-        return new GeneratedSource(HintName(type, UnionDeclarationShape.SourceSuffix), builder.ToString());
+        return new GeneratedSource(
+            HintName(type, UnionDeclarationShape.SourceSuffix),
+            builder.ToString()
+        );
     }
 
     /// <summary>Value・union 構築子・Case の空の実装・暗黙の変換の追記</summary>
@@ -62,13 +71,28 @@ internal static class UnionDeclarationSource
     /// 値型の case を持つなら保持と非 boxing の access は <see cref="UnionStorage"/> が担当
     /// コンストラクタが呼ぶ Case の空の実装による実装の無い partial method と使われない private method の報告(Sonar の S3251 と S1144)の解消
     /// </remarks>
-    private static void AppendMembers(StringBuilder builder, INamedTypeSymbol type, ImmutableArray<IMethodSymbol> declarations, LanguageFeatures language)
+    private static void AppendMembers(
+        StringBuilder builder,
+        INamedTypeSymbol type,
+        ImmutableArray<IMethodSymbol> declarations,
+        LanguageFeatures language
+    )
     {
-        var caseTypes = declarations.Select(declaration => declaration.Parameters[0].Type).ToArray();
-        var valueType = language.NullableAnnotations && caseTypes.Any(UnionTypeSet.CanBeNull) ? "object?" : "object";
+        var caseTypes = declarations
+            .Select(declaration => declaration.Parameters[0].Type)
+            .ToArray();
+        var valueType =
+            language.NullableAnnotations && caseTypes.Any(UnionTypeSet.CanBeNull)
+                ? "object?"
+                : "object";
         if (caseTypes.Any(UnionDeclarationShape.IsValueTypeCase))
         {
-            new UnionStorage(caseTypes, language.NullableAnnotations).Append(builder, type, declarations, valueType);
+            new UnionStorage(caseTypes, language.NullableAnnotations).Append(
+                builder,
+                type,
+                declarations,
+                valueType
+            );
         }
         else
         {
@@ -79,8 +103,12 @@ internal static class UnionDeclarationSource
                 var parameter = declaration.Parameters[0];
                 builder.AppendLine();
                 builder.AppendLine("    /// <summary>case の値を持つ union の構築</summary>");
-                builder.AppendLine($"    /// <param name=\"{parameter.Name}\">union が持つ case の値</param>");
-                builder.AppendLine("    [global::System.Runtime.CompilerServices.CompilerGenerated]");
+                builder.AppendLine(
+                    $"    /// <param name=\"{parameter.Name}\">union が持つ case の値</param>"
+                );
+                builder.AppendLine(
+                    "    [global::System.Runtime.CompilerServices.CompilerGenerated]"
+                );
                 builder.AppendLine($"    {ConstructorHead(type, declaration)}");
                 builder.AppendLine("    {");
                 builder.AppendLine($"        this.Value = {Escape(parameter.Name)};");
@@ -92,19 +120,39 @@ internal static class UnionDeclarationSource
         foreach (var declaration in declarations)
             AppendCaseBody(builder, declaration);
 
-        if (language.Unions)
-            return;
+        if (!language.Unions)
+            AppendConversions(builder, type, caseTypes);
+    }
 
+    /// <summary>C# 15 の union 変換に当たる case の値からの暗黙の変換の追記</summary>
+    /// <param name="builder">source の書き込み先</param>
+    /// <param name="type">union 型</param>
+    /// <param name="caseTypes">union の case 型</param>
+    private static void AppendConversions(
+        StringBuilder builder,
+        INamedTypeSymbol type,
+        ITypeSymbol[] caseTypes
+    )
+    {
         var declared = new HashSet<ITypeSymbol>(
-            type.GetMembers(WellKnownMemberNames.ImplicitConversionName).OfType<IMethodSymbol>().Select(conversion => conversion.Parameters[0].Type),
-            SymbolEqualityComparer.Default);
-        foreach (var caseType in caseTypes.Where(caseType => AllowsConversion(type, caseType, declared)))
+            type.GetMembers(WellKnownMemberNames.ImplicitConversionName)
+                .OfType<IMethodSymbol>()
+                .Select(conversion => conversion.Parameters[0].Type),
+            SymbolEqualityComparer.Default
+        );
+        foreach (
+            var caseType in caseTypes.Where(caseType => AllowsConversion(type, caseType, declared))
+        )
         {
             builder.AppendLine();
-            builder.AppendLine("    /// <summary>C# 15 の union 変換に当たる case の値からの暗黙の変換</summary>");
+            builder.AppendLine(
+                "    /// <summary>C# 15 の union 変換に当たる case の値からの暗黙の変換</summary>"
+            );
             builder.AppendLine("    /// <param name=\"value\">union が持つ case の値</param>");
             builder.AppendLine("    /// <returns>case の値を持つ union</returns>");
-            builder.AppendLine($"    public static implicit operator {Name(type)}({caseType.ToDisplayString(ParameterTypeFormat)} value) => new {Name(type)}(value);");
+            builder.AppendLine(
+                $"    public static implicit operator {Name(type)}({caseType.ToDisplayString(ParameterTypeFormat)} value) => new {Name(type)}(value);"
+            );
         }
     }
 
@@ -134,11 +182,14 @@ internal static class UnionDeclarationSource
     /// </remarks>
     private static void AppendCaseBody(StringBuilder builder, IMethodSymbol declaration)
     {
-        var modifiers = declaration.DeclaringSyntaxReferences[0].GetSyntax() is MethodDeclarationSyntax syntax
+        var modifiers = declaration.DeclaringSyntaxReferences[0].GetSyntax()
+            is MethodDeclarationSyntax syntax
             ? syntax.Modifiers.ToString()
             : "partial";
         builder.AppendLine();
-        builder.AppendLine($"    {modifiers} void {UnionDeclarationShape.CaseMethodName}({Parameter(declaration)}) {{ }}");
+        builder.AppendLine(
+            $"    {modifiers} void {UnionDeclarationShape.CaseMethodName}({Parameter(declaration)}) {{ }}"
+        );
     }
 
     /// <summary>case の引数の宣言</summary>
@@ -156,11 +207,15 @@ internal static class UnionDeclarationSource
     /// <param name="caseType">case 型</param>
     /// <param name="declared">利用者が暗黙の変換を宣言した元の型</param>
     /// <returns>言語が利用者定義の変換を許し利用者が変換を宣言していない case 型なら true</returns>
-    private static bool AllowsConversion(INamedTypeSymbol union, ITypeSymbol caseType, HashSet<ITypeSymbol> declared) =>
-        caseType.TypeKind is not (TypeKind.Interface or TypeKind.Dynamic) &&
-        caseType.SpecialType is not (SpecialType.System_Object or SpecialType.System_ValueType) &&
-        !SymbolEqualityComparer.Default.Equals(caseType, union) &&
-        !declared.Contains(caseType);
+    private static bool AllowsConversion(
+        INamedTypeSymbol union,
+        ITypeSymbol caseType,
+        HashSet<ITypeSymbol> declared
+    ) =>
+        caseType.TypeKind is not (TypeKind.Interface or TypeKind.Dynamic)
+        && caseType.SpecialType is not (SpecialType.System_Object or SpecialType.System_ValueType)
+        && !SymbolEqualityComparer.Default.Equals(caseType, union)
+        && !declared.Contains(caseType);
 }
 
 /// <summary>生成する source が使える言語の機能</summary>

@@ -54,7 +54,9 @@ public static class PublicAddress
     {
         var bytes = address.GetAddressBytes();
         var value = V4(bytes[0], bytes[1], bytes[2], bytes[3]);
-        return !RefusedV4.Any(range => value >> (32 - range.Length) == range.Network >> (32 - range.Length));
+        return !RefusedV4.Any(range =>
+            value >> (32 - range.Length) == range.Network >> (32 - range.Length)
+        );
     }
 
     /// <summary>2000::/3 の中の 2001::/23(IETF の割り当てと Teredo)と 2001:db8::/32(文書用)と 2002::/16(6to4)の外</summary>
@@ -68,5 +70,6 @@ public static class PublicAddress
             && first != 0x2002;
     }
 
-    private static uint V4(int a, int b, int c, int d) => ((uint)a << 24) | ((uint)b << 16) | ((uint)c << 8) | (uint)d;
+    private static uint V4(int a, int b, int c, int d) =>
+        ((uint)a << 24) | ((uint)b << 16) | ((uint)c << 8) | (uint)d;
 }

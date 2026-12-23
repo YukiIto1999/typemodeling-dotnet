@@ -25,7 +25,8 @@ public static class Uninhabited
     /// <param name="type">判定対象の型
     /// 型のない式なら null</param>
     /// <returns>TypeModeling.Domain.Never なら true</returns>
-    internal static bool IsNever(ITypeSymbol? type) => DomainType.Is(type, DomainType.NeverMetadataName);
+    internal static bool IsNever(ITypeSymbol? type) =>
+        DomainType.Is(type, DomainType.NeverMetadataName);
 
     /// <summary>判定中の型を辿りながらの値を持たない型の判定</summary>
     /// <param name="type">判定対象の型</param>
@@ -52,11 +53,16 @@ public static class Uninhabited
         if (visiting.Contains(named))
             return true;
 
-        var constructors = named.InstanceConstructors.Where(constructor => IsConstructionPath(named, constructor)).ToArray();
+        var constructors = named
+            .InstanceConstructors.Where(constructor => IsConstructionPath(named, constructor))
+            .ToArray();
         var inner = visiting.Add(named);
         return constructors.Length > 0
             && constructors.All(constructor =>
-                constructor.Parameters.Any(parameter => IsUninhabitedArgument(parameter.Type, inner)));
+                constructor.Parameters.Any(parameter =>
+                    IsUninhabitedArgument(parameter.Type, inner)
+                )
+            );
     }
 
     /// <summary>値を作る経路に数える constructor かの判定</summary>
@@ -78,6 +84,10 @@ public static class Uninhabited
     /// <param name="visiting">判定の途中にある型</param>
     /// <returns>Never か値を持たない struct のときの true
     /// 他の参照型は null を渡せるので false</returns>
-    private static bool IsUninhabitedArgument(ITypeSymbol type, ImmutableHashSet<INamedTypeSymbol> visiting) =>
-        IsNever(type) || (type.IsValueType && type.TypeKind != TypeKind.TypeParameter && Is(type, visiting));
+    private static bool IsUninhabitedArgument(
+        ITypeSymbol type,
+        ImmutableHashSet<INamedTypeSymbol> visiting
+    ) =>
+        IsNever(type)
+        || (type.IsValueType && type.TypeKind != TypeKind.TypeParameter && Is(type, visiting));
 }

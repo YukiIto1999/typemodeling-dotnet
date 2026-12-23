@@ -12,11 +12,20 @@ public sealed partial class RefreshClientTests
     [Test]
     public async Task A_redirect_to_an_origin_outside_the_allowlist_is_not_followed()
     {
-        await using var outside = new FakePeer((path, _) => path == "/robots.txt" ? Reply.Of(404) : Reply.Of(200, "outside"));
-        await using var peer = new FakePeer((path, _) => path == "/robots.txt" ? Reply.Of(200, AllowAll) : Reply.Redirect(302, outside.At("/doc").AbsoluteUri));
+        await using var outside = new FakePeer(
+            (path, _) => path == "/robots.txt" ? Reply.Of(404) : Reply.Of(200, "outside")
+        );
+        await using var peer = new FakePeer(
+            (path, _) =>
+                path == "/robots.txt"
+                    ? Reply.Of(200, AllowAll)
+                    : Reply.Redirect(302, outside.At("/doc").AbsoluteUri)
+        );
         using var client = new PoliteClient(Policy(peer), TextWriter.Null);
 
-        await Assert.That(async () => await client.Get(peer.At("/doc"))).Throws<InvalidOperationException>();
+        await Assert
+            .That(async () => await client.Get(peer.At("/doc")))
+            .Throws<InvalidOperationException>();
         await Assert.That(outside.Paths).IsEmpty();
     }
 
@@ -25,15 +34,20 @@ public sealed partial class RefreshClientTests
     [Test]
     public async Task A_redirect_to_a_path_robots_disallows_is_not_followed()
     {
-        await using var peer = new FakePeer((path, _) => path switch
-        {
-            "/robots.txt" => Reply.Of(200, "User-agent: *\nDisallow: /private\n"),
-            "/doc" => Reply.Redirect(301, "/private/a"),
-            _ => Reply.Of(200, "secret"),
-        });
+        await using var peer = new FakePeer(
+            (path, _) =>
+                path switch
+                {
+                    "/robots.txt" => Reply.Of(200, "User-agent: *\nDisallow: /private\n"),
+                    "/doc" => Reply.Redirect(301, "/private/a"),
+                    _ => Reply.Of(200, "secret"),
+                }
+        );
         using var client = new PoliteClient(Policy(peer), TextWriter.Null);
 
-        await Assert.That(async () => await client.Get(peer.At("/doc"))).Throws<InvalidOperationException>();
+        await Assert
+            .That(async () => await client.Get(peer.At("/doc")))
+            .Throws<InvalidOperationException>();
         await Assert.That(string.Join(",", peer.Paths)).IsEqualTo("/robots.txt,/doc");
     }
 
@@ -42,11 +56,23 @@ public sealed partial class RefreshClientTests
     [Test]
     public async Task A_redirect_to_another_allowed_origin_obeys_its_robots()
     {
-        await using var other = new FakePeer((path, _) => path == "/robots.txt" ? Reply.Of(200, "User-agent: *\nDisallow: /doc\n") : Reply.Of(200, "other"));
-        await using var peer = new FakePeer((path, _) => path == "/robots.txt" ? Reply.Of(200, AllowAll) : Reply.Redirect(307, other.At("/doc").AbsoluteUri));
+        await using var other = new FakePeer(
+            (path, _) =>
+                path == "/robots.txt"
+                    ? Reply.Of(200, "User-agent: *\nDisallow: /doc\n")
+                    : Reply.Of(200, "other")
+        );
+        await using var peer = new FakePeer(
+            (path, _) =>
+                path == "/robots.txt"
+                    ? Reply.Of(200, AllowAll)
+                    : Reply.Redirect(307, other.At("/doc").AbsoluteUri)
+        );
         using var client = new PoliteClient(Policy(peer, other), TextWriter.Null);
 
-        await Assert.That(async () => await client.Get(peer.At("/doc"))).Throws<InvalidOperationException>();
+        await Assert
+            .That(async () => await client.Get(peer.At("/doc")))
+            .Throws<InvalidOperationException>();
         await Assert.That(string.Join(",", other.Paths)).IsEqualTo("/robots.txt");
     }
 
@@ -55,10 +81,23 @@ public sealed partial class RefreshClientTests
     [Test]
     public async Task A_redirect_chain_beyond_the_limit_stops()
     {
-        await using var peer = new FakePeer((path, count) => path == "/robots.txt" ? Reply.Of(200, AllowAll) : Reply.Redirect(302, $"/loop{count}"));
-        using var client = new PoliteClient(Policy(peer) with { MaxRedirects = 3 }, TextWriter.Null);
+        await using var peer = new FakePeer(
+            (path, count) =>
+                path == "/robots.txt"
+                    ? Reply.Of(200, AllowAll)
+                    : Reply.Redirect(302, $"/loop{count}")
+        );
+        using var client = new PoliteClient(
+            Policy(peer) with
+            {
+                MaxRedirects = 3,
+            },
+            TextWriter.Null
+        );
 
-        await Assert.That(async () => await client.Get(peer.At("/loop"))).Throws<InvalidOperationException>();
+        await Assert
+            .That(async () => await client.Get(peer.At("/loop")))
+            .Throws<InvalidOperationException>();
         await Assert.That(peer.Paths.Count(path => path != "/robots.txt")).IsEqualTo(4);
     }
 
@@ -67,15 +106,20 @@ public sealed partial class RefreshClientTests
     [Test]
     public async Task A_robots_redirect_is_followed_and_its_rules_apply()
     {
-        await using var peer = new FakePeer((path, _) => path switch
-        {
-            "/robots.txt" => Reply.Redirect(301, "/moved/robots.txt"),
-            "/moved/robots.txt" => Reply.Of(200, "User-agent: *\nDisallow: /doc\n"),
-            _ => Reply.Of(200, "body"),
-        });
+        await using var peer = new FakePeer(
+            (path, _) =>
+                path switch
+                {
+                    "/robots.txt" => Reply.Redirect(301, "/moved/robots.txt"),
+                    "/moved/robots.txt" => Reply.Of(200, "User-agent: *\nDisallow: /doc\n"),
+                    _ => Reply.Of(200, "body"),
+                }
+        );
         using var client = new PoliteClient(Policy(peer), TextWriter.Null);
 
-        await Assert.That(async () => await client.Get(peer.At("/doc"))).Throws<InvalidOperationException>();
+        await Assert
+            .That(async () => await client.Get(peer.At("/doc")))
+            .Throws<InvalidOperationException>();
         await Assert.That(string.Join(",", peer.Paths)).IsEqualTo("/robots.txt,/moved/robots.txt");
     }
 
@@ -85,10 +129,17 @@ public sealed partial class RefreshClientTests
     public async Task A_robots_redirect_outside_the_allowlist_stops_without_any_document()
     {
         await using var outside = new FakePeer((_, _) => Reply.Of(200, AllowAll));
-        await using var peer = new FakePeer((path, _) => path == "/robots.txt" ? Reply.Redirect(302, outside.At("/robots.txt").AbsoluteUri) : Reply.Of(200, "body"));
+        await using var peer = new FakePeer(
+            (path, _) =>
+                path == "/robots.txt"
+                    ? Reply.Redirect(302, outside.At("/robots.txt").AbsoluteUri)
+                    : Reply.Of(200, "body")
+        );
         using var client = new PoliteClient(Policy(peer), TextWriter.Null);
 
-        await Assert.That(async () => await client.Get(peer.At("/doc"))).Throws<InvalidOperationException>();
+        await Assert
+            .That(async () => await client.Get(peer.At("/doc")))
+            .Throws<InvalidOperationException>();
         await Assert.That(outside.Paths).IsEmpty();
         await Assert.That(string.Join(",", peer.Paths)).IsEqualTo("/robots.txt");
     }
@@ -99,9 +150,17 @@ public sealed partial class RefreshClientTests
     public async Task An_allowed_origin_resolving_to_a_private_address_is_not_contacted()
     {
         await using var peer = new FakePeer((_, _) => Reply.Of(200, AllowAll));
-        using var client = new PoliteClient(Policy(peer) with { AllowsAddress = PublicAddress.Is }, TextWriter.Null);
+        using var client = new PoliteClient(
+            Policy(peer) with
+            {
+                AllowsAddress = PublicAddress.Is,
+            },
+            TextWriter.Null
+        );
 
-        await Assert.That(async () => await client.Get(peer.At("/doc"))).Throws<InvalidOperationException>();
+        await Assert
+            .That(async () => await client.Get(peer.At("/doc")))
+            .Throws<InvalidOperationException>();
         await Assert.That(peer.Paths).IsEmpty();
     }
 }

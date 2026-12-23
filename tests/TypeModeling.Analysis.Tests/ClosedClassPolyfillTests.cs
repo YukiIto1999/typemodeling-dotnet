@@ -54,13 +54,18 @@ public sealed class ClosedClassPolyfillTests
     public async Task Deriving_from_a_referenced_closed_class_fails_for_every_framework()
     {
         using var fixture = WithClosedLibrary();
-        fixture.WriteSource("namespace Fixture.Consumer { public sealed class Triangle : Fixture.Library.Shape; }");
+        fixture.WriteSource(
+            "namespace Fixture.Consumer { public sealed class Triangle : Fixture.Library.Shape; }"
+        );
 
         foreach (var framework in (string[])["netstandard2.0", "net10.0", "net11.0"])
         {
             var result = await fixture.BuildAsync("-f", framework);
 
-            await Assert.That(result.Reports("CS9382")).IsTrue().Because($"{framework}: {result.Describe()}");
+            await Assert
+                .That(result.Reports("CS9382"))
+                .IsTrue()
+                .Because($"{framework}: {result.Describe()}");
         }
     }
 

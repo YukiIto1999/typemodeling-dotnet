@@ -4,7 +4,9 @@ namespace TypeModeling.Specification;
 public static partial class UnitAndNeverCapabilities
 {
     /// <summary>switch 式で値を持たない case の arm を省くこと</summary>
-    public static readonly Capability UninhabitedArmsInExpressions = new("UnitAndNever.UninhabitedArmsInExpressions")
+    public static readonly Capability UninhabitedArmsInExpressions = new(
+        "UnitAndNever.UninhabitedArmsInExpressions"
+    )
     {
         Group = Group.UnitAndNever,
         Aspect = Aspect.ExhaustivenessAndReachability,
@@ -12,16 +14,27 @@ public static partial class UnitAndNeverCapabilities
         Semantics = "値を持たない型を含む case は起こりえないので、それを挙げない照合も網羅になる",
         Bands =
         [
-            .. Spans.LanguageLacks(LanguageVersion.CSharp73, LanguageVersion.CSharp8, ValueSwitchForm, "switch 式が無い"),
+            .. Spans.LanguageLacks(
+                LanguageVersion.CSharp73,
+                LanguageVersion.CSharp8,
+                ValueSwitchForm,
+                "switch 式が無い"
+            ),
             Spans.Between(
                 LanguageVersion.CSharp8,
                 LanguageVersion.CSharp14,
-                new Provision.ByLibrary(ValueSwitchForm) { EnforcedBy = [Diagnostics.ClosedSwitchNotExhaustive] }
+                new Provision.ByLibrary(ValueSwitchForm)
+                {
+                    EnforcedBy = [Diagnostics.ClosedSwitchNotExhaustive],
+                }
             ),
             Spans.Between(
                 LanguageVersion.CSharp15,
                 LanguageVersion.CSharp15,
-                new Provision.ByLibrary(UnionSwitchForm) { EnforcedBy = [Diagnostics.ClosedSwitchNotExhaustive] }
+                new Provision.ByLibrary(UnionSwitchForm)
+                {
+                    EnforcedBy = [Diagnostics.ClosedSwitchNotExhaustive],
+                }
             ),
         ],
         Migrations =
@@ -41,26 +54,38 @@ public static partial class UnitAndNeverCapabilities
     };
 
     /// <summary>網羅の意図の switch 文で値を持たない case の節を省くこと</summary>
-    public static readonly Capability UninhabitedArmsInStatements = new("UnitAndNever.UninhabitedArmsInStatements")
+    public static readonly Capability UninhabitedArmsInStatements = new(
+        "UnitAndNever.UninhabitedArmsInStatements"
+    )
     {
         Group = Group.UnitAndNever,
         Aspect = Aspect.ExhaustivenessAndReachability,
         References = [new SectionRef(RustSources.MatchExpressions, "r-expr.match.empty")],
-        Semantics = "値を持たない型を含む case は起こりえないので、それを挙げない照合の文も網羅になる",
+        Semantics =
+            "値を持たない型を含む case は起こりえないので、それを挙げない照合の文も網羅になる",
         Bands =
         [
             Spans.Between(
                 LanguageVersion.CSharp73,
                 LanguageVersion.CSharp14,
-                new Provision.ByLibrary(ValueStatementForm) { EnforcedBy = [Diagnostics.ExhaustiveStatementMissesCase] }
+                new Provision.ByLibrary(ValueStatementForm)
+                {
+                    EnforcedBy = [Diagnostics.ExhaustiveStatementMissesCase],
+                }
             ),
             Spans.Between(
                 LanguageVersion.CSharp15,
                 LanguageVersion.CSharp15,
-                new Provision.ByLibrary(UnionStatementForm) { EnforcedBy = [Diagnostics.ExhaustiveStatementMissesCase] }
+                new Provision.ByLibrary(UnionStatementForm)
+                {
+                    EnforcedBy = [Diagnostics.ExhaustiveStatementMissesCase],
+                }
             ),
         ],
-        Migrations = [new Migration(ValueStatementForm, UnionStatementForm, CodeFixes.MigrateUnionMatching)],
+        Migrations =
+        [
+            new Migration(ValueStatementForm, UnionStatementForm, CodeFixes.MigrateUnionMatching),
+        ],
         Verifications = [Verification.Corpus],
     };
 
@@ -72,7 +97,11 @@ public static partial class UnitAndNeverCapabilities
         );
 
     private static Form UnionSwitchForm =>
-        new("UnionSwitchWithoutNeverArm", "result switch { Succeeded<int> s => s.Value }", LanguageVersion.CSharp15);
+        new(
+            "UnionSwitchWithoutNeverArm",
+            "result switch { Succeeded<int> s => s.Value }",
+            LanguageVersion.CSharp15
+        );
 
     private static Form ValueStatementForm =>
         new(

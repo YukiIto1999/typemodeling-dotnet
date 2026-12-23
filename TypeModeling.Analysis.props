@@ -13,7 +13,9 @@
     <TypeModelingAnalyzerProject>$(MSBuildThisFileDirectory)src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj</TypeModelingAnalyzerProject>
     <!-- code fix の読み手はコンパイラでなく Analyzer の項目から読む IDE と dotnet format -->
     <TypeModelingCodeFixProject>$(MSBuildThisFileDirectory)src/TypeModeling.CodeFixes/TypeModeling.CodeFixes.csproj</TypeModelingCodeFixProject>
-    <_TypeModelingAnalysisApplies Condition="'$(MSBuildProjectExtension)' == '.csproj' And '$(MSBuildProjectFullPath)' != '$(TypeModelingAnalyzerProject)' And '$(MSBuildProjectFullPath)' != '$(TypeModelingCodeFixProject)'">true</_TypeModelingAnalysisApplies>
+    <_TypeModelingAnalysisApplies
+      Condition="'$(MSBuildProjectExtension)' == '.csproj' And '$(MSBuildProjectFullPath)' != '$(TypeModelingAnalyzerProject)' And '$(MSBuildProjectFullPath)' != '$(TypeModelingCodeFixProject)'"
+      >true</_TypeModelingAnalysisApplies>
   </PropertyGroup>
 
   <!--
@@ -25,19 +27,25 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(_TypeModelingAnalysisApplies)' == 'true'">
-    <ProjectReference Include="$(TypeModelingAnalyzerProject);$(TypeModelingCodeFixProject)"
-                      OutputItemType="Analyzer"
-                      ReferenceOutputAssembly="false"
-                      PrivateAssets="all" />
+    <ProjectReference
+      Include="$(TypeModelingAnalyzerProject);$(TypeModelingCodeFixProject)"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+      PrivateAssets="all"
+    />
   </ItemGroup>
 
   <Target Name="RequireTypeModelingAnalyzerProject">
-    <Error Code="TYPMOD201"
-           Condition="!Exists('$(TypeModelingAnalyzerProject)')"
-           Text="TypeModeling の analyzer project '$(TypeModelingAnalyzerProject)' が無い。TypeModeling の checkout を欠けなく置く。" />
-    <Error Code="TYPMOD201"
-           Condition="!Exists('$(TypeModelingCodeFixProject)')"
-           Text="TypeModeling の code fix project '$(TypeModelingCodeFixProject)' が無い。TypeModeling の checkout を欠けなく置く。" />
+    <Error
+      Code="TYPMOD201"
+      Condition="!Exists('$(TypeModelingAnalyzerProject)')"
+      Text="TypeModeling の analyzer project '$(TypeModelingAnalyzerProject)' が無い。TypeModeling の checkout を欠けなく置く。"
+    />
+    <Error
+      Code="TYPMOD201"
+      Condition="!Exists('$(TypeModelingCodeFixProject)')"
+      Text="TypeModeling の code fix project '$(TypeModelingCodeFixProject)' が無い。TypeModeling の checkout を欠けなく置く。"
+    />
   </Target>
 
   <!--
@@ -52,54 +60,76 @@
   <Target Name="TypeModelingAnalysisState" Returns="@(_TypeModelingState)">
     <ItemGroup>
       <_TypeModelingState Include="$(MSBuildProjectFullPath)" Reached="true" />
-      <_TypeModelingTargetFramework Include="$(TargetFrameworks)" Condition="'$(TargetFramework)' == ''" />
+      <_TypeModelingTargetFramework
+        Include="$(TargetFrameworks)"
+        Condition="'$(TargetFramework)' == ''"
+      />
       <_TypeModelingReference Include="@(ProjectReference->WithMetadataValue('Extension', '.csproj')->WithoutMetadataValue('OutputItemType', 'Analyzer')->'%(FullPath)')" />
     </ItemGroup>
-    <MSBuild Projects="$(MSBuildProjectFullPath)"
-             Targets="TypeModelingAnalysisState"
-             Properties="TargetFramework=%(_TypeModelingTargetFramework.Identity)"
-             Condition="'@(_TypeModelingTargetFramework)' != ''">
+    <MSBuild
+      Projects="$(MSBuildProjectFullPath)"
+      Targets="TypeModelingAnalysisState"
+      Properties="TargetFramework=%(_TypeModelingTargetFramework.Identity)"
+      Condition="'@(_TypeModelingTargetFramework)' != ''"
+    >
       <Output TaskParameter="TargetOutputs" ItemName="_TypeModelingState" />
     </MSBuild>
-    <MSBuild Projects="@(_TypeModelingReference)"
-             Targets="TypeModelingAnalysisState"
-             RemoveProperties="TargetFramework"
-             SkipNonexistentTargets="true"
-             Condition="'@(_TypeModelingReference)' != ''">
+    <MSBuild
+      Projects="@(_TypeModelingReference)"
+      Targets="TypeModelingAnalysisState"
+      RemoveProperties="TargetFramework"
+      SkipNonexistentTargets="true"
+      Condition="'@(_TypeModelingReference)' != ''"
+    >
       <Output TaskParameter="TargetOutputs" ItemName="_TypeModelingReferenceState" />
     </MSBuild>
     <ItemGroup>
       <_TypeModelingReachedReference Include="@(_TypeModelingReferenceState->WithMetadataValue('Reached', 'true'))" />
       <_TypeModelingState Include="@(_TypeModelingReferenceState)" />
-      <_TypeModelingState Include="@(_TypeModelingReference)" Exclude="@(_TypeModelingReachedReference)">
+      <_TypeModelingState
+        Include="@(_TypeModelingReference)"
+        Exclude="@(_TypeModelingReachedReference)"
+      >
         <Reached>false</Reached>
         <ReferencedBy>$(MSBuildProjectFullPath)</ReferencedBy>
       </_TypeModelingState>
     </ItemGroup>
   </Target>
 
-  <Target Name="RequireTypeModelingAnalysis"
-          BeforeTargets="CoreCompile"
-          Condition="'$(_TypeModelingAnalysisApplies)' == 'true'">
-    <Error Code="TYPMOD202"
-           Condition="'$(RunAnalyzers)' == 'false' Or ('$(RunAnalyzers)' == '' And '$(RunAnalyzersDuringBuild)' == 'false')"
-           Text="TypeModeling の analyzer が止まっている(RunAnalyzers='$(RunAnalyzers)'、RunAnalyzersDuringBuild='$(RunAnalyzersDuringBuild)')。analyzer を止めずに build する。" />
-    <Error Code="TYPMOD203"
-           Condition="'@(Analyzer->WithMetadataValue('Filename', 'TypeModeling.Analyzers'))' == ''"
-           Text="TypeModeling の analyzer がこの project に届いていない。ProjectReference や Analyzer を Remove せず、TypeModeling.Analysis.props を import した Directory.Build.props の下に置く。" />
+  <Target
+    Name="RequireTypeModelingAnalysis"
+    BeforeTargets="CoreCompile"
+    Condition="'$(_TypeModelingAnalysisApplies)' == 'true'"
+  >
+    <Error
+      Code="TYPMOD202"
+      Condition="'$(RunAnalyzers)' == 'false' Or ('$(RunAnalyzers)' == '' And '$(RunAnalyzersDuringBuild)' == 'false')"
+      Text="TypeModeling の analyzer が止まっている(RunAnalyzers='$(RunAnalyzers)'、RunAnalyzersDuringBuild='$(RunAnalyzersDuringBuild)')。analyzer を止めずに build する。"
+    />
+    <Error
+      Code="TYPMOD203"
+      Condition="'@(Analyzer->WithMetadataValue('Filename', 'TypeModeling.Analyzers'))' == ''"
+      Text="TypeModeling の analyzer がこの project に届いていない。ProjectReference や Analyzer を Remove せず、TypeModeling.Analysis.props を import した Directory.Build.props の下に置く。"
+    />
     <!--
       Roslyn 4.14 より古いコンパイラでの analyzer と generator の不読み込み（分析と生成の黙った欠け）
       CompilerApiVersion の roslyn4.14 の形での決定はコンパイラの targets の担当
       それより古い targets は決めないので空も下限より古い扱い
     -->
     <PropertyGroup>
-      <_TypeModelingCompilerVersion Condition="'$(CompilerApiVersion.StartsWith(`roslyn`))' == 'true'">$(CompilerApiVersion.Substring(6))</_TypeModelingCompilerVersion>
+      <_TypeModelingCompilerVersion
+        Condition="'$(CompilerApiVersion.StartsWith(`roslyn`))' == 'true'"
+        >$(CompilerApiVersion.Substring(6))</_TypeModelingCompilerVersion>
     </PropertyGroup>
-    <Error Code="TYPMOD205"
-           Condition="'$(_TypeModelingCompilerVersion)' == ''"
-           Text="コンパイラの版が分からない(CompilerApiVersion='$(CompilerApiVersion)')。TypeModeling は Roslyn 4.14 以降(Visual Studio 17.14、.NET SDK 9.0.300 以降)で build する。" />
-    <Error Code="TYPMOD205"
-           Condition="'$(_TypeModelingCompilerVersion)' != '' And $([MSBuild]::VersionLessThan('$(_TypeModelingCompilerVersion)', '4.14'))"
-           Text="コンパイラ Roslyn $(_TypeModelingCompilerVersion) は TypeModeling の下限 4.14 より古い。Visual Studio 17.14、.NET SDK 9.0.300 以降で build する。" />
+    <Error
+      Code="TYPMOD205"
+      Condition="'$(_TypeModelingCompilerVersion)' == ''"
+      Text="コンパイラの版が分からない(CompilerApiVersion='$(CompilerApiVersion)')。TypeModeling は Roslyn 4.14 以降(Visual Studio 17.14、.NET SDK 9.0.300 以降)で build する。"
+    />
+    <Error
+      Code="TYPMOD205"
+      Condition="'$(_TypeModelingCompilerVersion)' != '' And $([MSBuild]::VersionLessThan('$(_TypeModelingCompilerVersion)', '4.14'))"
+      Text="コンパイラ Roslyn $(_TypeModelingCompilerVersion) は TypeModeling の下限 4.14 より古い。Visual Studio 17.14、.NET SDK 9.0.300 以降で build する。"
+    />
   </Target>
 </Project>

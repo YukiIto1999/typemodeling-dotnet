@@ -61,11 +61,23 @@ public static partial class UnitAndNeverCapabilities
     };
 
     private static Form UnitForm =>
-        new("Unit", "Result<Unit, SaveError> Save() => … Unit.Value …。Unit は readonly struct で == は常に true", LanguageVersion.CSharp73);
+        new(
+            "Unit",
+            "Result<Unit, SaveError> Save() => … Unit.Value …。Unit は readonly struct で == は常に true",
+            LanguageVersion.CSharp73
+        );
 
     private static Form NeverForm =>
-        new("Never", "Result<Order, Never>、Option<Never>。Never は public コンストラクタを持たない sealed class", LanguageVersion.CSharp73);
+        new(
+            "Never",
+            "Result<Order, Never>、Option<Never>。Never は public コンストラクタを持たない sealed class",
+            LanguageVersion.CSharp73
+        );
 
     private static Form AbsurdForm =>
-        new("Absurd", "failed.Error.Absurd<int>()。Never の instance method で、呼べる値が無いので本体は到達しない", LanguageVersion.CSharp73);
+        new(
+            "Absurd",
+            "failed.Error.Absurd<int>()。Never の instance method で、呼べる値が無いので本体は到達しない",
+            LanguageVersion.CSharp73
+        );
 }

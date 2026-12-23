@@ -17,5 +17,12 @@ internal static partial class Breaches
 {
     /// <summary>全ての破り方</summary>
     public static IEnumerable<Breach> All =>
-        Catalog().Concat(Bands()).Concat(Explanations()).Concat(Detections()).Concat(Migrations()).Concat(MigrationExclusions()).Concat(Diagnostics()).Concat(Sections());
+        Catalog()
+            .Concat(Bands())
+            .Concat(Explanations())
+            .Concat(Detections())
+            .Concat(Migrations())
+            .Concat(MigrationExclusions())
+            .Concat(Diagnostics())
+            .Concat(Sections());
 }

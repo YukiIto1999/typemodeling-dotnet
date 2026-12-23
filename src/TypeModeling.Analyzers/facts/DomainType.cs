@@ -22,6 +22,7 @@ internal static class DomainType
         && named.ContainingNamespace
             is {
                 Name: "Domain",
-                ContainingNamespace: { Name: "TypeModeling", ContainingNamespace.IsGlobalNamespace: true }
+                ContainingNamespace:
+                { Name: "TypeModeling", ContainingNamespace.IsGlobalNamespace: true }
             };
 }

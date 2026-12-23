@@ -15,7 +15,8 @@ public static partial class DataTypeShapeCapabilities
             new SectionRef(FSharpSources.Records, "creating-records-by-using-record-expressions"),
             new SectionRef(FSharpSources.Records, "compose-records-with-spreads"),
         ],
-        Semantics = "不変の値から、名前を挙げた member だけを変え、他の member を写した新しい値を作る",
+        Semantics =
+            "不変の値から、名前を挙げた member だけを変え、他の member を写した新しい値を作る",
         Bands =
         [
             Spans.Between(
@@ -37,7 +38,13 @@ public static partial class DataTypeShapeCapabilities
                 )
             ),
         ],
-        Migrations = [new Migration(WithMethodForm, WithExpressionForm, CodeFixes.MigrateEquatableClass) { Exclusions = [RecordChangesMeaning] }],
+        Migrations =
+        [
+            new Migration(WithMethodForm, WithExpressionForm, CodeFixes.MigrateEquatableClass)
+            {
+                Exclusions = [RecordChangesMeaning],
+            },
+        ],
         Verifications = [Verification.Corpus, Verification.RuntimeLaws],
     };
 
@@ -59,7 +66,8 @@ public static partial class DataTypeShapeCapabilities
             LanguageVersion.CSharp73
         );
 
-    private static Form WithExpressionForm => new("WithExpression", "circle with { Radius = 2 }", LanguageVersion.CSharp9);
+    private static Form WithExpressionForm =>
+        new("WithExpression", "circle with { Radius = 2 }", LanguageVersion.CSharp9);
 
     private static Form RecursiveForm =>
         new(

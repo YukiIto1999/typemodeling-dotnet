@@ -17,7 +17,8 @@ public sealed class SolutionClosureGraphTests
         using var fixture = new TemporarySolutionFixture();
         WriteAppWithReferences(
             fixture,
-            """<ProjectReference Include="../../external/Companion.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />""");
+            """<ProjectReference Include="../../external/Companion.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />"""
+        );
         WriteExternalProject(fixture, "Companion");
 
         var closure = await SolutionClosureLoader.LoadAsync(Scan(fixture), CancellationToken.None);
@@ -40,7 +41,8 @@ public sealed class SolutionClosureGraphTests
         WriteAppWithReferences(
             fixture,
             """<ProjectReference Include="../../external/Companion.csproj" Condition="false" />""",
-            """<ProjectReference Include="../../external/Extra.csproj" Condition="false" />""");
+            """<ProjectReference Include="../../external/Extra.csproj" Condition="false" />"""
+        );
         WriteExternalProject(fixture, "Companion");
         WriteExternalProject(fixture, "Extra");
 
@@ -114,7 +116,10 @@ public sealed class SolutionClosureGraphTests
     public async Task A_load_with_an_already_cancelled_token_stops_before_reading_the_solution()
     {
         var scan = new SolutionClosureScan(
-            Path.Combine(Path.GetTempPath(), "typemodeling-missing-" + Guid.NewGuid().ToString("N")),
+            Path.Combine(
+                Path.GetTempPath(),
+                "typemodeling-missing-" + Guid.NewGuid().ToString("N")
+            ),
             "Missing.slnx",
             "Debug",
             new Dictionary<string, string>(StringComparer.Ordinal)
@@ -159,8 +164,7 @@ public sealed class SolutionClosureGraphTests
     /// <summary>参照を持たない project の内容</summary>
     /// <param name="assemblyName">project の AssemblyName</param>
     /// <returns>csproj の内容</returns>
-    private static string Project(string assemblyName) =>
-        $"""
+    private static string Project(string assemblyName) => $"""
         <Project Sdk="Microsoft.NET.Sdk">
           <PropertyGroup>
             <TargetFramework>net10.0</TargetFramework>

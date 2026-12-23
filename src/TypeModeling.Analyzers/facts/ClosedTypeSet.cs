@@ -16,13 +16,15 @@ public static class ClosedTypeSet
     public const string ClosedAttributeMetadataName = "TypeModeling.Domain.ClosedAttribute";
 
     /// <summary>C# 15 の compiler が closed の class に付ける属性の metadata 名</summary>
-    internal const string IsClosedTypeAttributeMetadataName = "System.Runtime.CompilerServices.IsClosedTypeAttribute";
+    internal const string IsClosedTypeAttributeMetadataName =
+        "System.Runtime.CompilerServices.IsClosedTypeAttribute";
 
     /// <summary>実行中の Roslyn の ITypeSymbol.IsClosed の getter
     /// closed を理解しない Roslyn では null</summary>
     private static readonly Func<ITypeSymbol, bool>? LanguageClosedGetter = typeof(ITypeSymbol)
         .GetProperty("IsClosed")
-        ?.GetGetMethod() is { } getter
+        ?.GetGetMethod()
+        is { } getter
         ? (Func<ITypeSymbol, bool>)Delegate.CreateDelegate(typeof(Func<ITypeSymbol, bool>), getter)
         : null;
 
@@ -30,7 +32,8 @@ public static class ClosedTypeSet
     /// <param name="type">判定対象の型</param>
     /// <returns>Closed 属性か closed の宣言で閉じた class なら true</returns>
     internal static bool IsClosedClass(ITypeSymbol? type) =>
-        type is INamedTypeSymbol { TypeKind: TypeKind.Class } named && IsClosedDefinition(named.OriginalDefinition);
+        type is INamedTypeSymbol { TypeKind: TypeKind.Class } named
+        && IsClosedDefinition(named.OriginalDefinition);
 
     /// <summary>TypeModeling の Closed 属性で閉じた class の判定</summary>
     /// <param name="type">判定対象の型</param>
@@ -38,13 +41,15 @@ public static class ClosedTypeSet
     /// <remarks>TypeModeling の検査は属性の形だけ
     /// 理由: closed で宣言した class の宣言と派生の規則の compiler による検査</remarks>
     internal static bool IsClosedByAttribute(ITypeSymbol? type) =>
-        type is INamedTypeSymbol { TypeKind: TypeKind.Class } named && HasAttribute(named.OriginalDefinition, ClosedAttributeMetadataName);
+        type is INamedTypeSymbol { TypeKind: TypeKind.Class } named
+        && HasAttribute(named.OriginalDefinition, ClosedAttributeMetadataName);
 
     /// <summary>閉じた enum の判定</summary>
     /// <param name="type">判定対象の型</param>
     /// <returns>閉じた enum なら true</returns>
     internal static bool IsClosedEnum(ITypeSymbol? type) =>
-        type is INamedTypeSymbol { TypeKind: TypeKind.Enum } named && HasAttribute(named.OriginalDefinition, ClosedAttributeMetadataName);
+        type is INamedTypeSymbol { TypeKind: TypeKind.Enum } named
+        && HasAttribute(named.OriginalDefinition, ClosedAttributeMetadataName);
 
     /// <summary>網羅の判定で閉じた型として扱う型</summary>
     /// <param name="type">pattern が受け取る型
@@ -58,7 +63,9 @@ public static class ClosedTypeSet
     public static INamedTypeSymbol? EffectiveClosedType(ITypeSymbol? type)
     {
         if (type is not ITypeParameterSymbol parameter)
-            return type is INamedTypeSymbol named && IsClosedDefinition(named.OriginalDefinition) ? named : null;
+            return type is INamedTypeSymbol named && IsClosedDefinition(named.OriginalDefinition)
+                ? named
+                : null;
 
         foreach (var constraint in parameter.ConstraintTypes)
         {
@@ -80,15 +87,18 @@ public static class ClosedTypeSet
     /// <returns>closed で宣言した class なら true</returns>
     private static bool IsLanguageClosed(INamedTypeSymbol definition) =>
         definition.TypeKind == TypeKind.Class
-        && (LanguageClosedGetter is { } getter
-            ? getter(definition)
-            : HasAttribute(definition, IsClosedTypeAttributeMetadataName));
+        && (
+            LanguageClosedGetter is { } getter
+                ? getter(definition)
+                : HasAttribute(definition, IsClosedTypeAttributeMetadataName)
+        );
 
     /// <summary>属性を持つかの判定</summary>
     /// <param name="definition">判定対象の元定義</param>
     /// <param name="metadataName">属性の metadata 名</param>
     /// <returns>属性を持つなら true</returns>
     private static bool HasAttribute(INamedTypeSymbol definition, string metadataName) =>
-        definition.GetAttributes().Any(attribute =>
-            attribute.AttributeClass?.ToDisplayString() == metadataName);
+        definition
+            .GetAttributes()
+            .Any(attribute => attribute.AttributeClass?.ToDisplayString() == metadataName);
 }

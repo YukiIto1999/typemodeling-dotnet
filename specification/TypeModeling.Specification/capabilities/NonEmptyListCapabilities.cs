@@ -8,7 +8,8 @@ public static partial class NonEmptyListCapabilities
     {
         Group = Group.NonEmptyList,
         Aspect = Aspect.Api,
-        LibraryRationale = "F# と Rust の標準は空でない列の型を持たない。空でないことを型で表し、先頭と末尾の取り出しを失敗しない操作にする",
+        LibraryRationale =
+            "F# と Rust の標準は空でない列の型を持たない。空でないことを型で表し、先頭と末尾の取り出しを失敗しない操作にする",
         Semantics = "NonEmptyList<T> は要素を一つ以上持つ不変の列で、先頭と末尾の要素を常に返す",
         Bands = Spans.Everywhere(new Provision.ByLibrary(TypeForm)),
         Verifications = [Verification.RuntimeLaws],
@@ -19,7 +20,8 @@ public static partial class NonEmptyListCapabilities
     {
         Group = Group.NonEmptyList,
         Aspect = Aspect.ConstructionAndConversion,
-        LibraryRationale = "空でないことを構築の引数の形で保証する。先頭を別の引数に取るので、空の列を渡す書き方が無い",
+        LibraryRationale =
+            "空でないことを構築の引数の形で保証する。先頭を別の引数に取るので、空の列を渡す書き方が無い",
         Semantics = "先頭の要素と残りの要素の列から、その順の空でない列を作る",
         Bands = Spans.Everywhere(new Provision.ByLibrary(CreateForm)),
         Verifications = [Verification.RuntimeLaws],
@@ -30,7 +32,8 @@ public static partial class NonEmptyListCapabilities
     {
         Group = Group.NonEmptyList,
         Aspect = Aspect.ConstructionAndConversion,
-        LibraryRationale = "要素の数が実行時に決まる列を、空かどうかを一度だけ確かめて空でない列にする。確かめた後は型が空でないことを運ぶ",
+        LibraryRationale =
+            "要素の数が実行時に決まる列を、空かどうかを一度だけ確かめて空でない列にする。確かめた後は型が空でないことを運ぶ",
         Semantics = "列が空なら null を返し、空でなければ同じ要素の空でない列を返す",
         Bands =
         [
@@ -43,7 +46,11 @@ public static partial class NonEmptyListCapabilities
                     "C# 7.3 は nullable 参照型の注釈を読まない"
                 )
             ),
-            Spans.Between(LanguageVersion.CSharp8, LanguageVersion.CSharp15, new Provision.ByLibrary(FromSequenceForm)),
+            Spans.Between(
+                LanguageVersion.CSharp8,
+                LanguageVersion.CSharp15,
+                new Provision.ByLibrary(FromSequenceForm)
+            ),
         ],
         Verifications = [Verification.RuntimeLaws],
     };
@@ -62,14 +69,23 @@ public static partial class NonEmptyListCapabilities
             new SectionRef(RustSources.Patterns, "r-patterns.slice.refutable-slice"),
             new SectionRef(RustSources.Patterns, "r-patterns.rest.intro"),
         ],
-        Semantics = "列を要素の位置ごとの pattern と残りの pattern で照合し、要素の数の全ての場合を挙げた照合は網羅になる",
+        Semantics =
+            "列を要素の位置ごとの pattern と残りの pattern で照合し、要素の数の全ての場合を挙げた照合は網羅になる",
         Bands =
         [
-            .. Spans.LanguageLacks(LanguageVersion.CSharp73, LanguageVersion.CSharp11, ListPatternForm, "list pattern が無い"),
+            .. Spans.LanguageLacks(
+                LanguageVersion.CSharp73,
+                LanguageVersion.CSharp11,
+                ListPatternForm,
+                "list pattern が無い"
+            ),
             Spans.Between(
                 LanguageVersion.CSharp11,
                 LanguageVersion.CSharp15,
-                new Provision.ByLibrary(ListPatternForm) { EnforcedBy = [Diagnostics.ClosedSwitchNotExhaustive] }
+                new Provision.ByLibrary(ListPatternForm)
+                {
+                    EnforcedBy = [Diagnostics.ClosedSwitchNotExhaustive],
+                }
             ),
         ],
         Verifications = [Verification.Corpus],
@@ -92,7 +108,8 @@ public static partial class NonEmptyListCapabilities
         Group = Group.NonEmptyList,
         Aspect = Aspect.RuntimeBehavior,
         References = [new SectionRef(RustSources.Patterns, "r-patterns.const.builtin-aggregate")],
-        Semantics = "二つの列は同じ数の要素を持ち、位置ごとの要素が等しいときに等しく、hash は等価と一致する",
+        Semantics =
+            "二つの列は同じ数の要素を持ち、位置ごとの要素が等しいときに等しく、hash は等価と一致する",
         Bands = Spans.Everywhere(new Provision.ByLibrary(EqualityForm)),
         Verifications = [Verification.RuntimeLaws],
     };
@@ -104,10 +121,19 @@ public static partial class NonEmptyListCapabilities
             LanguageVersion.CSharp73
         );
 
-    private static Form CreateForm => new("Create", "NonEmptyList.Create(1, 2, 3)。署名は Create<T>(T head, params T[] tail)", LanguageVersion.CSharp73);
+    private static Form CreateForm =>
+        new(
+            "Create",
+            "NonEmptyList.Create(1, 2, 3)。署名は Create<T>(T head, params T[] tail)",
+            LanguageVersion.CSharp73
+        );
 
     private static Form FromSequenceForm =>
-        new("FromSequence", "var list = NonEmptyList.FromSequence(items); if (list is null) { … }。戻り値は NonEmptyList<T>?", LanguageVersion.CSharp73);
+        new(
+            "FromSequence",
+            "var list = NonEmptyList.FromSequence(items); if (list is null) { … }。戻り値は NonEmptyList<T>?",
+            LanguageVersion.CSharp73
+        );
 
     private static Form ListPatternForm =>
         new(
@@ -117,8 +143,16 @@ public static partial class NonEmptyListCapabilities
         );
 
     private static Form DeconstructForm =>
-        new("Deconstruct", "var (head, tail) = list;。Deconstruct(out T head, out IReadOnlyList<T> tail) を持つ", LanguageVersion.CSharp73);
+        new(
+            "Deconstruct",
+            "var (head, tail) = list;。Deconstruct(out T head, out IReadOnlyList<T> tail) を持つ",
+            LanguageVersion.CSharp73
+        );
 
     private static Form EqualityForm =>
-        new("Equality", "left == right、left.Equals(right)。== と != は要素の列で比べる", LanguageVersion.CSharp73);
+        new(
+            "Equality",
+            "left == right、left.Equals(right)。== と != は要素の列で比べる",
+            LanguageVersion.CSharp73
+        );
 }

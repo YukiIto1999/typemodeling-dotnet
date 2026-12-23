@@ -26,7 +26,9 @@ public sealed partial class DocumentationConformanceTests
     [Test]
     public async Task The_union_usage_table_states_the_value_types_and_the_null_diagnostics_of_the_specification()
     {
-        var breaches = Readmes.SelectMany(readme => UnionTableBreaches(readme, UnionSection(readme))).ToList();
+        var breaches = Readmes
+            .SelectMany(readme => UnionTableBreaches(readme, UnionSection(readme)))
+            .ToList();
 
         await Assert.That(string.Join("\n", breaches)).IsEmpty();
     }
@@ -36,22 +38,52 @@ public sealed partial class DocumentationConformanceTests
     /// <param name="japanese">日本語の README の表の行の誤記</param>
     /// <returns>確認の完了</returns>
     [Test]
-    [Arguments("| No | `object` | `object?` | None | None |", "| 取らない | `object` | `object?` | なし | なし |")]
-    [Arguments("| Yes | `object?` | `object?` | TYPMOD028 (Warning, CS8655) | None |", "| 取りうる | `object?` | `object?` | TYPMOD028 (Warning, CS8655) | なし |")]
-    [Arguments("| Yes | `object` | `object?` | None | None |", "| 取りうる | `object` | `object?` | なし | なし |")]
-    [Arguments("| Yes | `object` | `object?` | TYPMOD028 (Error, CS8655) | None |", "| 取りうる | `object` | `object?` | TYPMOD028 (Error, CS8655) | なし |")]
-    [Arguments("| Yes | `object` | `object?` | TYPMOD028 (Warning, CS8509) | None |", "| 取りうる | `object` | `object?` | TYPMOD028 (Warning, CS8509) | なし |")]
-    [Arguments("| Yes | `object` | `object?` | TYPMOD028 (Warning, CS8655) | TYPMOD006 (Error, CS8510) |", "| 取りうる | `object` | `object?` | TYPMOD028 (Warning, CS8655) | TYPMOD006 (Error, CS8510) |")]
-    [Arguments("| No | `object` | `object` | TYPMOD028 (Warning, CS8655) | None |", "| 取らない | `object` | `object` | TYPMOD028 (Warning, CS8655) | なし |")]
+    [Arguments(
+        "| No | `object` | `object?` | None | None |",
+        "| 取らない | `object` | `object?` | なし | なし |"
+    )]
+    [Arguments(
+        "| Yes | `object?` | `object?` | TYPMOD028 (Warning, CS8655) | None |",
+        "| 取りうる | `object?` | `object?` | TYPMOD028 (Warning, CS8655) | なし |"
+    )]
+    [Arguments(
+        "| Yes | `object` | `object?` | None | None |",
+        "| 取りうる | `object` | `object?` | なし | なし |"
+    )]
+    [Arguments(
+        "| Yes | `object` | `object?` | TYPMOD028 (Error, CS8655) | None |",
+        "| 取りうる | `object` | `object?` | TYPMOD028 (Error, CS8655) | なし |"
+    )]
+    [Arguments(
+        "| Yes | `object` | `object?` | TYPMOD028 (Warning, CS8509) | None |",
+        "| 取りうる | `object` | `object?` | TYPMOD028 (Warning, CS8509) | なし |"
+    )]
+    [Arguments(
+        "| Yes | `object` | `object?` | TYPMOD028 (Warning, CS8655) | TYPMOD006 (Error, CS8510) |",
+        "| 取りうる | `object` | `object?` | TYPMOD028 (Warning, CS8655) | TYPMOD006 (Error, CS8510) |"
+    )]
+    [Arguments(
+        "| No | `object` | `object` | TYPMOD028 (Warning, CS8655) | None |",
+        "| 取らない | `object` | `object` | TYPMOD028 (Warning, CS8655) | なし |"
+    )]
     public async Task A_misstated_union_usage_table_is_reported(string english, string japanese)
     {
         foreach (var (readme, misstated) in new[] { (English, english), (Japanese, japanese) })
         {
             var section = UnionSection(readme);
             var key = misstated[..(misstated.IndexOf('|', 1) + 1)];
-            var line = section.Split('\n').Single(line => line.StartsWith(key, StringComparison.Ordinal));
+            var line = section
+                .Split('\n')
+                .Single(line => line.StartsWith(key, StringComparison.Ordinal));
 
-            await Assert.That(UnionTableBreaches(readme, section.Replace(line, misstated, StringComparison.Ordinal))).IsNotEmpty();
+            await Assert
+                .That(
+                    UnionTableBreaches(
+                        readme,
+                        section.Replace(line, misstated, StringComparison.Ordinal)
+                    )
+                )
+                .IsNotEmpty();
         }
     }
 
@@ -76,10 +108,20 @@ public sealed partial class DocumentationConformanceTests
         breaches.AddRange(
             ValueTypeVersions
                 .Select((version, index) => (Text: VersionText(version), Column: index + 1))
-                .Where(column => column.Column >= headings.Length || !headings[column.Column].Contains(column.Text, StringComparison.Ordinal))
-                .Select(column => $"{readme.Resource} {readme.UnionHeading}: 表の {column.Column + 1} 列目の見出しが {column.Text} でない"));
-        var listed = Rows(readme.Resource, section, UnionTableColumns, breaches).Select(row => string.Join(" | ", row)).ToList();
-        var expected = UnionCapabilities.NullMatches.Select(rule => string.Join(" | ", ExpectedUnionRow(readme, rule)));
+                .Where(column =>
+                    column.Column >= headings.Length
+                    || !headings[column.Column].Contains(column.Text, StringComparison.Ordinal)
+                )
+                .Select(column =>
+                    $"{readme.Resource} {readme.UnionHeading}: 表の {column.Column + 1} 列目の見出しが {column.Text} でない"
+                )
+        );
+        var listed = Rows(readme.Resource, section, UnionTableColumns, breaches)
+            .Select(row => string.Join(" | ", row))
+            .ToList();
+        var expected = UnionCapabilities.NullMatches.Select(rule =>
+            string.Join(" | ", ExpectedUnionRow(readme, rule))
+        );
         breaches.AddRange(SetBreaches(readme.Resource, readme.UnionHeading, listed, expected));
         return breaches;
     }
@@ -88,7 +130,10 @@ public sealed partial class DocumentationConformanceTests
     /// <param name="readme">README の読み方</param>
     /// <param name="rule">case 型が null を取りうるかごとの null の診断の決まり</param>
     /// <returns>表の欄</returns>
-    private static IEnumerable<string> ExpectedUnionRow(Readme readme, UnionCapabilities.NullMatching rule)
+    private static IEnumerable<string> ExpectedUnionRow(
+        Readme readme,
+        UnionCapabilities.NullMatching rule
+    )
     {
         var japanese = readme == Japanese;
         yield return (rule.CaseCanBeNull, japanese) switch
@@ -107,7 +152,8 @@ public sealed partial class DocumentationConformanceTests
         string DiagnosticCell(DiagnosticSpec? diagnostic) =>
             (diagnostic, japanese) switch
             {
-                ({ } spec, _) => $"{spec.Id} ({readme.Level(spec.DefaultLevel)}, {spec.LanguageCounterpart})",
+                ({ } spec, _) =>
+                    $"{spec.Id} ({readme.Level(spec.DefaultLevel)}, {spec.LanguageCounterpart})",
                 (null, true) => "なし",
                 (null, false) => "None",
             };

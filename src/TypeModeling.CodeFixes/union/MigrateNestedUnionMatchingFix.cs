@@ -42,20 +42,40 @@ public sealed class MigrateNestedUnionMatchingFix : CodeFixProvider
     /// <returns>登録の完了</returns>
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
-        var root = await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
-        var model = await context.Document.GetSemanticModelAsync(context.CancellationToken).ConfigureAwait(false);
-        if (root is null || model is null ||
-            root.FindNode(context.Span, getInnermostNodeForTie: true).FirstAncestorOrSelf<MemberAccessExpressionSyntax>() is not { Parent: { } matching } ||
-            UnionValueMatching.Of(matching, model, context.CancellationToken) is not { } match ||
-            LayeredUnionMatching.Of(matching, model, context.CancellationToken) is not { IsEmpty: false } layers)
+        var root = await context
+            .Document.GetSyntaxRootAsync(context.CancellationToken)
+            .ConfigureAwait(false);
+        var model = await context
+            .Document.GetSemanticModelAsync(context.CancellationToken)
+            .ConfigureAwait(false);
+        if (
+            root is null
+            || model is null
+            || root.FindNode(context.Span, getInnermostNodeForTie: true)
+                .FirstAncestorOrSelf<MemberAccessExpressionSyntax>()
+                is not { Parent: { } matching }
+            || UnionValueMatching.Of(matching, model, context.CancellationToken) is not { } match
+            || LayeredUnionMatching.Of(matching, model, context.CancellationToken)
+                is not { IsEmpty: false } layers
+        )
             return;
 
         context.RegisterCodeFix(
             CodeAction.Create(
                 Title,
-                cancellationToken => Task.FromResult(context.Document.WithSyntaxRoot(root.ReplaceNode(matching, Rewrite(matching, match, layers, model, cancellationToken)))),
-                EquivalenceKey),
-            context.Diagnostics);
+                cancellationToken =>
+                    Task.FromResult(
+                        context.Document.WithSyntaxRoot(
+                            root.ReplaceNode(
+                                matching,
+                                Rewrite(matching, match, layers, model, cancellationToken)
+                            )
+                        )
+                    ),
+                EquivalenceKey
+            ),
+            context.Diagnostics
+        );
     }
 
     /// <summary>層を展開した union への照合</summary>
@@ -65,14 +85,29 @@ public sealed class MigrateNestedUnionMatchingFix : CodeFixProvider
     /// <param name="model">元の tree の semantic model</param>
     /// <param name="cancellationToken">取り消しの token</param>
     /// <returns>.Value を外して層を展開した照合</returns>
-    private static SyntaxNode Rewrite(SyntaxNode matching, UnionValueMatch match, ImmutableArray<LayeredUnionMatch> layers, SemanticModel model, CancellationToken cancellationToken)
+    private static SyntaxNode Rewrite(
+        SyntaxNode matching,
+        UnionValueMatch match,
+        ImmutableArray<LayeredUnionMatch> layers,
+        SemanticModel model,
+        CancellationToken cancellationToken
+    )
     {
-        var expansion = new NestedUnionExpansion(new UnionPatternMigration(model, match.Union), layers.ToDictionary(layer => layer.Outer), model, cancellationToken);
+        var expansion = new NestedUnionExpansion(
+            new UnionPatternMigration(model, match.Union),
+            layers.ToDictionary(layer => layer.Outer),
+            model,
+            cancellationToken
+        );
         var governing = UnionPatternSyntax.WithoutValue(match.Subjects[0]);
         return matching switch
         {
-            SwitchExpressionSyntax switchExpression => expansion.Arms(switchExpression).WithGoverningExpression(governing),
-            SwitchStatementSyntax switchStatement => expansion.Sections(switchStatement).WithExpression(governing),
+            SwitchExpressionSyntax switchExpression => expansion
+                .Arms(switchExpression)
+                .WithGoverningExpression(governing),
+            SwitchStatementSyntax switchStatement => expansion
+                .Sections(switchStatement)
+                .WithExpression(governing),
             _ => matching,
         };
     }

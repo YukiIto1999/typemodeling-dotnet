@@ -21,7 +21,8 @@ public static partial class ResultAccumulation
         this Result<T1, TFailure> first,
         Result<T2, TFailure> second,
         Result<T3, TFailure> third,
-        Func<T1, T2, T3, TResult> combine)
+        Func<T1, T2, T3, TResult> combine
+    )
     {
         List<TFailure>? failures = null;
         var value1 = Take(first, ref failures);
@@ -53,7 +54,8 @@ public static partial class ResultAccumulation
         Result<T2, TFailure> second,
         Result<T3, TFailure> third,
         Result<T4, TFailure> fourth,
-        Func<T1, T2, T3, T4, TResult> combine)
+        Func<T1, T2, T3, T4, TResult> combine
+    )
     {
         List<TFailure>? failures = null;
         var value1 = Take(first, ref failures);
@@ -83,13 +85,22 @@ public static partial class ResultAccumulation
     /// 全て成功なら組み合わせた値
     /// それ以外は起きた順の全ての失敗
     /// </returns>
-    public static Result<TResult, NonEmptyList<TFailure>> Zip<TFailure, T1, T2, T3, T4, T5, TResult>(
+    public static Result<TResult, NonEmptyList<TFailure>> Zip<
+        TFailure,
+        T1,
+        T2,
+        T3,
+        T4,
+        T5,
+        TResult
+    >(
         this Result<T1, TFailure> first,
         Result<T2, TFailure> second,
         Result<T3, TFailure> third,
         Result<T4, TFailure> fourth,
         Result<T5, TFailure> fifth,
-        Func<T1, T2, T3, T4, T5, TResult> combine)
+        Func<T1, T2, T3, T4, T5, TResult> combine
+    )
     {
         List<TFailure>? failures = null;
         var value1 = Take(first, ref failures);
@@ -122,14 +133,24 @@ public static partial class ResultAccumulation
     /// 全て成功なら組み合わせた値
     /// それ以外は起きた順の全ての失敗
     /// </returns>
-    public static Result<TResult, NonEmptyList<TFailure>> Zip<TFailure, T1, T2, T3, T4, T5, T6, TResult>(
+    public static Result<TResult, NonEmptyList<TFailure>> Zip<
+        TFailure,
+        T1,
+        T2,
+        T3,
+        T4,
+        T5,
+        T6,
+        TResult
+    >(
         this Result<T1, TFailure> first,
         Result<T2, TFailure> second,
         Result<T3, TFailure> third,
         Result<T4, TFailure> fourth,
         Result<T5, TFailure> fifth,
         Result<T6, TFailure> sixth,
-        Func<T1, T2, T3, T4, T5, T6, TResult> combine)
+        Func<T1, T2, T3, T4, T5, T6, TResult> combine
+    )
     {
         List<TFailure>? failures = null;
         var value1 = Take(first, ref failures);
@@ -165,7 +186,17 @@ public static partial class ResultAccumulation
     /// 全て成功なら組み合わせた値
     /// それ以外は起きた順の全ての失敗
     /// </returns>
-    public static Result<TResult, NonEmptyList<TFailure>> Zip<TFailure, T1, T2, T3, T4, T5, T6, T7, TResult>(
+    public static Result<TResult, NonEmptyList<TFailure>> Zip<
+        TFailure,
+        T1,
+        T2,
+        T3,
+        T4,
+        T5,
+        T6,
+        T7,
+        TResult
+    >(
         this Result<T1, TFailure> first,
         Result<T2, TFailure> second,
         Result<T3, TFailure> third,
@@ -173,7 +204,8 @@ public static partial class ResultAccumulation
         Result<T5, TFailure> fifth,
         Result<T6, TFailure> sixth,
         Result<T7, TFailure> seventh,
-        Func<T1, T2, T3, T4, T5, T6, T7, TResult> combine)
+        Func<T1, T2, T3, T4, T5, T6, T7, TResult> combine
+    )
     {
         List<TFailure>? failures = null;
         var value1 = Take(first, ref failures);
@@ -184,7 +216,9 @@ public static partial class ResultAccumulation
         var value6 = Take(sixth, ref failures);
         var value7 = Take(seventh, ref failures);
         return failures is null
-            ? Result.Succeeded(combine(value1!, value2!, value3!, value4!, value5!, value6!, value7!))
+            ? Result.Succeeded(
+                combine(value1!, value2!, value3!, value4!, value5!, value6!, value7!)
+            )
             : Collected<TResult, TFailure>(failures);
     }
 
@@ -212,7 +246,18 @@ public static partial class ResultAccumulation
     /// 全て成功なら組み合わせた値
     /// それ以外は起きた順の全ての失敗
     /// </returns>
-    public static Result<TResult, NonEmptyList<TFailure>> Zip<TFailure, T1, T2, T3, T4, T5, T6, T7, T8, TResult>(
+    public static Result<TResult, NonEmptyList<TFailure>> Zip<
+        TFailure,
+        T1,
+        T2,
+        T3,
+        T4,
+        T5,
+        T6,
+        T7,
+        T8,
+        TResult
+    >(
         this Result<T1, TFailure> first,
         Result<T2, TFailure> second,
         Result<T3, TFailure> third,
@@ -221,7 +266,8 @@ public static partial class ResultAccumulation
         Result<T6, TFailure> sixth,
         Result<T7, TFailure> seventh,
         Result<T8, TFailure> eighth,
-        Func<T1, T2, T3, T4, T5, T6, T7, T8, TResult> combine)
+        Func<T1, T2, T3, T4, T5, T6, T7, T8, TResult> combine
+    )
     {
         List<TFailure>? failures = null;
         var value1 = Take(first, ref failures);
@@ -233,7 +279,9 @@ public static partial class ResultAccumulation
         var value7 = Take(seventh, ref failures);
         var value8 = Take(eighth, ref failures);
         return failures is null
-            ? Result.Succeeded(combine(value1!, value2!, value3!, value4!, value5!, value6!, value7!, value8!))
+            ? Result.Succeeded(
+                combine(value1!, value2!, value3!, value4!, value5!, value6!, value7!, value8!)
+            )
             : Collected<TResult, TFailure>(failures);
     }
 }

@@ -15,10 +15,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers"
-                      PrivateAssets="all" />
-    <PackageReference Include="SonarAnalyzer.CSharp"
-                      PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+    <PackageReference Include="SonarAnalyzer.CSharp" PrivateAssets="all" />
   </ItemGroup>
 
   <!-- 床の検査(verification.nix の checkFloor)だけでの TypeModelingFloorCompiler の版の Roslyn へのコンパイラの差し替え
@@ -33,9 +31,11 @@
     <NuGetLockFilePath>$(MSBuildThisFileDirectory)floor-locks/$(TypeModelingFloorCompiler)/$(MSBuildProjectName)/packages.lock.json</NuGetLockFilePath>
   </PropertyGroup>
   <ItemGroup Condition="'$(TypeModelingFloorCompiler)' != ''">
-    <PackageReference Include="Microsoft.Net.Compilers.Toolset"
-                      VersionOverride="$(TypeModelingFloorCompiler)"
-                      PrivateAssets="all" />
+    <PackageReference
+      Include="Microsoft.Net.Compilers.Toolset"
+      VersionOverride="$(TypeModelingFloorCompiler)"
+      PrivateAssets="all"
+    />
   </ItemGroup>
 
   <!-- 禁止 API の正本は root の BannedSymbols.txt
@@ -45,13 +45,19 @@
        局所の一覧で除いた行ごとの「// 許可: <symbol>」
        SuppressMessage と #pragma による抑止は不使用 -->
   <ItemGroup>
-    <AdditionalFiles Include="$(MSBuildProjectDirectory)/BannedSymbols.txt"
-                     Condition="Exists('$(MSBuildProjectDirectory)/BannedSymbols.txt')" />
-    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt"
-                     Condition="!Exists('$(MSBuildProjectDirectory)/BannedSymbols.txt')" />
+    <AdditionalFiles
+      Include="$(MSBuildProjectDirectory)/BannedSymbols.txt"
+      Condition="Exists('$(MSBuildProjectDirectory)/BannedSymbols.txt')"
+    />
+    <AdditionalFiles
+      Include="$(MSBuildThisFileDirectory)BannedSymbols.txt"
+      Condition="!Exists('$(MSBuildProjectDirectory)/BannedSymbols.txt')"
+    />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)SonarLint.xml" />
-    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.TypeModeling.txt"
-                     Condition="'$(MSBuildProjectName)' == 'TypeModeling'" />
+    <AdditionalFiles
+      Include="$(MSBuildThisFileDirectory)BannedSymbols.TypeModeling.txt"
+      Condition="'$(MSBuildProjectName)' == 'TypeModeling'"
+    />
   </ItemGroup>
 
   <!-- この repository の project への利用側と同じ 1 か所の取り込みでの analyzer の配布 -->
