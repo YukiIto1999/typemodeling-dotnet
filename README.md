@@ -161,6 +161,8 @@ The count is recorded for internal closed classes too, so an assembly that sees 
 A `switch` statement without a `default` section over a closed class, a closed enum, the `Value` of a union, or a C# 15 union or `closed` class handles every case, or TYPMOD033 rejects it, as F# and Rust require every `match` to be exhaustive.
 A `default` section states that the statement handles only some cases, as `_ => {}` does in Rust, and TYPMOD025 reports a `default` section that only throws while cases stay unhandled.
 The code fix of either diagnostic adds the missing sections after the last section.
+A subtype that the statement cannot name, such as a `private` nested subtype seen from outside, still arrives as a value, so it counts as an unhandled case and needs a `default` section.
+A `switch` whose patterns nest deeper or contain more subpatterns than the analysis limit is not taken as exhaustive: the statement is reported as leaving cases unhandled, and the `switch` expression keeps its CS8509.
 
 A `partial` closed class can list its cases inside itself, as F# lists the cases of a union:
 

@@ -167,6 +167,8 @@ string text = state switch
 F# と Rust が全ての `match` に網羅を求めるのと同じく、扱わない case を残す switch 文は TYPMOD033 が拒否する。
 一部の case だけを扱う意図は、Rust の `_ => {}` と同じく `default` 節で書き、`default` 節が `throw` だけで case を残す switch 文は TYPMOD025 が報告する。
 どちらの診断の code fix も、足りない節を最後の節の後に足す。
+外側から見た `private` の入れ子の派生のように文の位置から名指せない派生も値としては届くので、扱わない case に数え、`default` 節が要る。
+pattern の入れ子の深さか部分 pattern の数が判定の上限を超える `switch` は網羅したとみなさず、switch 文は扱わない case を残す文として報告し、switch 式は CS8509 を残す。
 
 `partial` の閉じた class は、F# が union の case を並べるように、case を自分の中に並べられる。
 
