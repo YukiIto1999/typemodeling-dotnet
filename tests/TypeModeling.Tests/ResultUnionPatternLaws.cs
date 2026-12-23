@@ -35,6 +35,8 @@ public sealed class ResultUnionPatternLaws
             Succeeded<int> succeeded => succeeded.Value,
             Failed<string> failed => failed.Failure.Length,
         });
+        // 残りの arm を持つ照合での未初期化の結果の送出の観測
+#pragma warning disable TYPMOD021
         _ = Expect.Throws<InvalidOperationException>(() => uninitialized switch
         {
             Succeeded<int> succeeded => succeeded.Value,
@@ -50,6 +52,7 @@ public sealed class ResultUnionPatternLaws
                     return 0;
             }
         });
+#pragma warning restore TYPMOD021
     }
 #endif
 

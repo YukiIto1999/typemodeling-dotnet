@@ -37,7 +37,7 @@ internal static class CatalogAgreement
             [
                 .. SuppressorProblems(spec, implemented, history),
             ],
-            _ => [.. BuildProblems(spec, implemented, history)],
+            { Mechanism: DiagnosticMechanism.Build } => [.. BuildProblems(spec, implemented, history)],
         };
     }
 
@@ -192,9 +192,9 @@ internal static class CatalogAgreement
         {
             (Lifecycle.Removed, null) => [],
             (Lifecycle.Removed, _) => ["廃止した build の診断が MSBuild のファイルに残る"],
-            (_, null) => ["build の診断が MSBuild のファイルに無い(未実装)"],
-            _ when tasks.All(task => task == expected) => [],
-            _ => new[]
+            (Lifecycle.Shipped or Lifecycle.Unshipped, null) => ["build の診断が MSBuild のファイルに無い(未実装)"],
+            (Lifecycle.Shipped or Lifecycle.Unshipped, _) when tasks.All(task => task == expected) => [],
+            (Lifecycle.Shipped or Lifecycle.Unshipped, _) => new[]
             {
                 $"build の診断を {string.Join(" と ", tasks.Order(StringComparer.Ordinal))} の task で出し、catalog は {expected}",
             },

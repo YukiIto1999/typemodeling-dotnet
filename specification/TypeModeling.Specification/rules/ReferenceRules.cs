@@ -124,7 +124,7 @@ public static class ReferenceRules
             Provision.ByLibrary library => library.EnforcedBy,
             Provision.ByAlternative alternative => alternative.EnforcedBy,
             Provision.Impossible { Detection: Detection.ReportedBy reported } => [reported.Diagnostic],
-            Provision.ByLanguage or Provision.Impossible => [],
+            Provision.ByLanguage or Provision.Impossible { Detection: Detection.Unwritable or Detection.RejectedByCompiler } => [],
         };
 
     private static IEnumerable<CodeFixSpec> CodeFixesUsedBy(Capability capability) =>

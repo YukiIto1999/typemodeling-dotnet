@@ -154,7 +154,8 @@ public static class CompletenessRules
                 Provision.Impossible { Detection: Detection.RejectedByCompiler rejected }
                     when rejected.DiagnosticIds.Count == 0 || !rejected.DiagnosticIds.All(IsCompilerDiagnosticId) =>
                     $"コンパイラの診断の ID [{string.Join(", ", rejected.DiagnosticIds)}] が無いか、CS と 4 桁の数字でないものがある",
-                _ => null,
+                Provision.ByLanguage or Provision.ByLibrary or Provision.ByAlternative
+                    or Provision.Impossible { Detection: Detection.Unwritable or Detection.RejectedByCompiler or Detection.ReportedBy } => null,
             };
             if (missing is not null)
             {
@@ -228,6 +229,7 @@ internal static class Forms
         {
             Provision.Impossible { Detection: Detection.RejectedByCompiler rejected } => rejected.Attempted,
             Provision.Impossible { Detection: Detection.ReportedBy reported } => reported.Attempted,
-            _ => null,
+            Provision.ByLanguage or Provision.ByLibrary or Provision.ByAlternative
+                or Provision.Impossible { Detection: Detection.Unwritable } => null,
         };
 }

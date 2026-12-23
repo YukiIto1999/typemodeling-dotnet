@@ -5,6 +5,8 @@ dotnet_diagnostic.S104.severity = error
 dotnet_diagnostic.S138.severity = error
 dotnet_diagnostic.S134.severity = error
 dotnet_diagnostic.S3776.severity = error
+# 所有する閉じた型への switch の残りの arm の禁止（後から足す case の取りこぼしの防止）
+dotnet_diagnostic.TYPMOD021.severity = error
 # コメントの要否の判断はレビューの担当
 # 書いたコメントの形の検査は GenerateDocumentationFile の他の診断の担当
 dotnet_diagnostic.CS1591.severity = none

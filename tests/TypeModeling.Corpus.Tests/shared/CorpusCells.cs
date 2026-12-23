@@ -287,6 +287,7 @@ internal static class CorpusCells
         {
             Provision.Impossible { Detection: Detection.RejectedByCompiler rejected } => (rejected.Attempted, new CellExpectation.Rejected(rejected.DiagnosticIds)),
             Provision.Impossible { Detection: Detection.ReportedBy reported } => (reported.Attempted, new CellExpectation.Reported(reported.Diagnostic.Id)),
-            _ => (null, null),
+            Provision.ByLanguage or Provision.ByLibrary or Provision.ByAlternative
+                or Provision.Impossible { Detection: Detection.Unwritable } => (null, null),
         };
 }
