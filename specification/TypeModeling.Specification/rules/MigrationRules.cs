@@ -19,7 +19,7 @@ public static class MigrationRules
             $"{upgrade.Before} の形 {before.Id} から {upgrade.After} の形 {after.Id} への移行が無い"
         );
 
-    /// <summary>帯の形と廃止を予告中の形は、移行を辿って、同じ実行時の C# 15 の形に着く</summary>
+    /// <summary>帯の形と撤去した形は、移行を辿って、同じ実行時の C# 15 の形に着く</summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
     public static IEnumerable<Violation> FormsReachTheNewestForm(SpecificationModel model) =>
@@ -36,8 +36,8 @@ public static class MigrationRules
         );
 
     /// <summary>
-    /// 移行は帯の形か廃止を予告中の形を結び、自分自身へ移らず、重ならず、
-    /// 廃止を予告中の形は帯に現れず、その移行の code fix は予告の診断を直す
+    /// 移行は帯の形か撤去した形を結び、自分自身へ移らず、重ならず、
+    /// 撤去した形は帯に現れず、その診断は既定で Error で、その移行の code fix はその診断を直す
     /// </summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
@@ -53,7 +53,7 @@ public static class MigrationRules
 
         foreach (var migration in migrations.Where(migration => !known.Contains(migration.From.Id) || !bandForms.Contains(migration.To.Id) || migration.From.Id == migration.To.Id))
         {
-            yield return Broken(capability, $"移行 {migration.From.Id} → {migration.To.Id} が帯の形か廃止を予告中の形を結ばない");
+            yield return Broken(capability, $"移行 {migration.From.Id} → {migration.To.Id} が帯の形か撤去した形を結ばない");
         }
 
         var duplicates = migrations.GroupBy(migration => (From: migration.From.Id, To: migration.To.Id)).Where(group => group.Count() > 1).Select(group => group.Key);
@@ -63,11 +63,14 @@ public static class MigrationRules
         }
 
         var malformed = capability.RetiredForms.Where(retired =>
-            bandForms.Contains(retired.Migration.From.Id) || CompletenessRules.Blank(retired.Since) || !retired.Migration.Fix.Fixes.Contains(retired.Notice)
+            bandForms.Contains(retired.Migration.From.Id) ||
+            CompletenessRules.Blank(retired.Removed) ||
+            retired.Diagnostic.DefaultLevel != DiagnosticLevel.Error ||
+            !retired.Migration.Fix.Fixes.Contains(retired.Diagnostic)
         );
         foreach (var retired in malformed)
         {
-            yield return Broken(capability, $"廃止を予告中の形 {retired.Migration.From.Id} が帯に現れるか、予告の版が無いか、code fix が予告の診断を直さない");
+            yield return Broken(capability, $"撤去した形 {retired.Migration.From.Id} が帯に現れるか、撤去の版が無いか、診断が Error でないか、code fix が診断を直さない");
         }
     }
 

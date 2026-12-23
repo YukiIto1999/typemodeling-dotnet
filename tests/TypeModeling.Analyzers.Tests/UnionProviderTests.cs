@@ -143,15 +143,15 @@ public sealed class UnionProviderTests
             [Union]
             public readonly partial struct Pet
             {
-                public partial Pet(Cat value);
-                public partial Pet(Missing value);
+                partial void Case(Cat value);
+                partial void Case(Missing value);
             }
 
             [Union]
             public readonly partial struct Animal
             {
-                public partial Animal(Cat value);
-                public partial Animal(Dog value);
+                partial void Case(Cat value);
+                partial void Case(Dog value);
             }
 
             internal static class Use

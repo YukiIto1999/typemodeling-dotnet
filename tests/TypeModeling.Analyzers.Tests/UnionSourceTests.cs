@@ -27,8 +27,8 @@ public sealed class UnionSourceTests
             [Union]
             public readonly partial struct Pet
             {
-                public partial Pet(Cat value);
-                public partial Pet(in Dog? @event);
+                partial void Case(Cat value);
+                partial void Case(in Dog? @event);
             }
         }
         """;
@@ -52,12 +52,12 @@ public sealed class UnionSourceTests
                 /// <summary>case の値を持つ union の構築</summary>
                 /// <param name="value">union が持つ case の値</param>
                 [global::System.Runtime.CompilerServices.CompilerGenerated]
-                public partial Pet(global::Probe.Cat value) => this.Value = value;
+                public Pet(global::Probe.Cat value) => this.Value = value;
 
                 /// <summary>case の値を持つ union の構築</summary>
                 /// <param name="event">union が持つ case の値</param>
                 [global::System.Runtime.CompilerServices.CompilerGenerated]
-                public partial Pet(in global::Probe.Dog? @event) => this.Value = @event;
+                public Pet(in global::Probe.Dog? @event) => this.Value = @event;
 
                 /// <summary>C# 15 の union 変換に当たる case の値からの暗黙の変換</summary>
                 /// <param name="value">union が持つ case の値</param>
@@ -89,7 +89,7 @@ public sealed class UnionSourceTests
                         [Union]
                         public readonly partial struct Pet
                         {
-                            public partial Pet(Cat value);
+                            partial void Case(Cat value);
                         }
                     }
                 }
@@ -107,7 +107,7 @@ public sealed class UnionSourceTests
     {
         var generated = GeneratedSource(Nested, LanguageVersion.Preview);
 
-        await Assert.That(generated).Contains("public partial Pet(global::Probe.Cat value) => this.Value = value;");
+        await Assert.That(generated).Contains("public Pet(global::Probe.Cat value) => this.Value = value;");
         await Assert.That(generated).DoesNotContain("implicit operator");
     }
 
@@ -119,7 +119,7 @@ public sealed class UnionSourceTests
             [Union]
             public readonly partial struct Box<T>
             {
-                public partial Box(T value);
+                partial void Case(T value);
             }
             """);
 
@@ -129,7 +129,7 @@ public sealed class UnionSourceTests
 
     /// <summary>case 型が null を取りうる場合だけの、nullable な Value</summary>
     /// <param name="declaration">union 宣言の型の名前と制約</param>
-    /// <param name="cases">union 構築子の引数</param>
+    /// <param name="cases">partial void Case の引数</param>
     /// <param name="value">期待する Value の宣言</param>
     [Test]
     [Arguments("Box", "Cat value|Dog value", "public object Value { get; }")]
@@ -141,13 +141,12 @@ public sealed class UnionSourceTests
     [Arguments("Box<T> where T : struct", "T value", "public object Value { get; }")]
     public async Task Value_is_nullable_only_when_a_case_can_be_null(string declaration, string cases, string value)
     {
-        var name = new string([.. declaration.TakeWhile(char.IsLetter)]);
-        var constructors = cases.Split('|').Aggregate("", (text, parameter) => text + $"public partial {name}({parameter});\n");
+        var declarations = cases.Split('|').Aggregate("", (text, parameter) => text + $"partial void Case({parameter});\n");
         var generated = GeneratedSource(Cases + $$"""
             [Union]
             public readonly partial struct {{declaration}}
             {
-                {{constructors}}
+                {{declarations}}
             }
             """);
 

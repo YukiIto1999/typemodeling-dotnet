@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
@@ -22,11 +23,8 @@ internal static class UnionDeclarationSource
     /// <remarks>出力は C# 7.3 で compile できる構文に限り、nullable の注釈は C# 8 以上でだけ書く</remarks>
     internal static GeneratedSource? Build(INamedTypeSymbol type, TypeDeclarationSyntax declaration)
     {
-        var constructors = UnionDeclarationShape.CaseConstructors(type)
-            .Where(constructor => constructor.PartialImplementationPart is null)
-            .ToArray();
         var methods = UnionDeclarationShape.CaseMethods(type);
-        if ((constructors.Length == 0 && methods.IsEmpty) || !AllContainersArePartial(type))
+        if (methods.IsEmpty || !AllContainersArePartial(type))
             return null;
 
         var tree = declaration.SyntaxTree;
@@ -38,7 +36,7 @@ internal static class UnionDeclarationSource
 
         var depth = AppendOpening(builder, type);
         builder.AppendLine($"partial {Keyword(type)} {Name(type)} : global::System.Runtime.CompilerServices.IUnion").AppendLine("{");
-        AppendMembers(builder, type, [.. constructors, .. methods], new(CSharp15.HasUnions(tree), annotations));
+        AppendMembers(builder, type, methods, new(CSharp15.HasUnions(tree), annotations));
         builder.AppendLine("}");
         AppendClosing(builder, depth);
         return new GeneratedSource(HintName(type, ".Union.g.cs"), builder.ToString());
@@ -47,10 +45,10 @@ internal static class UnionDeclarationSource
     /// <summary>Value、union 構築子、暗黙の変換の追記</summary>
     /// <param name="builder">source の書き込み先</param>
     /// <param name="type">union 型</param>
-    /// <param name="declarations">case 型を宣言する、実装の無い partial コンストラクタか partial void Case</param>
+    /// <param name="declarations">case 型を宣言する partial void Case</param>
     /// <param name="language">union 型を宣言する tree の言語版の機能</param>
-    /// <remarks>partial コンストラクタには実装を足し、Case には同じ引数の公開のコンストラクタを足す</remarks>
-    private static void AppendMembers(StringBuilder builder, INamedTypeSymbol type, IMethodSymbol[] declarations, LanguageFeatures language)
+    /// <remarks>Case ごとに同じ引数の公開のコンストラクタを足す</remarks>
+    private static void AppendMembers(StringBuilder builder, INamedTypeSymbol type, ImmutableArray<IMethodSymbol> declarations, LanguageFeatures language)
     {
         var caseTypes = declarations.Select(declaration => declaration.Parameters[0].Type).ToArray();
         var valueType = language.NullableAnnotations && caseTypes.Any(UnionTypeSet.CanBeNull) ? "object?" : "object";
@@ -60,12 +58,11 @@ internal static class UnionDeclarationSource
         {
             var parameter = declaration.Parameters[0];
             var modifier = parameter.RefKind == RefKind.In ? "in " : "";
-            var head = declaration.MethodKind == MethodKind.Constructor ? $"{Accessibility(declaration)} partial" : "public";
             builder.AppendLine();
             builder.AppendLine("    /// <summary>case の値を持つ union の構築</summary>");
             builder.AppendLine($"    /// <param name=\"{parameter.Name}\">union が持つ case の値</param>");
             builder.AppendLine("    [global::System.Runtime.CompilerServices.CompilerGenerated]");
-            builder.AppendLine($"    {head} {Escape(type.Name)}({modifier}{parameter.Type.ToDisplayString(ParameterTypeFormat)} {Escape(parameter.Name)}) => this.Value = {Escape(parameter.Name)};");
+            builder.AppendLine($"    public {Escape(type.Name)}({modifier}{parameter.Type.ToDisplayString(ParameterTypeFormat)} {Escape(parameter.Name)}) => this.Value = {Escape(parameter.Name)};");
         }
 
         if (language.Unions)
@@ -92,11 +89,6 @@ internal static class UnionDeclarationSource
         !union.GetMembers(WellKnownMemberNames.ImplicitConversionName)
             .OfType<IMethodSymbol>()
             .Any(conversion => SymbolEqualityComparer.Default.Equals(conversion.Parameters[0].Type, caseType));
-
-    /// <summary>コンストラクタの宣言のアクセシビリティ</summary>
-    /// <param name="constructor">コンストラクタ</param>
-    /// <returns>宣言に書くアクセシビリティの keyword</returns>
-    private static string Accessibility(IMethodSymbol constructor) => SyntaxFacts.GetText(constructor.DeclaredAccessibility);
 }
 
 /// <summary>生成する source が使える言語の機能</summary>

@@ -42,7 +42,7 @@ public sealed partial class DiagnosticContractTests
         AssertDiagnostics(
             new UnionPartialConstructorFormAnalyzer(),
             [
-                "TYPMOD304 | Warning | 廃止を予告中の partial コンストラクタの union 宣言の形 | partial コンストラクタで case 型 '{0}' を宣言する形は 0.6.0 から廃止を予告中で、次の minor の版で消える。partial void Case の宣言に書き換える。",
+                "TYPMOD304 | Error | 撤去した partial コンストラクタの union 宣言の形 | partial コンストラクタで case 型 '{0}' を宣言する形は 0.6.0 で撤去した。partial void Case の宣言に書き換える。",
             ]
         );
 
@@ -52,7 +52,7 @@ public sealed partial class DiagnosticContractTests
         AssertDiagnostics(
             new ValueObjectRecordFormAnalyzer(),
             [
-                "TYPMOD305 | Warning | 廃止を予告中の [ValueObject<T>] の record の値オブジェクトの形 | [ValueObject<T>] の record で値オブジェクト '{0}' を宣言する形は 0.6.0 から廃止を予告中で、次の minor の版で消える。[ValueObject] の sealed partial class に書き換える。",
+                "TYPMOD305 | Error | 撤去した [ValueObject<T>] の record の値オブジェクトの形 | [ValueObject<T>] の record で値オブジェクト '{0}' を宣言する形は 0.6.0 で撤去した。[ValueObject] の sealed partial class に書き換える。",
             ]
         );
 

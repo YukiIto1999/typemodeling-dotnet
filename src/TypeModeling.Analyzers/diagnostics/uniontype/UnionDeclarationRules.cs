@@ -61,8 +61,8 @@ internal static class UnionDeclarationRules
         IFieldSymbol { IsStatic: false } => UnionTypeRules.InstanceField,
         IEventSymbol { IsStatic: false } @event when (@event.PartialImplementationPart ?? @event).AddMethod is { IsImplicitlyDeclared: true } =>
             UnionTypeRules.InstanceField,
-        IMethodSymbol { MethodKind: MethodKind.Constructor, IsImplicitlyDeclared: false } constructor
-            when !UnionDeclarationShape.IsCaseConstructor(constructor) => ConstructorViolation(constructor, cancellationToken),
+        IMethodSymbol { MethodKind: MethodKind.Constructor, IsImplicitlyDeclared: false } constructor =>
+            ConstructorViolation(constructor, cancellationToken),
         _ => null,
     };
 

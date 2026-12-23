@@ -8,18 +8,12 @@ namespace TypeModeling.Analyzers.Generation.Union;
 /// <summary>C# 15 の union 宣言に当たる、case 型を並べた [Union] の partial struct の形</summary>
 /// <remarks>
 /// <c>union Pet(Cat, Dog);</c> は <c>[Union] partial struct Pet</c> に <c>partial void Case(Cat value);</c> を並べた形(C# 7.3 から)に対応する。
-/// partial コンストラクタ <c>public partial Pet(Cat value);</c> を並べた形(C# 14 だけ)は廃止を予告中で、同じく生成する
+/// partial コンストラクタ <c>public partial Pet(Cat value);</c> を並べた形は 0.6.0 で撤去し、生成しない
 /// </remarks>
 internal static class UnionDeclarationShape
 {
     /// <summary>case 型を宣言する partial method の名前</summary>
     private const string CaseMethodName = "Case";
-
-    /// <summary>実装を持たない partial コンストラクタの宣言</summary>
-    /// <param name="type">union 型</param>
-    /// <returns>case 型を宣言する partial コンストラクタ</returns>
-    internal static ImmutableArray<IMethodSymbol> CaseConstructors(INamedTypeSymbol type) =>
-        [.. type.InstanceConstructors.Where(IsCaseConstructor)];
 
     /// <summary>case 型を宣言する partial method の宣言</summary>
     /// <param name="type">union 型</param>
@@ -29,15 +23,15 @@ internal static class UnionDeclarationShape
 
     /// <summary>union 宣言の形かの判定</summary>
     /// <param name="type">判定対象の union 型</param>
-    /// <returns>case 型を宣言する partial method か partial コンストラクタを持つ場合に true</returns>
-    internal static bool IsDeclaration(INamedTypeSymbol type) =>
-        !CaseMethods(type).IsEmpty || type.InstanceConstructors.Any(IsCaseConstructor);
+    /// <returns>case 型を宣言する partial method を持つ場合に true</returns>
+    internal static bool IsDeclaration(INamedTypeSymbol type) => !CaseMethods(type).IsEmpty;
 
-    /// <summary>case 型を宣言する partial コンストラクタかの判定</summary>
-    /// <param name="constructor">判定対象のコンストラクタ</param>
-    /// <returns>引数を一つだけ持つ partial の宣言なら true</returns>
-    internal static bool IsCaseConstructor(IMethodSymbol constructor) =>
-        constructor is { Parameters.Length: 1, IsPartialDefinition: true };
+    /// <summary>値型の case を持つかの判定</summary>
+    /// <param name="type">union 型</param>
+    /// <returns>case 型のどれかが参照型と定まらない(値型、Nullable、class 制約の無い型引数)場合に true</returns>
+    /// <remarks>生成の形は値型の case を boxing せずに持つが、C# 15 の union 宣言は object 一つに boxing する</remarks>
+    internal static bool HasValueTypeCase(INamedTypeSymbol type) =>
+        CaseMethods(type).Any(method => !method.Parameters[0].Type.IsReferenceType);
 
     /// <summary>nullable の注釈を書ける版かの判定</summary>
     /// <param name="tree">union 型を宣言する tree</param>

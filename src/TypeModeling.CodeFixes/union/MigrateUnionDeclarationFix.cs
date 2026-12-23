@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Composition;
 using System.Linq;
@@ -15,7 +16,8 @@ namespace TypeModeling.CodeFixes.Union;
 /// <remarks>
 /// <c>[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }</c> を
 /// <c>public partial union Pet(Cat, Dog);</c> にする。修飾子、他の属性、文書化の comment、他の member を保ち、
-/// 他の partial の宣言も union の宣言にする(struct と union の partial の宣言は混ぜられない)
+/// 他の partial の宣言も union の宣言にする(struct と union の partial の宣言は混ぜられない)。
+/// Case を複数の partial の宣言(別の文書を含む)に分けた型は、最初の Case を持つ宣言に全ての case 型を順に並べ、他の宣言の Case を消す
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(MigrateUnionDeclarationFix)), Shared]
 public sealed class MigrateUnionDeclarationFix : CodeFixProvider
@@ -54,8 +56,8 @@ public sealed class MigrateUnionDeclarationFix : CodeFixProvider
     /// <summary>型の全ての partial の宣言を union の宣言に書き換えた solution</summary>
     /// <param name="solution">書き換える前の solution</param>
     /// <param name="type">書き換える型</param>
-    /// <param name="caseDeclaration">Case の宣言を持つ partial の宣言</param>
-    /// <param name="cases">Case の宣言</param>
+    /// <param name="caseDeclaration">case 型の並びを置く partial の宣言</param>
+    /// <param name="cases">全ての partial の宣言の Case の宣言</param>
     /// <param name="cancellationToken">取り消しの token</param>
     /// <returns>書き換えた solution</returns>
     /// <remarks>generator の生成した宣言は文書を持たず、[Union] を外すと生成されなくなるので書き換えない</remarks>
@@ -70,19 +72,28 @@ public sealed class MigrateUnionDeclarationFix : CodeFixProvider
             .Select(reference => reference.GetSyntax(cancellationToken))
             .OfType<TypeDeclarationSyntax>()
             .GroupBy(declaration => declaration.SyntaxTree);
-        var migrated = solution;
+        var documents = new List<(Document Document, IGrouping<SyntaxTree, TypeDeclarationSyntax> Declarations)>();
+        var models = new Dictionary<SyntaxTree, SemanticModel>();
         foreach (var declarations in trees)
         {
             if (solution.GetDocument(declarations.Key) is not { } document || document is SourceGeneratedDocument)
                 continue;
 
-            var model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
+            documents.Add((document, declarations));
+            models[declarations.Key] = (await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false))!;
+        }
+
+        var caseList = UnionDeclarationEdits.CaseList(cases, caseDeclaration, models);
+        var migrated = solution;
+        foreach (var (document, declarations) in documents)
+        {
             var text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
             var changes = declarations
                 .SelectMany(declaration => UnionDeclarationEdits.Changes(
                     declaration,
-                    declaration.SyntaxTree == caseDeclaration.SyntaxTree && declaration.Span == caseDeclaration.Span ? cases : [],
-                    model!,
+                    [.. cases.Where(method => Same(method.Parent!, declaration))],
+                    Same(declaration, caseDeclaration) ? caseList : null,
+                    models[declarations.Key],
                     cancellationToken))
                 .OrderBy(change => change.Span.Start);
             migrated = migrated.WithDocumentText(document.Id, text.WithChanges(changes));
@@ -90,4 +101,10 @@ public sealed class MigrateUnionDeclarationFix : CodeFixProvider
 
         return migrated;
     }
+
+    /// <summary>同じ宣言かの判定</summary>
+    /// <param name="left">宣言</param>
+    /// <param name="right">宣言</param>
+    /// <returns>同じ tree の同じ範囲なら true</returns>
+    private static bool Same(SyntaxNode left, SyntaxNode right) => left.SyntaxTree == right.SyntaxTree && left.Span == right.Span;
 }

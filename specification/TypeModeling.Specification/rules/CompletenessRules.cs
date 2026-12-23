@@ -191,7 +191,7 @@ public static class CompletenessRules
 /// <summary>能力が持つ形</summary>
 internal static class Forms
 {
-    /// <summary>帯、提供できない帯で書こうとした形、移行、廃止の予告、予定に現れる全ての形</summary>
+    /// <summary>帯、提供できない帯で書こうとした形、移行、撤去した形、予定に現れる全ての形</summary>
     /// <param name="capability">能力</param>
     /// <returns>形の列(重なりを含む)</returns>
     public static IEnumerable<Form> Of(Capability capability) =>

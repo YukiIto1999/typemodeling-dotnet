@@ -469,7 +469,7 @@ Warning の診断は、0.6.0 で廃止を予告し次の minor 版で取り除�
 
 | ID | 言語の版 | 前 | 後 |
 |---|---|---|---|
-| TYPMOD304 | C# 7.3 | `public partial Pet(Cat value);` を持つ `[Union]` | `partial void Case(Cat value);` |
+| TYPMOD304 | C# 7.3 | `public partial Pet(Cat value);` を持つ `[Union]`(`partial void Case(Dog value);` との混在や、`[JsonConstructor]` のようにコンストラクタにだけ付く属性を含む) | `partial void Case(Cat value);`。そのような属性を持つ型は、`Case` の宣言を含む全ての case を `public Pet(Cat value) => this.Value = value;` のような公開のコンストラクタ(C# 15 より前では case ごとの暗黙の変換を伴う)にし、`public object? Value { get; }` と `IUnion` を持つ custom union になる |
 | TYPMOD305 | C# 7.3 | `Guid` を返す private の `Parse` を持つ `[ValueObject<Guid>] public sealed partial record OrderId` | `OrderId` を返す public の `Parse` を持つ `[ValueObject] public sealed partial class OrderId`。`Create` の呼び出しは `Parse` の呼び出しになる |
 | TYPMOD325 | C# 9 | get だけの property とコンストラクタを持つ `[Equatable] public sealed partial class Line` | `public sealed record Line(string Code, int Quantity);`。`line.WithQuantity(2)` は `line with { Quantity = 2 }` になる |
 | TYPMOD301 | C# 15 | `[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }` | `public partial union Pet(Cat, Dog);` |

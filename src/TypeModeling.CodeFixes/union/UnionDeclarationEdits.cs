@@ -20,15 +20,25 @@ internal static class UnionDeclarationEdits
     private static readonly SymbolDisplayFormat CaseTypeFormat = SymbolDisplayFormat.MinimallyQualifiedFormat
         .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
+    /// <summary>case 型の並び</summary>
+    /// <param name="cases">全ての partial の宣言の Case の宣言(case 型の順)</param>
+    /// <param name="declaration">case 型の並びを置く partial の宣言</param>
+    /// <param name="models">文書の tree ごとの semantic model</param>
+    /// <returns>括弧で囲んだ case 型の並び</returns>
+    internal static string CaseList(ImmutableArray<MethodDeclarationSyntax> cases, TypeDeclarationSyntax declaration, IReadOnlyDictionary<SyntaxTree, SemanticModel> models) =>
+        "(" + string.Join(", ", cases.Select(method => CaseType(method, models[method.SyntaxTree], declaration, models[declaration.SyntaxTree]))) + ")";
+
     /// <summary>一つの partial の宣言の変更</summary>
     /// <param name="declaration">partial struct の宣言</param>
-    /// <param name="cases">宣言が持つ Case の宣言。他の partial の宣言なら空</param>
+    /// <param name="cases">宣言が持つ Case の宣言</param>
+    /// <param name="caseList">宣言に置く case 型の並び。他の partial の宣言に置くなら null</param>
     /// <param name="model">宣言の文書の semantic model</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>[Union] を外し、struct を union にし、Case の宣言を case 型の並びにする変更</returns>
+    /// <returns>[Union] を外し、struct を union にし、Case の宣言を消して case 型の並びを置く変更</returns>
     internal static IEnumerable<TextChange> Changes(
         TypeDeclarationSyntax declaration,
         ImmutableArray<MethodDeclarationSyntax> cases,
+        string? caseList,
         SemanticModel model,
         CancellationToken cancellationToken)
     {
@@ -37,7 +47,7 @@ internal static class UnionDeclarationEdits
             .Where(attribute => model.GetSymbolInfo(attribute, cancellationToken).Symbol?.ContainingType?.ToDisplayString() == UnionTypeSet.UnionAttributeMetadataName)
             .Select(AttributeRemoval);
         var keyword = new TextChange(declaration.Keyword.Span, "union");
-        return unionAttributes.Append(keyword).Concat(cases.IsEmpty ? [] : CaseChanges(declaration, cases, model));
+        return unionAttributes.Append(keyword).Concat(CaseChanges(declaration, cases, caseList));
     }
 
     /// <summary>[Union] の属性を消す変更</summary>
@@ -61,21 +71,22 @@ internal static class UnionDeclarationEdits
         return new TextChange(TextSpan.FromBounds(list.Span.Start, end), string.Empty);
     }
 
-    /// <summary>Case の宣言を、名前の後の case 型の並びにする変更</summary>
-    /// <param name="declaration">Case の宣言を持つ partial の宣言</param>
-    /// <param name="cases">Case の宣言</param>
-    /// <param name="model">宣言の文書の semantic model</param>
-    /// <returns>case 型の並びの挿入、Case の宣言の削除、本体が空になるなら本体を ; にする変更</returns>
-    private static IEnumerable<TextChange> CaseChanges(TypeDeclarationSyntax declaration, ImmutableArray<MethodDeclarationSyntax> cases, SemanticModel model)
+    /// <summary>Case の宣言を消し、名前の後に case 型の並びを置く変更</summary>
+    /// <param name="declaration">partial の宣言</param>
+    /// <param name="cases">宣言が持つ Case の宣言</param>
+    /// <param name="caseList">宣言に置く case 型の並び。他の partial の宣言に置くなら null</param>
+    /// <returns>case 型の並びの挿入、Case の宣言の削除、並びを置く宣言の本体が空になるなら本体を ; にする変更</returns>
+    /// <remarks>並びを置かない宣言は本体が空になっても波括弧を保つ</remarks>
+    private static IEnumerable<TextChange> CaseChanges(TypeDeclarationSyntax declaration, ImmutableArray<MethodDeclarationSyntax> cases, string? caseList)
     {
-        var caseList = "(" + string.Join(", ", cases.Select(method => CaseType(method, declaration, model))) + ")";
         var at = declaration.TypeParameterList?.Span.End ?? declaration.Identifier.Span.End;
         var kept = declaration.Members.Where(member => !cases.Any(method => method.Span == member.Span)).ToArray();
-        if (kept.Length == 0 && !KeepsBody(declaration, cases))
+        if (caseList is not null && kept.Length == 0 && !KeepsBody(declaration, cases))
             return BodyRemoval(declaration, at, caseList);
 
         var removals = cases.Select(method => new TextChange(TextSpan.FromBounds(RemovalStart(method), method.FullSpan.End), string.Empty));
-        return removals.Prepend(new TextChange(new TextSpan(at, 0), caseList)).Concat(LeadingBlankLines(declaration, kept));
+        var insertion = caseList is null ? [] : new[] { new TextChange(new TextSpan(at, 0), caseList) };
+        return insertion.Concat(removals).Concat(cases.IsEmpty ? [] : LeadingBlankLines(declaration, kept));
     }
 
     /// <summary>空になった本体を ; にする変更</summary>
@@ -123,13 +134,14 @@ internal static class UnionDeclarationEdits
 
     /// <summary>case 型の並びに書く型</summary>
     /// <param name="method">Case の宣言</param>
-    /// <param name="declaration">Case の宣言を持つ partial の宣言</param>
-    /// <param name="model">宣言の文書の semantic model</param>
-    /// <returns>Case の引数の型の書き方。宣言の頭(型の member が見えない)で別の型を指すなら、そこで指せる書き方</returns>
-    private static string CaseType(MethodDeclarationSyntax method, TypeDeclarationSyntax declaration, SemanticModel model)
+    /// <param name="methodModel">Case の宣言の文書の semantic model</param>
+    /// <param name="declaration">case 型の並びを置く partial の宣言</param>
+    /// <param name="model">並びを置く宣言の文書の semantic model</param>
+    /// <returns>Case の引数の型の書き方。並びを置く宣言の頭(型の member が見えない)で別の型を指すなら、そこで指せる書き方</returns>
+    private static string CaseType(MethodDeclarationSyntax method, SemanticModel methodModel, TypeDeclarationSyntax declaration, SemanticModel model)
     {
         var syntax = method.ParameterList.Parameters[0].Type!;
-        var type = model.GetTypeInfo(syntax).Type;
+        var type = methodModel.GetTypeInfo(syntax).Type;
         var position = declaration.Identifier.SpanStart;
         var bound = model.GetSpeculativeTypeInfo(position, syntax, SpeculativeBindingOption.BindAsTypeOrNamespace).Type;
         return type is null || SymbolEqualityComparer.Default.Equals(type, bound) ? syntax.ToString() : type.ToMinimalDisplayString(model, position, CaseTypeFormat);

@@ -40,7 +40,7 @@ public static partial class UnionCapabilities
         Semantics =
             "union の宣言は case 型の列を持つ struct で、case 型ごとの公開のコンストラクタ、object? の Value、IUnion の実装を持ち、本体に member を足せる。case 型は object に変換できる任意の型で、重なり、入れ子、null を許す。",
         Bands = [Spans.Between(CSharp73, CSharp14, Library(CaseForm)), Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(UnionForm))],
-        Migrations = [new(CaseForm, UnionForm, CodeFixes.MigrateUnionDeclaration)],
+        Migrations = [ToUnionForm],
         RetiredForms =
         [
             new(
@@ -77,7 +77,7 @@ public static partial class UnionCapabilities
             ),
             Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(UnionForm)),
         ],
-        Migrations = [new(CaseForm, UnionForm, CodeFixes.MigrateUnionDeclaration)],
+        Migrations = [ToUnionForm],
         Verifications = [Verification.Corpus],
     };
 
@@ -89,6 +89,13 @@ public static partial class UnionCapabilities
         );
 
     private static Form UnionForm => new("UnionDeclaration", "public union Pet(Cat, Dog);", CSharp15);
+
+    private static Migration ToUnionForm =>
+        new(CaseForm, UnionForm, CodeFixes.MigrateUnionDeclaration)
+        {
+            Excludes =
+                "値型(Nullable<T> と class 制約の無い型引数を含む)の case を持つ型。生成の形は値型の case を boxing せずに持ち、union の宣言は Value の object 一つに boxing するので、C# 15 でも生成の形が最終形",
+        };
 
     private static Form ConstructorForm => new("PartialConstructorDeclaration", "[Union] public partial struct Pet { public partial Pet(Cat value); public partial Pet(Dog value); }", CSharp14);
 

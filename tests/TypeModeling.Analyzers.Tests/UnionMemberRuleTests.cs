@@ -27,7 +27,7 @@ public sealed class UnionMemberRuleTests
             [Union]
             public readonly partial struct Pet
             {
-                public partial Pet(Cat value);
+                partial void Case(Cat value);
                 {{member}}
             }
             """);
@@ -47,8 +47,8 @@ public sealed class UnionMemberRuleTests
             {
                 public const int Legs = 4;
                 public static int Count { get; }
-                public partial Pet(Cat value);
-                public partial Pet(Dog value);
+                partial void Case(Cat value);
+                partial void Case(Dog value);
                 public int Computed => 1;
                 public int Accessor { get => 1; }
                 public int Block { get { return 1; } }
@@ -75,7 +75,7 @@ public sealed class UnionMemberRuleTests
             [Union]
             public readonly partial struct Pet : Pet.IUnionMembers
             {
-                public partial Pet(Cat value);
+                partial void Case(Cat value);
 
                 public interface IUnionMembers;
             }
@@ -101,7 +101,7 @@ public sealed class UnionMemberRuleTests
                     [Union]
                     public readonly partial struct Pet
                     {
-                        public partial Pet(Cat value);
+                        partial void Case(Cat value);
                     }
                 }
             }

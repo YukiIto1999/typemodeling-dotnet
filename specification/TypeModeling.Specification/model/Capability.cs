@@ -31,7 +31,7 @@ public sealed record Capability(string Id)
     /// <summary>形が変わる帯の境界ごとの移行</summary>
     public IReadOnlyList<Migration> Migrations { get; init; } = [];
 
-    /// <summary>廃止を予告中の形。予告の診断と移行の code fix を持つ</summary>
+    /// <summary>撤去した形。位置を示す Error の診断と移行の code fix を持つ</summary>
     public IReadOnlyList<RetiredForm> RetiredForms { get; init; } = [];
 
     /// <summary>能力の診断を直す code fix(移行の code fix を除く)</summary>
@@ -128,14 +128,18 @@ public abstract record Detection
 /// <param name="From">移す前の形</param>
 /// <param name="To">移した後の形</param>
 /// <param name="Fix">書き換えを行う code fix</param>
-public sealed record Migration(Form From, Form To, CodeFixSpec Fix);
+public sealed record Migration(Form From, Form To, CodeFixSpec Fix)
+{
+    /// <summary>From の形のうち書き換えない形と、From の形が最終形である理由。全てを書き換えるなら null</summary>
+    public string? Excludes { get; init; }
+}
 
-/// <summary>廃止を予告中の形</summary>
-/// <remarks>予告は一つの minor の版の間続け、次の minor で形と診断を消す</remarks>
-/// <param name="Migration">廃止する形から帯の形への移行</param>
-/// <param name="Notice">予告の診断</param>
-/// <param name="Since">予告を始めた版</param>
-public sealed record RetiredForm(Migration Migration, DiagnosticSpec Notice, string Since);
+/// <summary>撤去した形</summary>
+/// <remarks>generator は撤去した形から生成せず、Error の診断が宣言の位置を示し、移行の code fix が帯の形へ書き換える</remarks>
+/// <param name="Migration">撤去した形から帯の形への移行</param>
+/// <param name="Diagnostic">撤去した形の宣言を示す Error の診断</param>
+/// <param name="Removed">形を撤去した版</param>
+public sealed record RetiredForm(Migration Migration, DiagnosticSpec Diagnostic, string Removed);
 
 /// <summary>対応の範囲より後の言語の版で予定される形</summary>
 /// <param name="Form">予定の形</param>

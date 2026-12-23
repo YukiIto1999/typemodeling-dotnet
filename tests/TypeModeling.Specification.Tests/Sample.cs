@@ -96,14 +96,14 @@ internal static class Sample
             CodeFixes = [],
         };
 
-    /// <summary>廃止を予告中の形</summary>
+    /// <summary>撤去した形</summary>
     public static readonly Form Retired = new("retired", "[OldUnion] partial struct U;", LanguageVersion.CSharp73);
 
-    /// <summary>廃止の予告の診断</summary>
-    public static readonly DiagnosticSpec Notice = new("TYPMOD903", "retire")
+    /// <summary>撤去した形の宣言を示す診断</summary>
+    public static readonly DiagnosticSpec RetiredReport = new("TYPMOD903", "retired")
     {
         Mechanism = DiagnosticMechanism.Analyzer,
-        DefaultLevel = DiagnosticLevel.Warning,
+        DefaultLevel = DiagnosticLevel.Error,
         Lifecycle = new Lifecycle.Unshipped(),
     };
 

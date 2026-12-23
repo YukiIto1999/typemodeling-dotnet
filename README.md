@@ -444,7 +444,7 @@ The Warning diagnostics report the forms that are deprecated from 0.6.0 and will
 
 | ID | From | Before | After |
 |---|---|---|---|
-| TYPMOD304 | C# 7.3 | `[Union]` with `public partial Pet(Cat value);` | `partial void Case(Cat value);` |
+| TYPMOD304 | C# 7.3 | `[Union]` with `public partial Pet(Cat value);`, also beside `partial void Case(Dog value);` or with an attribute that only constructors take, such as `[JsonConstructor]` | `partial void Case(Cat value);`; a type with such an attribute becomes a custom union whose cases, including the `Case` declarations, are public constructors such as `public Pet(Cat value) => this.Value = value;`, each with an implicit conversion below C# 15, and which declares `public object? Value { get; }` and `IUnion` |
 | TYPMOD305 | C# 7.3 | `[ValueObject<Guid>] public sealed partial record OrderId` with a private `Parse` that returns a `Guid` | `[ValueObject] public sealed partial class OrderId` with a public `Parse` that returns an `OrderId`; calls of `Create` become calls of `Parse` |
 | TYPMOD325 | C# 9 | `[Equatable] public sealed partial class Line` with get-only properties and a constructor | `public sealed record Line(string Code, int Quantity);`; `line.WithQuantity(2)` becomes `line with { Quantity = 2 }` |
 | TYPMOD301 | C# 15 | `[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }` | `public partial union Pet(Cat, Dog);` |

@@ -31,6 +31,22 @@ public static partial class UnionCapabilities
             Spans.Between(CSharp73, CSharp14, Library(CustomForm, Diagnostics.UnionWithoutCreationMember, Diagnostics.UnionWithoutValue)),
             Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(CustomForm)),
         ],
+        RetiredForms =
+        [
+            new(
+                new(
+                    new(
+                        "PartialConstructorWithConstructorAttribute",
+                        "[Union] public partial struct Pet { [JsonConstructor] public partial Pet(Cat value); partial void Case(Dog value); }",
+                        CSharp14
+                    ),
+                    CustomForm,
+                    CodeFixes.MigrateUnionPartialConstructorForm
+                ),
+                Diagnostics.UnionPartialConstructorFormRetired,
+                "0.6.0"
+            ),
+        ],
         Verifications = [Verification.Corpus, Verification.RuntimeLaws],
     };
 

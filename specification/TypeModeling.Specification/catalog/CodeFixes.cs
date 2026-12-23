@@ -63,10 +63,10 @@ public static partial class CodeFixes
         Diagnostics.ClosedClassMigratable
     );
 
-    /// <summary>partial コンストラクタの union を Case の形にする</summary>
+    /// <summary>partial コンストラクタの union を Case の形にし、method に付けられない属性を持つ型は利用者が member を書く union の型にする</summary>
     public static readonly CodeFixSpec MigrateUnionPartialConstructorForm = Fix(
         "TypeModeling.MigrateUnionPartialConstructorForm",
-        "partial コンストラクタの case を partial void Case の宣言に書き換える",
+        "partial コンストラクタの case を partial void Case の宣言に書き換える(method に付けられない属性を持つ型は、コンストラクタを保つ union の型にする)",
         Diagnostics.UnionPartialConstructorFormRetired
     );
 
