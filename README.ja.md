@@ -384,7 +384,7 @@ project が System.Text.Json を参照し、型に `[JsonConverter]` がなけ�
 F# の private な record や、Rust の private な field を持つ struct に当たる。
 このとき `Parse` は、下限が上限を超えないといった field の間の不変を守る。
 generator は、引数ごとに Pascal case の名前を持つ get だけの property(`Low`、`High`)、引数からの private のコンストラクタ、`Deconstruct`、全ての field による等価、record と同じ形の `Interval { Low = 1, High = 3 }` を返す `ToString()`、field の object を書いて `Parse` を通して読む JSON の converter を足す。
-converter は `PropertyNamingPolicy` と `PropertyNameCaseInsensitive` に従い、property の欠け、重複、未知の名前を `JsonException` にする。
+converter は `PropertyNamingPolicy` と `PropertyNameCaseInsensitive` に従い、property の欠けと未知の名前、値のどの深さでも一つの object の中で重なる名前を `JsonException` にする。
 複数 field の値オブジェクトは `Value` を持たず、`[Comparable]` は引数の順に field で並べ、`[Quantity]` は付けられない。
 TYPMOD051 は、property の名前が型の名前、生成する member と `object` の member、別の引数の property と同じになる引数を拒否する。
 
@@ -722,7 +722,7 @@ TypeModeling は自分のデータと秘密を持たない。
 | このリポジトリから利用側の checkout | 利用側が `vX.Y.Z` タグを checkout する | 動かしたタグか、所有者が作っていない commit | 公開したタグは動かさず、侵害した版は直ちに取り下げる（[CONTRIBUTING](./CONTRIBUTING.md)）。それ以上が要る利用側は commit で固定する |
 | 利用側の compiler と IDE から analyzer と generator | Roslyn が compiler と IDE の process にその権限で読み込む | file、環境変数、ネットワークを読むか、解析する source のコードを動かす analyzer | `EnforceExtendedAnalyzerRules` により RS1035 が analyzer の project の file と環境変数の API を build の時に拒否し、その project は `Microsoft.CodeAnalysis.CSharp` だけを参照し、analyzer と generator は compilation だけを読む |
 | generator から利用側の assembly | 生成した source が利用側の assembly に compile される | `Parse` を経ずに作る値オブジェクトのような、検証を飛ばす生成コード | 生成する member は analyzer のテストと corpus が固定し、TYPMOD015、TYPMOD024、TYPMOD032 が `Parse` か case を経ない構築を拒否する |
-| 信頼しない入力から本体 | 利用側が文字列か JSON を `Parse` か生成した JSON converter に渡す | 検証を経ない値を持つ値オブジェクト | JSON converter は `Parse` を経て読み、`Parse` の失敗を `JsonException` にする |
+| 信頼しない入力から本体 | 利用側が文字列か JSON を `Parse` か生成した JSON converter に渡す | 検証を経ない値を持つ値オブジェクト | JSON converter は `Parse` を経て読み、`Parse` の失敗を `JsonException` にする。値オブジェクトと `NonEmptyList<T>` の converter は、値のどの深さでも一つの object の中で重なる名前を拒否する |
 | `TypeModeling.Testing` から起動する道具 | 利用側のテストの process が `PATH` と `DOTNET_HOST_PATH` で探した `dotnet` と `git` を起動し、solution を一時 directory へ build して、build した assembly を読み込む | `PATH` 上の差し替えた `dotnet` か `git`、利用側自身の MSBuild の target を動かす build | 受け入れる。テストは `dotnet test` と同じく利用側の権限で利用側の solution に対して動き、loader は上限の時間で process の木を止める |
 | NuGet から本体 | restore が `netstandard2.0` の依存を解決する | 既知脆弱性のある依存 | restore は `packages.lock.json` に対する locked mode で動き、`scan-dependencies` がリリースの前に lock file を OSV と照合し、GitHub Actions の毎週の workflow が読み取りだけの権限で最新のタグを照合する |
 | 外部の文書から仕様 | 保守者が `specification/refresh-references.cs` を実行し、C#、F#、Rust の参照を HTTPS で取得する | 改ざんした参照の本文 | script は節の一覧を書くだけで、保守者が commit の前に差分を読み、取得したものを実行しない |

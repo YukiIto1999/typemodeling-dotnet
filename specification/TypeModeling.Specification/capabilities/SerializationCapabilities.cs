@@ -22,7 +22,7 @@ public static partial class SerializationCapabilities
         Aspect = Aspect.ConstructionAndConversion,
         LibraryRationale = "直列化の読み込みは構築の経路で、Parse を経ないと検証を経ない値オブジェクトができる",
         Semantics =
-            "値オブジェクトは基底値の JSON で書き、複数 field の値オブジェクトは field を property に持つ JSON の object で書く。読むときは Parse を通し、失敗と、object の property の欠け、重複、未知の名前を JsonException にする",
+            "値オブジェクトは基底値の JSON で書き、複数 field の値オブジェクトは field を property に持つ JSON の object で書く。読むときは Parse を通し、失敗と、object の property の欠けと未知の名前、値のどの深さでも一つの object の中で重なる名前を JsonException にする",
         Bands = Spans.Everywhere(new Provision.ByLibrary(ValueObjectJsonForm)),
         Verifications = [Verification.Corpus, Verification.RuntimeLaws],
     };
@@ -33,7 +33,7 @@ public static partial class SerializationCapabilities
         Group = Group.Serialization,
         Aspect = Aspect.ConstructionAndConversion,
         LibraryRationale = "直列化の読み込みは構築の経路で、空の配列から空の NonEmptyList ができると型の約束が破れる",
-        Semantics = "空でない列は JSON の配列で書き、読むときは空の配列を JsonException にする",
+        Semantics = "空でない列は JSON の配列で書き、読むときは空の配列と、要素のどの深さでも一つの object の中で重なる名前を JsonException にする",
         Bands = Spans.Everywhere(new Provision.ByLibrary(NonEmptyListJsonForm)),
         Verifications = [Verification.RuntimeLaws],
     };

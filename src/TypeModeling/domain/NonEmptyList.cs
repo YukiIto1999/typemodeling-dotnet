@@ -9,6 +9,7 @@ namespace TypeModeling.Domain;
 /// 理由: 構築できない空の並び
 /// JSON での表現は配列
 /// 空の配列は読まない作り
+/// 要素の中の一つの object で重なる名前も読まない作り
 /// </remarks>
 /// <typeparam name="T">要素の型</typeparam>
 [JsonConverter(typeof(NonEmptyListJsonConverterFactory))]
