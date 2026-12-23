@@ -236,9 +236,6 @@ string name = Find(id).Map(customer => customer.Name).ValueOr("guest");
 The combinators follow `Result`: `Map`, `Bind`, `Filter`, `Or`, `ValueOr`, `Match`, `Zip`, `Traverse`, query expressions, and their `…Async` forms over `Task` and `ValueTask`.
 `ToResult` turns an option into a `Result`, and `ToOption` and `ToNullable` convert from and to nullable values.
 
-The .NET analyzers report CA2012 on `await (from value in source select …)` when the query returns a `ValueTask`, although the `await` consumes it once.
-Disable CA2012 around such an `await`.
-
 ### Value object
 
 ```csharp

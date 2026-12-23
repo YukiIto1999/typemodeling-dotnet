@@ -247,9 +247,6 @@ string name = Find(id).Map(customer => customer.Name).ValueOr("guest");
 組み合わせの method は `Result` にならい、`Map`、`Bind`、`Filter`、`Or`、`ValueOr`、`Match`、`Zip`、`Traverse`、query 式と、`Task` と `ValueTask` に対するそれぞれの `…Async` の形がある。
 `ToResult` は option を `Result` に変え、`ToOption` と `ToNullable` は null 許容の値との間で変換する。
 
-.NET の analyzer は、query が `ValueTask` を返すとき、`await` が一度だけ消費するにもかかわらず `await (from value in source select …)` に CA2012 を報告する。
-そのような `await` の周りでは CA2012 を無効にする。
-
 ### 値オブジェクト
 
 ```csharp
