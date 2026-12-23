@@ -26,6 +26,8 @@ static TypeModeling.Domain.None.operator ==(TypeModeling.Domain.None left, TypeM
 static TypeModeling.Domain.NonEmptyList.Create<T>(T head, params T[]! tail) -> TypeModeling.Domain.NonEmptyList<T>!
 static TypeModeling.Domain.NonEmptyList.Create<T>(T head, System.Collections.Generic.IEnumerable<T>! tail) -> TypeModeling.Domain.NonEmptyList<T>!
 static TypeModeling.Domain.NonEmptyList.FromSequence<T>(System.Collections.Generic.IEnumerable<T>! items) -> TypeModeling.Domain.NonEmptyList<T>?
+static TypeModeling.Domain.NonEmptyList<T>.operator !=(TypeModeling.Domain.NonEmptyList<T>? left, TypeModeling.Domain.NonEmptyList<T>? right) -> bool
+static TypeModeling.Domain.NonEmptyList<T>.operator ==(TypeModeling.Domain.NonEmptyList<T>? left, TypeModeling.Domain.NonEmptyList<T>? right) -> bool
 static TypeModeling.Domain.Option.None.get -> TypeModeling.Domain.None
 static TypeModeling.Domain.Option.Some<T>(T value) -> TypeModeling.Domain.Some<T>
 static TypeModeling.Domain.Option<T>.implicit operator TypeModeling.Domain.Option<T>(TypeModeling.Domain.None value) -> TypeModeling.Domain.Option<T>

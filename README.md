@@ -310,6 +310,7 @@ TYPMOD055 reports a type whose order cannot be derived, such as one with a membe
 ### Other types
 
 `NonEmptyList<T>` is an immutable list that has at least one item by construction, and `NonEmptyList.FromSequence` returns `null` for an empty sequence.
+`==` and `!=` compare two lists by their items in order, as `Equals` does.
 `var (head, tail) = list;` binds its first item and the rest, and from C# 11 list patterns for one item and for two or more items make a `switch` exhaustive.
 `Unit` is the type of a success without a value, and `Never` is a type that has no value.
 A `switch` needs no arm for a case that holds `Never`, such as `Failed<Never>` in `Result<int, Never>`, and TYPMOD029 rejects `null`, `default`, and casts that would make a `Never`.

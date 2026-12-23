@@ -326,6 +326,7 @@ TYPMOD055 は、順序を持たない member を持つ型や、閉じた class �
 ### その他の型
 
 `NonEmptyList<T>` は構築の時点で少なくとも一つの要素を持つ不変の並びであり、`NonEmptyList.FromSequence` は空の並びに `null` を返す。
+`==` と `!=` は `Equals` と同じく、二つの並びを要素の順に比べる。
 `var (head, tail) = list;` は最初の要素と残りを束縛し、C# 11 からは要素一つと二つ以上の list pattern で `switch` が網羅になる。
 `Unit` は値のない成功の型であり、`Never` は値を持たない型である。
 `Result<int, Never>` の `Failed<Never>` のように `Never` を持つ case には `switch` の arm が要らず、TYPMOD029 は `Never` を作ることになる `null`、`default`、cast を拒否する。
