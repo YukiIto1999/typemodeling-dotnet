@@ -75,6 +75,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `SolutionClosureConformance.RepoProjectPaths` read all of the standard output of `git ls-files` before it read the standard error, so a git that filled the standard error pipe blocked while the inventory waited for the end of the standard output. It now reads the standard error while it reads the standard output. When reading fails, it kills the git process tree and waits for git to exit before it throws.
 - When the caller canceled a restore, build, or MSBuild evaluation of `SolutionClosureLoader.LoadAsync`, or the step outlived its time limit, the loader killed the dotnet process tree and threw without waiting for the process to exit. It now waits for the exit before it throws, and it also kills the tree and waits when reading the output fails.
 
+### Migration
+
+1. Remove each extension method that the project wrote for a combinator that 0.6.0 adds, such as a `Flatten` over `Result<Result<T, E>, E>`. While a file imports both the project's copy and TypeModeling's through its `using` directives, each call fails with CS0121.
+2. Fix each new TYPMOD030, TYPMOD031, and TYPMOD057 warning, which fails a build with `TreatWarningsAsErrors`: make the member read-only, give it a type that compares by value, or declare `Equals` on the type.
+3. Apply the TYPMOD304 and TYPMOD305 code fixes to the deprecated union and value object declarations.
+4. Remove each scoped suppression of a TypeModeling diagnostic that TYPMOD022 now reports.
+
 ## [0.5.1] - 2026-12-15
 
 ### Changed
