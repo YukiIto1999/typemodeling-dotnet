@@ -36,6 +36,8 @@ public sealed record Polygon(int[] Points) : Shape; // #array
 
 public sealed record Tagged(Tag Label, Name Title, string Text, Shape Parent) : Shape; // #class
 
+public sealed record Unreachable(TypeModeling.Domain.Never Reason) : Shape;
+
 public sealed record Custom(int[] Points) : Shape
 {
     public bool Equals(Custom? other) => other is not null;
