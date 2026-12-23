@@ -60,6 +60,7 @@ internal static class CorpusCases
     {
         private readonly List<Expectation> _expectations = [];
         private readonly List<string> _enabled = [];
+        private readonly List<Difference> _differences = [];
         private readonly List<FormSection> _sections = [];
         private readonly StringBuilder _text = new();
         private string? _shared;
@@ -112,6 +113,7 @@ internal static class CorpusCases
                 Requires = _requires,
                 Shared = _shared ?? throw new FormatException($"{resource}: //# shared の節が無い"),
                 LanguageShared = _languageShared,
+                Differences = _differences,
                 Sections = _sections,
             };
         }
@@ -183,6 +185,12 @@ internal static class CorpusCases
                 case ["no-migration", var exclusion, ..]:
                     _exclusion = exclusion;
                     break;
+                case ["differs", "expect", var id, ['#', .. var label], _, ..]:
+                    _differences.Add(new($"{id} #{label}", string.Join(' ', words[4..])));
+                    break;
+                case ["differs", CorpusPairs.PrintsItem, _, ..]:
+                    _differences.Add(new(CorpusPairs.PrintsItem, string.Join(' ', words[2..])));
+                    break;
                 default:
                     _expectations.Add(ParseExpectation(words));
                     break;
@@ -209,7 +217,7 @@ internal static class CorpusCases
                 ["expect", var id, ['#', .. var label]] => new(id, label, NullableOnly: false),
                 ["expect", var id, ['#', .. var label], "nullable"] => new(id, label, NullableOnly: true),
                 _ => throw new FormatException(
-                    $"{resource}: 指示は expect <ID> #<label> [nullable]、prints <text>、enable <ID>、requires <版>、no-migration <除外の ID> [説明]: {string.Join(' ', words)}"
+                    $"{resource}: 指示は expect <ID> #<label> [nullable]、prints <text>、enable <ID>、requires <版>、no-migration <除外の ID> [説明]、differs expect <ID> #<label> <理由>、differs prints <理由>: {string.Join(' ', words)}"
                 ),
             };
 

@@ -49,7 +49,12 @@ internal static class CellEvaluation
     /// 食い違いの説明
     /// 一致するときの null
     /// </returns>
-    /// <remarks>期待に無い観測のうち error でなく期待の許す ID の診断の比べない扱い</remarks>
+    /// <remarks>
+    /// 期待に無い観測のうち error でなく期待の許す ID の診断の比べない扱い
+    /// 戻り値の期待があるときの error の有無に関わらない実行
+    /// props が error に上げた compiler の診断と analyzer の error を除く emit の失敗の食い違い扱い
+    /// 理由: どのセルも確かめない戻り値の期待の検出
+    /// </remarks>
     public static async Task<string?> Disagreement(CellExpectation.Semantics expected, Compiled compiled, Specification.Runtime runtime, Tooling tooling)
     {
         var wanted = expected.Diagnostics.Select(expectation => expectation.Display).Order(StringComparer.Ordinal).ToArray();
@@ -65,7 +70,7 @@ internal static class CellEvaluation
             return $"診断が違う。期待に無い: {Describe(unexpected)}。出ない: [{string.Join(", ", absent)}]";
         }
 
-        if (expected.Prints is null || compiled.Diagnostics.Any(observed => observed.IsError))
+        if (expected.Prints is null)
         {
             return null;
         }

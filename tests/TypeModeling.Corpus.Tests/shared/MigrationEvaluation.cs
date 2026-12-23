@@ -3,7 +3,7 @@ namespace TypeModeling.Corpus.Tests;
 /// <summary>移行の連鎖のセルの判定</summary>
 internal static class MigrationEvaluation
 {
-    /// <summary>節の source への段ごとの code fix のその段の版での適用と次の段への受け渡しと最後の段の版で compile した結果の最後の形の期待との比較</summary>
+    /// <summary>節の source への段ごとの code fix のその段の版での適用と次の段への受け渡しと最後の段の版から上の各版で compile した結果の最後の形の期待との比較</summary>
     /// <param name="cell">
     /// 移行の連鎖のセル
     /// 節の出発点の節
@@ -47,17 +47,23 @@ internal static class MigrationEvaluation
             trail.Add(where);
         }
 
-        var (compiled, unavailable) = await CellCompilation
-            .Compile(sources.Source, sources.Library, cell.Version, cell.Runtime, cell.Case.Enabled, Tooling.Library, cell.Nullable)
-            .ConfigureAwait(false);
-        if (compiled is null)
+        foreach (var final in chain.Finals)
         {
-            return unavailable;
+            var (compiled, unavailable) = await CellCompilation
+                .Compile(sources.Source, sources.Library, final.Version, cell.Runtime, cell.Case.Enabled, Tooling.Library, cell.Nullable)
+                .ConfigureAwait(false);
+            if (compiled is null)
+            {
+                return unavailable;
+            }
+
+            if (await CellEvaluation.Disagreement(final.Expected, compiled, cell.Runtime, Tooling.Library).ConfigureAwait(false) is { } disagreement)
+            {
+                return $"移行した source が {final.Version} で {chain.Steps[^1].Migration.To.Id} の期待と違う。{disagreement}{Trail(trail, sources)}";
+            }
         }
 
-        return await CellEvaluation.Disagreement(chain.Expected!, compiled, cell.Runtime, Tooling.Library).ConfigureAwait(false) is { } disagreement
-            ? $"移行した source が {chain.Steps[^1].Migration.To.Id} の期待と違う。{disagreement}{Trail(trail, sources)}"
-            : null;
+        return null;
     }
 
     private static string Trail(IReadOnlyList<string> applied, FixSources sources) =>
