@@ -24,7 +24,19 @@ public static partial class UnitAndNeverCapabilities
                 new Provision.ByLibrary(UnionSwitchForm) { EnforcedBy = [Diagnostics.ClosedSwitchNotExhaustive] }
             ),
         ],
-        Migrations = [new Migration(ValueSwitchForm, UnionSwitchForm, CodeFixes.MigrateUnionMatching)],
+        Migrations =
+        [
+            new Migration(ValueSwitchForm, UnionSwitchForm, CodeFixes.MigrateUnionMatching)
+            {
+                Exclusions =
+                [
+                    new(
+                        "ClosedClassSubject",
+                        "照合の対象が union でなく閉じた class なら、照合は Value を通さず、前の形のまま後の形と同じ意味になる。書き換える Value への照合が無いので、code fix は書き換えない。"
+                    ),
+                ],
+            },
+        ],
         Verifications = [Verification.Corpus],
     };
 

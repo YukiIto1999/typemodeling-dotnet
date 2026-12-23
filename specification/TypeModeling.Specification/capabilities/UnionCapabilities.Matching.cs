@@ -58,7 +58,19 @@ public static partial class UnionCapabilities
             ),
             Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(UnionMatchingForm)),
         ],
-        Migrations = [new(ValueMatchingForm, UnionMatchingForm, CodeFixes.MigrateUnionMatching)],
+        Migrations =
+        [
+            new(ValueMatchingForm, UnionMatchingForm, CodeFixes.MigrateUnionMatching)
+            {
+                Exclusions =
+                [
+                    new(
+                        "IncompatibleTypePattern",
+                        "どの case 型とも互換でない型を確かめる pattern は、C# 15 の union への照合に書くと { Value: … } に包んでも error になる。Value への照合のままで後の形でも同じ意味なので、code fix は書き換えない。"
+                    ),
+                ],
+            },
+        ],
         CodeFixes = [CodeFixes.AddUnionValueAccess, CodeFixes.UseUnionValueExpression],
         Verifications = [Verification.Corpus],
     };
@@ -93,7 +105,19 @@ public static partial class UnionCapabilities
             ),
             Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(NestedPatternForm)),
         ],
-        Migrations = [new(LayeredForm, NestedPatternForm, CodeFixes.MigrateNestedUnionMatching)],
+        Migrations =
+        [
+            new(LayeredForm, NestedPatternForm, CodeFixes.MigrateNestedUnionMatching)
+            {
+                Exclusions =
+                [
+                    new(
+                        "FallThroughLaterSection",
+                        "内側の switch 文に合わない値は外側の switch を抜け、外側の後の節には進まない。一つの入れ子の pattern にすると、その値が外側の後の節(default など)に合って意味が変わるので、外側の後の節がその値に合いうる層は書き換えない。"
+                    ),
+                ],
+            },
+        ],
         Verifications = [Verification.Corpus],
     };
 

@@ -24,6 +24,7 @@ public static class CompletenessRules
         MigrationRules.FormChangesHaveMigrations,
         MigrationRules.FormsReachTheNewestForm,
         MigrationRules.MigrationsConnectKnownForms,
+        MigrationRules.ExclusionsExplainThemselves,
         ReferenceRules.DiagnosticsAreKnownAndUsed,
         ReferenceRules.CodeFixesAreKnownAndUsed,
         ReferenceRules.SectionReferencesResolve,

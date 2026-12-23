@@ -37,7 +37,7 @@ public static partial class DataTypeShapeCapabilities
                 )
             ),
         ],
-        Migrations = [new Migration(WithMethodForm, WithExpressionForm, CodeFixes.MigrateEquatableClass)],
+        Migrations = [new Migration(WithMethodForm, WithExpressionForm, CodeFixes.MigrateEquatableClass) { Exclusions = [RecordChangesMeaning] }],
         Verifications = [Verification.Corpus, Verification.RuntimeLaws],
     };
 

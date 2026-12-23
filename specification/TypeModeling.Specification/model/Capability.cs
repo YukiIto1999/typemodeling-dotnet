@@ -128,7 +128,17 @@ public abstract record Detection
 /// <param name="From">移す前の形</param>
 /// <param name="To">移した後の形</param>
 /// <param name="Fix">書き換えを行う code fix</param>
-public sealed record Migration(Form From, Form To, CodeFixSpec Fix);
+public sealed record Migration(Form From, Form To, CodeFixSpec Fix)
+{
+    /// <summary>前の形のうち、code fix が書き換えない書き方</summary>
+    /// <remarks>corpus の case は「//@ no-migration {除外の ID}」でこの除外を名指し、前の形の節に code fix の直す診断が出ないことを確かめる</remarks>
+    public IReadOnlyList<MigrationExclusion> Exclusions { get; init; } = [];
+}
+
+/// <summary>移行の code fix が書き換えない、前の形の書き方</summary>
+/// <param name="Id">能力の中で一意の、空白を含まない名前。corpus の case が名指す</param>
+/// <param name="Reason">書き換えない理由。書き換えると意味が変わるか、書き換えなくても後の形と同じ意味であることを書く</param>
+public sealed record MigrationExclusion(string Id, string Reason);
 
 /// <summary>廃止を予告中の形</summary>
 /// <remarks>予告は一つの minor の版の間続け、次の minor で形と診断を消す</remarks>

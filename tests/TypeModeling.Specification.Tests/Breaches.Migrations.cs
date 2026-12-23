@@ -57,4 +57,23 @@ internal static partial class Breaches
             [nameof(MigrationRules.MigrationsConnectKnownForms)]
         );
     }
+
+    private static IEnumerable<Breach> MigrationExclusions()
+    {
+        yield return new(
+            "移行の除外に理由が無い",
+            WithCapability(capability => capability with { Migrations = [LibraryToLanguage with { Exclusions = [new("Split", " ")] }] }),
+            [nameof(MigrationRules.ExclusionsExplainThemselves)]
+        );
+        yield return new(
+            "移行の除外の名前が重なる",
+            WithCapability(capability =>
+                capability with
+                {
+                    Migrations = [LibraryToLanguage with { Exclusions = [new("Split", "case 型の並びを置く宣言が決まらない"), new("Split", "意味が変わる")] }],
+                }
+            ),
+            [nameof(MigrationRules.ExclusionsExplainThemselves)]
+        );
+    }
 }

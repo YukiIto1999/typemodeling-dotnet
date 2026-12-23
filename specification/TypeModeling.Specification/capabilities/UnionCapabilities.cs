@@ -77,7 +77,19 @@ public static partial class UnionCapabilities
             ),
             Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(UnionForm)),
         ],
-        Migrations = [new(CaseForm, UnionForm, CodeFixes.MigrateUnionDeclaration)],
+        Migrations =
+        [
+            new(CaseForm, UnionForm, CodeFixes.MigrateUnionDeclaration)
+            {
+                Exclusions =
+                [
+                    new(
+                        "InvalidDeclaration",
+                        "制約に反する宣言(instance の field、引数一つの公開コンストラクタ、this(...) に委ねないコンストラクタなど)は前の形で error(TYPMOD008、TYPMOD009、TYPMOD010)になり compile できないので、移行で保つ意味が無い。後の形に書き換えても同じ制約の error(CS9373、CS9374、CS9375)になるだけなので、code fix は error の宣言を書き換えない。"
+                    ),
+                ],
+            },
+        ],
         Verifications = [Verification.Corpus],
     };
 
