@@ -88,6 +88,29 @@ public sealed class AddNullArmFixTests
         await Assert.That(Errors(await Run(migrated.Source))).IsEmpty();
     }
 
+    /// <summary>組の式の要素の Value が残した null の位置だけを null とする arm の追加</summary>
+    /// <param name="input">switch 式の入力</param>
+    /// <param name="arms">元の arm</param>
+    /// <param name="nullArm">足す arm の pattern</param>
+    /// <returns>照合の完了</returns>
+    [Test]
+    [Arguments("(pet.Value, flag)", "(Cat c, _) => \"cat\", (Dog d, _) => \"dog\"", "(null, _)")]
+    [Arguments("(flag, pet.Value)", "(_, Cat c) => \"cat\", (_, Dog d) => \"dog\"", "(_, null)")]
+    [Arguments("((pet.Value, flag), 0)", "((Cat c, _), _) => \"cat\", ((Dog d, _), _) => \"dog\"", "((null, _), _)")]
+    [Arguments("(pet.Value, other.Value)", "(null, _) => \"none\", (_, Cat) => \"cat\", (_, Dog) => \"dog\"", "(_, null)")]
+    public async Task Null_arm_names_the_tuple_element_that_leaves_null(string input, string arms, string nullArm)
+    {
+        var (migrated, failure) = await CodeFixApplication.Apply(
+            new FixSources(TupleSource(input, arms), null),
+            SpecifiedFixes.AddNullArm,
+            Probe);
+
+        await Assert.That(failure).IsNull();
+        await Assert.That(migrated!.Source)
+            .IsEqualTo(TupleSource(input, arms + $", {nullArm} => throw new global::System.NotImplementedException()"));
+        await Assert.That(Errors(await Run(migrated.Source))).IsEmpty();
+    }
+
     private static string Source(string arms) =>
         Declarations + """
             public static class Use
@@ -96,6 +119,15 @@ public sealed class AddNullArmFixTests
                     pet.Value switch
             """ + arms + """
 
+            }
+            """;
+
+    private static string TupleSource(string input, string arms) =>
+        Declarations + $$"""
+            public static class Use
+            {
+                public static string Describe(Pet pet, Pet other, bool flag) =>
+                    {{input}} switch { {{arms}} };
             }
             """;
 }
