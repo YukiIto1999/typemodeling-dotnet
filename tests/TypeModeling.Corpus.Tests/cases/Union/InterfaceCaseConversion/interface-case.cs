@@ -20,6 +20,19 @@ public static partial class Probe
 
     private static string Name(Thing thing) => thing.Value is IAnimal ? "animal" : "rock";
 }
+//# shared language
+public interface IAnimal { }
+public sealed class Cat : IAnimal { }
+public sealed class Rock { }
+
+public union Thing(IAnimal, Rock);
+
+public static partial class Probe
+{
+    public static string Run() => Name(FromAnimal(new Cat())) + "," + Name(new Rock());
+
+    private static string Name(Thing thing) => thing.Value is IAnimal ? "animal" : "rock";
+}
 //# form InterfaceCaseConstructor
 public static partial class Probe
 {

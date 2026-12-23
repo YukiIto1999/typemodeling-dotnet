@@ -1,5 +1,6 @@
 # corpus の網羅(tests/TypeModeling.Corpus.Tests の CorpusCoverage)
 # 形の key は corpus-coverage:{能力}/{形}
-# 移行の key は corpus-coverage:{能力}/{前の形}>{後の形}
+# 移行の連鎖の key は corpus-coverage:{能力}/{出発点の形}>{段の後の形}>…
+# 差分の oracle の key は corpus-coverage:{能力}/{case}/oracle
 # 各行は「key<TAB>段階<TAB>理由」
 # S4 の群ごとの case を書いた後のその能力の行の削除

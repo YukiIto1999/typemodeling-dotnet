@@ -8,7 +8,8 @@ namespace TypeModeling.Corpus.Tests;
 
 /// <summary>corpus の全てのセルを、この host のコンパイラで仕様と照らす</summary>
 /// <remarks>
-/// key は「corpus:{コンパイラ}:{能力}/{case}/{形か移行}@{版}/{実行時}」(差分の oracle は末尾に「/oracle」)と「corpus-coverage:{能力}/{形か移行}」。
+/// key は「corpus:{コンパイラ}:{能力}/{case}/{節か移行の連鎖}@{版}/{実行時}」(差分の oracle は末尾に「/oracle」)と
+/// 「corpus-coverage:{能力}/{形か移行の連鎖}」「corpus-coverage:{能力}/{case}/oracle」。
 /// まだ満たさないものは保留の台帳(verification/pending/corpus.tsv と corpus-coverage.tsv)に載せる
 /// </remarks>
 public sealed class CorpusTests
@@ -37,7 +38,7 @@ public sealed class CorpusTests
         await Assert.That(string.Join("\n", plan.Errors.Concat(mismatches))).IsEmpty();
     }
 
-    /// <summary>corpus の検査を持つ能力の全ての形に case の節があり、全ての移行をセルが確かめる</summary>
+    /// <summary>corpus の検査を持つ能力の全ての形に case の節があり、全ての出発点の移行の連鎖と、ライブラリの形の case の差分の oracle をセルが確かめる</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Every_form_and_migration_of_the_specification_is_covered()

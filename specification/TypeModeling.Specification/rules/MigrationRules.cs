@@ -44,6 +44,29 @@ public static class MigrationRules
     public static IEnumerable<Violation> MigrationsConnectKnownForms(SpecificationModel model) =>
         model.Capabilities.Select(entry => entry.Value).SelectMany(BrokenMigrations);
 
+    /// <summary>移行の除外は、能力の中で一意の空白を含まない名前と、書き換えない理由を持つ</summary>
+    /// <param name="model">仕様</param>
+    /// <returns>違反</returns>
+    public static IEnumerable<Violation> ExclusionsExplainThemselves(SpecificationModel model) =>
+        model.Capabilities.Select(entry => entry.Value).SelectMany(UnexplainedExclusions);
+
+    private static IEnumerable<Violation> UnexplainedExclusions(Capability capability)
+    {
+        var exclusions = capability
+            .Migrations.Concat(capability.RetiredForms.Select(retired => retired.Migration))
+            .SelectMany(migration => migration.Exclusions.Select(exclusion => (Migration: migration, Exclusion: exclusion)))
+            .ToArray();
+        foreach (var (migration, exclusion) in exclusions.Where(entry => CompletenessRules.Blank(entry.Exclusion.Id) || entry.Exclusion.Id.Any(char.IsWhiteSpace) || CompletenessRules.Blank(entry.Exclusion.Reason)))
+        {
+            yield return new(nameof(ExclusionsExplainThemselves), capability.Id, $"移行 {migration.From.Id} → {migration.To.Id} の除外「{exclusion.Id}」の名前が空か空白を含むか、理由が無い");
+        }
+
+        foreach (var id in exclusions.GroupBy(entry => entry.Exclusion.Id, StringComparer.Ordinal).Where(group => group.Count() > 1).Select(group => group.Key))
+        {
+            yield return new(nameof(ExclusionsExplainThemselves), capability.Id, $"移行の除外「{id}」が重なる");
+        }
+    }
+
     private static IEnumerable<Violation> BrokenMigrations(Capability capability)
     {
         var bandForms = capability.Bands.Select(band => Forms.FormOf(band.Provision)).OfType<Form>().Select(form => form.Id).ToHashSet();

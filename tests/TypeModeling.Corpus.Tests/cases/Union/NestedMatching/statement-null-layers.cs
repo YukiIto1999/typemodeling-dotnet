@@ -42,6 +42,37 @@ public static partial class Probe
                 new Outcome(new Error()),
             }.Select(Describe));
 }
+//# shared language
+using System.Linq;
+
+public readonly struct Paw { }
+
+public sealed class Error { }
+
+public union Pet(int, Paw);
+
+public sealed class Adopted
+{
+    public Adopted(Pet pet) { Pet = pet; }
+
+    public Pet Pet { get; }
+}
+
+public union Outcome(Adopted, Error);
+
+public static partial class Probe
+{
+    public static string Run() =>
+        string.Join(
+            ",",
+            new[]
+            {
+                new Outcome(new Adopted((new Pet[1])[0])),
+                new Outcome(new Adopted(new Pet(2))),
+                new Outcome(new Adopted(new Pet(new Paw()))),
+                new Outcome(new Error()),
+            }.Select(Describe));
+}
 //# form LayeredValueMatching
 public static partial class Probe
 {

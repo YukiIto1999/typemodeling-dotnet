@@ -1,5 +1,6 @@
 // 参照の異なる等しい値、表示しない private の状態、表示にだけ現れる計算した値、sealed の補完
 //@ prints True,True,True,True,True,Circle { Radius = 2, Diameter = 4 }
+//@ no-migration ChangesMeaning 表示しない private の field は record の位置引数にならない
 //# shared
 public static class Probe
 {

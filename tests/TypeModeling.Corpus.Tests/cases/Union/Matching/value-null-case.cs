@@ -17,6 +17,16 @@ public static partial class Probe
     public static string Run() =>
         string.Join(",", new[] { new Note((string?)null), new Note("a"), new Note(1) }.Select(note => InStatement(note) + "|" + InExpression(note) + "|" + InIs(note)));
 }
+//# shared language
+using System.Linq;
+
+public union Note(string?, int);
+
+public static partial class Probe
+{
+    public static string Run() =>
+        string.Join(",", new[] { new Note((string?)null), new Note("a"), new Note(1) }.Select(note => InStatement(note) + "|" + InExpression(note) + "|" + InIs(note)));
+}
 //# form ValueMatching
 public static partial class Probe
 {

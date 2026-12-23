@@ -18,7 +18,19 @@ public static partial class ClosedClassCapabilities
             Spans.Between(CSharp73, CSharp14, Library(AttributeForm, Diagnostics.ClosedClassNotAbstract)),
             Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(ModifierForm)),
         ],
-        Migrations = [new(AttributeForm, ModifierForm, CodeFixes.MigrateClosedClass)],
+        Migrations =
+        [
+            new(AttributeForm, ModifierForm, CodeFixes.MigrateClosedClass)
+            {
+                Exclusions =
+                [
+                    new(
+                        "InvalidDeclaration",
+                        "abstract で宣言しない [Closed] の class は前の形で error(TYPMOD003)になり compile できないので、移行で保つ意味が無い。code fix は error の宣言を書き換えない。"
+                    ),
+                ],
+            },
+        ],
         Verifications = [Verification.Corpus],
     };
 

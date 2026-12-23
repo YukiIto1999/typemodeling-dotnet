@@ -39,6 +39,34 @@ public static partial class Probe
     public static string Run() =>
         Describe(new Outcome(new Adopted(new Pet(new Cat())))) + "," + Describe(new Outcome(new Adopted(new Pet(new Dog())))) + "," + Describe(new Outcome(new Error()));
 }
+//# shared language
+using System;
+
+public sealed class Cat { }
+public sealed class Dog { }
+public sealed class Error { }
+
+public union Pet(Cat, Dog);
+
+public sealed class Adopted
+{
+    public Adopted(Pet pet)
+    {
+        Pet = pet;
+    }
+
+    public Pet Pet { get; }
+
+    public void Deconstruct(out Pet pet) => pet = Pet;
+}
+
+public union Outcome(Adopted, Error);
+
+public static partial class Probe
+{
+    public static string Run() =>
+        Describe(new Outcome(new Adopted(new Pet(new Cat())))) + "," + Describe(new Outcome(new Adopted(new Pet(new Dog())))) + "," + Describe(new Outcome(new Error()));
+}
 //# form LayeredValueMatching
 public static partial class Probe
 {

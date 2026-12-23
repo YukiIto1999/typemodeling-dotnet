@@ -1,6 +1,8 @@
 # corpus のセル(tests/TypeModeling.Corpus.Tests)
-# key は corpus:{コンパイラ}:{能力}/{case}/{形}@{版}/{実行時}
+# key は corpus:{コンパイラ}:{能力}/{case}/{節}@{版}/{実行時}
+# 節の名前は形の最初の節が {形} で同じ形の後の節が {形}~{版}
 # 差分の oracle の key は末尾に /oracle
+# 移行の連鎖の節は {節}>{段の後の形}>… で版は最後の段の版
 # 各行は「key<TAB>段階<TAB>理由」
 # corpus:Roslyn*: で始まる型は 3 つの host のそれぞれで当たるセルを持つ型
 # その全てのセルの失敗が必須

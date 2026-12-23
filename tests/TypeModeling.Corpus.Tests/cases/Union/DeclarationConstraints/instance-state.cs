@@ -4,6 +4,7 @@
 //@ requires CSharp11
 //@ expect CS9373 #state
 //@ expect CS0282 #declaration
+//@ no-migration InvalidDeclaration instance の field を持つ宣言は前の形で error になる
 //# shared
 using System.Runtime.CompilerServices;
 

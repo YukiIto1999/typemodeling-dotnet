@@ -58,6 +58,18 @@ internal static class CorpusHost
             Runtime.Net11 => Net11References,
         };
 
+    /// <summary>実行時の framework だけの参照。TypeModeling の build を含まない</summary>
+    /// <param name="runtime">実行時</param>
+    /// <returns>参照</returns>
+    public static ImmutableArray<MetadataReference> FrameworkReferences(Runtime runtime) => Frameworks[runtime];
+
+    private static readonly Dictionary<Runtime, ImmutableArray<MetadataReference>> Frameworks = new()
+    {
+        [Runtime.NetStandard20] = [.. Basic.Reference.Assemblies.NetStandard20.References.All],
+        [Runtime.Net10] = [.. Basic.Reference.Assemblies.Net100.References.All],
+        [Runtime.Net11] = [.. Basic.Reference.Assemblies.Net110.References.All],
+    };
+
     /// <summary>host の出力に写した、TypeModeling のその target framework の build の置き場</summary>
     /// <param name="runtime">netstandard2.0 か net11.0</param>
     /// <returns>置き場の絶対パス</returns>
@@ -74,11 +86,6 @@ internal static class CorpusHost
             Runtime.Net10 => Net(10),
             Runtime.Net11 => Net(11),
         };
-
-    /// <summary>host の process で Probe.Run を実行できる実行時か</summary>
-    /// <param name="runtime">実行時</param>
-    /// <returns>netstandard2.0 と host の net10.0 なら true</returns>
-    public static bool Runs(Runtime runtime) => runtime is Runtime.NetStandard20 or Runtime.Net10;
 
     /// <summary>Roslyn の assembly の版から仕様のコンパイラを決める</summary>
     /// <param name="version">Microsoft.CodeAnalysis.CSharp の assembly の版</param>
