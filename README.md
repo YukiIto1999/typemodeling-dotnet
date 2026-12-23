@@ -54,8 +54,10 @@ The specification also excludes, each with a reason, what is not type modeling, 
 | `NonEmptyList.ListPattern` | F#, Rust | impossible (C# 7.3–C# 10); library (C# 11–C# 15) |
 | `Option.EarlyReturn` | Rust | alternative (C# 7.3–C# 15) |
 | `Option.Ordering` | F#, Rust | alternative (C# 7.3–C# 15) |
+| `Result.DefaultState` | C#, Rust | alternative (C# 7.3–C# 15) |
 | `Result.EarlyReturn` | Rust | alternative (C# 7.3–C# 15) |
 | `Result.Ordering` | Rust | alternative (C# 7.3–C# 15) |
+| `Union.DefaultState` | C#, F#, Rust | alternative (C# 7.3–C# 15) |
 | `Union.InterfaceCaseConversion` | C# | alternative (C# 7.3–C# 14); language (C# 15) |
 | `Union.MemberProvider` | C# | impossible (C# 7.3); library (C# 8–C# 14, net10.0 and net11.0); impossible (C# 8–C# 14, netstandard2.0); language (C# 15) |
 | `Union.NestedMatching` | C#, F#, Rust | alternative (C# 7.3–C# 14); language (C# 15) |
@@ -156,6 +158,10 @@ An arm for the base type after every subtype is unreachable, as in C# 15.
 A closed class from another assembly is exhausted only when that assembly attaches the analyzer, which records the number of its direct subtypes, and every direct subtype is visible, as C# 15 requires.
 The count is recorded for internal closed classes too, so an assembly that sees one through `InternalsVisibleTo` exhausts it the same way.
 
+A `switch` statement without a `default` section over a closed class, a closed enum, the `Value` of a union, or a C# 15 union or `closed` class handles every case, or TYPMOD033 rejects it, as F# and Rust require every `match` to be exhaustive.
+A `default` section states that the statement handles only some cases, as `_ => {}` does in Rust, and TYPMOD025 reports a `default` section that only throws while cases stay unhandled.
+The code fix of either diagnostic adds the missing sections after the last section.
+
 A `partial` closed class can list its cases inside itself, as F# lists the cases of a union:
 
 ```csharp
@@ -224,17 +230,19 @@ string name = pet.Value switch
 Each `partial void Case(T value);` names a case type, from C# 7.3, and the declaration corresponds to the C# 15 union declaration `public union Pet(Cat, Dog);`.
 The generator adds the members of the C# 15 lowering, which are a constructor for each case, the `Value` property, and `IUnion`.
 The generated `Value` is `object?` when nullable annotations are enabled and a case type can be `null`, and `object` otherwise, while the C# 15 lowering always declares `object?`.
-A case of a value type is held without boxing, and it is read and matched through `Value` in the same form as in C# 15.
+A union with a case of a value type, such as `int` or `int?`, also gets `HasValue` and a `TryGetValue(out T value)` for each case type, the non-boxing access members of C# 15, and reads an `int?` case as `int`.
+It holds each value-type case in a field of its own, so `TryGetValue`, `HasValue`, and the C# 15 patterns on the union read the case without boxing, and only reading `Value` boxes it.
+Such a union stays a custom union in C# 15, so TYPMOD301 does not offer the rewrite to a union declaration, which would box its value-type cases.
 Before C# 15 it also adds an implicit conversion from each case type that C# allows a conversion from, so a union from an interface case is built with `new Pet(animal)`.
-It adds no equality and no other members, so the type keeps its members when it is rewritten to a union declaration.
+It adds no equality, and a union whose cases are all reference types gets no other members, so it keeps its members when it is rewritten to a union declaration.
 On `netstandard2.0` and `net10.0`, the generator adds `UnionAttribute` and `IUnion` to each assembly as internal embedded types, and on `net11.0` the union uses the types of the BCL.
-Before C# 15, match a union through its `Value`.
+Before C# 15, match a union through its `Value`, or read a value-type case through `TryGetValue` to avoid boxing it.
 Roslyn 5.12 rejects a property pattern on a union type before C# 15, so TYPMOD027 reports `{ Value: p }` on a union, and a type pattern on the union itself changes its meaning in C# 15, so TYPMOD026 rejects it.
 A switch on `Value`, alone or inside a tuple, is exhaustive when it handles every case type.
 TYPMOD028 reports such a switch expression that does not handle `null` when a case type can be `null`, as C# 15 reports CS8655.
 A `null` arm after arms for every case type stays reachable, because the `Value` of a `default` union is `null`, so TYPMOD006 does not report it, as C# 15 accepts it.
 The `default` of a union declared with `Case` or with the C# 15 `union` keyword holds no case when none of its case types can be `null`, so TYPMOD015 rejects `default` and `new Pet()` of it; build such a union from a case value.
-With C# 15 the same declaration and the same matches compile with the same meaning, and TYPMOD301 and TYPMOD302 offer the rewrite.
+With C# 15 the same declaration and the same matches compile with the same meaning, and TYPMOD301, for a union whose cases are all reference types, and TYPMOD302 offer the rewrite.
 
 ### Result
 
@@ -317,8 +325,15 @@ The generator adds a private constructor from the underlying value, a get-only `
 When the project references System.Text.Json and the type has no `[JsonConverter]`, it also adds a JSON converter that writes the bare underlying value and reads it through `Parse`.
 `Parse` calls the private constructor after it validates the input, so it may normalize the input too.
 
+A `Parse` that takes two or more by-value parameters, such as `Parse(int low, int high)`, makes a multi-field value object, as a private record does in F# and a struct with private fields does in Rust.
+`Parse` then guards the invariants between the fields, such as a lower bound that does not exceed the upper bound.
+The generator adds a get-only property for each parameter, named in Pascal case (`Low`, `High`), a private constructor from the parameters, `Deconstruct`, equality over all fields, `ToString()` in the record form `Interval { Low = 1, High = 3 }`, and a JSON converter that writes an object of the fields and reads it through `Parse`.
+The converter follows `PropertyNamingPolicy` and `PropertyNameCaseInsensitive`, and rejects a missing, duplicate, or unknown property with `JsonException`.
+A multi-field value object has no `Value`, `[Comparable]` orders it by its fields in the order of the parameters, and `[Quantity]` does not apply to it.
+TYPMOD051 rejects a parameter whose property would have the name of the type, of a generated or `object` member, or of the property of another parameter.
+
 TYPMOD023 keeps `Parse` the only way to make or change a value.
-It checks the final compilation, including the code that another generator adds to the partial, and rejects a declaration that is not a `sealed partial class` or a `readonly partial struct`, that has a base type, that sits in a type that is not `partial`, or that declares a constructor other than the generated one, a second member named `Value`, or a field, property, or indexer that code can write.
+It checks the final compilation, including the code that another generator adds to the partial, and rejects a declaration that is not a `sealed partial class` or a `readonly partial struct`, that has a base type, that sits in a type that is not `partial`, or that declares a constructor other than the generated one, another member named like the generated `Value` or a field property, or a field, property, or indexer that code can write.
 TYPMOD024 rejects a `new` of a value object outside the members of the value object itself, including code from another generator and code that is marked as generated.
 Other types cannot reach the private constructor anyway, so the rule covers the nested types: `public static OrderId Empty => new OrderId(Guid.Empty)` in a nested `Defaults` class does not compile.
 A `new` inside a member of the type itself is accepted, including a lambda or an initializer there, such as `public static Generation First { get; } = new Generation(1)`.
@@ -396,7 +411,7 @@ A `switch` needs no arm for a case that holds `Never`, such as `Failed<Never>` i
 | TYPMOD020 | Error | An operator that returns a closed enum produces a member from constants | Closed enums (C# 16) |
 | TYPMOD021 | Off by default | A switch over a closed type or a union `Value` names its cases and has no arm that accepts a case added later | None |
 | TYPMOD022 | Error | No setting lowers the severity of a TypeModeling diagnostic or suppresses it | None |
-| TYPMOD023 | Error | A value object is a `sealed partial class` or a `readonly partial struct` without a base type, inside `partial` types, that declares no constructor, no `Value`, and no writable field, property, or indexer | None |
+| TYPMOD023 | Error | A value object is a `sealed partial class` or a `readonly partial struct` without a base type, inside `partial` types, that declares no constructor, no member named like the generated `Value` or a field property, and no writable field, property, or indexer | None |
 | TYPMOD024 | Error | A value object is built with `new` only inside its own members; other code uses `Parse` | None |
 | TYPMOD025 | Warning | A `switch` statement over a closed type whose `default` section only throws handles every case | CS8509 |
 | TYPMOD026 | Error | Before C# 15, a type pattern or an `is` type test does not apply to a union value itself, because C# 15 applies it to the `Value` | None |
@@ -406,8 +421,10 @@ A `switch` needs no arm for a case that holds `Never`, such as `Failed<Never>` i
 | TYPMOD030 | Warning | A closed class, its subtypes, and the case types of a union have no writable field, property, or indexer | None |
 | TYPMOD031 | Warning | A `record` that is a case of a closed class or a union has no member that equality compares by reference | None |
 | TYPMOD032 | Error | A struct value object is not built by `default` or a parameterless construction | None |
+| TYPMOD033 | Error | A `switch` statement without a `default` section over a closed type or a union `Value` handles every case | Rust E0004 |
 | TYPMOD040 | Error | A closed hierarchy is not cast to an interface that none of its types implements | CS0030 |
 | TYPMOD050 | Error | A `Result` or an `Option` whose type argument cannot be compared is not ordered | None |
+| TYPMOD051 | Error | Each `Parse` parameter of a multi-field value object names a property distinct from the type, the generated and `object` members, and the other parameters | None |
 | TYPMOD055 | Error | A `[Comparable]` type has an order for each member and each case | None |
 | TYPMOD056 | Error | `[Quantity]` marks a value object whose underlying type is a number | None |
 | TYPMOD057 | Warning | An `[Equatable]` type has no member that equality compares by reference | None |

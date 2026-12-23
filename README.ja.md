@@ -55,8 +55,10 @@ TypeModeling が提供するのは F# と Rust の型機能の一部である。
 | `NonEmptyList.ListPattern` | F#, Rust | 不可能(C# 7.3–C# 10)、ライブラリ(C# 11–C# 15) |
 | `Option.EarlyReturn` | Rust | 代替(C# 7.3–C# 15) |
 | `Option.Ordering` | F#, Rust | 代替(C# 7.3–C# 15) |
+| `Result.DefaultState` | C#, Rust | 代替(C# 7.3–C# 15) |
 | `Result.EarlyReturn` | Rust | 代替(C# 7.3–C# 15) |
 | `Result.Ordering` | Rust | 代替(C# 7.3–C# 15) |
+| `Union.DefaultState` | C#, F#, Rust | 代替(C# 7.3–C# 15) |
 | `Union.InterfaceCaseConversion` | C# | 代替(C# 7.3–C# 14)、言語(C# 15) |
 | `Union.MemberProvider` | C# | 不可能(C# 7.3)、ライブラリ(C# 8–C# 14、net10.0 と net11.0)、不可能(C# 8–C# 14、netstandard2.0)、言語(C# 15) |
 | `Union.NestedMatching` | C#, F#, Rust | 代替(C# 7.3–C# 14)、言語(C# 15) |
@@ -157,6 +159,11 @@ string text = state switch
 別の assembly の閉じた class は、その assembly が直接の派生の数を記録する analyzer を attach し、C# 15 と同じく全ての直接の派生が見える場合にだけ尽くされる。
 派生の数は internal な閉じた class にも記録するので、`InternalsVisibleTo` でそれが見える assembly でも同じく尽くされる。
 
+閉じた class、閉じた enum、union の `Value`、C# 15 の union と `closed` の class に対する、`default` 節の無い switch 文は全ての case を扱う。
+F# と Rust が全ての `match` に網羅を求めるのと同じく、扱わない case を残す switch 文は TYPMOD033 が拒否する。
+一部の case だけを扱う意図は、Rust の `_ => {}` と同じく `default` 節で書き、`default` 節が `throw` だけで case を残す switch 文は TYPMOD025 が報告する。
+どちらの診断の code fix も、足りない節を最後の節の後に足す。
+
 `partial` の閉じた class は、F# が union の case を並べるように、case を自分の中に並べられる。
 
 ```csharp
@@ -229,18 +236,20 @@ string name = pet.Value switch
 `partial void Case(T value);` の一つ一つが C# 7.3 から書ける case 型の宣言であり、この宣言は C# 15 の union 宣言 `public union Pet(Cat, Dog);` に対応する。
 generator は、case ごとのコンストラクタ、`Value` property、`IUnion` という C# 15 の lowering の member を足す。
 生成する `Value` は、nullable の注釈が有効で case 型が `null` を取りうるときは `object?`、それ以外では `object` であり、C# 15 の lowering は常に `object?` を宣言する。
-値型の case は box せずに保持し、C# 15 と同じ形で `Value` を通して読み、照合する。
+`int` や `int?` のような値型の case を持つ union には、C# 15 の boxing しない読み出しの member に当たる `HasValue` と case 型ごとの `TryGetValue(out T value)` も足し、`int?` の case は `int` で読む。
+値型の case は case ごとの field に保持するので、`TryGetValue`、`HasValue`、C# 15 の union への pattern は case を box せずに読み、box するのは `Value` を読むときだけである。
+この union は C# 15 でも custom union のままであり、値型の case を box する union 宣言への書き換えを TYPMOD301 は提示しない。
 C# 15 より前では、C# が変換を許す case 型からの暗黙の変換も足すので、interface の case からの union は `new Pet(animal)` で作る。
-等価もそれ以外の member も足さないので、union 宣言へ書き換えても型の member は変わらない。
+等価は足さず、case が全て参照型の union にはそれ以外の member も足さないので、union 宣言へ書き換えても型の member は変わらない。
 `netstandard2.0` と `net10.0` では、generator が `UnionAttribute` と `IUnion` を internal な埋め込みの型として assembly ごとに足し、`net11.0` では union は BCL の型を使う。
-C# 15 より前は、union を `Value` で照合する。
+C# 15 より前は、union を `Value` で照合し、値型の case を box せずに読むときは `TryGetValue` を使う。
 Roslyn 5.12 は C# 15 より前の union 型への property pattern を拒否するので、TYPMOD027 は union への `{ Value: p }` を報告する。
 union そのものへの型の pattern は C# 15 で意味が変わるので、TYPMOD026 が拒否する。
 `Value` への switch は、単独でもタプルの中でも、全ての case 型を扱えば網羅になる。
 TYPMOD028 は、case 型が `null` を取りうるのに `null` を扱わないそのような switch 式を、C# 15 が CS8655 を報告するのと同じく報告する。
 `default` の union の `Value` は `null` なので、全ての case 型の arm の後の `null` の arm は到達できるまま残り、C# 15 が受け入れるのと同じく TYPMOD006 は報告しない。
 `Case` か C# 15 の `union` で宣言した union は、case 型が `null` を取らなければ `default` がどの case も持たないので、TYPMOD015 がその `default` と `new Pet()` を拒否し、そのような union は case の値から作る。
-C# 15 では同じ宣言と同じ照合が同じ意味で compile でき、TYPMOD301 と TYPMOD302 が書き換えを提示する。
+C# 15 では同じ宣言と同じ照合が同じ意味で compile でき、case が全て参照型の union には TYPMOD301 が、照合には TYPMOD302 が書き換えを提示する。
 
 ### Result
 
@@ -330,9 +339,17 @@ generator は、基底値からの private のコンストラクタ、get だけ
 project が System.Text.Json を参照し、型に `[JsonConverter]` がなければ、基底値をそのまま書き、`Parse` を通して読む JSON の converter も足す。
 `Parse` は入力を検証してから private のコンストラクタを呼ぶので、入力を正規化してもよい。
 
+`Parse(int low, int high)` のように値で受け取る引数を二つ以上持つ `Parse` は、複数 field の値オブジェクトを作る。
+F# の private な record や、Rust の private な field を持つ struct に当たる。
+このとき `Parse` は、下限が上限を超えないといった field の間の不変を守る。
+generator は、引数ごとに Pascal case の名前を持つ get だけの property(`Low`、`High`)、引数からの private のコンストラクタ、`Deconstruct`、全ての field による等価、record と同じ形の `Interval { Low = 1, High = 3 }` を返す `ToString()`、field の object を書いて `Parse` を通して読む JSON の converter を足す。
+converter は `PropertyNamingPolicy` と `PropertyNameCaseInsensitive` に従い、property の欠け、重複、未知の名前を `JsonException` にする。
+複数 field の値オブジェクトは `Value` を持たず、`[Comparable]` は引数の順に field で並べ、`[Quantity]` は付けられない。
+TYPMOD051 は、property の名前が型の名前、生成する member と `object` の member、別の引数の property と同じになる引数を拒否する。
+
 TYPMOD023 は、`Parse` のほかに値を作る道も変える道もない状態を保つ。
 検査の対象は、別の generator が partial に足した code を含む最終の compilation である。
-拒否するのは、`sealed partial class` でも `readonly partial struct` でもない宣言、基底型を持つ宣言、`partial` でない型の中にある宣言と、生成したもの以外のコンストラクタ、`Value` という名前の二つ目の member、コードが書き込める field、property、indexer のどれかを宣言する宣言である。
+拒否するのは、`sealed partial class` でも `readonly partial struct` でもない宣言、基底型を持つ宣言、`partial` でない型の中にある宣言と、生成したもの以外のコンストラクタ、生成する `Value` や field の property と同じ名前の別の member、コードが書き込める field、property、indexer のどれかを宣言する宣言である。
 TYPMOD024 は、別の generator が出した code や生成 code と印を付けた code を含め、値オブジェクト自身の member の外にある値オブジェクトの `new` を拒否する。
 他の型は private のコンストラクタにもともと届かないので、この規則が塞ぐのは入れ子の型であり、入れ子の `Defaults` class に書いた `public static OrderId Empty => new OrderId(Guid.Empty)` は compile できない。
 型自身の member の中の `new` は、その中の lambda や初期化子も含めて許し、`public static Generation First { get; } = new Generation(1)` がこれに当たる。
@@ -423,8 +440,10 @@ TYPMOD055 は、順序を持たない member を持つ型や、閉じた class �
 | TYPMOD030 | Warning | 閉じた型と union の case 型の書き込める field、property、indexer | なし |
 | TYPMOD031 | Warning | 閉じた型と union の case の record が参照で比べる member を持つこと | なし |
 | TYPMOD032 | Error | struct の値オブジェクトの `default` と引数なしの構築の禁止 | なし |
+| TYPMOD033 | Error | `default` 節の無い閉じた型の値の switch 文で、扱わない case を残すこと | Rust の E0004 |
 | TYPMOD040 | Error | 閉じた階層のどの型も実装しない interface への変換の禁止 | CS0030 |
 | TYPMOD050 | Error | 比較できない型引数を持つ `Result` と `Option` の順序の比較 | なし |
+| TYPMOD051 | Error | 複数 field の値オブジェクトの、property の名前にならない `Parse` の引数 | なし |
 | TYPMOD055 | Error | `[Comparable]` の型の、順序を持たない member と宣言の順を持たない case | なし |
 | TYPMOD056 | Error | 数でない基底値を持つ `[Quantity]` の値オブジェクトの禁止 | なし |
 | TYPMOD057 | Warning | `[Equatable]` の型が参照で比べる member を持つこと | なし |

@@ -80,9 +80,12 @@ public static partial class ResultCapabilities
     {
         Group = Group.Result,
         Aspect = Aspect.DeclarationConstraint,
-        LibraryRationale =
-            "Rust の Result は Default を持たず、全ての値が Ok か Err である。C# の struct は default で case を持たない値を作れるので、"
-            + "default 式と引数なしの構築を診断で禁じ、診断で拒めない default の値は実行時に観測したら例外にする。",
+        References =
+        [
+            new(RustSources.Enumerations, "r-items.enum.intro"),
+            CSharp("well-formedness"),
+            CSharp("obsolete-clarify-rules-around-default-values-of-struct-union-types"),
+        ],
         Semantics =
             "Result の値は Succeeded か Failed のどちらかを持つ。どちらも持たない default の値は、作る式を診断で拒み、拒めずに作られた値の観測は欠陥として送出する。"
             + "どちらも持たない値への問い合わせで送出しないのは HasValue だけで、C# 15 の null pattern(r is null と null の arm)は HasValue を読んでその値に一致する。"
