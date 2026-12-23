@@ -11,3 +11,9 @@ SonarLint.xml judge
 verification.nix judge
 # 仕様の正本。完全性の規則と能力の帯を変えると、テストの期待が変わる
 specification/** judge
+# 公開 API の記録(PublicApiAnalyzers の期待値)と、意図した破壊の抑制(check-contract-changes の ApiCompat の例外)
+src/TypeModeling/PublicAPI.*.txt judge
+src/TypeModeling.Testing/PublicAPI.*.txt judge
+src/*/CompatibilitySuppressions.*.xml judge
+# 診断の記録。check-contract-changes と catalog の照合のテストが比べる
+src/TypeModeling.Analyzers/AnalyzerReleases.*.md judge
