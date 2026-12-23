@@ -51,8 +51,8 @@ public static partial class Diagnostics
     /// <summary>TYPMOD015。0.3.0 の Result から、default が case を持たない全ての union の struct へ広げる。default が None の Option は当たらない</summary>
     public static readonly DiagnosticSpec UninitializedUnion = Shipped("TYPMOD015", "default と引数なしの構築による、case を持たない union の値の禁止", "0.3.0");
 
-    /// <summary>TYPMOD016。0.3.0 の Result から Option へ広げる</summary>
-    public static readonly DiagnosticSpec ResultValueCast = Shipped("TYPMOD016", "Result と Option の Value の case 型への cast による取り出しの禁止", "0.3.0");
+    /// <summary>TYPMOD016。0.3.0 で Result から Option へ、0.6.0 で全ての union へ広げる</summary>
+    public static readonly DiagnosticSpec ResultValueCast = Shipped("TYPMOD016", "union の Value の case 型への cast による取り出しの禁止", "0.3.0");
 
     /// <summary>TYPMOD017。0.3.0 の式文の呼び出しから、new と ?. の式、override した method と実装した interface の method の属性へ広げ、理由の文を示す</summary>
     public static readonly DiagnosticSpec MustUseDiscarded = Analyzer("TYPMOD017", "MustUse の型と method の値を式文で捨てること", DiagnosticLevel.Warning) with

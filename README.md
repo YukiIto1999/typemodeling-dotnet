@@ -243,6 +243,8 @@ A switch on `Value`, alone or inside a tuple, is exhaustive when it handles ever
 TYPMOD028 reports such a switch expression that does not handle `null` when a case type can be `null`, as C# 15 reports CS8655.
 A `null` arm after arms for every case type stays reachable, because the `Value` of a `default` union is `null`, so TYPMOD006 does not report it, as C# 15 accepts it.
 The `default` of a union declared with `Case` or with the C# 15 `union` keyword holds no case when none of its case types can be `null`, so TYPMOD015 rejects `default` and `new Pet()` of it; build such a union from a case value.
+The TYPMOD304 code fix turns a type whose case constructor has an attribute that a method cannot take, such as `[JsonConstructor]`, into a custom union with constructors of its own, which is declared with neither `Case` nor `union`, so TYPMOD015 no longer rejects its `default`.
+TYPMOD016 rejects a cast of the `Value` of any union to a case type or a narrower type, such as `(Cat)pet.Value`, which throws for another case, and does not report a cast to a common base type or `object`, `as`, or a pattern; match the union instead, or call its `TryGetValue` when it has one.
 With C# 15 the same declaration and the same matches compile with the same meaning, and TYPMOD301, for a union whose cases are all reference types, and TYPMOD302 offer the rewrite.
 
 ### Non-exhaustive types
@@ -440,7 +442,7 @@ A `switch` needs no arm for a case that holds `Never`, such as `Failed<Never>` i
 | TYPMOD013 | Error | A union type has a public `object` property named `Value` | CS9386 |
 | TYPMOD014 | Error | The types that contain a union declaration are partial | None |
 | TYPMOD015 | Error | A union whose `default` holds no case, such as `Result` or a `[Union]` struct, is not built by `default` or a parameterless construction | None |
-| TYPMOD016 | Error | The `Value` of a `Result` or an `Option` is not cast to a case type | None |
+| TYPMOD016 | Error | The `Value` of a union, such as `Result`, `Option`, or a `[Union]`, is not cast to a case type | None |
 | TYPMOD017 | Warning | A `[MustUse]` value is not discarded by an expression statement | Rust `#[must_use]` |
 | TYPMOD018 | Error | A closed enum has a member for 0 | Closed enums (C# 16) |
 | TYPMOD019 | Error | A conversion to a closed enum comes from a constant of a member | Closed enums (C# 16) |

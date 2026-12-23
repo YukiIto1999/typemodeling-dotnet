@@ -250,6 +250,8 @@ union そのものへの型の pattern は C# 15 で意味が変わるので、T
 TYPMOD028 は、case 型が `null` を取りうるのに `null` を扱わないそのような switch 式を、C# 15 が CS8655 を報告するのと同じく報告する。
 `default` の union の `Value` は `null` なので、全ての case 型の arm の後の `null` の arm は到達できるまま残り、C# 15 が受け入れるのと同じく TYPMOD006 は報告しない。
 `Case` か C# 15 の `union` で宣言した union は、case 型が `null` を取らなければ `default` がどの case も持たないので、TYPMOD015 がその `default` と `new Pet()` を拒否し、そのような union は case の値から作る。
+TYPMOD304 の code fix は、method に付けられない属性(`[JsonConstructor]` など)を case のコンストラクタに持つ型を自前のコンストラクタを持つ custom union に書き換え、その型は `Case` でも `union` でも宣言しないので、TYPMOD015 はその `default` を拒否しなくなる。
+TYPMOD016 は、他の case で例外を投げる、全ての union の `Value` の case 型かそれより狭い型への cast(`(Cat)pet.Value` など)を拒否し、共通の基底型か `object` への cast、`as`、pattern は報告しないので、union を照合するか、union が持てば `TryGetValue` で取り出す。
 C# 15 では同じ宣言と同じ照合が同じ意味で compile でき、case が全て参照型の union には TYPMOD301 が、照合には TYPMOD302 が書き換えを提示する。
 
 ### 後から足せる型
@@ -459,7 +461,7 @@ TYPMOD055 は、順序を持たない member を持つ型や、閉じた class �
 | TYPMOD013 | Error | `Value` の無い union 型の禁止 | CS9386 |
 | TYPMOD014 | Error | `partial` でない型に入れ子の union 宣言の形の禁止 | なし |
 | TYPMOD015 | Error | `default` と引数なしの構築による、case を持たない union の値の禁止 | なし |
-| TYPMOD016 | Error | `Result` と `Option` の `Value` の case 型への cast による取り出しの禁止 | なし |
+| TYPMOD016 | Error | union の `Value` の case 型への cast による取り出しの禁止 | なし |
 | TYPMOD017 | Warning | `MustUse` の型と method の値を式文で捨てること | Rust の `#[must_use]` |
 | TYPMOD018 | Error | 0 に当たる member の無い閉じた enum の禁止 | closed enum(C# 16) |
 | TYPMOD019 | Error | 名前付きの member に当たらない値の閉じた enum への変換の禁止 | closed enum(C# 16) |

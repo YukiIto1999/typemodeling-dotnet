@@ -49,7 +49,11 @@ public sealed partial class DataTypeShapeLaws
         await Assert.That(original).IsEqualTo(new Shape.Square(1, 2));
         var union = new Choice(point);
         var copy = union;
-        var updated = new Choice(((Coordinate)copy.Value).WithColumn(4));
+        var updated = copy.Value switch
+        {
+            Coordinate coordinate => new Choice(coordinate.WithColumn(4)),
+            int number => new Choice(number),
+        };
         await Assert.That(updated.Value).IsEqualTo(new Coordinate(1, 4));
         await Assert.That(union.Value).IsEqualTo(new Coordinate(1, 2));
     }
