@@ -328,6 +328,10 @@ The loader reads the `ProjectReference` items that each project file declares an
 A reference through a property that a `Directory.Build.props` sets, such as the `$(TypeModelingProjectPath)` in a project that contract-generator emits, is therefore part of the closure.
 The loader rejects a property with an empty value and an expression that is not a plain property, because the closure would miss a project.
 
+The loader throws `InvalidOperationException` when restore, build, MSBuild evaluation, or type loading fails, when two projects share an `AssemblyName`, and when the loaded projects differ from the declared closure.
+`RepoProjectPaths` throws it when git is not on `PATH` or `git ls-files` fails.
+The test cannot recover from these and cannot check without the closure, so they are thrown with the tool output in the message and are not returned as values.
+
 The loader builds the solution into a new directory under the temporary directory of the system and loads the assemblies from it.
 The loaded assemblies may read their dependencies from that directory until the process exits, so the directory is deleted when the process exits.
 A directory that a killed process left behind is deleted by the next load in any process.
