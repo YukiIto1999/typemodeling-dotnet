@@ -38,7 +38,7 @@
 
   <!-- 禁止 API の正本は root の BannedSymbols.txt。許可は project の直下に root の一覧から許す行だけを除いた
        BannedSymbols.txt を置いて表し、その project では root の一覧の代わりに読む(architecture-standard
-       languages/csharp/banned-api-analyzers)。局所の一覧は先頭の行に許す理由を、除いた行ごとに「// 許可: <symbol>」を書く。
+       means/csharp/banned-api-analyzers.md)。局所の一覧は先頭の行に許す理由を、除いた行ごとに「// 許可: <symbol>」を書く。
        SuppressMessage と #pragma による抑止は使わない -->
   <ItemGroup>
     <AdditionalFiles Include="$(MSBuildProjectDirectory)/BannedSymbols.txt"
