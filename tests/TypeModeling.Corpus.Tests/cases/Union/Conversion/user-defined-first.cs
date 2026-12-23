@@ -15,6 +15,29 @@ public partial struct Pet
 
     public static implicit operator Pet(Cat value) => new Pet(new Dog());
 }
+//# shared language
+using System.Runtime.CompilerServices;
+
+public sealed class Cat { }
+public sealed class Dog { }
+
+[Union]
+public readonly struct Pet : IUnion
+{
+    public Pet(Cat value)
+    {
+        Value = value;
+    }
+
+    public Pet(Dog value)
+    {
+        Value = value;
+    }
+
+    public object Value { get; }
+
+    public static implicit operator Pet(Cat value) => new Pet(new Dog());
+}
 //# form ImplicitConversion
 public static class Probe
 {
