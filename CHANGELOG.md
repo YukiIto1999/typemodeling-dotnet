@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The mutation entries use mutation-dotnet `v0.8.0` instead of `v0.5.0` and declare the Git-ignored paths of the repository with `--omit-ignored`, so a mutant that needs source replay is judged instead of left without a verdict when the checkout holds `.devenv` or build outputs.
 - `verify-push` runs only when the working tree matches `HEAD`, and on a machine with `heavy-run` it runs the acceptance through `heavy-run accept`, in a temporary worktree and a scope with a memory limit, instead of in a shared worktree under `.devenv/state/accept` behind a lock. `heavy-run` reuses a passing acceptance of the same content. `scan-dependencies` runs outside that reuse on every `verify-push` of a candidate that changes a lock file.
 - `scan-dependencies` and the scheduled scan resolve the OSV NuGet database to one version at the start, scan only that copy, and print the exit status with the database generation and SHA-256. A run that cannot fetch the database fails instead of scanning.
+- `scan-dependencies [commit]` reads the lock files from the tree of the commit, `HEAD` by default, instead of the working tree, and `verify-push` scans the lock files of the candidate it accepts.
 - The mutation entries run in a `heavy-run analysis` scope on a machine with `heavy-run`, and with `nice -n 19` elsewhere.
 
 ### Deprecated

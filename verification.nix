@@ -82,6 +82,7 @@ let
   # lock file の依存を OSV の既知脆弱性と照合する。検出があれば非零で終わる。
   # OSV の NuGet のデータベースは版を固定しない入力なので、実行の初めに一度だけ取得して一つの版(GCS の generation)へ解決し、
   # 照合はその写しだけを読む(--offline-vulnerabilities)。取得できないか版を読めない実行は照合せずに失敗する。
+  # 照合する lock file は、引数の commit(既定は HEAD)の木で git が追跡するものを一時の置き場へ取り出して読み、作業木を読まない。
   # 最後の行に、終了状態と照合した版(generation と sha256)を書く
   scanDependencies = pkgs.writeShellScript "scan-dependencies" ''
     set -euo pipefail
@@ -105,8 +106,10 @@ let
     echo "scan-dependencies: OSV の NuGet のデータベースを generation $generation (sha256 $sha256) に解決した" >&2
     args=()
     while IFS= read -r -d "" lockfile; do
+      mkdir -p "$tree/$(dirname "$lockfile")"
+      git show "$commit:$lockfile" >"$tree/$lockfile"
       args+=(--lockfile "$lockfile")
-    done < <(git ls-files -z -- '*packages.lock.json')
+    done < <(git ls-tree -r -z --full-tree --name-only "$commit" | grep -z 'packages\.lock\.json$')
     status=0
     (cd "$tree" && OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY="$db" \
       ${pkgs.osv-scanner}/bin/osv-scanner scan source --offline-vulnerabilities "''${args[@]}") || status=$?
@@ -442,9 +445,10 @@ in
     exec ${limit 600} ${checkFloor}
   '';
 
-  # lock file の依存の既知脆弱性の照合。依存を変えた候補では verify-push も走らせる。リリースの前に走らせる
+  # lock file の依存の既知脆弱性の照合。依存を変えた候補では verify-push も走らせる。リリースの前に走らせる。
+  # 引数に commit を渡すとその木の lock file を、渡さなければ HEAD の lock file を照合する
   scripts.scan-dependencies.exec = ''
-    exec ${scanDependencies}
+    exec ${limit 600} ${scanDependencies} "$@"
   '';
 
   # 分析: 統合先との分岐点から変更した行の mutation。作業の終わりに一度走らせ、完了の報告の前に結果を読む。
