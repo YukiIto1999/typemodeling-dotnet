@@ -13,7 +13,7 @@ public static partial class OptionCapabilities
             Rust("impl-Sum%3COption%3CU%3E%3E-for-Option%3CT%3E"),
             Rust("impl-Product%3COption%3CU%3E%3E-for-Option%3CT%3E"),
         ],
-        Semantics = "Sequence は Option の列を、全て Some なら値の列の Some に、そうでなければ None にまとめ、最初の None の後の要素を評価しない。Traverse は要素を関数で Option に写してから同じくまとめる。和と積は束ねた後の Map で求める。",
+        Semantics = "Sequence は Option の列を、全て Some なら値の列の Some に、そうでなければ None にまとめ、最初の None の後の要素を評価しない。Traverse は要素を関数で Option に写してから同じくまとめる。束ねた値の列は読み取り専用で、書き換えられる collection の型へ cast しても書き換えられない。和と積は束ねた後の Map で求める。",
         Bands = Library(
             "Sequence",
             "public static Option<IReadOnlyList<T>> Sequence(this IEnumerable<Option<T>> options); "

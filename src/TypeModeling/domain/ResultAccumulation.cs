@@ -34,7 +34,7 @@ public static partial class ResultAccumulation
         }
 
         return failures is null
-            ? Result.Succeeded<IReadOnlyList<TResult>>(values)
+            ? Result.Succeeded<IReadOnlyList<TResult>>(values.AsReadOnly())
             : Collected<IReadOnlyList<TResult>, TFailure>(failures);
     }
 

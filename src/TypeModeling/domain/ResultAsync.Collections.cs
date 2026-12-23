@@ -23,7 +23,7 @@ public static partial class ResultAsync
             values.Add(value);
         }
 
-        return Result.Succeeded<IReadOnlyList<TResult>>(values);
+        return Result.Succeeded<IReadOnlyList<TResult>>(values.AsReadOnly());
     }
 
     /// <summary>要素を ValueTask で Result に写し、最初の失敗で止める非同期の束ね</summary>
@@ -46,6 +46,6 @@ public static partial class ResultAsync
             values.Add(value);
         }
 
-        return Result.Succeeded<IReadOnlyList<TResult>>(values);
+        return Result.Succeeded<IReadOnlyList<TResult>>(values.AsReadOnly());
     }
 }

@@ -42,6 +42,32 @@ public sealed class OptionCollectionLaws
         });
     }
 
+    /// <summary>Sequence、Traverse、TraverseAsync が返す値の並びは、書き換えられる collection の型へ cast しても書き換えられない</summary>
+    /// <returns>確認の完了</returns>
+    [Test]
+    [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Sequence))]
+    [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Async))]
+    public async Task Collected_values_cannot_be_written_through_a_cast()
+    {
+        int[] values = [1, 2, 3];
+        Option<IReadOnlyList<int>>[] collected =
+        [
+            values.Select(Parse).Sequence(),
+            values.Traverse(Parse),
+            await values.TraverseAsync(value => AsyncSamples.Task(Parse(value))),
+            await values.TraverseAsync(value => AsyncSamples.Value(Parse(value))),
+        ];
+        foreach (var option in collected)
+        {
+            if (option.IsNone(out var items))
+                throw new InvalidOperationException("Some だけの並びの束ねが None を返した。");
+
+            _ = ReadOnlyView.RejectsWrites(items);
+            if (!items.SequenceEqual(values))
+                throw new InvalidOperationException("束ねた値の並びが書き換えられた。");
+        }
+    }
+
     /// <summary>Zip は両方が Some のときだけ値の組か組み合わせた値を返す</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Zip))]

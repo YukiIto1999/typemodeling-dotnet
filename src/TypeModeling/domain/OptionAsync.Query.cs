@@ -162,7 +162,7 @@ public static partial class OptionAsync
             values.Add(value);
         }
 
-        return Option.Some<IReadOnlyList<TResult>>(values);
+        return Option.Some<IReadOnlyList<TResult>>(values.AsReadOnly());
     }
 
     /// <summary>要素を ValueTask で Option に写し、最初の None で止める非同期の束ね</summary>
@@ -184,6 +184,6 @@ public static partial class OptionAsync
             values.Add(value);
         }
 
-        return Option.Some<IReadOnlyList<TResult>>(values);
+        return Option.Some<IReadOnlyList<TResult>>(values.AsReadOnly());
     }
 }

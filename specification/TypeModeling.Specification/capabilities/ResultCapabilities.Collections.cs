@@ -13,7 +13,7 @@ public static partial class ResultCapabilities
             Rust("impl-Sum%3CResult%3CU,+E%3E%3E-for-Result%3CT,+E%3E"),
             Rust("impl-Product%3CResult%3CU,+E%3E%3E-for-Result%3CT,+E%3E"),
         ],
-        Semantics = "Sequence は Result の列を、全て成功なら成功の値の列の成功に、そうでなければ最初の失敗にまとめ、最初の失敗の後の要素を評価しない。Traverse は要素を関数で Result に写してから同じくまとめる。和と積は束ねた後の Map で求める。",
+        Semantics = "Sequence は Result の列を、全て成功なら成功の値の列の成功に、そうでなければ最初の失敗にまとめ、最初の失敗の後の要素を評価しない。Traverse は要素を関数で Result に写してから同じくまとめる。束ねた値の列は読み取り専用で、書き換えられる collection の型へ cast しても書き換えられない。和と積は束ねた後の Map で求める。",
         Bands = Library(
             "Sequence",
             "public static Result<IReadOnlyList<TValue>, TFailure> Sequence(this IEnumerable<Result<TValue, TFailure>> results); "
@@ -30,7 +30,7 @@ public static partial class ResultCapabilities
         Aspect = Aspect.Api,
         LibraryRationale =
             "Rust と F# の標準は最初の失敗で止める束ねだけを持つ。入力の検証では全ての失敗を一度に返したいので、F# の Validation に当たる集める束ねを TypeModeling が独自に持つ。",
-        Semantics = "Accumulate と Zip は全ての Result を評価し、全て成功なら値を組み合わせた成功を、一つでも失敗なら起きた全ての失敗を順に並べた空でない列の失敗を返す。",
+        Semantics = "Accumulate と Zip は全ての Result を評価し、全て成功なら値を組み合わせた成功を、一つでも失敗なら起きた全ての失敗を順に並べた空でない列の失敗を返す。Accumulate が束ねた成功の値の列は読み取り専用で、書き換えられる collection の型へ cast しても書き換えられない。",
         Bands = Library(
             "Accumulate",
             "public static Result<IReadOnlyList<TValue>, NonEmptyList<TFailure>> Accumulate(this IEnumerable<Result<TValue, TFailure>> results); "
