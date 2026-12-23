@@ -47,10 +47,12 @@ commit の件名は `型: 要約` の一行で書き、型はブランチの pre
 検証は、作業中の確認、受入、分析に分ける。
 どの入口もリポジトリの root で `devenv shell <入口>` として実行し、入口の定義は `verification.nix` にある。
 検証の入口を起動する hook は無い。
-変更した C# file は、`devenv shell -- csharpier format --ignore-path .gitignore <files>` で整形する。
+変更した C# file は、`devenv shell -- csharpier format <files>` で整形する。
 `<files>` には今回変更した file の path を渡し、無関係な file の整形を混ぜない。
 formatter は `devenv.lock` が固定する Nixpkgs から供給し、個人の global install を前提にしない。
-ignore file はこの repository のものを明示し、別 repository の無視対象 directory 内に置いた worktree まで祖先の設定で除外しない。
+`verify` は `csharpier check .` で全ての C# file の書式を確かめる。
+対象の外は `.gitignore` と `.csharpierignore` で、`.csharpierignore` には行と位置が期待値になる入力だけを理由とともに挙げる。
+`--ignore-path` は `.csharpierignore` の読み込みを置き換えるので使わない。
 
 | 入口                                                   | 目的         | 実行する時点                                             |
 | ------------------------------------------------------ | ------------ | -------------------------------------------------------- |
@@ -60,13 +62,14 @@ ignore file はこの repository のものを明示し、別 repository の無�
 | `check-contract-changes [--first-release] [次の版]`    | 受入         | リリースの前                                             |
 | `check-floor [--update-locks]`                         | 受入         | 送る候補に一度(`verify-push` が走らせる)                 |
 | `mutation-changed-lines`                               | 分析         | 作業の終わりに一度                                       |
+| `coverage`                                             | 分析         | テストを足す箇所を探すとき                               |
 | `mutation-full <問い>`                                 | 分析         | 全量で答える問いがあるときだけ                           |
 
 各入口の中身(走らせる build とテスト、照合の相手、取得の上限、一走行の上限)の正本は `verification.nix` で、この表は目的と時点だけを持つ。
 入口の中身を変えたときは `verification.nix` の定義とその注釈を直し、この表に中身を写さない。
 mutation の対象の project とそれを検査するテスト project の対の正本は、`verification.nix` の `mutationPairs` である。
-`verify-push` は、TypeModeling.Testing の振る舞いのテストと、構造の静的検査(自リポジトリへの検査の適用と、layer の project の参照の向き)を別の区分で走らせる。
-layer の project が参照してよいリポジトリの assembly は、`tests/TypeModeling.Testing.Tests/root/DependencyDirectionTests.cs` が宣言する。
+`verify-push` は、TypeModeling.Testing の振る舞いのテストと、構造の静的検査(自リポジトリへの検査の適用)と、ArchUnitNET の layer の規則を別の区分で走らせる。
+layer の project が参照してよいリポジトリの assembly は、`tests/TypeModeling.Architecture.Tests/Layers.cs` が宣言する。
 `src` か `specification` に project を足すか参照を変えるときは、この宣言を同じ変更で直す。
 `scan-dependencies` は OSV の NuGet のデータベースの大きさと再試行の回数に上限を持ち、上限を超えたら照合せずに失敗する。
 `scan-dependencies --latest-release` は、`origin` が公開した最新のリリースの lock file を照合する。
@@ -112,9 +115,11 @@ lock file を commit していない版(0.5.0 より前)は、依存を解決し
 mutation testing には、`devenv.yaml` で release タグの commit に固定して build した [mutation-dotnet](https://github.com/YukiIto1999/mutation-dotnet) を使う。
 変更した行の mutation は、mutation-dotnet の `--changed-lines` で変更した行に重なる mutant だけを生成し、その未検出を `changed-lines` command が報告の生存と未被覆の合計で数える。
 その結果は完了の報告の前に読み、変更が持ち込んだ未検出を file あたり数件に絞って原因を確かめる。
-`--changed-lines` は source の変更した行だけを変異させるので、テストだけを変えた対は、そのテストが覆う範囲を未分析として `.mutation-output/changed-lines/unanalyzed` に残し、入口は状態 3 で終わる。
+`--changed-lines` が変更した行の外に残した影響(テスト、build の入力、参照する project、削除、変えていない呼び出し元)は、mutation-dotnet が報告に未分析として記録し、入口はそれを `.mutation-output/changed-lines/unanalyzed` に書いて状態 3 で終わる。
 mutation-dotnet の `run` が判定の無い mutant を残して終わる(終了状態 3、`run.state` が `unjudged`)と、入口は報告を判定した後、未検出が無ければ状態 4 で終わる。
 `run` が `SIGHUP`、`SIGINT`、`SIGTERM` で中断した(終了状態 129、130、143)ときは、入口は部分の報告を判定せず、その状態で終わる。
+カバレッジは coverlet.MTP で行と分岐を数え、`coverage` が `.coverage-output/` にテストの assembly ごとの Cobertura と、未実行の行と一部の側だけ実行した分岐の一覧 `uncovered` を書く。
+一覧はテストを足す箇所の手がかりで、割合を承認の条件にしない。
 全量の mutation は、作業ツリーに差分の無い commit で、答える問いを引数に渡して `devenv shell mutation-full '<問い>'` で起動し、作業ツリーに差分があれば走らせない。
 問い、commit、報告、mutation-dotnet の終了状態(`runner-exit`)、集計を含む入口全体の終了状態(`exit`)は `.mutation-output/full/` に残す。
 前回の全量から増えた未検出は、commit と再現の手順、項目ごとの鍵(file・演算子・置換・元の行の内容)を付けて `work/backlog/mutation.md` に追記する。

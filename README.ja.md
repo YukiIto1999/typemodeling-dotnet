@@ -699,6 +699,7 @@ TypeModeling は自分のプロセスを持たず、利用側のプロセスと�
 ### 標準からの逸脱
 
 現行の逸脱はない。
+標準の C# の手段(TUnit、ArchUnitNET、CSharpier、coverlet.MTP、mutation-dotnet)は既定のまま採り、それぞれを走らせる検証の入口は [CONTRIBUTING.md](CONTRIBUTING.md) の「検証」にある。
 逸脱は、外した既定と代わりに採ったもの、理由、決めた者、見直しの契機とともにここに挙げる。
 
 ## セキュリティ
