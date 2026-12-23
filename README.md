@@ -408,6 +408,7 @@ Line more = line.WithQuantity(line.Quantity + 1);
 `[Equatable]` on a concrete `partial class` seals it and derives equality over its members, a record-style `ToString()`, and a `WithX(value)` copy for each get-only auto-property that is not private, as an F# record has them.
 From C# 9 a positional `record` gives the same, and TYPMOD325 rewrites such a class to one.
 TYPMOD057 reports a member that the derived equality compares by reference, such as an array.
+When each such member is a one-dimensional array or a list whose items compare by value, the code fix of TYPMOD057, and of TYPMOD031 on the `record` case of a closed class or a union, writes `Equals` and `GetHashCode` that compare the items in order.
 `[Comparable]` on a `partial` class, struct, closed class, or union derives `IComparable<T>`, `IComparable`, and the four ordering operators, and gives a class or struct without `[Equatable]` the same structural equality.
 Values of one type compare member by member in declaration order, the cases of a closed class by the order of their nested declarations, and the cases of a union by the order of its `Case` declarations, as F# compares union cases by their position.
 TYPMOD055 reports a type whose order cannot be derived, such as one with a member without an order or a case declared outside the file of the closed class.

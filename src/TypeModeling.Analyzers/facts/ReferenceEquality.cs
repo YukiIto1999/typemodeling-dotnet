@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis;
 namespace TypeModeling.Analyzers.Facts;
 
 /// <summary>Equals が参照で比べる型の判定</summary>
-internal static class ReferenceEquality
+public static class ReferenceEquality
 {
     /// <summary>Equals が参照で比べる型かの判定</summary>
     /// <param name="type">field の型</param>
@@ -13,7 +13,7 @@ internal static class ReferenceEquality
     /// object、string、delegate、record、型引数、interface、struct は値で比べるか、比べ方が分からないので報告しない。
     /// Never のような値を持たない class の member は null しか持てず、参照で比べても同じ内容の値が等しくなるので報告しない
     /// </remarks>
-    internal static bool ComparesByReference(ITypeSymbol type) =>
+    public static bool ComparesByReference(ITypeSymbol type) =>
         type switch
         {
             IArrayTypeSymbol => true,

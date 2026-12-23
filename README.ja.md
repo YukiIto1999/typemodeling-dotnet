@@ -425,6 +425,7 @@ Line more = line.WithQuantity(line.Quantity + 1);
 具象の `partial class` に付けた `[Equatable]` は、F# の record と同じく、その class を sealed にし、member による等価、record と同じ形の `ToString()`、private でない get だけの自動実装 property ごとの複製 `WithX(value)` を導く。
 C# 9 からは位置引数の `record` が同じものを与え、TYPMOD325 はそのような class を record へ書き換える。
 TYPMOD057 は、配列のように、導いた等価が参照で比べる member を報告する。
+その member がどれも要素を値で比べる 1 次元の配列か list なら、TYPMOD057 と、閉じた class と union の case の `record` への TYPMOD031 の code fix は、要素を順に比べる `Equals` と `GetHashCode` を書く。
 `partial` の class、struct、閉じた class、union に付けた `[Comparable]` は、`IComparable<T>`、`IComparable`、四つの順序の演算子を導き、`[Equatable]` のない class と struct には同じ構造の等価も与える。
 同じ型の値は宣言の順に member ごとに比べ、閉じた class の case は入れ子の宣言の順、union の case は `Case` の宣言の順で比べる。
 F# が union の case を位置で比べるのと同じである。

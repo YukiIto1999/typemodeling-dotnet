@@ -42,6 +42,7 @@ public static partial class DataTypeShapeCapabilities
             ),
         ],
         Migrations = [new Migration(EquatableClassForm, RecordForm, CodeFixes.MigrateEquatableClass) { Exclusions = [RecordChangesMeaning] }],
+        CodeFixes = [CodeFixes.AddSequenceEquality],
         Verifications = [Verification.Corpus, Verification.RuntimeLaws],
     };
 

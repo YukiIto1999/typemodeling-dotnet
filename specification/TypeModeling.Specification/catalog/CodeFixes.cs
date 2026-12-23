@@ -24,6 +24,12 @@ public static partial class CodeFixes
         Fixes = [Diagnostics.ExhaustiveStatementMissesCase, Diagnostics.ClosedSwitchStatementNotExhaustive],
     };
 
+    /// <summary>参照で比べる member が列だけの型に、列を要素で比べる等価を書く</summary>
+    public static readonly CodeFixSpec AddSequenceEquality = new("TypeModeling.AddSequenceEquality", "列の member を要素で比べる Equals と GetHashCode を書く")
+    {
+        Fixes = [Diagnostics.CaseEqualityByReference, Diagnostics.EquatableMemberByReference],
+    };
+
     /// <summary>null の arm を足す</summary>
     public static readonly CodeFixSpec AddNullArm = Fix("TypeModeling.AddNullArm", "null の arm を足す", Diagnostics.UnionNullUnhandled);
 
