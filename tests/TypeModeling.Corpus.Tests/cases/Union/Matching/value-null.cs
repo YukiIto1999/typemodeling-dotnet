@@ -19,6 +19,18 @@ public static partial class Probe
     public static string Run() =>
         string.Join(",", new[] { (new Pet[1])[0], new Pet(1), new Pet(new Paw()) }.SelectMany(pet => new[] { InStatement(pet), InExpression(pet), InIs(pet) }));
 }
+//# shared language
+using System.Linq;
+
+public readonly struct Paw { }
+
+public union Pet(int, Paw);
+
+public static partial class Probe
+{
+    public static string Run() =>
+        string.Join(",", new[] { (new Pet[1])[0], new Pet(1), new Pet(new Paw()) }.SelectMany(pet => new[] { InStatement(pet), InExpression(pet), InIs(pet) }));
+}
 //# form ValueMatching
 public static partial class Probe
 {

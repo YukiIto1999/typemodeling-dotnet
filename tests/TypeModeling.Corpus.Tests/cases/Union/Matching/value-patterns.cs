@@ -30,6 +30,28 @@ public static partial class Probe
     public static string Run() =>
         string.Join(",", new[] { new Pet(new Cat("Tama")), new Pet(new Cat("Kuro")), new Pet(new Cat("Mi")), new Pet(20), new Pet(2), new Pet(5), new Pet(new Dog()) }.Select(Describe));
 }
+//# shared language
+using System.Linq;
+
+public sealed class Cat
+{
+    public Cat(string name) { Name = name; }
+
+    public string Name { get; }
+}
+
+public sealed class Dog
+{
+    public override string ToString() => "Dog";
+}
+
+public union Pet(Cat, Dog, int);
+
+public static partial class Probe
+{
+    public static string Run() =>
+        string.Join(",", new[] { new Pet(new Cat("Tama")), new Pet(new Cat("Kuro")), new Pet(new Cat("Mi")), new Pet(20), new Pet(2), new Pet(5), new Pet(new Dog()) }.Select(Describe));
+}
 //# form ValueMatching
 public static partial class Probe
 {

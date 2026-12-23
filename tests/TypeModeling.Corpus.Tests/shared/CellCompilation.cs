@@ -22,9 +22,19 @@ internal sealed record Observed(string Id, string Label, bool IsError, string Me
     public string Display => $"{CorpusHost.Counterparts.GetValueOrDefault(Id, Id)} #{Label}";
 }
 
+/// <summary>セルの compile に TypeModeling を加えるか</summary>
+internal enum Tooling
+{
+    /// <summary>実行時の TypeModeling の build を参照し、TypeModeling の generator、analyzer、suppressor を通す。利用者の build と同じ</summary>
+    Library,
+
+    /// <summary>実行時の framework の参照だけで compile し、TypeModeling の build も generator も analyzer も通さない。言語だけの意味(差分の oracle)</summary>
+    Language,
+}
+
 /// <summary>compile の結果</summary>
 /// <param name="Compilation">generator の出力を含む compilation</param>
-/// <param name="Diagnostics">抑止されなかった warning と error。参照する assembly の分を含む</param>
+/// <param name="Diagnostics">抑止されなかった info、warning、error。参照する assembly の分を含む</param>
 /// <param name="LibraryImage">参照する assembly「Library」の image。参照しなければ null</param>
 internal sealed record Compiled(Compilation Compilation, IReadOnlyList<Observed> Diagnostics, byte[]? LibraryImage);
 
@@ -43,24 +53,33 @@ internal static partial class CellCompilation
     /// <param name="version">言語の版</param>
     /// <param name="runtime">実行時</param>
     /// <param name="enabled">既定で無効のうち有効にする診断の ID</param>
-    /// <param name="withAnalyzers">TypeModeling の analyzer と suppressor を通すか。generator は常に通す</param>
+    /// <param name="tooling">TypeModeling を加えるか</param>
+    /// <param name="nullable">nullable の文脈を有効にするか</param>
     /// <returns>結果か、compile できない理由。Library を emit できなければ Library の compile の結果</returns>
-    public static async Task<(Compiled? Result, string? Missing)> Compile(string source, string? library, LanguageVersion version, Runtime runtime, IReadOnlyList<string> enabled, bool withAnalyzers)
+    public static async Task<(Compiled? Result, string? Missing)> Compile(
+        string source,
+        string? library,
+        LanguageVersion version,
+        Runtime runtime,
+        IReadOnlyList<string> enabled,
+        Tooling tooling,
+        bool nullable
+    )
     {
-        var (references, missing) = CorpusHost.References(runtime);
+        var (references, missing) = tooling == Tooling.Library ? CorpusHost.References(runtime) : (CorpusHost.FrameworkReferences(runtime), null);
         if (missing is not null)
         {
             return (null, missing);
         }
 
-        var (parseOptions, options) = Options(version, runtime, enabled);
+        var (parseOptions, options) = Options(version, runtime, enabled, nullable);
         var labels = new Dictionary<string, string?[]>(StringComparer.Ordinal) { [SourcePath] = Labels(source) };
         Observed[] libraryObserved = [];
         byte[]? libraryImage = null;
         if (library is not null)
         {
             labels[LibraryPath] = Labels(library);
-            var (libraryCompilation, observed) = await CompileOne(LibraryName, CSharpSyntaxTree.ParseText(library, parseOptions, LibraryPath), references, options, parseOptions, withAnalyzers, labels).ConfigureAwait(false);
+            var (libraryCompilation, observed) = await CompileOne(LibraryName, CSharpSyntaxTree.ParseText(library, parseOptions, LibraryPath), references, options, parseOptions, tooling, labels).ConfigureAwait(false);
             using var image = new MemoryStream();
             if (!libraryCompilation.Emit(image).Success)
             {
@@ -72,7 +91,7 @@ internal static partial class CellCompilation
             references = references.Add(MetadataReference.CreateFromImage(libraryImage));
         }
 
-        var (compilation, sourceObserved) = await CompileOne("Probe", CSharpSyntaxTree.ParseText(source, parseOptions, SourcePath), references, options, parseOptions, withAnalyzers, labels).ConfigureAwait(false);
+        var (compilation, sourceObserved) = await CompileOne("Probe", CSharpSyntaxTree.ParseText(source, parseOptions, SourcePath), references, options, parseOptions, tooling, labels).ConfigureAwait(false);
         return (new(compilation, [.. libraryObserved, .. sourceObserved], libraryImage), null);
     }
 
@@ -80,13 +99,14 @@ internal static partial class CellCompilation
     /// <param name="version">言語の版</param>
     /// <param name="runtime">実行時</param>
     /// <param name="enabled">既定で無効のうち有効にする診断の ID</param>
+    /// <param name="nullable">nullable の文脈を有効にするか</param>
     /// <returns>parse の設定と compile の設定</returns>
-    public static (CSharpParseOptions Parse, CSharpCompilationOptions Compilation) Options(LanguageVersion version, Runtime runtime, IReadOnlyList<string> enabled) =>
+    public static (CSharpParseOptions Parse, CSharpCompilationOptions Compilation) Options(LanguageVersion version, Runtime runtime, IReadOnlyList<string> enabled, bool nullable) =>
         (
             new CSharpParseOptions((RoslynVersion)(int)version, preprocessorSymbols: CorpusHost.PreprocessorSymbols(runtime)),
             new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
-                nullableContextOptions: version >= LanguageVersion.CSharp8 ? NullableContextOptions.Enable : NullableContextOptions.Disable,
+                nullableContextOptions: nullable ? NullableContextOptions.Enable : NullableContextOptions.Disable,
                 specificDiagnosticOptions: enabled.Select(id => KeyValuePair.Create(id, ReportDiagnostic.Warn))
             )
         );
@@ -97,19 +117,23 @@ internal static partial class CellCompilation
         ImmutableArray<MetadataReference> references,
         CSharpCompilationOptions options,
         CSharpParseOptions parseOptions,
-        bool withAnalyzers,
+        Tooling tooling,
         IReadOnlyDictionary<string, string?[]> labels
     )
     {
-        CSharpGeneratorDriver
-            .Create(CorpusHost.Generators, parseOptions: parseOptions)
-            .RunGeneratorsAndUpdateCompilation(CSharpCompilation.Create(assemblyName, [tree], references, options), out var compilation, out var generatorDiagnostics);
-        var diagnostics = withAnalyzers
+        Compilation compilation = CSharpCompilation.Create(assemblyName, [tree], references, options);
+        ImmutableArray<Diagnostic> generatorDiagnostics = [];
+        if (tooling == Tooling.Library)
+        {
+            CSharpGeneratorDriver.Create(CorpusHost.Generators, parseOptions: parseOptions).RunGeneratorsAndUpdateCompilation(compilation, out compilation, out generatorDiagnostics);
+        }
+
+        var diagnostics = tooling == Tooling.Library
             ? await compilation.WithAnalyzers(CorpusHost.Analyzers, new AnalyzerOptions([])).GetAllDiagnosticsAsync().ConfigureAwait(false)
             : compilation.GetDiagnostics();
         var observed = generatorDiagnostics
             .Concat(diagnostics)
-            .Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning && !diagnostic.IsSuppressed)
+            .Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Info && !diagnostic.IsSuppressed)
             .Select(diagnostic => new Observed(diagnostic.Id, Label(diagnostic, labels), diagnostic.Severity == DiagnosticSeverity.Error, diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)))
             .ToArray();
         return (compilation, observed);
@@ -117,15 +141,24 @@ internal static partial class CellCompilation
 
     /// <summary>compile した assembly の Probe.Run() を、使い捨ての load context で実行する</summary>
     /// <param name="compiled">error の無い compile の結果</param>
-    /// <param name="runtime">compile した実行時。netstandard2.0 なら TypeModeling の netstandard2.0 の build を読み込む</param>
+    /// <param name="runtime">
+    /// compile した実行時。netstandard2.0 なら TypeModeling の netstandard2.0 の build を読み込み、
+    /// net11.0 なら net11.0 の実行時の子 process で TypeModeling の net11.0 の build を読み込む
+    /// </param>
+    /// <param name="tooling">compile に TypeModeling を加えたか</param>
     /// <returns>戻り値か、実行できない理由</returns>
-    public static string Run(Compiled compiled, Runtime runtime)
+    public static async Task<string> Run(Compiled compiled, Runtime runtime, Tooling tooling)
     {
         using var image = new MemoryStream();
         var emitted = compiled.Compilation.Emit(image);
         if (!emitted.Success)
         {
             return $"(emit の失敗: {string.Join(", ", emitted.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).Select(diagnostic => diagnostic.Id))})";
+        }
+
+        if (runtime == Runtime.Net11)
+        {
+            return await Net11Probes.Run(image.ToArray(), compiled.LibraryImage, tooling == Tooling.Library ? CorpusHost.AssetDirectory(runtime) : null).ConfigureAwait(false);
         }
 
         image.Position = 0;

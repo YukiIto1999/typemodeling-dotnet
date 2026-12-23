@@ -8,13 +8,15 @@ internal static class CellEvaluation
     /// <returns>失敗の説明。合格なら null</returns>
     public static async Task<string?> Failure(Cell cell)
     {
-        if (cell.Expected is CellExpectation.Migrated migrated)
+        if (cell.Expected is CellExpectation.Chain chain)
         {
-            return await MigrationEvaluation.Failure(cell, migrated).ConfigureAwait(false);
+            return await MigrationEvaluation.Failure(cell, chain).ConfigureAwait(false);
         }
 
+        var tooling = cell.Expected is CellExpectation.Reference ? Tooling.Language : Tooling.Library;
+        var shared = tooling == Tooling.Language ? cell.Case.LanguageShared ?? cell.Case.Shared : cell.Case.Shared;
         var (compiled, missing) = await CellCompilation
-            .Compile(cell.Case.Shared + cell.Section.Text, cell.Section.Library, cell.Version, cell.Runtime, cell.Case.Enabled, withAnalyzers: cell.Expected is not CellExpectation.Reference)
+            .Compile(shared + cell.Section.Text, cell.Section.Library, cell.Version, cell.Runtime, cell.Case.Enabled, tooling, cell.Nullable)
             .ConfigureAwait(false);
         if (compiled is null)
         {
@@ -23,18 +25,14 @@ internal static class CellEvaluation
 
         return cell.Expected switch
         {
-            CellExpectation.Semantics semantics => Disagreement(semantics, compiled, cell.Runtime),
+            CellExpectation.Semantics semantics => await Disagreement(semantics, compiled, cell.Runtime, tooling).ConfigureAwait(false),
             CellExpectation.Rejected rejected => compiled.Diagnostics.Any(observed => observed.IsError && rejected.Ids.Contains(observed.Id))
                 ? null
                 : $"試行の形を {string.Join(" か ", rejected.Ids)} の error で拒否しない。観測: {Describe(compiled.Diagnostics)}",
             CellExpectation.Reported reported => compiled.Diagnostics.Any(observed => observed.Id == reported.Id)
                 ? null
                 : $"試行の形を {reported.Id} が報告しない。観測: {Describe(compiled.Diagnostics)}",
-            CellExpectation.Reference reference => Disagreement(
-                reference.Expected,
-                compiled with { Diagnostics = [.. compiled.Diagnostics.Where(observed => CorpusHost.IsLanguageDiagnostic(observed.Id))] },
-                cell.Runtime
-            ),
+            CellExpectation.Reference reference => await Disagreement(reference.Expected, compiled, cell.Runtime, tooling).ConfigureAwait(false),
             _ => throw new InvalidOperationException($"{cell.Expected} は判定の種類でない"),
         };
     }
@@ -43,27 +41,36 @@ internal static class CellEvaluation
     /// <param name="expected">期待</param>
     /// <param name="compiled">compile の結果</param>
     /// <param name="runtime">実行時</param>
+    /// <param name="tooling">compile に TypeModeling を加えたか</param>
     /// <returns>食い違いの説明。一致すれば null</returns>
-    public static string? Disagreement(CellExpectation.Semantics expected, Compiled compiled, Specification.Runtime runtime)
+    /// <remarks>期待に無い観測のうち、error でなく期待の許す ID の診断は比べない</remarks>
+    public static async Task<string?> Disagreement(CellExpectation.Semantics expected, Compiled compiled, Specification.Runtime runtime, Tooling tooling)
     {
         var wanted = expected.Diagnostics.Select(expectation => expectation.Display).Order(StringComparer.Ordinal).ToArray();
-        var seen = compiled.Diagnostics.Select(observed => observed.Display).Order(StringComparer.Ordinal).ToArray();
+        var remaining = wanted.ToList();
+        var compared = compiled
+            .Diagnostics.Where(observed => remaining.Remove(observed.Display) || observed.IsError || !expected.Allowed.Contains(observed.Id))
+            .ToArray();
+        var seen = compared.Select(observed => observed.Display).Order(StringComparer.Ordinal).ToArray();
         if (!wanted.SequenceEqual(seen, StringComparer.Ordinal))
         {
-            var unexpected = compiled.Diagnostics.Where(observed => !wanted.Contains(observed.Display, StringComparer.Ordinal));
+            var unexpected = compared.Where(observed => !wanted.Contains(observed.Display, StringComparer.Ordinal));
             var absent = wanted.Where(display => !seen.Contains(display, StringComparer.Ordinal));
             return $"診断が違う。期待に無い: {Describe(unexpected)}。出ない: [{string.Join(", ", absent)}]";
         }
 
-        if (expected.Prints is null || compiled.Diagnostics.Any(observed => observed.IsError) || !CorpusHost.Runs(runtime))
+        if (expected.Prints is null || compiled.Diagnostics.Any(observed => observed.IsError))
         {
             return null;
         }
 
-        var printed = CellCompilation.Run(compiled, runtime);
+        var printed = await CellCompilation.Run(compiled, runtime, tooling).ConfigureAwait(false);
         return printed == expected.Prints ? null : $"Probe.Run() が「{printed}」を返す。期待は「{expected.Prints}」";
     }
 
-    private static string Describe(IEnumerable<Observed> diagnostics) =>
+    /// <summary>診断の一覧の表記</summary>
+    /// <param name="diagnostics">診断</param>
+    /// <returns>表記と本文の一覧</returns>
+    public static string Describe(IEnumerable<Observed> diagnostics) =>
         $"[{string.Join(", ", diagnostics.Select(observed => $"{observed.Display} ({observed.Message})"))}]";
 }

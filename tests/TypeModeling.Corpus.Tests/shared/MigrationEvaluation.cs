@@ -1,13 +1,13 @@
 namespace TypeModeling.Corpus.Tests;
 
-/// <summary>移行のセルの判定</summary>
+/// <summary>移行の連鎖のセルの判定</summary>
 internal static class MigrationEvaluation
 {
-    /// <summary>前の形の節に移行の code fix を適用し、直した source を後の形の節の期待と比べる</summary>
-    /// <param name="cell">移行のセル。節は前の形の節</param>
-    /// <param name="migrated">移行と後の形の節の期待</param>
+    /// <summary>節の source に段ごとの code fix をその段の版で適用して次の段へ渡し、最後の段の版で compile した結果を最後の形の期待と比べる</summary>
+    /// <param name="cell">移行の連鎖のセル。節は出発点の節</param>
+    /// <param name="chain">移行の段と最後の形の期待</param>
     /// <returns>失敗の説明。合格なら null</returns>
-    public static async Task<string?> Failure(Cell cell, CellExpectation.Migrated migrated)
+    public static async Task<string?> Failure(Cell cell, CellExpectation.Chain chain)
     {
         var (references, missing) = CorpusHost.References(cell.Runtime);
         if (missing is not null)
@@ -15,32 +15,45 @@ internal static class MigrationEvaluation
             return missing;
         }
 
-        var (parseOptions, options) = CellCompilation.Options(cell.Version, cell.Runtime, cell.Case.Enabled);
-        var environment = new FixEnvironment(parseOptions, options, references, CorpusHost.Generators, CorpusHost.Analyzers, CorpusHost.CodeFixes);
         var sources = new FixSources(cell.Case.Shared + cell.Section.Text, cell.Section.Library);
-        var fix = migrated.Migration.Fix;
-        if (migrated.Expected is null)
+        var trail = new List<string>();
+        foreach (var step in chain.Steps)
         {
-            var reported = await CodeFixApplication.Reported(sources, fix, environment).ConfigureAwait(false);
-            return reported.Count == 0 ? null : $"移行しない case に {fix.Id} が直す診断が出る: [{string.Join(", ", reported)}]";
-        }
+            var (parseOptions, options) = CellCompilation.Options(step.Version, cell.Runtime, cell.Case.Enabled, cell.Nullable);
+            var environment = new FixEnvironment(parseOptions, options, references, CorpusHost.Generators, CorpusHost.Analyzers, CorpusHost.CodeFixes);
+            var fix = step.Migration.Fix;
+            var where = $"{step.Migration.From.Id} → {step.Migration.To.Id} の {fix.Id}({step.Version})";
+            if (step.Excluded)
+            {
+                var reported = await CodeFixApplication.Reported(sources, fix, environment).ConfigureAwait(false);
+                return reported.Count == 0
+                    ? null
+                    : $"{where}: 仕様が除外「{cell.Case.Exclusion}」と宣言した書き方に、code fix が直す診断が出る: [{string.Join(", ", reported)}]{Trail(trail, sources)}";
+            }
 
-        var (fixedSources, failure) = await CodeFixApplication.Apply(sources, fix, environment).ConfigureAwait(false);
-        if (fixedSources is null)
-        {
-            return failure;
+            var (fixedSources, failure) = await CodeFixApplication.Apply(sources, fix, environment).ConfigureAwait(false);
+            if (fixedSources is null)
+            {
+                return $"{where}: {failure}{Trail(trail, sources)}";
+            }
+
+            sources = fixedSources;
+            trail.Add(where);
         }
 
         var (compiled, unavailable) = await CellCompilation
-            .Compile(fixedSources.Source, fixedSources.Library, cell.Version, cell.Runtime, cell.Case.Enabled, withAnalyzers: true)
+            .Compile(sources.Source, sources.Library, cell.Version, cell.Runtime, cell.Case.Enabled, Tooling.Library, cell.Nullable)
             .ConfigureAwait(false);
         if (compiled is null)
         {
             return unavailable;
         }
 
-        return CellEvaluation.Disagreement(migrated.Expected, compiled, cell.Runtime) is { } disagreement
-            ? $"直した source が {migrated.Migration.To.Id} の期待と違う。{disagreement}\n直した source:\n{fixedSources.Library}{fixedSources.Source}"
+        return await CellEvaluation.Disagreement(chain.Expected!, compiled, cell.Runtime, Tooling.Library).ConfigureAwait(false) is { } disagreement
+            ? $"移行した source が {chain.Steps[^1].Migration.To.Id} の期待と違う。{disagreement}{Trail(trail, sources)}"
             : null;
     }
+
+    private static string Trail(IReadOnlyList<string> applied, FixSources sources) =>
+        $"\n適用した段: [{string.Join(", ", applied)}]\nその時点の source:\n{sources.Library}{sources.Source}";
 }

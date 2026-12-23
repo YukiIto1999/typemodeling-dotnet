@@ -63,12 +63,14 @@ internal static class CorpusCases
         private readonly List<FormSection> _sections = [];
         private readonly StringBuilder _text = new();
         private string? _shared;
+        private string? _languageShared;
         private string? _sectionText;
         private string? _prints;
-        private bool _migrates = true;
+        private string? _exclusion;
         private LanguageVersion _requires = SupportRange.LanguageVersions[0];
         private FormSection? _section;
         private bool _inShared;
+        private bool _inLanguageShared;
 
         public void Read(string line)
         {
@@ -81,7 +83,7 @@ internal static class CorpusCases
                 Close();
                 Open(line[SectionMarker.Length..].Split(' ', StringSplitOptions.RemoveEmptyEntries));
             }
-            else if (line.StartsWith(Directive, StringComparison.Ordinal) && _section is null && !_inShared)
+            else if (line.StartsWith(Directive, StringComparison.Ordinal) && _section is null && !_inShared && !_inLanguageShared)
             {
                 ReadHeader(line[Directive.Length..].Split(' ', StringSplitOptions.RemoveEmptyEntries));
                 return;
@@ -90,7 +92,7 @@ internal static class CorpusCases
             {
                 ReadSectionDirective(line[Directive.Length..].Split(' ', StringSplitOptions.RemoveEmptyEntries));
             }
-            else if (_section is null && !_inShared && line.Trim().Length > 0 && !line.TrimStart().StartsWith("//", StringComparison.Ordinal))
+            else if (_section is null && !_inShared && !_inLanguageShared && line.Trim().Length > 0 && !line.TrimStart().StartsWith("//", StringComparison.Ordinal))
             {
                 throw new FormatException($"{resource}: 最初の節より前には //@ の行と comment だけを書く: {line}");
             }
@@ -106,9 +108,10 @@ internal static class CorpusCases
                 Expectations = _expectations,
                 Prints = _prints,
                 Enabled = _enabled,
-                Migrates = _migrates,
+                Exclusion = _exclusion,
                 Requires = _requires,
                 Shared = _shared ?? throw new FormatException($"{resource}: //# shared の節が無い"),
+                LanguageShared = _languageShared,
                 Sections = _sections,
             };
         }
@@ -116,12 +119,15 @@ internal static class CorpusCases
         private void Open(string[] words)
         {
             _text.Clear();
-            (_inShared, _section) = words switch
+            (_inShared, _inLanguageShared, _section) = words switch
             {
-                ["shared"] when _shared is null && _sections.Count == 0 => (true, null),
-                ["form", var id] => (false, new FormSection(id, SupportRange.LanguageVersions[0], "")),
-                ["form", var id, "from", var version] => (false, new FormSection(id, ParseVersion(version), "")),
-                _ => throw new FormatException($"{resource}: 節の見出しは「//# shared」(一度だけ、最初)、「//# form <形の ID> [from <版>]」、形の節に続く「//# library」: {string.Join(' ', words)}"),
+                ["shared"] when _shared is null && _sections.Count == 0 => (true, false, null),
+                ["shared", "language"] when _shared is not null && _languageShared is null && _sections.Count == 0 => (false, true, null),
+                ["form", var id] => (false, false, new FormSection(id, SupportRange.LanguageVersions[0], "")),
+                ["form", var id, "from", var version] => (false, false, new FormSection(id, ParseVersion(version), "")),
+                _ => throw new FormatException(
+                    $"{resource}: 節の見出しは「//# shared」(一度だけ、最初)、それに続く「//# shared language」(一度だけ、省略できる)、「//# form <形の ID> [from <版>]」、形の節に続く「//# library」: {string.Join(' ', words)}"
+                ),
             };
         }
 
@@ -142,6 +148,10 @@ internal static class CorpusCases
             {
                 _shared = _text.ToString();
             }
+            else if (_inLanguageShared)
+            {
+                _languageShared = _text.ToString();
+            }
             else if (_section is not null)
             {
                 _sections.Add(
@@ -152,6 +162,7 @@ internal static class CorpusCases
             }
 
             _inShared = false;
+            _inLanguageShared = false;
             _section = null;
             _sectionText = null;
         }
@@ -169,8 +180,8 @@ internal static class CorpusCases
                 case ["prints", ..]:
                     _prints = string.Join(' ', words[1..]);
                     break;
-                case ["no-migration", _, ..]:
-                    _migrates = false;
+                case ["no-migration", var exclusion, ..]:
+                    _exclusion = exclusion;
                     break;
                 default:
                     _expectations.Add(ParseExpectation(words));
@@ -198,7 +209,7 @@ internal static class CorpusCases
                 ["expect", var id, ['#', .. var label]] => new(id, label, NullableOnly: false),
                 ["expect", var id, ['#', .. var label], "nullable"] => new(id, label, NullableOnly: true),
                 _ => throw new FormatException(
-                    $"{resource}: 指示は expect <ID> #<label> [nullable]、prints <text>、enable <ID>、requires <版>、no-migration <理由>: {string.Join(' ', words)}"
+                    $"{resource}: 指示は expect <ID> #<label> [nullable]、prints <text>、enable <ID>、requires <版>、no-migration <除外の ID> [説明]: {string.Join(' ', words)}"
                 ),
             };
 

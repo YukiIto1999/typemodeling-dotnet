@@ -12,6 +12,11 @@ public partial struct Pet
     partial void Case(Cat value);
     partial void Case(Dog value);
 }
+//# shared language
+public sealed class Cat { }
+public sealed class Dog { }
+
+public union Pet(Cat, Dog);
 //# form ImplicitConversion
 public static class Probe
 {
