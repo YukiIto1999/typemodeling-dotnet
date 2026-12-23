@@ -76,6 +76,7 @@ let
   structureTestClasses = [
     "SelfAuditTests"
     "DependencyDirectionTests"
+    "SentenceEndingTests"
   ];
   structureTestFilter = "/*/*/${pkgs.lib.concatMapStringsSep "|" (name: "(${name})") structureTestClasses}/*";
   functionalTestFilter = "/*/*/${pkgs.lib.concatMapStringsSep "&" (name: "(!${name})") structureTestClasses}/*";
