@@ -15,6 +15,7 @@ internal abstract record CellExpectation
     /// <param name="Prints">
     /// Probe.Run の期待の戻り値
     /// null のときの実行しない扱い
+    /// 期待の診断に error があっても実行する値
     /// </param>
     /// <param name="Allowed">
     /// 期待に無くても error でなければ出てよい TypeModeling の診断の ID
@@ -45,15 +46,21 @@ internal abstract record CellExpectation
     /// <summary>
     /// 移行の連鎖
     /// 節の source への段ごとのその段の版での診断が尽きるまでの code fix の適用と出力の次の段への受け渡し
-    /// 最後の段の版で compile した結果と最後の形の期待の一致
+    /// 最後の段の版から host のコンパイラが受け付ける最も新しい版までの各版で compile した結果と最後の形の期待の一致
     /// </summary>
     /// <param name="Steps">移行の段</param>
-    /// <param name="Expected">
-    /// 最後の段の版と実行時での最後の形の期待
-    /// 最後の段が除外の移行のときの null
+    /// <param name="Finals">
+    /// 最後の段の版から host のコンパイラが受け付ける最も新しい版までの版ごとの最後の形の期待
+    /// 最後の段が除外の移行のときの空
+    /// 理由: 移行の出力の上位の版での意味の保持(前方互換)の確認
     /// </param>
-    public sealed record Chain(IReadOnlyList<ChainStep> Steps, Semantics? Expected) : CellExpectation;
+    public sealed record Chain(IReadOnlyList<ChainStep> Steps, IReadOnlyList<ChainFinal> Finals) : CellExpectation;
 }
+
+/// <summary>移行の連鎖の出力を compile する一つの版での期待</summary>
+/// <param name="Version">言語の版</param>
+/// <param name="Expected">その版と連鎖の実行時での最後の形の期待</param>
+internal sealed record ChainFinal(LanguageVersion Version, CellExpectation.Semantics Expected);
 
 /// <summary>移行の連鎖の一つの段</summary>
 /// <param name="Migration">移行</param>

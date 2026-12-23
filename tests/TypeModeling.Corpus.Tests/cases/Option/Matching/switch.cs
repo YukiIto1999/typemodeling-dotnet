@@ -7,6 +7,16 @@ public static partial class Probe
 {
     public static string Run() => Describe(Option.Some(42)) + ";" + Describe(Option.None);
 }
+//# shared language
+public sealed record Some<T>(T Value);
+public sealed record None;
+
+public union Option<T>(Some<T>, None);
+
+public static partial class Probe
+{
+    public static string Run() => Describe(new Some<int>(42)) + ";" + Describe(new None());
+}
 //# form ValueMatching
 public static partial class Probe
 {

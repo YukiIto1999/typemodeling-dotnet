@@ -15,6 +15,14 @@ internal sealed record Expectation(string Id, string Label, bool NullableOnly)
     public string Display => $"{Id} #{Label}";
 }
 
+/// <summary>対の case の元の case との固有差の宣言</summary>
+/// <param name="Item">
+/// 差の項目
+/// 共通の期待の診断の「{ID} #{label}」か Probe.Run の期待の戻り値の「prints」
+/// </param>
+/// <param name="Reason">差の理由</param>
+internal sealed record Difference(string Item, string Reason);
+
 /// <summary>case の中の一つの形の節</summary>
 /// <param name="FormId">形の ID</param>
 /// <param name="From">
@@ -108,6 +116,16 @@ internal sealed record CorpusCase(string CapabilityId, string Name)
     /// shared の節が TypeModeling の型や generator に頼る宣言を持ち言語の形の節がその宣言の言語の形(union 宣言など)と組んで意味を持つ case に書く節
     /// </remarks>
     public string? LanguageShared { get; init; }
+
+    /// <summary>
+    /// 元の case との期待の固有差
+    /// 「{case}-on-language-{何か}」の対の case にだけ書ける宣言
+    /// </summary>
+    /// <remarks>
+    /// 「//@ differs expect {ID} #{label} {理由}」と「//@ differs prints {理由}」での記述
+    /// 照合: <see cref="CorpusPairs"/>
+    /// </remarks>
+    public IReadOnlyList<Difference> Differences { get; init; } = [];
 
     /// <summary>形の節</summary>
     public required IReadOnlyList<FormSection> Sections { get; init; }

@@ -17,6 +17,15 @@ public static partial class Probe
 {
     public static string Run() => Describe(new Pet(new Cat()), true) + "," + Describe(new Pet(1), false) + "," + Describe(new Pet((int?)null), true);
 }
+//# shared language
+public sealed class Cat { }
+
+public union Pet(Cat, int?);
+
+public static partial class Probe
+{
+    public static string Run() => Describe(new Pet(new Cat()), true) + "," + Describe(new Pet(1), false) + "," + Describe(new Pet((int?)null), true);
+}
 //# form ValueNullArm
 public static partial class Probe
 {

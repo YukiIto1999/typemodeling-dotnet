@@ -7,6 +7,16 @@ public static partial class Probe
 {
     public static string Run() => Describe(Result.Succeeded(42)) + ";" + Describe(Result.Failed("数でない"));
 }
+//# shared language
+public sealed record Succeeded<T>(T Value);
+public sealed record Failed<E>(E Failure);
+
+public union Result<T, E>(Succeeded<T>, Failed<E>);
+
+public static partial class Probe
+{
+    public static string Run() => Describe(new Succeeded<int>(42)) + ";" + Describe(new Failed<string>("数でない"));
+}
 //# form ValueMatching
 public static partial class Probe
 {

@@ -201,7 +201,10 @@ internal static partial class CellCompilation
     }
 
     /// <summary>compile した assembly の Probe.Run() の使い捨ての load context での実行</summary>
-    /// <param name="compiled">error の無い compile の結果</param>
+    /// <param name="compiled">
+    /// compile の結果
+    /// props が error に上げた compiler の診断を既定の重大度に戻した emit
+    /// </param>
     /// <param name="runtime">
     /// compile した実行時
     /// netstandard2.0 のときの TypeModeling の netstandard2.0 の build の読み込み
