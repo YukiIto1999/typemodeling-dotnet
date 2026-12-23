@@ -11,6 +11,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/TypeModeling.Analysis.Tests/TypeModeling.Analysis.Tests.csproj" />
+    <Project Path="tests/TypeModeling.Architecture.Tests/TypeModeling.Architecture.Tests.csproj" />
     <Project Path="tests/TypeModeling.Analyzers.Tests/TypeModeling.Analyzers.Tests.csproj" />
     <Project Path="tests/TypeModeling.Corpus.Tests/NetStandard20Closure/TypeModeling.Corpus.NetStandard20Closure.csproj" />
     <Project Path="tests/TypeModeling.Corpus.Tests/Roslyn414/TypeModeling.Corpus.Roslyn414.csproj" />

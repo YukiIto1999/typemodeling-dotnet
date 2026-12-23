@@ -19,7 +19,42 @@ let
   # 原文の再生が写さずに省く版管理の外の置き場(.gitignore の全て)
   # 宣言の無い無視対象があるときの再生の拒否（変異の判定は無し）
   # 全ての宣言が可能な理由: 試験が版管理の外を読まないこと(repo を辿る閉包の検査も追跡する file だけが対象)
-  mutationOmittedIgnored = ".devenv,.direnv,.mutation-output,work,**/bin,**/obj,**/.vscode,**/.claude,**/.mcp.json,**/CLAUDE.md";
+  mutationOmittedIgnored = ".devenv,.direnv,.mutation-output,.coverage-output,work,**/bin,**/obj,**/.vscode,**/.claude,**/.mcp.json,**/CLAUDE.md";
+
+  # カバレッジの計測で走らせるテストの assembly
+  # 一行に一つの名前とテストの assembly の組
+  # 対象は mutationPairs のテスト project と仕様と corpus（corpus は最新の Roslyn の host の一つ）
+  # TypeModeling.Analysis.Tests は外の process の build の検査で計測の対象の外
+  coverageTests = ''
+    specification tests/TypeModeling.Specification.Tests/bin/Debug/net10.0/TypeModeling.Specification.Tests.dll
+    runtime tests/TypeModeling.Tests/bin/Debug/net10.0/TypeModeling.Tests.dll
+    runtime-netstandard20 tests/TypeModeling.Tests.NetStandard20/bin/Debug/net10.0/TypeModeling.Tests.NetStandard20.dll
+    analyzers tests/TypeModeling.Analyzers.Tests/bin/Debug/net10.0/TypeModeling.Analyzers.Tests.dll
+    corpus tests/TypeModeling.Corpus.Tests/Roslyn512/bin/Debug/net10.0/TypeModeling.Corpus.Roslyn512.dll
+    testing tests/TypeModeling.Testing.Tests/bin/Debug/net10.0/TypeModeling.Testing.Tests.dll
+  '';
+  # coverlet.MTP の設定
+  # 計測の対象は src と specification の assembly
+  # 設定の file での指定の理由は既定の動的な除外(controller の process が読み込み済みの assembly)の無効化
+  # その除外は TypeModeling のテストで計測の対象の TypeModeling 自身の除外
+  coverletConfig = pkgs.writeText "coverlet.testconfig.json" (builtins.toJSON {
+    platformOptions.Coverlet = {
+      include = "[TypeModeling]*,[TypeModeling.Analyzers]*,[TypeModeling.CodeFixes]*,[TypeModeling.Testing]*,[TypeModeling.Testing.Host]*,[TypeModeling.Specification]*";
+      excludeByAttribute = "ExcludeFromCodeCoverage,ExcludeFromCodeCoverageAttribute,GeneratedCodeAttribute,CompilerGeneratedAttribute";
+      format = "cobertura";
+    };
+  });
+  # カバレッジの計測の build とテストの実行
+  # 引数は Cobertura の置き場
+  coverageSteps = pkgs.writeShellScript "coverage-steps" ''
+    set -euo pipefail
+    DOTNET_PROCESSOR_COUNT=1 dotnet build TypeModeling.slnx --no-restore
+    while read -r name test_assembly; do
+      [ -n "$name" ] || continue
+      dotnet "$test_assembly" --no-ansi --disable-logo --no-progress --results-directory "$1/$name" \
+        --coverlet --config-file ${coverletConfig}
+    done <<<'${coverageTests}'
+  '';
 
   # 一走行の上限(秒)
   # 置く目的は終わらない走行と資源の占有の停止だけ
@@ -71,11 +106,10 @@ let
   # 受入の中身の変更のときは verify-push が最後に書く山からの同じ計算での見直し
   acceptMemory = "3";
 
-  # TypeModeling.Testing.Tests のうち repository の構成(project の棚卸し・閉じた階層・layer の参照の向き)を検査する構造の静的検査の class
+  # TypeModeling.Testing.Tests のうち repository の構成(project の棚卸し・閉じた階層・文末)を検査する構造の静的検査の class
   # 受入での二つの別の区分での実行（落ちる原因が TypeModeling.Testing の振る舞いのテストと違うため）
   structureTestClasses = [
     "SelfAuditTests"
-    "DependencyDirectionTests"
     "SentenceEndingTests"
   ];
   structureTestFilter = "/*/*/${pkgs.lib.concatMapStringsSep "|" (name: "(${name})") structureTestClasses}/*";
@@ -125,9 +159,13 @@ let
     [ -z "$tags" ] || printf '%s\n' "$tags"
   '';
 
-  # build と analyzer の検査と in-process のテスト
+  # 書式と build と analyzer の検査と in-process のテスト
   verifySteps = pkgs.writeShellScript "verify-steps" ''
     set -euo pipefail
+
+    # CSharpier の既定の書式との一致(標準 means/csharp/csharpier.md)
+    # 対象の外は .csharpierignore
+    csharpier check .
 
     DOTNET_PROCESSOR_COUNT=1 dotnet build TypeModeling.slnx --no-restore
 
@@ -341,9 +379,12 @@ let
     dotnet tests/TypeModeling.Testing.Tests/bin/Debug/net10.0/TypeModeling.Testing.Tests.dll \
       --treenode-filter '${functionalTestFilter}' --no-ansi --disable-logo --no-progress
     # 構造の静的検査
-    # 対象は自リポジトリへの検査の適用(ADR 0004)と layer の project の参照の向き
+    # 対象は自リポジトリへの検査の適用(ADR 0004)
     dotnet tests/TypeModeling.Testing.Tests/bin/Debug/net10.0/TypeModeling.Testing.Tests.dll \
       --treenode-filter '${structureTestFilter}' --no-ansi --disable-logo --no-progress
+    # layer の参照の向きと公開の範囲と副作用の参照の禁止の ArchUnitNET の規則(標準 means/csharp/archunit-net.md)
+    dotnet tests/TypeModeling.Architecture.Tests/bin/Debug/net10.0/TypeModeling.Architecture.Tests.dll \
+      --no-ansi --disable-logo --no-progress
     # props の取り込みと診断を弱める設定の拒否の利用側を模した repository の build での確認
     dotnet tests/TypeModeling.Analysis.Tests/bin/Debug/net10.0/TypeModeling.Analysis.Tests.dll \
       --no-ansi --disable-logo --no-progress
@@ -744,9 +785,10 @@ in
   # 実行は作業の終わりの一度で結果の読み込みは完了の報告の前
   # 受入とは別の走行で未検出数と終了状態を保存
   # 受入・commit・push・統合は止めない走行
+  # 対象は mutationPairs の全対で変更の影響範囲の選別は mutation-dotnet の担当
   # 終了状態の 2 は未検出の存在
   # 終了状態の 1 は報告か差分の読み込みの失敗
-  # 終了状態の 3 はテストだけを変えて覆う範囲を分析していない対の存在
+  # 終了状態の 3 は mutation-dotnet が未分析として残した影響の関係の存在
   # 終了状態の 4 は判定の無い mutant の残存
   # mutation-dotnet の run の中断での終了はその状態(129 と 130 と 143)
   scripts.mutation-changed-lines.exec = ''
@@ -761,54 +803,22 @@ in
       base=$(git merge-base HEAD origin/develop)
     fi
 
-    # 検証入口か project に属さない build の入力の変更時の全対の mutation
-    listed=$(git diff --name-only --no-renames "$base" -- && git ls-files --others --exclude-standard)
-    entry_changed=0
-    while IFS= read -r file; do
-      case $file in
-      "" | src/* | tests/* | docs/* | *.md | LICENSE | .gitignore) ;;
-      *) entry_changed=1 ;;
-      esac
-    done <<<"$listed"
-
     projects=()
     test_projects=()
-    unanalyzed=()
     while read -r project test_project; do
       [ -n "$project" ] || continue
-      changed=$(git diff --name-only --no-renames --diff-filter=d "$base" -- "$(dirname "$project")/*.cs")
-      if [ "$entry_changed" = 1 ] || [ -n "$changed" ]; then
-        projects+=("$project")
-        test_projects+=("$test_project")
-        continue
-      fi
-      # --changed-lines の変異の対象は source の変更した行だけ
-      # そのためテストだけを変えた対は覆う範囲の分析が不可能
-      tests_changed=$(git diff --name-only --no-renames "$base" -- "$(dirname "$test_project")" &&
-        git ls-files --others --exclude-standard -- "$(dirname "$test_project")")
-      if [ -n "$tests_changed" ]; then
-        unanalyzed+=("$project")
-      fi
+      projects+=("$project")
+      test_projects+=("$test_project")
     done <<<'${mutationPairs}'
 
     output=.mutation-output/changed-lines
-    mkdir -p "$output"
-    printf '%s\n' "''${unanalyzed[@]}" | sed '/^$/d' >"$output/unanalyzed"
-    for project in "''${unanalyzed[@]}"; do
-      echo "mutation-changed-lines: $project はテストだけを変えたため、そのテストが覆う範囲を未分析として $output/unanalyzed に残した" >&2
-    done
-
-    if [ "''${#projects[@]}" -eq 0 ]; then
-      echo "mutation-changed-lines: $base から、変異させる project の .cs に変更が無いため mutation を省いた"
-      [ "''${#unanalyzed[@]}" -eq 0 ] || exit 3
-      exit 0
-    fi
-
     report=$output/reports/mutation-report.json
-    rm -f "$report"
-    # mutation-dotnet v0.7.0 の run の判定の無い mutant を残した終了は 3(run.state が unjudged)
+    unanalyzed=$output/unanalyzed
+    mkdir -p "$output"
+    rm -f "$report" "$unanalyzed"
+    # mutation-dotnet v0.14.0 の run の判定の無い mutant を残した終了は 3(run.state が unjudged)
     # SIGHUP・SIGINT・SIGTERM での中断は部分の報告を書いた後の 129・130・143 での終了
-    # この入口の 3 はテストだけを変えた対の未分析
+    # この入口の 3 は mutation-dotnet が未分析として残した影響の関係
     # そのため run の 3 は報告の判定の後に 4 へ読み替え
     # 中断は報告を判定せずにその状態での終了
     status=0
@@ -833,12 +843,76 @@ in
     # changed-lines の終了の 1 は報告か差分の読み込みの失敗か未検出が無く判定の無い mutant の存在
     judged=0
     mutation-dotnet changed-lines --report "$report" --since "$base" || judged=$?
+    # 未分析の関係は run.selection[].unanalysed の対象と関係と file の一行ずつ
+    # --changed-lines が変更した行の外(テスト・build の入力・参照する project・削除・変えていない呼び出し元)に残した影響
+    jq --raw-output '.run.selection[] | .target as $target
+      | .unanalysed[] | .relation as $relation | .paths[] | "\($target)\t\($relation)\t\(.)"' "$report" >"$unanalyzed"
     if [ "$status" -eq 3 ] && [ "$judged" -ne 2 ]; then
       echo "mutation-changed-lines: 判定の無い mutant が残ったため状態 4 で終わる。同じ入口の再実行は --with-baseline で判定済みを継ぎ、残りだけを試す" >&2
       exit 4
     fi
     [ "$judged" -eq 0 ] || exit "$judged"
-    [ "''${#unanalyzed[@]}" -eq 0 ] || exit 3
+    if [ -s "$unanalyzed" ]; then
+      echo "mutation-changed-lines: mutation-dotnet が未分析として残した影響の関係を $unanalyzed に書いた" >&2
+      exit 3
+    fi
+  '';
+
+  # 分析: テストが実行していない行と分岐の一覧(標準 means/csharp/coverlet-mtp.md)
+  # 計測は coverlet.MTP で出力は coverageTests の名前ごとの Cobertura
+  # 計測の対象は TypeModeling の assembly でテストの assembly は対象の外
+  # 未実行の行と一部の側だけ実行した分岐の一覧の置き場は .coverage-output/uncovered
+  # 一覧の一行の中身は file と行と種類(line か branch)と到達(到達した分岐の数と全ての分岐の数)
+  # 一覧は手がかりで受入・commit・push・統合は止めない走行
+  # build かテストの失敗での終了はその状態
+  # 終了状態の 1 は Cobertura の欠落か行の無い Cobertura
+  scripts.coverage.exec = ''
+    set -euo pipefail
+
+    output=.coverage-output
+    rm -rf "$output"
+    mkdir -p "$output"
+    ${analysis 1800} ${coverageSteps} "$output"
+
+    reports=()
+    while read -r name test_assembly; do
+      [ -n "$name" ] || continue
+      report=$(find "$output/$name" -name 'coverage.cobertura.*xml' -print -quit)
+      if [ -z "$report" ] || ! grep -q '<line ' "$report"; then
+        echo "coverage: $name の Cobertura が無いか行を一つも持たない" >&2
+        exit 1
+      fi
+      reports+=("$report")
+    done <<<'${coverageTests}'
+
+    # Cobertura の class の filename と line の hits と condition-coverage からの抜き出し
+    # filename の基点は Cobertura ごとの source で出力の基点は repository root
+    # 同じ行を複数のテストの assembly が数えるときの採用は実行の回数の和と最も多く到達した分岐の数
+    ${pkgs.gawk}/bin/gawk -v root="$PWD/" '
+      FNR == 1 { source = "" }
+      match($0, /<source>([^<]*)<\/source>/, m) { source = m[1] }
+      match($0, /<class [^>]*filename="([^"]*)"/, m) {
+        file = (m[1] ~ /^\// ? m[1] : source m[1])
+        if (index(file, root) == 1) file = substr(file, length(root) + 1)
+      }
+      match($0, /<line [^>]*number="([0-9]+)"[^>]*hits="([0-9]+)"/, m) {
+        key = file "\t" m[1]
+        hits[key] += m[2]
+        if (match($0, /condition-coverage="([0-9.]+)% \(([0-9]+\/[0-9]+)\)"/, c) && (!(key in branch) || c[1] + 0 > best[key])) {
+          best[key] = c[1] + 0
+          branch[key] = c[2]
+        }
+      }
+      END {
+        for (key in hits) {
+          if (hits[key] == 0) print key "\tline\t0"
+          else if ((key in branch) && best[key] + 0 < 100) print key "\tbranch\t" branch[key]
+        }
+      }' "''${reports[@]}" | sort -t "$(printf '\t')" -k1,1 -k2,2n >"$output/uncovered"
+    printf 'coverage: 未実行の行 %s 件と一部の側だけ実行した分岐 %s 件を %s に書いた\n' \
+      "$(grep -c "$(printf '\t')line$(printf '\t')" "$output/uncovered" || true)" \
+      "$(grep -c "$(printf '\t')branch$(printf '\t')" "$output/uncovered" || true)" \
+      "$output/uncovered"
   '';
 
   # 分析: 全対の全量の mutation

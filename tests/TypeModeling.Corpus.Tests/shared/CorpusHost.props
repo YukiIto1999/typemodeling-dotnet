@@ -42,7 +42,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="TUnit" />
+    <PackageReference Include="TUnit.Engine" />
+    <PackageReference Include="TUnit.Assertions" />
+    <PackageReference Include="coverlet.MTP" />
     <PackageReference Include="Basic.Reference.Assemblies.Net100" />
     <PackageReference Include="Basic.Reference.Assemblies.Net110" />
     <PackageReference Include="Basic.Reference.Assemblies.NetStandard20" />

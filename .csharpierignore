@@ -1,0 +1,4 @@
+# corpus の case の source の整形からの除外
+# 理由の一つは期待する診断の位置が行末の印(// #名前)の行であること
+# 理由の二つ目は CSharpier の読めない C# 15 の preview の構文を含む case の存在
+tests/TypeModeling.Corpus.Tests/cases/

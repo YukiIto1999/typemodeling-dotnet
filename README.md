@@ -676,6 +676,7 @@ The temporary directories of the closure loader belong to the process that made 
 ### Deviations from the standard
 
 There is no current deviation.
+The standard's C# means (TUnit, ArchUnitNET, CSharpier, coverlet.MTP, mutation-dotnet) are adopted as their defaults; the verification entry points that run them are in the section 検証 of [CONTRIBUTING.md](CONTRIBUTING.md).
 A deviation is listed here with the default it leaves and what replaces it, the reason, who decided, and what triggers its review.
 
 ## Security

@@ -27,7 +27,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="TUnit" />
+    <PackageReference Include="TUnit.Engine" />
+    <PackageReference Include="TUnit.Assertions" />
+    <PackageReference Include="coverlet.MTP" />
     <!-- analyzer の版は利用側の SDK の compiler で動く 4.14
          テストの検証は C# 15 の union と closed を検査する compiler の版 -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.12.0" />

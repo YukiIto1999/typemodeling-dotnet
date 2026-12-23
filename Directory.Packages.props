@@ -3,7 +3,13 @@
     <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="TUnit" Version="1.53.0" />
+    <!-- TUnit のメタパッケージの不使用
+         理由は coverlet.MTP と別の coverage の拡張(Microsoft.Testing.Extensions.CodeCoverage)の同時の登録 -->
+    <PackageVersion Include="TUnit.Engine" Version="1.53.0" />
+    <PackageVersion Include="TUnit.Assertions" Version="1.53.0" />
+    <PackageVersion Include="coverlet.MTP" Version="10.1.1" />
+    <PackageVersion Include="TngTech.ArchUnitNET" Version="0.13.5" />
+    <PackageVersion Include="TngTech.ArchUnitNET.TUnit" Version="0.13.5" />
     <PackageVersion Include="Basic.Reference.Assemblies.Net100" Version="1.8.15" />
     <PackageVersion Include="Basic.Reference.Assemblies.Net110" Version="1.8.15" />
     <PackageVersion Include="Basic.Reference.Assemblies.NetStandard20" Version="1.8.15" />
