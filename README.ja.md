@@ -45,6 +45,7 @@ TypeModeling が提供するのは F# と Rust の型機能の一部である。
 | `ClosedClass.ForeignDerivation` | C# | 代替(C# 7.3–C# 14)、言語(C# 15) |
 | `DataTypeShape.CopyAndUpdate` | F# | 代替(C# 7.3–C# 15) |
 | `DataTypeShape.Derivation` | Rust | 代替(C# 7.3–C# 15) |
+| `DataTypeShape.NonExhaustive` | Rust | 代替(C# 7.3–C# 15) |
 | `Exhaustiveness.ActivePattern` | F# | 代替(C# 7.3–C# 15) |
 | `Exhaustiveness.Deconstruction` | F#, Rust | 不可能(C# 7.3)、ライブラリ(C# 8–C# 15) |
 | `Exhaustiveness.OrPattern` | C#, F#, Rust | 代替(C# 7.3–C# 15) |
