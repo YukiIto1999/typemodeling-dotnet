@@ -59,6 +59,28 @@ let
   # 受入の中身を変えたら、verify-push が最後に書く山から同じ計算で見直す
   acceptMemory = "3";
 
+  # 公開した版のタグ(origin の vX.Y.Z)を版の新しい順に一行ずつ書く。利用者は origin のリリースタグを参照するので、origin を公開の正本にする。
+  # プレリリースのタグは公開した版に数えない。手元のタグは比較元と照合の対象の木を読むためだけに使う。
+  # origin を読めないか、公開したタグが手元に無いか origin と別の object を指すときは、公開した履歴を確かめられないので失敗する。
+  # 引数は失敗の出力に付ける入口の名前
+  publishedReleases = pkgs.writeShellScript "published-releases" ''
+    set -euo pipefail
+    name=$1
+    if ! remote=$(git ls-remote --tags --refs origin 'refs/tags/v*'); then
+      echo "$name: 不成立。origin のタグを読めず、公開した版を確かめられない" >&2
+      exit 1
+    fi
+    tags=$(${pkgs.gawk}/bin/awk '{ sub(/^refs\/tags\//, "", $2) } $2 ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ { print $2 }' <<<"$remote" | sort -rV)
+    for tag in $tags; do
+      published=$(${pkgs.gawk}/bin/awk -v ref="refs/tags/$tag" '$2 == ref { print $1 }' <<<"$remote")
+      if [ "$(git rev-parse -q --verify "refs/tags/$tag" || true)" != "$published" ]; then
+        echo "$name: 不成立。origin が公開した $tag が手元に無いか、origin と別の object を指す。git fetch --tags origin で取り込む" >&2
+        exit 1
+      fi
+    done
+    [ -z "$tags" ] || printf '%s\n' "$tags"
+  '';
+
   # build と analyzer の検査、in-process のテスト
   verifySteps = pkgs.writeShellScript "verify-steps" ''
     set -euo pipefail
@@ -229,7 +251,8 @@ let
     Seq.append suppressions builds |> Seq.distinct |> Seq.sort |> Seq.iter (printfn "%s")
   '';
 
-  # 前回公開した版(版の順で最新の v* のタグ)と今の木の公開の契約を比べる。引数に次の版を渡すと、破壊に見合う上げ方かも照らす。
+  # 前回公開した版(origin が公開した版の順で最新の vX.Y.Z のタグ)と今の木の公開の契約を比べる。引数に次の版を渡すと、破壊に見合う上げ方かも照らす。
+  # 公開した版を確かめられない実行は比べずに失敗する。比べる版の無い初回の公開だけ、--first-release で非適用として通す。
   # 利用者は checkout を ProjectReference で参照し package を経ないので、公開 API は assembly の検証(ApiCompat)で、
   # 診断 ID は AnalyzerReleases の照合(architecture-standard means/csharp/publication の四つのうち機械で取れる三つ)で比べる。
   # AnalyzerReleases に載らない抑止と build の診断の ID は、タグと今の木の実装から取り出して比べる。
@@ -238,11 +261,13 @@ let
     set -euo pipefail
 
     usage() {
-      echo "使い方: check-contract-changes [--accept-breaking] [次の版]"
+      echo "使い方: check-contract-changes [--accept-breaking | --first-release] [次の版]"
       echo "  次の版             渡すと、破壊に見合う版の上げ方かも照らす(X.Y.Z の形、例 0.6.0)"
       echo "  --accept-breaking  ApiCompat が見つけた公開 API の破壊を意図したものとして、project の CompatibilitySuppressions.<TFM>.xml に抑制を書き出す"
+      echo "  --first-release    origin に公開した版がまだ無い初回の公開として、比較を非適用で通す。公開した版があれば失敗する"
     }
     accept=0
+    first=0
     next=
     for arg in "$@"; do
       case $arg in
@@ -251,6 +276,7 @@ let
         exit 0
         ;;
       --accept-breaking) accept=1 ;;
+      --first-release) first=1 ;;
       *)
         if [[ $arg == -* || -n $next || ! $arg =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
           usage >&2
@@ -264,11 +290,17 @@ let
     projects=(TypeModeling TypeModeling.Testing)
     releases=src/TypeModeling.Analyzers
 
-    # プレリリースのタグは公開した版に数えない。版の順の sort は v0.6.0-rc.1 を v0.6.0 より後に並べるので、X.Y.Z のタグだけを取る
-    previous=$(git tag -l 'v[0-9]*' --sort=-v:refname | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/ && !found { print; found = 1 }')
-    if [ -z "$previous" ]; then
-      echo "check-contract-changes: 公開した版のタグが無いので、比較は非適用"
+    published=$(${publishedReleases} check-contract-changes)
+    previous=$(head -n 1 <<<"$published")
+    if [ -z "$previous" ] && [ "$first" -eq 1 ]; then
+      echo "check-contract-changes: origin に公開した版のタグが無い初回の公開なので、比較は非適用"
       exit 0
+    elif [ -z "$previous" ]; then
+      echo "check-contract-changes: 不成立。origin に公開した版のタグが無い。初回の公開なら --first-release を付ける" >&2
+      exit 1
+    elif [ "$first" -eq 1 ]; then
+      echo "check-contract-changes: 不成立。--first-release を付けたが、origin は $previous を公開している" >&2
+      exit 1
     fi
     work=$(mktemp -d)
     base=$work/base
@@ -296,10 +328,10 @@ let
     records "$releases/AnalyzerReleases.Shipped.md" "" >"$work/shipped"
     records "$releases/AnalyzerReleases.Unshipped.md" Unshipped >"$work/unshipped"
 
-    # 一. タグの Shipped の版の節が書き換わっていない。タグの無い版の節は公開していないので比べない
+    # 一. タグの Shipped の版の節が書き換わっていない。origin が公開していない版の節は比べない
     while IFS= read -r section; do
-      if ! git rev-parse -q --verify "refs/tags/v$section" >/dev/null; then
-        echo "check-contract-changes: $previous の Shipped の $section の節は、タグ v$section が無く公開していないので比べない"
+      if ! grep -qxF "v$section" <<<"$published"; then
+        echo "check-contract-changes: $previous の Shipped の $section の節は、origin がタグ v$section を公開していないので比べない"
         continue
       fi
       if ! cmp -s <(awk -F '\t' -v s="$section" '$1 == s' "$work/tag-shipped") <(awk -F '\t' -v s="$section" '$1 == s' "$work/shipped"); then
@@ -518,7 +550,8 @@ in
     exec ${verifyPushSteps}
   '';
 
-  # 前回公開した版との公開の契約の照合。リリースの前に次の版を渡して走らせる(check-contract-changes 0.6.0)
+  # 前回公開した版との公開の契約の照合。リリースの前に次の版を渡して走らせる(check-contract-changes 0.6.0)。
+  # 公開した版は origin のタグで確かめるので、origin に届く場所で走らせる
   scripts.check-contract-changes.exec = ''
     exec ${limit 1200} ${checkContractChanges} "$@"
   '';
