@@ -575,11 +575,15 @@ loader は、各 project の file に書かれた `ProjectReference` を読み�
 値が空の property と、単純な property でない式は、閉包から project が漏れるので拒否する。
 
 loader は、restore、build、MSBuild の評価、型のロードが失敗したとき、二つの project が同じ `AssemblyName` を持つとき、ロードした project が宣言された閉包と食い違うときに `InvalidOperationException` を投げる。
-`RepoProjectPathsAsync` は、`PATH` に git が無いときと `git ls-files` が失敗したときに投げる。
+`RepoProjectPathsAsync` は、`PATH` に git が無いとき、`git ls-files` が失敗したとき、git が signal で止められたときに投げる。
 テストはこれらから回復できず、閉包が無ければ検査できないので、値として返さず、道具の出力を message に入れて投げる。
 restore か build が 30 分、MSBuild の評価が 1 分を超えると、loader は `dotnet` の process の木を止めてから `TimeoutException` を投げる。
+`git ls-files` が 1 分を超えると、`RepoProjectPathsAsync` は git の process の木を止めてから `TimeoutException` を投げる。
+`CancelAfter` などで与えた token が取り消されると、loader と `RepoProjectPathsAsync` は process の木を止めて終了を待ってから `OperationCanceledException` を投げ、取り消し済みの token では process を起動しない。
+どちらの例外の前にも標準出力と標準エラー出力の読み取りの終わりを待ち、終了の待機、読み取り、木の停止のうち二つ以上が失敗したときは、全ての失敗を持つ `AggregateException` を投げる。
 
 loader は solution を system の一時 directory の下の新しい directory へ build し、そこから assembly をロードする。
+directory の名前の末尾は予測できない文字列であり、Unix では所有者だけが読み書きと列挙をできる権限で作る。
 ロードした assembly は process が終わるまでその directory から依存を読むことがあるので、directory は process の終了時に消す。
 kill された process が残した directory は、どの process でも次のロードが消す。
 

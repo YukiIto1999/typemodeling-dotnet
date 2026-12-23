@@ -51,7 +51,7 @@ public sealed class SolutionClosureRestoreTests
 
     /// <summary>
     /// load は、終了した process が残した build 出力を消し、動いている process の出力を残し、
-    /// 自分の出力を process ID と GUID で名付けた directory に置くこと
+    /// 自分の出力を、process ID と予測できない末尾で名付けた、所有者だけが使える directory に置くこと
     /// </summary>
     /// <returns>build 出力の置き場の検証の完了</returns>
     [Test]
@@ -91,10 +91,17 @@ public sealed class SolutionClosureRestoreTests
             await Assert
                 .That(Regex.IsMatch(
                     Path.GetFileName(created[0]),
-                    "^" + OutputPrefix + processId + "-[0-9a-f]{32}$",
+                    "^" + OutputPrefix + processId + "-[0-9A-Za-z]+$",
                     RegexOptions.None,
                     TimeSpan.FromSeconds(1)))
                 .IsTrue();
+            // Windows の一時 directory は利用者ごとにあり、Unix の file mode を持たない
+            if (!OperatingSystem.IsWindows())
+            {
+                await Assert
+                    .That(File.GetUnixFileMode(created[0]))
+                    .IsEqualTo(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
         }
         finally
         {

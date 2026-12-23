@@ -43,7 +43,7 @@ public static partial class TestingCapabilities
     private static Form InventoryForm =>
         new(
             "InventoryViolations",
-            "SolutionClosureConformance.InventoryViolations(await SolutionClosureLoader.LoadAsync(…), SolutionClosureConformance.RepoProjectPaths(root), excluded) が空であることを assert する",
+            "SolutionClosureConformance.InventoryViolations(await SolutionClosureLoader.LoadAsync(…), await SolutionClosureConformance.RepoProjectPathsAsync(root, cancellationToken), excluded) が空であることを assert する",
             LanguageVersion.CSharp73
         );
 

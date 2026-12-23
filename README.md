@@ -548,11 +548,15 @@ A reference through a property that a `Directory.Build.props` sets, such as the 
 The loader rejects a property with an empty value and an expression that is not a plain property, because the closure would miss a project.
 
 The loader throws `InvalidOperationException` when restore, build, MSBuild evaluation, or type loading fails, when two projects share an `AssemblyName`, and when the loaded projects differ from the declared closure.
-`RepoProjectPathsAsync` throws it when git is not on `PATH` or `git ls-files` fails.
+`RepoProjectPathsAsync` throws it when git is not on `PATH`, `git ls-files` fails, or a signal stops git.
 The test cannot recover from these and cannot check without the closure, so they are thrown with the tool output in the message and are not returned as values.
 The loader throws `TimeoutException` when restore or build takes longer than 30 minutes or an MSBuild evaluation longer than 1 minute, after it stops the process tree of `dotnet`.
+`RepoProjectPathsAsync` throws `TimeoutException` when `git ls-files` takes longer than 1 minute, after it stops the process tree of git.
+When the token is canceled, such as one from `CancelAfter`, the loader and `RepoProjectPathsAsync` stop the process tree, wait for it to exit, and then throw `OperationCanceledException`, and a token that is already canceled starts no process.
+Before either exception, they also wait for the reads of the standard output and the standard error to finish, and when more than one of the wait for the exit, the reads, and stopping the tree fails, they throw an `AggregateException` that holds every failure.
 
 The loader builds the solution into a new directory under the temporary directory of the system and loads the assemblies from it.
+The directory gets a name that ends in random characters and, on Unix, permissions that let only its owner read, write, or list it.
 The loaded assemblies may read their dependencies from that directory until the process exits, so the directory is deleted when the process exits.
 A directory that a killed process left behind is deleted by the next load in any process.
 

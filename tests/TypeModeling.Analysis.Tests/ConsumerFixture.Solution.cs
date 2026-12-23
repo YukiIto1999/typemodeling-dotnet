@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using TypeModeling.Testing.Host;
 
 namespace TypeModeling.Analysis.Tests;
 
@@ -42,7 +41,7 @@ internal sealed partial class ConsumerFixture
         string[] arguments
     )
     {
-        var start = new ProcessStartInfo(HostExecutables.Dotnet())
+        var start = new ProcessStartInfo(DotnetHost.Path())
         {
             WorkingDirectory = workingDirectory,
             RedirectStandardOutput = true,

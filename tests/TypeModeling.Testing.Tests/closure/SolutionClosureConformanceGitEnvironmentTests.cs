@@ -1,8 +1,6 @@
-using System.Diagnostics;
 using System.Runtime.Versioning;
 using TUnit.Core;
 using TypeModeling.Testing.Closure;
-using TypeModeling.Testing.Host;
 
 namespace TypeModeling.Testing.Tests.Closure;
 
@@ -22,7 +20,7 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
         var root = Directory.CreateTempSubdirectory("typemodeling-git-environment-").FullName;
         try
         {
-            await InitializeRepositoryAsync(root);
+            await GitRepository.InitializeAsync(root);
             var project = Path.Combine(root, "src", "App", "App.csproj");
             Directory.CreateDirectory(Path.GetDirectoryName(project)!);
             await File.WriteAllTextAsync(project, "<Project Sdk=\"Microsoft.NET.Sdk\" />");
@@ -32,7 +30,7 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
             );
 
             await Assert
-                .That(SolutionClosureConformance.RepoProjectPaths(root))
+                .That(await SolutionClosureConformance.RepoProjectPathsAsync(root, CancellationToken.None))
                 .IsEquivalentTo(["src/App/App.csproj"]);
         }
         finally
@@ -53,7 +51,7 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
             using var path = new EnvironmentVariableOverride("PATH", null);
 
             await Assert
-                .That(() => SolutionClosureConformance.RepoProjectPaths(root))
+                .That(async () => await SolutionClosureConformance.RepoProjectPathsAsync(root, CancellationToken.None))
                 .ThrowsExactly<InvalidOperationException>()
                 .WithMessage("PATH から git を見つけられない");
         }
@@ -99,7 +97,8 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
             using var path = new EnvironmentVariableOverride("PATH", fakeBin);
 
             // 時間内に終わらなければ WaitAsync が TimeoutException で失敗させる
-            var inventory = await Task.Run(() => SolutionClosureConformance.RepoProjectPaths(root))
+            var inventory = await SolutionClosureConformance
+                .RepoProjectPathsAsync(root, CancellationToken.None)
                 .WaitAsync(InventoryTimeout);
 
             await Assert.That(inventory).IsEquivalentTo(["src/App/App.csproj"]);
@@ -108,27 +107,5 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
         {
             Directory.Delete(root, recursive: true);
         }
-    }
-
-    /// <summary>呼び出し元の git の変数を外した git init</summary>
-    /// <param name="root">repository にする directory</param>
-    /// <returns>git init の完了</returns>
-    private static async Task InitializeRepositoryAsync(string root)
-    {
-        var start = new ProcessStartInfo(HostExecutables.Git())
-        {
-            WorkingDirectory = root,
-            ArgumentList = { "init", "-q" },
-            RedirectStandardError = true,
-        };
-        foreach (
-            var name in start
-                .Environment.Keys.Where(name => name.StartsWith("GIT_", StringComparison.Ordinal))
-                .ToArray()
-        )
-            start.Environment.Remove(name);
-        using var git = Process.Start(start)!;
-        await git.WaitForExitAsync();
-        await Assert.That(git.ExitCode).IsEqualTo(0);
     }
 }

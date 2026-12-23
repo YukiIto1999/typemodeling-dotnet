@@ -1,25 +1,70 @@
 using System.Diagnostics;
-using System.Text;
 using TypeModeling.Testing.Host;
+using TypeModeling.Testing.Processes;
 
 namespace TypeModeling.Testing.Closure;
 
 /// <summary>repository が所有する C# project の棚卸し</summary>
 internal static class RepoProjectInventory
 {
+    /// <summary>git ls-files の終了を待つ上限</summary>
+    /// <remarks>loader の MSBuild の評価の上限と同じ 1 分</remarks>
+    private const int GitTimeoutMilliseconds = 60_000;
+
     /// <summary>git の除外規則に従う project の相対パス列挙</summary>
     /// <param name="repoRoot">棚卸し対象の repository root</param>
-    /// <returns>序数順の project 相対パス</returns>
-    internal static IReadOnlyList<string> ProjectPaths(string repoRoot) =>
+    /// <param name="cancellationToken">処理中止 token</param>
+    /// <returns>序数順の project 相対パスの非同期取得</returns>
+    /// <exception cref="OperationCanceledException">呼び出し元の取り消し</exception>
+    /// <exception cref="TimeoutException">git が 1 分以内に終わらなかった</exception>
+    /// <remarks>取り消しと時間切れでは git を木ごと止め、終了と出力の読み取りの完了を待ってから投げる。file system の同期の読み取りは thread pool の一つの作業に分け、作業の中で項目ごとに取り消しを確かめる</remarks>
+    internal static Task<IReadOnlyList<string>> ProjectPathsAsync(
+        string repoRoot,
+        CancellationToken cancellationToken) =>
+        ProjectPathsAsync(repoRoot, GitTimeoutMilliseconds, cancellationToken);
+
+    /// <summary>git を待つ上限を与えた、project の相対パス列挙</summary>
+    /// <param name="repoRoot">棚卸し対象の repository root</param>
+    /// <param name="gitTimeoutMilliseconds">git ls-files の終了を待つ有限の上限</param>
+    /// <param name="cancellationToken">処理中止 token</param>
+    /// <returns>序数順の project 相対パスの非同期取得</returns>
+    /// <exception cref="OperationCanceledException">呼び出し元の取り消し</exception>
+    /// <exception cref="TimeoutException">上限までに git が終わらなかった</exception>
+    /// <remarks>上限を短くして時間切れを確かめるテストの入口</remarks>
+    internal static async Task<IReadOnlyList<string>> ProjectPathsAsync(
+        string repoRoot,
+        int gitTimeoutMilliseconds,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var fileSystemPaths = await Task.Run(
+                () => IsGitRepository(repoRoot) ? null : FileSystemProjectPaths(repoRoot, cancellationToken),
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (fileSystemPaths is not null)
+            return fileSystemPaths;
+
+        var result = await ChildProcess.RunAsync(GitStartInfo(repoRoot), gitTimeoutMilliseconds, cancellationToken)
+            .ConfigureAwait(false);
+        if (result.ExitCode != 0)
+            throw Failed(result.StandardError);
+
+        return await Task.Run(() => ExistingPaths(repoRoot, result.StandardOutput, cancellationToken), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>git の repository root かの判定</summary>
+    /// <param name="repoRoot">棚卸し対象の directory</param>
+    /// <returns>.git の directory か、worktree の .git の file を持つ場合に true</returns>
+    private static bool IsGitRepository(string repoRoot) =>
         File.Exists(Path.Combine(repoRoot, ".git"))
-        || Directory.Exists(Path.Combine(repoRoot, ".git"))
-            ? GitProjectPaths(repoRoot)
-            : FileSystemProjectPaths(repoRoot);
+        || Directory.Exists(Path.Combine(repoRoot, ".git"));
 
     /// <summary>git の無い directory で、build 出力と依存の置き場を除いた project の相対パス列挙</summary>
     /// <param name="repoRoot">棚卸し対象の directory</param>
+    /// <param name="cancellationToken">見つけた file ごとに確かめる処理中止 token</param>
     /// <returns>序数順の project 相対パス</returns>
-    private static string[] FileSystemProjectPaths(string repoRoot) =>
+    private static string[] FileSystemProjectPaths(string repoRoot, CancellationToken cancellationToken) =>
         Directory
             .EnumerateFiles(
                 repoRoot,
@@ -30,7 +75,11 @@ internal static class RepoProjectInventory
                     AttributesToSkip = FileAttributes.ReparsePoint,
                 }
             )
-            .Select(path => Path.GetRelativePath(repoRoot, path).Replace('\\', '/'))
+            .Select(path =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return Path.GetRelativePath(repoRoot, path).Replace('\\', '/');
+            })
             .Where(path =>
                 !path.Split('/')
                     .Any(segment =>
@@ -40,20 +89,18 @@ internal static class RepoProjectInventory
             .Order(StringComparer.Ordinal)
             .ToArray();
 
-    /// <summary>git が追跡するか除外されていない project の相対パス列挙</summary>
+    /// <summary>呼び出し元の git の変数を外した git ls-files の起動の設定</summary>
     /// <param name="repoRoot">棚卸し対象の repository root</param>
-    /// <returns>序数順の project 相対パス</returns>
-    /// <remarks>
-    /// 標準エラー出力を非同期で読みながら標準出力を読み、一方の pipe が満ちて git と互いに待つ形を避ける。
-    /// 読み取りが例外で抜けたときも、git の木を止めて終了を回収してから抜ける。
-    /// </remarks>
-    private static string[] GitProjectPaths(string repoRoot)
+    /// <returns>標準出力と標準エラー出力を pipe で受ける起動の設定</returns>
+    /// <remarks>呼び出し元の GIT_DIR などが別の repository を指しても、repoRoot の repository を読む</remarks>
+    private static ProcessStartInfo GitStartInfo(string repoRoot)
     {
         var start = new ProcessStartInfo(HostExecutables.Git())
         {
             WorkingDirectory = repoRoot,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            UseShellExecute = false,
         };
         foreach (
             var name in start
@@ -61,49 +108,31 @@ internal static class RepoProjectInventory
                 .ToArray()
         )
             start.Environment.Remove(name);
-        foreach (
-            var argument in new[]
-            {
-                "ls-files",
-                "--cached",
-                "--others",
-                "--exclude-standard",
-                "-z",
-                "--",
-                "*.csproj",
-            }
-        )
+        foreach (var argument in (string[])["ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", "*.csproj"])
             start.ArgumentList.Add(argument);
-        var error = new StringBuilder();
-        using var git = new Process { StartInfo = start };
-        git.ErrorDataReceived += (_, line) =>
-        {
-            if (line.Data is not null)
-                error.AppendLine(line.Data);
-        };
-        git.Start();
-        string paths;
-        try
-        {
-            git.BeginErrorReadLine();
-            paths = git.StandardOutput.ReadToEnd();
-            // 非同期で読む標準エラー出力の終端まで待つ
-            git.WaitForExit();
-        }
-        catch
-        {
-            git.Kill(entireProcessTree: true);
-            git.WaitForExit();
-            throw;
-        }
+        return start;
+    }
 
-        if (git.ExitCode != 0)
-            throw new InvalidOperationException($"git による project 棚卸しに失敗した: {error}");
+    /// <summary>git ls-files の失敗</summary>
+    /// <param name="standardError">git の標準エラー出力</param>
+    /// <returns>git の出力を message に載せた失敗</returns>
+    private static InvalidOperationException Failed(string standardError) =>
+        new($"git による project 棚卸しに失敗した: {standardError}");
 
-        return paths
+    /// <summary>git ls-files -z の出力からの、今ある project の相対パス列挙</summary>
+    /// <param name="repoRoot">棚卸し対象の repository root</param>
+    /// <param name="paths">NUL で区切った相対パス</param>
+    /// <param name="cancellationToken">存在の確認ごとに確かめる処理中止 token</param>
+    /// <returns>序数順の project 相対パス</returns>
+    /// <remarks>索引にあって作業木から消した project は数えない</remarks>
+    private static string[] ExistingPaths(string repoRoot, string paths, CancellationToken cancellationToken) =>
+        paths
             .Split('\0', StringSplitOptions.RemoveEmptyEntries)
-            .Where(path => File.Exists(Path.Combine(repoRoot, path)))
+            .Where(path =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return File.Exists(Path.Combine(repoRoot, path));
+            })
             .Order(StringComparer.Ordinal)
             .ToArray();
-    }
 }

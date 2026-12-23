@@ -42,10 +42,15 @@ public static class SolutionClosureConformance
 
     /// <summary>repository が所有する project の相対パス列挙</summary>
     /// <param name="repoRoot">検査対象 repository の絶対パス</param>
-    /// <returns>序数比較で整列した相対パス</returns>
-    /// <exception cref="InvalidOperationException">PATH に git が無いか、git ls-files が失敗した</exception>
-    public static IReadOnlyList<string> RepoProjectPaths(string repoRoot) =>
-        RepoProjectInventory.ProjectPaths(repoRoot);
+    /// <param name="cancellationToken">処理中止 token</param>
+    /// <returns>序数比較で整列した相対パスの非同期取得</returns>
+    /// <exception cref="InvalidOperationException">PATH に git が無いか、git ls-files が失敗したか、signal で止められた</exception>
+    /// <exception cref="OperationCanceledException">呼び出し元の取り消し。git の木を止めて終了を待ってから投げ、取り消し済みの token では git を起動せず directory も読まない</exception>
+    /// <exception cref="TimeoutException">git ls-files が 1 分以内に終わらなかった。git の木を止めて終了を待ってから投げる</exception>
+    public static Task<IReadOnlyList<string>> RepoProjectPathsAsync(
+        string repoRoot,
+        CancellationToken cancellationToken) =>
+        RepoProjectInventory.ProjectPathsAsync(repoRoot, cancellationToken);
 
     /// <summary>閉じた型階層の登録規約と、閉じた class の同一 assembly 規約への違反</summary>
     /// <param name="closure">ロード済みの solution 閉包</param>

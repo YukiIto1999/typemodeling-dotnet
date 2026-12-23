@@ -126,9 +126,6 @@
         "dependencies": {
           "TypeModeling": "[1.0.0, )"
         }
-      },
-      "typemodeling.testing.host": {
-        "type": "Project"
       }
     }
   }

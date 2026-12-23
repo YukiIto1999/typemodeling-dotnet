@@ -2,7 +2,7 @@
 // 検証の対象は呼び出し元の process の環境変数(DOTNET_HOST_PATH と PATH と GIT_DIR)を読む振る舞い
 // テストによるその変数の上書きと復元
 // 復元のための上書きの前の値の読み手は EnvironmentVariableOverride だけ
-// 起動する git と dotnet の探索は TypeModeling.Testing.Host の HostExecutables
+// テストの準備で起動する git の PATH からの探索は製品の解決に依らない GitRepository
 // 許可: M:System.Environment.GetEnvironmentVariable(System.String)
 // 同期ブロックの回避と呼び出し元までの async の伝播
 M:System.Threading.Tasks.Task.Wait;同期ブロックを避け、await を使用する

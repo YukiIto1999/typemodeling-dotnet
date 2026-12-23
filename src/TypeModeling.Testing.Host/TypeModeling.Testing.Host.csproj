@@ -7,11 +7,9 @@
 
   <!-- TypeModeling.Testing からの分離と internal のままの受け渡し
        理由は環境変数の読み取りの許可のこの project の HostExecutables への限定
-       子の git と dotnet を起動するテストの project も同じ解決の利用者 -->
+       テストの project への非公開 テストの道具は TypeModeling.Testing の公開の振る舞いと自前の準備だけ -->
   <ItemGroup>
     <InternalsVisibleTo Include="TypeModeling.Testing" />
-    <InternalsVisibleTo Include="TypeModeling.Testing.Tests" />
-    <InternalsVisibleTo Include="TypeModeling.Analysis.Tests" />
   </ItemGroup>
 
 </Project>

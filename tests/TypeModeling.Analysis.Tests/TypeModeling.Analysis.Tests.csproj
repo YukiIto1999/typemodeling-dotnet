@@ -6,11 +6,6 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
-  <!-- 利用側を模した build で起動する dotnet host の解決は環境変数を読む HostExecutables -->
-  <ItemGroup>
-    <ProjectReference Include="../../src/TypeModeling.Testing.Host/TypeModeling.Testing.Host.csproj" />
-  </ItemGroup>
-
   <ItemGroup>
     <PackageReference Include="TUnit" />
   </ItemGroup>

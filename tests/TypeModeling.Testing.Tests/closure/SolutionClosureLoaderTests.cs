@@ -220,7 +220,7 @@ public sealed class SolutionClosureLoaderTests
             .That(
                 SolutionClosureConformance.InventoryViolations(
                     closure,
-                    SolutionClosureConformance.RepoProjectPaths(fixture.RepoRoot),
+                    await SolutionClosureConformance.RepoProjectPathsAsync(fixture.RepoRoot, CancellationToken.None),
                     excluded
                 )
             )
