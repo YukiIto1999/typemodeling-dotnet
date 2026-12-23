@@ -17,4 +17,9 @@
     <PackageReference Include="TUnit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- 文書と仕様の照合が読む利用者向けの文書。README.ja.md を ja の satellite assembly に分けないため WithCulture を切る -->
+    <EmbeddedResource Include="../../README.md;../../README.ja.md;../../CHANGELOG.md" LogicalName="docs/%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+
 </Project>
