@@ -139,24 +139,6 @@ internal sealed partial class TemporarySolutionFixture : IDisposable
             "namespace Fixture.App; public sealed class AppType : MissingBase;"
         );
 
-    /// <summary>Library が複数の target framework を持つ変更。SDK 11 以降では test host の net10.0 より新しい net11.0 も持つ</summary>
-    internal void UseMultiTargetedLibrary() =>
-        File.WriteAllText(
-            Path.Combine(RepoRoot, "Library", "Library.csproj"),
-            """
-            <Project Sdk="Microsoft.NET.Sdk">
-              <PropertyGroup>
-                <TargetFrameworks>net10.0</TargetFrameworks>
-                <TargetFrameworks Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0'))">$(TargetFrameworks);net11.0</TargetFrameworks>
-                <AssemblyName>Fixture.Library</AssemblyName>
-              </PropertyGroup>
-              <ItemGroup>
-                <ProjectReference Include="../../external/External.csproj" />
-              </ItemGroup>
-            </Project>
-            """
-        );
-
     /// <summary>solution が managed の .csproj を 1 つも挙げない変更</summary>
     internal void UseSolutionWithoutManagedProjects() =>
         File.WriteAllText(

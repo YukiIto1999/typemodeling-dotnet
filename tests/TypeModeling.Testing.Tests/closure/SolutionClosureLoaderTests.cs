@@ -83,6 +83,30 @@ public sealed class SolutionClosureLoaderTests
             ]);
     }
 
+    /// <summary>.NET Standard だけを持つ project の、runtime が読める最も新しい .NET Standard の出力のロード</summary>
+    /// <returns>.NET Standard の project のロードの検証の完了</returns>
+    [Test]
+    public async Task A_net_standard_only_project_is_loaded_from_its_highest_net_standard_output()
+    {
+        using var fixture = new TemporarySolutionFixture();
+        fixture.UseNetStandardLibrary();
+
+        var closure = await SolutionClosureLoader.LoadAsync(Scan(fixture), CancellationToken.None);
+
+        var library = closure.Projects.Single(project => project.ProjectPath == "Library/Library.csproj");
+        await Assert
+            .That(Path.GetFileName(Path.GetDirectoryName(library.TargetPath)))
+            .IsEqualTo("netstandard2.1");
+        // netstandard の出力には compiler が合成する internal の属性型も入るので、fixture が宣言した型だけを比べる
+        await Assert
+            .That(
+                closure
+                    .ReflectionTypes.Where(type => type.Namespace?.StartsWith("Fixture.", StringComparison.Ordinal) == true)
+                    .Select(type => type.FullName ?? type.Name)
+            )
+            .IsEquivalentTo(["Fixture.App.AppType", "Fixture.Library.LibraryType"]);
+    }
+
     /// <summary>build より先行する静的解決不能 ProjectReference の拒否</summary>
     [Test]
     public async Task A_statically_unresolvable_project_reference_is_rejected_before_build()
