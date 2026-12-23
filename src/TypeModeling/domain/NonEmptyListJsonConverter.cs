@@ -23,7 +23,7 @@ public sealed class NonEmptyListJsonConverterFactory : JsonConverterFactory
 }
 
 /// <summary>空でない並びを JSON の配列で読み書きする converter</summary>
-/// <remarks>要素は要素の型の設定で読み書きし、空の配列と配列でない値は JsonException にする</remarks>
+/// <remarks>要素は要素の型の設定で読み書きし、空の配列と配列でない値、要素の中の入れ子までの同じ object の重複した項目名は JsonException にする</remarks>
 /// <typeparam name="T">要素の型</typeparam>
 internal sealed class NonEmptyListJsonConverter<T> : JsonConverter<NonEmptyList<T>>
 {
@@ -32,12 +32,13 @@ internal sealed class NonEmptyListJsonConverter<T> : JsonConverter<NonEmptyList<
     /// <param name="typeToConvert">読む型</param>
     /// <param name="options">JSON serializer 設定</param>
     /// <returns>配列の要素を並べた空でない並び</returns>
-    /// <exception cref="JsonException">配列でない値か空の配列</exception>
+    /// <exception cref="JsonException">配列でない値か空の配列か要素の中の重複した項目名</exception>
     public override NonEmptyList<T> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         if (reader.TokenType != JsonTokenType.StartArray)
             throw new JsonException("空でない並びは JSON の配列で書く。");
 
+        JsonDuplicateProperties.Reject(reader);
         var items = new List<T>();
         while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
             items.Add(JsonSerializer.Deserialize<T>(ref reader, options)!);
