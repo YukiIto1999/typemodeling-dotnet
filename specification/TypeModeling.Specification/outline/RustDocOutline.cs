@@ -28,6 +28,24 @@ public static class RustDocOutline
             .Select(item => Section(item, Decode(item.Id))),
     ];
 
+    /// <summary>page を build した toolchain の channel。rustdoc-vars の meta の data-channel の値</summary>
+    /// <remarks>/stable/ の下の page が、どの安定版の page かを確かめるのに使う</remarks>
+    /// <param name="html">rustdoc の page の HTML</param>
+    /// <returns>channel(安定版なら 1.92.0 のような版)。rustdoc-vars か data-channel が無ければ null</returns>
+    public static string? Channel(string html)
+    {
+        var meta = html.IndexOf("<meta name=\"rustdoc-vars\"", StringComparison.Ordinal);
+        if (meta < 0)
+        {
+            return null;
+        }
+
+        var tag = html[meta..html.IndexOf('>', meta)];
+        const string attribute = "data-channel=\"";
+        var value = tag.IndexOf(attribute, StringComparison.Ordinal);
+        return value > 0 && char.IsWhiteSpace(tag[value - 1]) ? tag[(value + attribute.Length)..].Split('"')[0] : null;
+    }
+
     /// <summary>固有の method。表題は method の名前と、それを持つ impl</summary>
     private static IEnumerable<OutlineSection> Methods(IEnumerable<(string Id, bool Stable)> items)
     {
