@@ -1,4 +1,4 @@
 <Project>
-  <!-- この repository の solution にも、利用側と同じ届かない project の検出を適用する -->
+  <!-- この repository の solution への利用側と同じ届かない project の検出の適用 -->
   <Import Project="TypeModeling.Solution.targets" />
 </Project>

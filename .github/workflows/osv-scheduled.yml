@@ -1,10 +1,13 @@
 name: Scheduled known-vulnerability scan
 
-# 配布中の版（origin が公開した最新のリリースタグ）の依存を、公開後に増えた既知脆弱性と照合する。
-# 変更を止めない定期の検査であり、失敗の通知を修正の作業（patch release）へ返す。
-# 依存を変えた候補とリリースの前の照合は、受入の scan-dependencies が持つ。
-# 照合の手順は verification.nix の scan-dependencies だけが持ち、この workflow は devenv.lock で固定した同じ入口を呼ぶ。
-# 入口は lock file をタグの木から読み、restore で解決し直さない。lock file を commit する前の版のタグは照合せずに失敗する。
+# 配布中の版（origin が公開した最新のリリースタグ）の依存と公開後に増えた既知脆弱性の照合
+# 変更を止めない定期の検査
+# 失敗の通知の返し先は修正の作業（patch release）
+# 依存を変えた候補とリリースの前の照合は受入の scan-dependencies の担当
+# 照合の手順の持ち主は verification.nix の scan-dependencies だけ
+# この workflow の呼び出し先は devenv.lock で固定した同じ入口
+# 入口の lock file の読み元はタグの木（restore での解決し直しは無し）
+# lock file を commit する前の版のタグは照合せずに失敗
 on:
   schedule:
     - cron: "17 3 * * 1"
@@ -18,7 +21,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      # verification.nix は既定の branch の木から読み、照合する lock file は公開した版のタグの木から読む
+      # verification.nix の読み元は既定の branch の木
+      # 照合する lock file の読み元は公開した版のタグの木
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -27,7 +31,8 @@ jobs:
 
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
 
-      # devenv は devenv.lock の nixpkgs と同じ commit から入れる。devenv.lock を更新したら、この commit も揃える
+      # devenv の取得元は devenv.lock の nixpkgs と同じ commit
+      # devenv.lock の更新のときはこの commit も同時に更新
       - name: Install devenv
         run: nix profile install github:NixOS/nixpkgs/1e69be93f90631933f1b6cb823bc985c152d2575#devenv
 
@@ -36,6 +41,6 @@ jobs:
           set -o pipefail
           status=0
           devenv shell -- scan-dependencies --latest-release 2>&1 | tee "$RUNNER_TEMP/scan.log" || status=$?
-          # 最後の行は、終了状態と照合した OSV のデータベースの版(generation と sha256)か、照合しなかった理由である
+          # 最後の行は終了状態と照合した OSV のデータベースの版(generation と sha256)か照合しなかった理由
           tail -n 1 "$RUNNER_TEMP/scan.log" >>"$GITHUB_STEP_SUMMARY"
           exit "$status"

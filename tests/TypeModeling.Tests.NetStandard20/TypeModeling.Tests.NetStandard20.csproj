@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- TypeModeling.Tests の source を、TypeModeling の netstandard2.0 の build に対して走らせる -->
+  <!-- TypeModeling.Tests の source の TypeModeling の netstandard2.0 の build に対する実行 -->
   <PropertyGroup>
     <AssemblyName>TypeModeling.Tests.NetStandard20</AssemblyName>
     <TypeModelingAsset>netstandard2.0</TypeModelingAsset>

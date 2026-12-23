@@ -1,9 +1,11 @@
 <Project>
   <!--
-    netstandard2.0 に無い BCL の型を足す package。JSON は LTS の .NET 10 の系列、HashCode は公式の後付けの package。
-    TypeModeling の netstandard2.0 の build と、その build を .NET の上で走らせる TypeModeling.Tests.NetStandard20 が同じ一覧を取り込む。
-    .NET の上の project の restore は TypeModeling の net10.0 の依存をたどり、この一覧を推移で受け取らないため。
-    .NET 10 の共有の framework が持つ assembly(JSON)は、.NET の上では参照しない(NuGet が NU1510 で拒む)
+    netstandard2.0 に無い BCL の型を足す package
+    JSON は LTS の .NET 10 の系列
+    HashCode は公式の後付けの package
+    この一覧の取り込み手は TypeModeling の netstandard2.0 の build とその build を .NET の上で走らせる TypeModeling.Tests.NetStandard20
+    両者での取り込みの理由は .NET の上の project の restore が TypeModeling の net10.0 の依存をたどりこの一覧を推移で受け取らないこと
+    .NET 10 の共有の framework が持つ assembly(JSON)は .NET の上での参照の対象外(NuGet の NU1510 による拒否)
   -->
   <PropertyGroup>
     <_TypeModelingFrameworkProvidesBcl>$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))</_TypeModelingFrameworkProvidesBcl>

@@ -16,8 +16,8 @@
     <None Remove="tests/**" />
   </ItemGroup>
 
-  <!-- typemodeling パッケージに同梱する compile-time engine。
-       [ValueObject] の検証付き構築の生成と [Closed] の網羅抑止を担う。 -->
+  <!-- typemodeling パッケージに同梱する compile-time engine
+       担当は [ValueObject] の検証付き構築の生成と [Closed] の網羅抑止 -->
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
   </ItemGroup>

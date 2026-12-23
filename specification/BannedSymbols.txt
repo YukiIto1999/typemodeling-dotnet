@@ -1,6 +1,9 @@
-// root の BannedSymbols.txt から、console への書き込みを許す。specification の直下の file-based app(refresh-references.cs)は利用者が端末で起動する CLI で、読まずに無視した外部の JSON の項目と取得先の廃止の告知を標準エラーへ書く。TypeModeling.Specification の project は自分の直下の一覧を読むので、この許可を受けない
+// root の BannedSymbols.txt からの console への書き込みの許可
+// 理由は specification の直下の file-based app(refresh-references.cs)が利用者が端末で起動する CLI であること
+// その CLI の標準エラーへの書き込みは読まずに無視した外部の JSON の項目と取得先の廃止の告知
+// TypeModeling.Specification の project は自分の直下の一覧を読むのでこの許可の対象外
 // 許可: T:System.Console
-// 同期ブロックを避け、呼び出し元まで async を伝播する
+// 同期ブロックの回避と呼び出し元までの async の伝播
 M:System.Threading.Tasks.Task.Wait;同期ブロックを避け、await を使用する
 M:System.Threading.Tasks.Task.Wait(System.TimeSpan);同期ブロックを避け、await を使用する
 M:System.Threading.Tasks.Task.Wait(System.TimeSpan,System.Threading.CancellationToken);同期ブロックを避け、await を使用する
@@ -31,7 +34,8 @@ M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[],System.Threa
 M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[],System.Int32,System.Threading.CancellationToken);同期ブロックを避け、Task.WhenAny と await を使用する
 M:System.Threading.Tasks.Task.RunSynchronously;同期実行を避け、非同期のまま await する
 M:System.Threading.Tasks.Task.RunSynchronously(System.Threading.Tasks.TaskScheduler);同期実行を避け、非同期のまま await する
-// 設定は利用側の組立点が解決して渡す。ライブラリは環境変数を直接読まない
+// 設定の解決と受け渡しは利用側の組立点の担当
+// ライブラリによる環境変数の直接の読み取りの禁止
 M:System.Environment.GetEnvironmentVariable(System.String);設定は呼び出し側から受け取る
 M:System.Environment.GetEnvironmentVariable(System.String,System.EnvironmentVariableTarget);設定は呼び出し側から受け取る
 M:System.Environment.GetEnvironmentVariables;設定は呼び出し側から受け取る

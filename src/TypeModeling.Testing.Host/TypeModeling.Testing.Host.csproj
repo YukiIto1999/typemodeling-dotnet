@@ -5,8 +5,9 @@
     <RootNamespace>TypeModeling.Testing.Host</RootNamespace>
   </PropertyGroup>
 
-  <!-- 環境変数の読み取りの許可をこの project の HostExecutables に限るため、TypeModeling.Testing から分けて internal のまま渡す。
-       子の git と dotnet を起動するテストの project も、同じ解決を使う -->
+  <!-- TypeModeling.Testing からの分離と internal のままの受け渡し
+       理由は環境変数の読み取りの許可のこの project の HostExecutables への限定
+       子の git と dotnet を起動するテストの project も同じ解決の利用者 -->
   <ItemGroup>
     <InternalsVisibleTo Include="TypeModeling.Testing" />
     <InternalsVisibleTo Include="TypeModeling.Testing.Tests" />

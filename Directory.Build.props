@@ -8,7 +8,8 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <WarningsAsErrors>$(WarningsAsErrors);CS4014</WarningsAsErrors>
-    <!-- 既知脆弱性の判定は lock file を読む osv-scanner の一つにする。NuGet の audit は build の警告で判定を並べるので切る -->
+    <!-- 既知脆弱性の判定は lock file を読む osv-scanner の一つだけ
+         NuGet の audit の無効化（build の警告で判定を並べるため） -->
     <NuGetAudit>false</NuGetAudit>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
@@ -20,10 +21,11 @@
                       PrivateAssets="all" />
   </ItemGroup>
 
-  <!-- 床の検査(verification.nix の checkFloor)だけ、コンパイラを TypeModelingFloorCompiler の版の Roslyn に差し替える。
-       SDK は RoslynCompilerType が空か Core か Framework だと自分の Roslyn の置き場で package の設定を上書きするので、それ以外の値にする。
-       SDK 10 が同梱する analyzer(CA と IDE の規則)は床より新しい Roslyn を要るので切る。床の利用者は自分の SDK の analyzer を使い、この検査の対象ではない。
-       差し替えた依存の解決は、通常の lock file と別に floor-locks/<コンパイラの版>/<project>/packages.lock.json に commit する -->
+  <!-- 床の検査(verification.nix の checkFloor)だけでの TypeModelingFloorCompiler の版の Roslyn へのコンパイラの差し替え
+       RoslynCompilerType は空と Core と Framework 以外の値（その三つでは SDK が自分の Roslyn の置き場で package の設定を上書き）
+       SDK 10 が同梱する analyzer(CA と IDE の規則)の無効化（床より新しい Roslyn が必要なため）
+       床の利用者が使うのは自分の SDK の analyzer でこの検査の対象外
+       差し替えた依存の解決の commit 先は通常の lock file と別の floor-locks/<コンパイラの版>/<project>/packages.lock.json -->
   <PropertyGroup Condition="'$(TypeModelingFloorCompiler)' != ''">
     <RoslynCompilerType>Package</RoslynCompilerType>
     <EnableNETAnalyzers>false</EnableNETAnalyzers>
@@ -36,10 +38,12 @@
                       PrivateAssets="all" />
   </ItemGroup>
 
-  <!-- 禁止 API の正本は root の BannedSymbols.txt。許可は project の直下に root の一覧から許す行だけを除いた
-       BannedSymbols.txt を置いて表し、その project では root の一覧の代わりに読む(architecture-standard
-       means/csharp/banned-api-analyzers.md)。局所の一覧は先頭の行に許す理由を、除いた行ごとに「// 許可: <symbol>」を書く。
-       SuppressMessage と #pragma による抑止は使わない -->
+  <!-- 禁止 API の正本は root の BannedSymbols.txt
+       許可の表し方は root の一覧から許す行だけを除いた BannedSymbols.txt の project の直下への配置
+       その project での root の一覧の代わりの読み込み(architecture-standard means/csharp/banned-api-analyzers.md)
+       局所の一覧の先頭の行は許す理由
+       局所の一覧で除いた行ごとの「// 許可: <symbol>」
+       SuppressMessage と #pragma による抑止は不使用 -->
   <ItemGroup>
     <AdditionalFiles Include="$(MSBuildProjectDirectory)/BannedSymbols.txt"
                      Condition="Exists('$(MSBuildProjectDirectory)/BannedSymbols.txt')" />
@@ -50,6 +54,6 @@
                      Condition="'$(MSBuildProjectName)' == 'TypeModeling'" />
   </ItemGroup>
 
-  <!-- この repository の project にも、利用側と同じ 1 か所の取り込みで analyzer を届ける -->
+  <!-- この repository の project への利用側と同じ 1 か所の取り込みでの analyzer の配布 -->
   <Import Project="TypeModeling.Analysis.props" />
 </Project>

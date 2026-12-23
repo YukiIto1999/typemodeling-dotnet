@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- TypeModeling の診断を直す code fix。IDE と dotnet format が analyzer と同じ取り込みから読む。
-       Workspaces を参照するので、コンパイラが読む analyzer の assembly とは分ける -->
+  <!-- TypeModeling の診断を直す code fix
+       読み手は analyzer と同じ取り込みから読む IDE と dotnet format
+       コンパイラが読む analyzer の assembly との分離（Workspaces を参照するため） -->
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <AssemblyName>TypeModeling.CodeFixes</AssemblyName>

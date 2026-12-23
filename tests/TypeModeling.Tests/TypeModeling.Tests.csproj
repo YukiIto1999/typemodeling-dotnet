@@ -2,7 +2,8 @@
 
   <PropertyGroup>
     <AssemblyName>TypeModeling.Tests</AssemblyName>
-    <!-- 同じ TFM の TypeModeling を参照する。net11.0 は SDK 11 以上でだけ足す(TypeModeling.csproj と同じ条件) -->
+    <!-- 参照先は同じ TFM の TypeModeling
+         net11.0 の追加は SDK 11 以上だけ(TypeModeling.csproj と同じ条件) -->
     <TargetFramework />
     <TargetFrameworks>net10.0</TargetFrameworks>
     <TargetFrameworks Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0'))">$(TargetFrameworks);net11.0</TargetFrameworks>

@@ -1,2 +1,4 @@
-# TypeModeling.CodeFixes に provider が無い catalog の code fix。key は codefix:{code fix の ID}。各行は「key<TAB>段階<TAB>理由」。
-# 実装するときは provider の class「{ID から TypeModeling. を除いた名前}Fix」を足し、この行を消す。
+# TypeModeling.CodeFixes に provider が無い catalog の code fix
+# key は codefix:{code fix の ID}
+# 各行は「key<TAB>段階<TAB>理由」
+# 実装のときは provider の class「{ID から TypeModeling. を除いた名前}Fix」の追加とこの行の削除

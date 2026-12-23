@@ -1,17 +1,17 @@
 <Project InitialTargets="RequireTypeModelingAnalyzerProject">
   <!--
-    TypeModeling の analyzer と code fix を、利用側の全ての C# project へ 1 か所の取り込みで届ける。
-    利用側の Directory.Build.props から、この checkout の TypeModeling.Analysis.props を import する。
+    TypeModeling の analyzer と code fix の利用側の全ての C# project への 1 か所の取り込みでの配布
+    取り込み方は利用側の Directory.Build.props からのこの checkout の TypeModeling.Analysis.props の import
 
       <Import Project="../typemodeling-dotnet/TypeModeling.Analysis.props" />
 
-    取り込みが欠けても、analyzer が止まっても、build は error で失敗する。
-    Roslyn 4.14 より古いコンパイラでの build も error で失敗する。
-    診断の重大度を下げる設定、NoWarn、#pragma、SuppressMessage による抑止は analyzer の TYPMOD022 が error にする。
+    取り込みの欠けと analyzer の停止は build の error での失敗
+    Roslyn 4.14 より古いコンパイラでの build も error での失敗
+    診断の重大度を下げる設定・NoWarn・#pragma・SuppressMessage による抑止は analyzer の TYPMOD022 の error
   -->
   <PropertyGroup>
     <TypeModelingAnalyzerProject>$(MSBuildThisFileDirectory)src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj</TypeModelingAnalyzerProject>
-    <!-- code fix はコンパイラが使わず、IDE と dotnet format が Analyzer の項目から読む -->
+    <!-- code fix の読み手はコンパイラでなく Analyzer の項目から読む IDE と dotnet format -->
     <TypeModelingCodeFixProject>$(MSBuildThisFileDirectory)src/TypeModeling.CodeFixes/TypeModeling.CodeFixes.csproj</TypeModelingCodeFixProject>
     <_TypeModelingAnalysisApplies Condition="'$(MSBuildProjectExtension)' == '.csproj' And '$(MSBuildProjectFullPath)' != '$(TypeModelingAnalyzerProject)' And '$(MSBuildProjectFullPath)' != '$(TypeModelingCodeFixProject)'">true</_TypeModelingAnalysisApplies>
   </PropertyGroup>
@@ -33,11 +33,13 @@
   </Target>
 
   <!--
-    solution の build が、この props の取り込みが届いた project と、その project が ProjectReference でたどる project を確かめるための target。TypeModeling.Solution.targets が呼ぶ。
-    この project を Reached=true で返し、ProjectReference の先で取り込みが届いた project を、たどった先まで Reached=true で返す。
-    取り込みが届いていない参照先は、この target を持たないので何も返さない。その project を Reached=false と ReferencedBy で返し、その先はたどらない。
-    複数の framework を build する project は、framework ごとの評価でだけ現れる参照も、framework ごとにたどる。
-    analyzer だけを届ける参照(OutputItemType が Analyzer)は、閉包に入れないので、たどらない。
+    この props の取り込みが届いた project とその project が ProjectReference でたどる project の solution の build による確認の target
+    呼び出し元は TypeModeling.Solution.targets
+    返す値はこの project の Reached=true と ProjectReference の先で取り込みが届いた project の（たどった先までの）Reached=true
+    取り込みが届いていない参照先はこの target を持たず返す値は無し
+    その project の返し方は Reached=false と ReferencedBy（その先はたどらない）
+    複数の framework を build する project では framework ごとの評価でだけ現れる参照も framework ごとにたどる対象
+    analyzer だけを届ける参照(OutputItemType が Analyzer)は閉包の外でたどらない対象
   -->
   <Target Name="TypeModelingAnalysisState" Returns="@(_TypeModelingState)">
     <ItemGroup>
@@ -78,8 +80,9 @@
            Condition="'@(Analyzer->WithMetadataValue('Filename', 'TypeModeling.Analyzers'))' == ''"
            Text="TypeModeling の analyzer がこの project に届いていない。ProjectReference や Analyzer を Remove せず、TypeModeling.Analysis.props を import した Directory.Build.props の下に置く。" />
     <!--
-      Roslyn 4.14 より古いコンパイラは analyzer と generator を読み込まず、分析と生成が黙って欠ける。
-      コンパイラの targets が CompilerApiVersion を roslyn4.14 の形で決める。それより古い targets は決めないので、空も下限より古いとみなす。
+      Roslyn 4.14 より古いコンパイラでの analyzer と generator の不読み込み（分析と生成の黙った欠け）
+      CompilerApiVersion の roslyn4.14 の形での決定はコンパイラの targets の担当
+      それより古い targets は決めないので空も下限より古い扱い
     -->
     <PropertyGroup>
       <_TypeModelingCompilerVersion Condition="'$(CompilerApiVersion.StartsWith(`roslyn`))' == 'true'">$(CompilerApiVersion.Substring(6))</_TypeModelingCompilerVersion>

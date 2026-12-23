@@ -5,7 +5,8 @@
   imports = [ ./verification.nix ];
 
   packages = [
-    # 既定は SDK 11(net11.0 を含む全ての TFM の build)。net10.0 のテストは同梱の runtime 10 で走る
+    # 既定は SDK 11(net11.0 を含む全ての TFM の build)
+    # net10.0 のテストの実行は同梱の runtime 10
     (pkgs.dotnetCorePackages.combinePackages [
       pkgs.dotnetCorePackages.sdk_11_0
       pkgs.dotnetCorePackages.sdk_10_0
@@ -14,7 +15,7 @@
     pkgs.just
     pkgs.git
     pkgs.jq
-    # 既知脆弱性の判定。lock file を OSV と照合する(標準 means/osv-scanner.md)
+    # 既知脆弱性の判定での lock file と OSV の照合(標準 means/osv-scanner.md)
     pkgs.osv-scanner
   ];
 
@@ -23,8 +24,8 @@
     DOTNET_NOLOGO = "1";
   };
 
-  # release タグの commit で固定した mutation-dotnet を、build が相対参照する typemodeling-dotnet と
-  # 兄弟の directory へ写して一度だけ build し、引数をそのまま渡して実行する
+  # release タグの commit で固定した mutation-dotnet と build が相対参照する typemodeling-dotnet の兄弟の directory への写し
+  # 一度だけの build と引数をそのまま渡す実行
   scripts.mutation-dotnet.exec = ''
     set -euo pipefail
 

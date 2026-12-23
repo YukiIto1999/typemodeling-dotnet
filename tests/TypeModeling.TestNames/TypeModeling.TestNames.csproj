@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- テストの project が analyzer として読む、テストメソッドの名前の診断の抑止。出荷しない -->
+  <!-- テストの project が analyzer として読むテストメソッドの名前の診断の抑止
+       出荷は無し -->
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <AssemblyName>TypeModeling.TestNames</AssemblyName>

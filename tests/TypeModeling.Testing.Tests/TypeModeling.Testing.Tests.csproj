@@ -12,9 +12,10 @@
     <ProjectReference Include="../../src/TypeModeling.Testing/TypeModeling.Testing.csproj" />
     <ProjectReference Include="../../src/TypeModeling.Testing.Host/TypeModeling.Testing.Host.csproj" />
     <ProjectReference Include="../../src/TypeModeling/TypeModeling.csproj" />
-    <!-- テストが確かめる能力を [Verifies] で名指し、仕様と照らす -->
+    <!-- テストが確かめる能力の [Verifies] での名指しと仕様との照合 -->
     <ProjectReference Include="../../specification/TypeModeling.Specification/TypeModeling.Specification.csproj" />
-    <!-- テストメソッドの名前は仕様を表すスネークケースの文。その名前の CA1707 だけを抑止する -->
+    <!-- テストメソッドの名前は仕様を表すスネークケースの文
+         抑止はその名前の CA1707 だけ -->
     <ProjectReference Include="../TypeModeling.TestNames/TypeModeling.TestNames.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 

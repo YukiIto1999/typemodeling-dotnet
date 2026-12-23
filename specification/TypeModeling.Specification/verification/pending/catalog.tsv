@@ -1,2 +1,4 @@
-# 実装と AnalyzerReleases に現れない catalog の診断。key は catalog:{診断の ID}。各行は「key<TAB>段階<TAB>理由」。
-# 実装するときは記述子と AnalyzerReleases.Unshipped.md の New の行を同時に足し、この行を消す。
+# 実装と AnalyzerReleases に現れない catalog の診断
+# key は catalog:{診断の ID}
+# 各行は「key<TAB>段階<TAB>理由」
+# 実装のときは記述子と AnalyzerReleases.Unshipped.md の New の行の同時の追加とこの行の削除

@@ -5,12 +5,14 @@
     <RootNamespace>TypeModeling.Testing</RootNamespace>
   </PropertyGroup>
 
-  <!-- 公開 API の記録。追加と削除は PublicAPI.Unshipped.txt に現れ、出荷の版で Shipped へ移す -->
+  <!-- 公開 API の記録
+       追加と削除の記録先は PublicAPI.Unshipped.txt で出荷の版での Shipped への移動 -->
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
   </ItemGroup>
 
-  <!-- 環境変数の読み取りは HostExecutables に限り、この project は root の BannedSymbols.txt で全てを禁止したまま使う -->
+  <!-- 環境変数の読み取りは HostExecutables に限定
+       この project は root の BannedSymbols.txt での全ての禁止のまま -->
   <ItemGroup>
     <ProjectReference Include="../TypeModeling.Testing.Host/TypeModeling.Testing.Host.csproj" />
   </ItemGroup>
