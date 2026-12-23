@@ -11,45 +11,8 @@ namespace TypeModeling.Specification.Tests;
 /// 文書は test の assembly に埋め込んだ README.md、README.ja.md、CHANGELOG.md を読む。
 /// 失敗の出力に食い違いを全て並べるため、一つの文字列にして比べる
 /// </remarks>
-public sealed class DocumentationConformanceTests
+public sealed partial class DocumentationConformanceTests
 {
-    /// <summary>英語の README の表の読み方</summary>
-    private static readonly Readme English = new(
-        "README.md",
-        "## Diagnostics",
-        "## Migration",
-        level => level switch
-        {
-            DiagnosticLevel.Error => "Error",
-            DiagnosticLevel.Warning => "Warning",
-            DiagnosticLevel.Info => "Info",
-            DiagnosticLevel.Disabled => "Off by default",
-            DiagnosticLevel.Suppression => "Suppression",
-        });
-
-    /// <summary>日本語の README の表の読み方</summary>
-    private static readonly Readme Japanese = new(
-        "README.ja.md",
-        "## 診断",
-        "## 移行",
-        level => level switch
-        {
-            DiagnosticLevel.Error => "Error",
-            DiagnosticLevel.Warning => "Warning",
-            DiagnosticLevel.Info => "Info",
-            DiagnosticLevel.Disabled => "既定で無効",
-            DiagnosticLevel.Suppression => "抑止",
-        });
-
-    /// <summary>照合する README</summary>
-    private static readonly Readme[] Readmes = [English, Japanese];
-
-    /// <summary>変更履歴の埋め込みの名前</summary>
-    private const string Changelog = "CHANGELOG.md";
-
-    /// <summary>仕様の全ての診断</summary>
-    private static IEnumerable<DiagnosticSpec> Diagnostics => Catalog.Current.Diagnostics.Select(entry => entry.Value);
-
     /// <summary>
     /// README の診断の表は、廃止していない診断をちょうど一行ずつ挙げ、仕様の既定の重大度を書く。
     /// 仕様が言語の診断の対応を持てばその ID を書き、持たなければ言語の診断の ID を書かない
@@ -151,6 +114,30 @@ public sealed class DocumentationConformanceTests
             var deprecated = Subsection(Release(changelog, retired.Since) ?? unreleased, "### Deprecated");
             if (!MentionedIds(deprecated).Contains(retired.Notice.Id) || !deprecated.Contains($"from {retired.Since}", StringComparison.Ordinal))
                 breaches.Add($"{Changelog} Deprecated: {retired.Notice.Id} と from {retired.Since} を書かない");
+        }
+
+        await Assert.That(string.Join("\n", breaches)).IsEmpty();
+    }
+
+    /// <summary>変更履歴の出荷した各版の節は、その版で出荷した全ての診断を挙げる</summary>
+    /// <returns>確認の完了</returns>
+    [Test]
+    public async Task The_changelog_names_each_diagnostic_in_the_section_of_the_release_that_shipped_it()
+    {
+        var changelog = Document(Changelog);
+        var breaches = new List<string>();
+        var releases = Diagnostics
+            .Select(diagnostic => (diagnostic.Id, Release: diagnostic.Lifecycle is Lifecycle.Shipped shipped ? shipped.Release : null))
+            .Where(pair => pair.Release is not null)
+            .GroupBy(pair => pair.Release!, pair => pair.Id)
+            .OrderBy(group => group.Key, StringComparer.Ordinal);
+        foreach (var release in releases)
+        {
+            var named = Release(changelog, release.Key) is { } section ? MentionedIds(section) : null;
+            if (named is null)
+                breaches.Add($"{Changelog}: {release.Key} の節が無い");
+            else
+                breaches.AddRange(release.Where(id => !named.Contains(id)).Order(StringComparer.Ordinal).Select(id => $"{Changelog} {release.Key}: {id} を挙げない"));
         }
 
         await Assert.That(string.Join("\n", breaches)).IsEmpty();

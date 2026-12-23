@@ -126,6 +126,38 @@ internal static partial class DocumentFixture
             : $"C# {value / 100}.{value % 100}";
     }
 
+    /// <summary>実行時の、文書での書き方</summary>
+    /// <param name="runtime">実行時</param>
+    /// <returns>target framework の名前</returns>
+    internal static string RuntimeText(Runtime runtime) =>
+        runtime switch
+        {
+            Runtime.NetStandard20 => "netstandard2.0",
+            Runtime.Net10 => "net10.0",
+            Runtime.Net11 => "net11.0",
+        };
+
+    /// <summary>本文の code span の中身</summary>
+    /// <param name="text">本文</param>
+    /// <returns>backtick で囲んだ中身</returns>
+    internal static IEnumerable<string> CodeSpans(string text) => CodeSpan().Matches(text).Select(match => match.Groups["code"].Value);
+
+    /// <summary>本文の文。行と、句点か、終止符と空白で区切る</summary>
+    /// <param name="text">本文</param>
+    /// <returns>空でない文</returns>
+    internal static IEnumerable<string> Sentences(string text) =>
+        text.Split('\n').SelectMany(line => SentenceEnd().Split(line)).Where(sentence => sentence.Length > 0);
+
+    /// <summary>code span</summary>
+    /// <returns>backtick で囲んだ中身の正規表現</returns>
+    [GeneratedRegex("`(?<code>[^`]+)`")]
+    private static partial Regex CodeSpan();
+
+    /// <summary>文の終わり</summary>
+    /// <returns>句点の後か、終止符の後の空白の正規表現</returns>
+    [GeneratedRegex(@"(?<=。)|(?<=\.)\s+")]
+    private static partial Regex SentenceEnd();
+
     /// <summary>言語の診断の ID</summary>
     /// <returns>CS と四桁の数の正規表現</returns>
     [GeneratedRegex(@"\bCS\d{4}\b")]
@@ -142,4 +174,19 @@ internal static partial class DocumentFixture
 /// <param name="DiagnosticsHeading">診断の表の節の見出しの行</param>
 /// <param name="MigrationHeading">移行の表の節の見出しの行</param>
 /// <param name="Level">既定の重大度の書き方</param>
-internal sealed record Readme(string Resource, string DiagnosticsHeading, string MigrationHeading, Func<DiagnosticLevel, string> Level);
+/// <param name="FeaturesHeading">機能の表の節の見出しの行</param>
+/// <param name="ScopeHeading">機能の節の中の、範囲の表の節の見出しの行</param>
+/// <param name="UsageHeading">使い方の節の見出しの行</param>
+/// <param name="UnionHeading">使い方の節の中の、union の節の見出しの行</param>
+/// <param name="Provision">提供の仕方の書き方</param>
+internal sealed record Readme(
+    string Resource,
+    string DiagnosticsHeading,
+    string MigrationHeading,
+    Func<DiagnosticLevel, string> Level,
+    string FeaturesHeading,
+    string ScopeHeading,
+    string UsageHeading,
+    string UnionHeading,
+    Func<Provision, string> Provision
+);
