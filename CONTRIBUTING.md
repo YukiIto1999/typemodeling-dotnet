@@ -32,7 +32,7 @@ devenv が .NET SDK と検証入口を管理する。
 ## コミット
 
 commit の件名は `型: 要約` の一行で書き、型はブランチの prefix に揃え、本文は付けない。
-要約の書き方は、[README](./README.ja.md#アーキテクチャの標準) が宣言する architecture-standard の `means/git.md` の節「コミットの件名には、変更の対象と、そこで成り立つ結果を書く」と `principles/documentation/sentence-endings.md` に従う。
+要約の書き方は、[README](./README.ja.md#アーキテクチャの標準) が宣言する architecture-standard の `means/git.md` の「コミットの件名には、変更の対象と、そこで成り立つ結果を書く」と `principles/documentation/sentence-endings.md` に従う。
 一つのコミットには一つの関心だけを含め、無関係な変更は分ける。
 `Co-authored-by` のような自動生成の痕跡は残さず、`commit-msg` フックがそれを拒否する。
 
@@ -58,7 +58,7 @@ ignore file はこの repository のものを明示し、別 repository の無�
 | `scan-dependencies [commit]` | 受入     | 依存を変えた候補(`verify-push` が走らせる)とリリースの前 | `packages.lock.json` の依存と OSV の既知脆弱性の照合。lock file は渡した commit(既定は `HEAD`、`verify-push` は送る候補)の木から読み、作業木を読まない。実行の初めに OSV の NuGet のデータベースを一つの版へ解決してその写しだけを読み、最後の行に終了状態と照合した版(generation と sha256)を書く |
 | `check-contract-changes [次の版]` | 受入 | リリースの前                              | 前回のリリースタグとの公開の契約の照合。TypeModeling と TypeModeling.Testing の公開 API を TFM ごとに ApiCompat のアセンブリの検証で比べ、AnalyzerReleases の出荷した節の書換えと公開した診断 ID の欠落を拒み、AnalyzerReleases に載らない抑止(TYPMOD101〜103)と build の診断(TYPMOD2xx)の ID の削除と、抑止する診断か MSBuild の task(Error か Warning)の変更を破壊に数え、破壊があるのに次の版の上げ方(1.0 未満は minor、以後は major)が足りなければ失敗する |
 | `mutation-changed-lines` | 分析         | 作業の終わりに一度                                 | 統合先との分岐点から変更した行の mutation                                                                                                                                  |
-| `mutation-full <問い>`   | 分析         | 全量で答える問いがあるときだけ                     | 三つの source project 全量の mutation と、未検出 mutant の記録                                                                                                              |
+| `mutation-full <問い>`   | 分析         | 全量で答える問いがあるときだけ                     | 四つの source project 全量の mutation と、未検出 mutant の記録                                                                                                              |
 
 受入は `verify-push` が決める。
 受入は送る内容と同じ状態で走らせ、同じ内容で繰り返さない。

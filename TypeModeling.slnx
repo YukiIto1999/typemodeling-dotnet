@@ -4,6 +4,7 @@
     <Project Path="src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj" />
     <Project Path="src/TypeModeling.CodeFixes/TypeModeling.CodeFixes.csproj" />
     <Project Path="src/TypeModeling.Testing/TypeModeling.Testing.csproj" />
+    <Project Path="src/TypeModeling.Testing.Host/TypeModeling.Testing.Host.csproj" />
   </Folder>
   <Folder Name="/specification/">
     <Project Path="specification/TypeModeling.Specification/TypeModeling.Specification.csproj" />

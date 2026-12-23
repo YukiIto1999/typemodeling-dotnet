@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Operations;
 namespace TypeModeling.Analyzers.Diagnostics.ResultUsage;
 
 /// <summary>case 型への cast による Result と Option の部分的な取り出しの検出</summary>
-/// <remarks>architecture-standard の connection と inspection が求める Result の規律と、Rust の unwrap を禁じる規律に当たる</remarks>
+/// <remarks>architecture-standard の means/csharp/connection.md が求める Result の規律と、Rust の unwrap を禁じる規律に当たる</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ResultUsageAnalyzer : DiagnosticAnalyzer
 {

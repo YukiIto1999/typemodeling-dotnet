@@ -1,4 +1,4 @@
-// root の BannedSymbols.txt から、名前を指定した環境変数の読み取りを許す。利用側を模した build で子の dotnet を起動する host の慣習の変数(DOTNET_HOST_PATH)を読む
+// root の BannedSymbols.txt から、名前を指定した環境変数の読み取りを許す。TypeModeling.Testing が子として起動する dotnet と git の実行ファイルを探す host の慣習の変数(DOTNET_HOST_PATH、PATH)を HostExecutables だけが読み、設定の値は読まない
 // 許可: M:System.Environment.GetEnvironmentVariable(System.String)
 // 同期ブロックを避け、呼び出し元まで async を伝播する
 M:System.Threading.Tasks.Task.Wait;同期ブロックを避け、await を使用する

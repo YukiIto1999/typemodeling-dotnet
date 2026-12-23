@@ -26,25 +26,15 @@ public sealed class SolutionClosureDotnetHostTests
     {
         using var fixture = new TemporarySolutionFixture();
         fixture.UseGeneratedContractShapeWithUnevaluableTypes();
-        var hostPath = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");
-        var path = Environment.GetEnvironmentVariable("PATH");
-        try
-        {
-            Environment.SetEnvironmentVariable("DOTNET_HOST_PATH", null);
-            Environment.SetEnvironmentVariable("PATH", null);
+        using var hostPath = new EnvironmentVariableOverride("DOTNET_HOST_PATH", null);
+        using var path = new EnvironmentVariableOverride("PATH", null);
 
-            await Assert
-                .That(async () =>
-                    await SolutionClosureLoader.LoadAsync(Scan(fixture), CancellationToken.None)
-                )
-                .ThrowsExactly<InvalidOperationException>()
-                .WithMessageContaining("MSB4019");
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable("DOTNET_HOST_PATH", hostPath);
-            Environment.SetEnvironmentVariable("PATH", path);
-        }
+        await Assert
+            .That(async () =>
+                await SolutionClosureLoader.LoadAsync(Scan(fixture), CancellationToken.None)
+            )
+            .ThrowsExactly<InvalidOperationException>()
+            .WithMessageContaining("MSB4019");
     }
 
     /// <summary>呼び出し元の取り消しは、DOTNET_HOST_PATH の host とその子を止め、取り消しとして届くこと</summary>
@@ -57,7 +47,9 @@ public sealed class SolutionClosureDotnetHostTests
         using var host = new FakeHost();
         using var cancellation = new CancellationTokenSource();
 
-        var load = host.Run(() => SolutionClosureLoader.LoadAsync(Scan(fixture), cancellation.Token));
+        var load = host.Run(() =>
+            SolutionClosureLoader.LoadAsync(Scan(fixture), cancellation.Token)
+        );
         var (hostId, childId) = await host.StartedAsync(load);
         await cancellation.CancelAsync();
 
@@ -76,7 +68,9 @@ public sealed class SolutionClosureDotnetHostTests
         fixture.UseGeneratedContractShape();
         using var host = new FakeHost();
 
-        var load = host.Run(() => SolutionClosureLoader.LoadAsync(Scan(fixture), CancellationToken.None));
+        var load = host.Run(() =>
+            SolutionClosureLoader.LoadAsync(Scan(fixture), CancellationToken.None)
+        );
         var (hostId, _) = await host.StartedAsync(load);
 
         await Assert
@@ -98,7 +92,11 @@ public sealed class SolutionClosureDotnetHostTests
         var deadline = DateTime.UtcNow + ExitTimeout;
         while (DateTime.UtcNow < deadline)
         {
-            var stat = Path.Combine("/proc", processId.ToString(CultureInfo.InvariantCulture), "stat");
+            var stat = Path.Combine(
+                "/proc",
+                processId.ToString(CultureInfo.InvariantCulture),
+                "stat"
+            );
             if (!File.Exists(stat))
                 return true;
             try
@@ -137,9 +135,7 @@ public sealed class SolutionClosureDotnetHostTests
             .CreateTempSubdirectory("typemodeling-fake-dotnet-")
             .FullName;
 
-        private readonly string? _originalHostPath = Environment.GetEnvironmentVariable(
-            "DOTNET_HOST_PATH"
-        );
+        private EnvironmentVariableOverride? _hostPath;
 
         private int? _childId;
 
@@ -164,7 +160,7 @@ public sealed class SolutionClosureDotnetHostTests
                 script,
                 UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
             );
-            Environment.SetEnvironmentVariable("DOTNET_HOST_PATH", script);
+            _hostPath = new EnvironmentVariableOverride("DOTNET_HOST_PATH", script);
             return load();
         }
 
@@ -180,7 +176,9 @@ public sealed class SolutionClosureDotnetHostTests
             if (!File.Exists(hostFile))
             {
                 throw new InvalidOperationException(
-                    "DOTNET_HOST_PATH の host が起動しなかった (load completed: " + load.IsCompleted + ")"
+                    "DOTNET_HOST_PATH の host が起動しなかった (load completed: "
+                        + load.IsCompleted
+                        + ")"
                 );
             }
 
@@ -198,7 +196,7 @@ public sealed class SolutionClosureDotnetHostTests
         /// <summary>DOTNET_HOST_PATH の復元と、残った子と script の削除</summary>
         public void Dispose()
         {
-            Environment.SetEnvironmentVariable("DOTNET_HOST_PATH", _originalHostPath);
+            _hostPath?.Dispose();
             if (_childId is { } childId)
             {
                 try

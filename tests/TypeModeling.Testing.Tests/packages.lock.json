@@ -151,6 +151,12 @@
         }
       },
       "typemodeling.testing": {
+        "type": "Project",
+        "dependencies": {
+          "TypeModeling.Testing.Host": "[1.0.0, )"
+        }
+      },
+      "typemodeling.testing.host": {
         "type": "Project"
       }
     }

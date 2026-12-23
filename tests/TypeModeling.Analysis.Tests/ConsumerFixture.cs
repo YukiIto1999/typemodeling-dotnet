@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
 namespace TypeModeling.Analysis.Tests;
@@ -149,22 +148,6 @@ internal sealed partial class ConsumerFixture : IDisposable
     /// <returns>error の ID と message を取る正規表現</returns>
     [GeneratedRegex(@"error [A-Za-z]+\d+: [^\[\r\n]*")]
     private static partial Regex ErrorPattern();
-
-    /// <summary>dotnet host の実行 path の解決</summary>
-    /// <returns>dotnet host の path。見つからなければ PATH で引く名前</returns>
-    private static string DotnetExecutable()
-    {
-        var configured = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");
-        if (!string.IsNullOrWhiteSpace(configured))
-            return configured;
-
-        var dotnetRoot = new DirectoryInfo(RuntimeEnvironment.GetRuntimeDirectory())
-            .Parent
-            ?.Parent
-            ?.Parent;
-        var host = dotnetRoot is null ? null : Path.Combine(dotnetRoot.FullName, "dotnet");
-        return host is not null && File.Exists(host) ? host : "dotnet";
-    }
 
     /// <summary>この test が属する TypeModeling の checkout の root</summary>
     /// <param name="sourcePath">呼び出し元 source の絶対 path</param>

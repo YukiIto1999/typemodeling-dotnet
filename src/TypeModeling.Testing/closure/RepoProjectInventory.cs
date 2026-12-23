@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Text;
+using TypeModeling.Testing.Host;
 
 namespace TypeModeling.Testing.Closure;
 
@@ -41,9 +43,13 @@ internal static class RepoProjectInventory
     /// <summary>git が追跡するか除外されていない project の相対パス列挙</summary>
     /// <param name="repoRoot">棚卸し対象の repository root</param>
     /// <returns>序数順の project 相対パス</returns>
+    /// <remarks>
+    /// 標準エラー出力を非同期で読みながら標準出力を読み、一方の pipe が満ちて git と互いに待つ形を避ける。
+    /// 読み取りが例外で抜けたときも、git の木を止めて終了を回収してから抜ける。
+    /// </remarks>
     private static string[] GitProjectPaths(string repoRoot)
     {
-        var start = new ProcessStartInfo(GitExecutable())
+        var start = new ProcessStartInfo(HostExecutables.Git())
         {
             WorkingDirectory = repoRoot,
             RedirectStandardOutput = true,
@@ -68,11 +74,29 @@ internal static class RepoProjectInventory
             }
         )
             start.ArgumentList.Add(argument);
+        var error = new StringBuilder();
         using var git = new Process { StartInfo = start };
+        git.ErrorDataReceived += (_, line) =>
+        {
+            if (line.Data is not null)
+                error.AppendLine(line.Data);
+        };
         git.Start();
-        var paths = git.StandardOutput.ReadToEnd();
-        var error = git.StandardError.ReadToEnd();
-        git.WaitForExit();
+        string paths;
+        try
+        {
+            git.BeginErrorReadLine();
+            paths = git.StandardOutput.ReadToEnd();
+            // 非同期で読む標準エラー出力の終端まで待つ
+            git.WaitForExit();
+        }
+        catch
+        {
+            git.Kill(entireProcessTree: true);
+            git.WaitForExit();
+            throw;
+        }
+
         if (git.ExitCode != 0)
             throw new InvalidOperationException($"git による project 棚卸しに失敗した: {error}");
 
@@ -82,15 +106,4 @@ internal static class RepoProjectInventory
             .Order(StringComparer.Ordinal)
             .ToArray();
     }
-
-    /// <summary>PATH 上の git 実行ファイルの解決</summary>
-    /// <returns>git 実行ファイルの絶対 path</returns>
-    private static string GitExecutable() =>
-        (Environment.GetEnvironmentVariable("PATH") ?? "")
-            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-            .Select(directory =>
-                Path.Combine(directory, OperatingSystem.IsWindows() ? "git.exe" : "git")
-            )
-            .FirstOrDefault(File.Exists)
-        ?? throw new InvalidOperationException("PATH から git を見つけられない");
 }
