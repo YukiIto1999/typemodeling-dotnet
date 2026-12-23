@@ -31,6 +31,7 @@ TypeModeling は、C# 15 の型機能、C# 16 で予定されている閉じた 
 
 同一 workspace に checkout する。
 バージョンは `main` の `vX.Y.Z` タグで指す。
+公開したタグは別のコミットへ動かさず、修正は新しい版で出し、取り下げた版はタグを残したまま理由と代わりの版をここに挙げる。
 
 repository の全ての project を覆う `Directory.Build.props` から、analysis props を 1 か所で import する。
 

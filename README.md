@@ -30,6 +30,7 @@ This README is for developers who use the library in their projects.
 
 Check out the repository into the same workspace.
 Pin the version with a `vX.Y.Z` tag on `main`.
+A published tag never moves to another commit, and a fix ships as a new version; a withdrawn version keeps its tag and is listed here with the reason and its replacement.
 
 Import the analysis props once, from the `Directory.Build.props` that covers every project of the repository:
 

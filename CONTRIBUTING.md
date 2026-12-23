@@ -39,6 +39,7 @@ commit の件名は `型: 要約` の一行で書き、型はブランチの pre
 ## マージ
 
 フックはマージコミットにも一行の `型: 要約` を求めるので、`develop` へは `--no-ff` でマージし、マージコミットを `chore: <作業名>の枝の統合` と書く。
+`main` へは、リリースのときだけ `develop` を `--no-ff` でマージし、マージコミットを `chore: X.Y.Z のリリースを準備する枝の統合` と書く(手順は「リリース」)。
 作業ブランチは、マージした後に削除する。
 
 ## 検証
@@ -58,7 +59,7 @@ ignore file はこの repository のものを明示し、別 repository の無�
 | `scan-dependencies [commit]` | 受入     | 依存を変えた候補(`verify-push` が走らせる)とリリースの前 | `packages.lock.json` の依存と OSV の既知脆弱性の照合。lock file は渡した commit(既定は `HEAD`、`verify-push` は送る候補)の木から読み、作業木を読まない。実行の初めに OSV の NuGet のデータベースを一つの版へ解決してその写しだけを読み、最後の行に終了状態と照合した版(generation と sha256)を書く |
 | `check-contract-changes [次の版]` | 受入 | リリースの前                              | 前回のリリースタグとの公開の契約の照合。TypeModeling と TypeModeling.Testing の公開 API を TFM ごとに ApiCompat のアセンブリの検証で比べ、AnalyzerReleases の出荷した節の書換えと公開した診断 ID の欠落を拒み、AnalyzerReleases に載らない抑止(TYPMOD101〜103)と build の診断(TYPMOD2xx)の ID の削除と、抑止する診断か MSBuild の task(Error か Warning)の変更を破壊に数え、破壊があるのに次の版の上げ方(1.0 未満は minor、以後は major)が足りなければ失敗する |
 | `mutation-changed-lines` | 分析         | 作業の終わりに一度                                 | 統合先との分岐点から変更した行の mutation                                                                                                                                  |
-| `mutation-full <問い>`   | 分析         | 全量で答える問いがあるときだけ                     | 四つの source project 全量の mutation と、未検出 mutant の記録                                                                                                              |
+| `mutation-full <問い>`   | 分析         | 全量で答える問いがあるときだけ                     | 五つの source project 全量の mutation と、未検出 mutant の記録                                                                                                              |
 
 受入は `verify-push` が決める。
 受入は送る内容と同じ状態で走らせ、同じ内容で繰り返さない。
@@ -135,7 +136,25 @@ README は英語版を正本とし、日本語版を同じ変更で正本に合�
    `src/<project>/PublicAPI.Unshipped.txt` の行を `PublicAPI.Shipped.txt` へ移し(`*REMOVED*` の行は Shipped から対応する行を消す)、
    `AnalyzerReleases.Unshipped.md` の表を `AnalyzerReleases.Shipped.md` の `## Release X.Y.Z` の節へ移し、
    仕様の catalog の `Lifecycle.Unshipped` を `Lifecycle.Shipped("X.Y.Z")` にする。
-3. `chore: X.Y.Z のリリース準備` でコミットし、`develop` へマージする。
-4. `main` を該当コミットへ進め、`vX.Y.Z` タグを付ける。
+3. `chore/vX.Y.Z` の枝で `chore: X.Y.Z のリリース準備` をコミットし、`develop` へ `--no-ff` でマージする。
+4. `main` で `git merge --no-ff develop` を実行し、マージコミットを `chore: X.Y.Z のリリースを準備する枝の統合` と書く。
+   `main` の first parent をたどると、リリースのマージコミットだけが並ぶ。
+5. そのマージコミットに `git tag -a vX.Y.Z -m X.Y.Z` で注釈タグを付け、`main` とタグを push する。
+   `git show -s v0.5.1` は、注釈タグ `0.5.1` が `main` のマージコミット `chore: 0.5.1 のリリースを準備する枝の統合` を指すことを示す。
 
 registry へは配布せず、利用側は checkout したリポジトリのリリースタグを参照する。
+
+### 公開した版
+
+公開したタグ `vX.Y.Z` は消さず、別のコミットへ付け直さず、同じ名前で中身を変えない。
+利用側はタグの名前で中身を固定しているので、直すときは patch 版(1.0 未満で破壊を含むなら minor 版)を新しいタグで出す。
+
+公開した版の取り下げは、タグを push する所有者(YukiIto1999)が判断して行う。
+Security タブで受けた脆弱性の報告、定時の OSV の照合の検出、issue で知った欠陥は、受けた人が所有者へ渡し、所有者が次のどれに当たるかを決める。
+
+- 所有者でない者が中身を作った版(タグかコミットの改ざん)は侵害であり、修正版を待たずに直ちに取り下げる。
+- 重大な欠陥か脆弱性(生成コードの誤り、診断の漏れで不正な値が型の検査を通る、利用側の build の資格情報か file に届く欠陥)は、修正版が出るまでに新しく取り込む利用側へ広がる害が、取り下げで新しい取り込みが止まる害より大きいときに取り下げる。
+- それ以外の欠陥は取り下げず、次の patch 版で直し、CHANGELOG の Fixed(脆弱性は Security)に影響する版と直し方を書く。
+
+取り下げは、タグを残したまま、README(英日)の取り込みの節に取り下げた版、理由、代わりの版を書いて `main` へ出すことで行う。
+脆弱性と侵害は GitHub のセキュリティアドバイザリでも知らせ、修正した patch 版を同じアドバイザリに書く。
