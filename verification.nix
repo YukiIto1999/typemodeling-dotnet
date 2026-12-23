@@ -403,9 +403,11 @@ let
       -u DEVENV_TASK_FILE -u DEVENV_TASKS -u DEVENV_CMDLINE VERIFY_PUSH_TREE="$tree"
       devenv shell -- bash -c 'dotnet restore TypeModeling.slnx --locked-mode && verify-push-candidate')
     # 開発機では heavy-run accept が受入を自分の scope に置き、作業木の兄弟の一時の worktree に取り出して走らせ、
-    # 同じ内容の合格を再利用する。heavy-run の無い環境(CI など)では、この作業木で走らせる
+    # 同じ内容の合格を再利用する。heavy-run の無い環境(CI など)では、この作業木で走らせる。
+    # scope の外で先に動いている MSBuild の node と compiler server に build を任せると、そのメモリが scope の上限と山に入らないので、
+    # 受入の build は node を再利用せず、compiler server を使わない
     if command -v heavy-run >/dev/null; then
-      exec heavy-run accept --memory ${acceptMemory} -- "''${accept[@]}" </dev/null
+      exec heavy-run accept --memory ${acceptMemory} -- env MSBUILDDISABLENODEREUSE=1 UseSharedCompilation=false "''${accept[@]}" </dev/null
     fi
     exec "''${accept[@]}" </dev/null
   '';
