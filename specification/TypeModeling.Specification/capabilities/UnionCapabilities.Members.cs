@@ -69,7 +69,9 @@ public static partial class UnionCapabilities
             Unions("trygetvalue-and-nullable-analysis"),
         ],
         Semantics =
-            "HasValue は Value が null でないときだけ真、TryGetValue は Value がその case 型の null でない値のときだけ真でその値を渡し、照合はこれらを Value の照合と同じ意味で使う。",
+            "HasValue は Value が null でないときだけ真、TryGetValue は Value がその case 型の null でない値のときだけ真でその値を渡し、照合はこれらを Value の照合と同じ意味で使う。" +
+            "値型の case を持つ [Union] の union 宣言の形には、generator が case 別の保持と HasValue、Nullable を外した case 型ごとの TryGetValue を生成し、値型の case を boxing せずに読める。" +
+            "値型の case を持つ union では生成の形が C# 15 の custom union として最終形で、参照型の case だけの union は C# 15 の union 宣言の lowering と同じ object の Value だけを持つ。",
         Bands = [Spans.Between(CSharp73, CSharp14, Library(TryGetValueForm)), Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(TryGetValueForm))],
         Verifications = [Verification.Corpus, Verification.RuntimeLaws],
     };
@@ -129,7 +131,12 @@ public static partial class UnionCapabilities
             CSharp8
         );
 
-    private static Form TryGetValueForm => new("TryGetValue", "if (shape.TryGetValue(out Circle circle)) { … }(HasValue と TryGetValue を持つ union の型)", CSharp73);
+    private static Form TryGetValueForm =>
+        new(
+            "TryGetValue",
+            "if (shape.TryGetValue(out Circle circle)) { … }(HasValue と TryGetValue を持つ union の型。値型の case を持つ [Union] の union 宣言の形には generator が生成する)",
+            CSharp73
+        );
 
     private static Form PolyfillForm =>
         new(

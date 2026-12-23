@@ -33,6 +33,21 @@ internal static class UnionDeclarationShape
     internal static bool IsDeclaration(INamedTypeSymbol type) =>
         !CaseMethods(type).IsEmpty || type.InstanceConstructors.Any(IsCaseConstructor);
 
+    /// <summary>値型の case を持つ union 宣言の形かの判定</summary>
+    /// <param name="type">union 型</param>
+    /// <returns>case 型のどれかが値型で具体化されうるなら true</returns>
+    /// <remarks>
+    /// 値型の case を持つ union: case 別の保持と HasValue、TryGetValue を生成、C# 15 でも custom union の形が最終形
+    /// 参照型の case だけの union: C# 15 の union 宣言の lowering と同じ形
+    /// </remarks>
+    internal static bool HasValueTypeCase(INamedTypeSymbol type) =>
+        CaseMethods(type).Concat(CaseConstructors(type)).Any(declaration => IsValueTypeCase(declaration.Parameters[0].Type));
+
+    /// <summary>値型の case 型かの判定</summary>
+    /// <param name="caseType">case 型</param>
+    /// <returns>値型、Nullable、参照型の制約の無い型引数なら true</returns>
+    internal static bool IsValueTypeCase(ITypeSymbol caseType) => !caseType.IsReferenceType;
+
     /// <summary>case 型を宣言する partial コンストラクタかの判定</summary>
     /// <param name="constructor">判定対象のコンストラクタ</param>
     /// <returns>引数を一つだけ持つ partial の宣言なら true</returns>

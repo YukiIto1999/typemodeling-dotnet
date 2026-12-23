@@ -16,6 +16,11 @@ dotnet_diagnostic.S1144.severity = none
 dotnet_diagnostic.CA1822.severity = none
 dotnet_diagnostic.S2325.severity = none
 
+# union 宣言の形の partial void Case は case 型の宣言で、実装も呼び出しも持たない
+[tests/TypeModeling.Tests/SampleReading.cs]
+dotnet_diagnostic.S1144.severity = none
+dotnet_diagnostic.S3251.severity = none
+
 # Option は F# と Rust に揃えた仕様の型の名前(Option.Type)。VB の Option 文との衝突は、VB の利用者が [Option] と括って避けられる
 [src/TypeModeling/domain/{Option.cs,Option.Comparison.cs,OptionConstruction.cs}]
 dotnet_diagnostic.CA1716.severity = none

@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using UnionCapabilities = TypeModeling.Specification.UnionCapabilities;
 using static TypeModeling.Analyzers.Tests.UnionFixture;
 
 namespace TypeModeling.Analyzers.Tests;
@@ -127,20 +128,28 @@ public sealed class UnionSourceTests
         await Assert.That(names).Contains("Probe.Box[T].Union.g.cs");
     }
 
-    /// <summary>case 型が null を取りうる場合だけの、nullable な Value</summary>
+    /// <summary>仕様の Value の型の決まりに一致する、C# 14 の生成の Value の型</summary>
     /// <param name="declaration">union 宣言の型の名前と制約</param>
     /// <param name="cases">union 構築子の引数</param>
-    /// <param name="value">期待する Value の宣言</param>
+    /// <param name="caseCanBeNull">null を取りうる case 型を持つか</param>
     [Test]
-    [Arguments("Box", "Cat value|Dog value", "public object Value { get; }")]
-    [Arguments("Box", "int value|string value", "public object Value { get; }")]
-    [Arguments("Box", "int? value|string value", "public object? Value { get; }")]
-    [Arguments("Box", "Cat value|Dog? value", "public object? Value { get; }")]
-    [Arguments("Box<T>", "T value", "public object? Value { get; }")]
-    [Arguments("Box<T> where T : notnull", "T value", "public object Value { get; }")]
-    [Arguments("Box<T> where T : struct", "T value", "public object Value { get; }")]
-    public async Task Value_is_nullable_only_when_a_case_can_be_null(string declaration, string cases, string value)
+    [Arguments("Box", "Cat value|Dog value", false)]
+    [Arguments("Box", "int value|string value", false)]
+    [Arguments("Box", "int? value|string value", true)]
+    [Arguments("Box", "Cat value|Dog? value", true)]
+    [Arguments("Box<T>", "T value", true)]
+    [Arguments("Box<T> where T : notnull", "T value", false)]
+    [Arguments("Box<T> where T : struct", "T value", false)]
+    [Arguments("Box", "int value|long value", false)]
+    [Arguments("Box", "int value|Cat value", false)]
+    [Arguments("Box<T> where T : unmanaged", "T value|Cat value", false)]
+    [Arguments("Box<T> where T : notnull", "T value|int? value", true)]
+    public async Task Value_type_follows_the_specified_rule(string declaration, string cases, bool caseCanBeNull)
     {
+        var value = UnionCapabilities.ValueTypes
+            .Where(rule => (int)rule.From <= (int)LanguageVersion.CSharp14 && rule.CaseCanBeNull == caseCanBeNull)
+            .MaxBy(rule => rule.From)!
+            .Type;
         var name = new string([.. declaration.TakeWhile(char.IsLetter)]);
         var constructors = cases.Split('|').Aggregate("", (text, parameter) => text + $"public partial {name}({parameter});\n");
         var generated = GeneratedSource(Cases + $$"""
@@ -149,8 +158,19 @@ public sealed class UnionSourceTests
             {
                 {{constructors}}
             }
-            """);
+            """).ReplaceLineEndings("\n");
 
-        await Assert.That(generated).Contains(value);
+        await Assert.That(generated).Contains($"public {value} Value");
+    }
+
+    /// <summary>参照型の case だけの union への、C# 15 の union 宣言と同じ object の Value だけの形</summary>
+    [Test]
+    public async Task Reference_only_unions_keep_the_boxing_lowering()
+    {
+        var generated = GeneratedSource(Nested);
+
+        await Assert.That(generated).DoesNotContain("HasValue");
+        await Assert.That(generated).DoesNotContain("TryGetValue");
+        await Assert.That(generated).DoesNotContain("__case");
     }
 }
