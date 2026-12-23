@@ -130,7 +130,11 @@ README は英語版を正本とし、日本語版を同じ変更で正本に合�
    既存の mutation 分析に未解決の製品の欠陥がある場合は修正し、分析の未実行や未検出数を release の承認条件にしない。
    続けて `devenv shell -- scan-dependencies` で、lock file を変えていなくても公開後に増えた既知脆弱性を照合する。
    `devenv shell -- check-contract-changes X.Y.Z` で、前回のリリースタグとの公開の契約と版の上げ方を照合する。
-2. `CHANGELOG.md` に、セマンティックバージョニングに従う該当バージョンの節を追記する。
+2. 未出荷の記録を該当バージョンの出荷へ移す。
+   `CHANGELOG.md` の Unreleased の内容を、セマンティックバージョニングに従う該当バージョンの節へ移し、空の Unreleased の節を残す。
+   `src/<project>/PublicAPI.Unshipped.txt` の行を `PublicAPI.Shipped.txt` へ移し(`*REMOVED*` の行は Shipped から対応する行を消す)、
+   `AnalyzerReleases.Unshipped.md` の表を `AnalyzerReleases.Shipped.md` の `## Release X.Y.Z` の節へ移し、
+   仕様の catalog の `Lifecycle.Unshipped` を `Lifecycle.Shipped("X.Y.Z")` にする。
 3. `chore: X.Y.Z のリリース準備` でコミットし、`develop` へマージする。
 4. `main` を該当コミットへ進め、`vX.Y.Z` タグを付ける。
 

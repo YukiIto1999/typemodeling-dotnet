@@ -12,5 +12,8 @@ public static partial class Diagnostics
         "閉じた階層のどの型も実装しない interface への変換の禁止",
         DiagnosticLevel.Error,
         "CS0030"
-    );
+    ) with
+    {
+        Lifecycle = new Lifecycle.Shipped("0.6.0"),
+    };
 }

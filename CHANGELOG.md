@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-23
+
 ### Added
 
 - `Option<T>` in `TypeModeling.Domain` holds either `Some<T>` or `None`. It is a `readonly struct` union like `Result<TValue, TFailure>`: `default(Option<T>)` holds `None`, `TryGetValue` and `IsNone(out T value)` read the value only after confirming `Some`, `None` orders before `Some`, and `ToString()` shows the case. `Option.Some(value)` and `Option.None` build it. The combinators follow `Result`: `Map`, `Bind`, `And`, `Filter`, `Tap`, `Or`, `OrElse`, `Xor`, `ValueOr`, `Match`, `Exists`, `ForAll`, `Contains`, `Zip` up to eight options, `Unzip`, `Reduce`, `Flatten`, `Sequence`, `Traverse`, `ToEnumerable`, query syntax, and the `…Async` forms over `Task` and `ValueTask`. `ToResult` turns an option into a `Result`, `ToOption` and `ToNullable` convert from and to nullable references and values, and `Result` gains `ToOption`, `ToFailureOption`, and `Transpose` in both directions.

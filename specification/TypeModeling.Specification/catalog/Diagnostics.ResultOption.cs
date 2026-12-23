@@ -11,5 +11,8 @@ public static partial class Diagnostics
         "TYPMOD050",
         "比較できない型引数を持つ Result と Option の順序の比較",
         DiagnosticLevel.Error
-    );
+    ) with
+    {
+        Lifecycle = new Lifecycle.Shipped("0.6.0"),
+    };
 }
