@@ -70,23 +70,22 @@ public sealed class OptionAsyncQueryLaws
         foreach (var option in OptionSamples.Fixed)
         {
             var expected = from value in option from half in Parse(value - 1) select value + half;
-            // CA2012 は query 式が返す ValueTask を await の直下でも消費済みと見なさないので、この範囲だけ止める
-#pragma warning disable CA2012
+            // ValueTask を返す query は、CA2012 が query の翻訳を通して await を見ないので、C# が query 式を翻訳した呼び出しで書く。
+            // 翻訳は束縛の前の構文の書き換えなので、同じ Select と SelectMany の overload を呼ぶ
             Option<int>[] variants =
             [
                 await (from value in AsyncSamples.Task(option) from half in Parse(value - 1) select value + half),
                 await (from value in AsyncSamples.Task(option) from half in AsyncSamples.Task(Parse(value - 1)) select value + half),
                 await (from value in AsyncSamples.Task(option) from half in AsyncSamples.Value(Parse(value - 1)) select value + half),
-                await (from value in AsyncSamples.Value(option) from half in Parse(value - 1) select value + half),
+                await AsyncSamples.Value(option).SelectMany(value => Parse(value - 1), (value, half) => value + half),
                 await (from value in AsyncSamples.Value(option) from half in AsyncSamples.Task(Parse(value - 1)) select value + half),
-                await (from value in AsyncSamples.Value(option) from half in AsyncSamples.Value(Parse(value - 1)) select value + half),
+                await AsyncSamples.Value(option).SelectMany(value => AsyncSamples.Value(Parse(value - 1)), (value, half) => value + half),
                 await (from value in option from half in AsyncSamples.Task(Parse(value - 1)) select value + half),
-                await (from value in option from half in AsyncSamples.Value(Parse(value - 1)) select value + half),
+                await option.SelectMany(value => AsyncSamples.Value(Parse(value - 1)), (value, half) => value + half),
             ];
             await AsyncSamples.AllEqual(variants, expected);
             await Assert.That(await (from value in AsyncSamples.Task(option) select value + 1)).IsEqualTo(option.Map(value => value + 1));
-            await Assert.That(await (from value in AsyncSamples.Value(option) select value + 1)).IsEqualTo(option.Map(value => value + 1));
-#pragma warning restore CA2012
+            await Assert.That(await AsyncSamples.Value(option).Select(value => value + 1)).IsEqualTo(option.Map(value => value + 1));
         }
     }
 

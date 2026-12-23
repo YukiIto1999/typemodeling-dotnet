@@ -45,25 +45,24 @@ public sealed class ResultAsyncQueryLaws
         foreach (var result in ResultSamples.Fixed)
         {
             var expected = from value in result from next in Parse(value - 1) select value + next;
-            // CA2012 は query 式が返す ValueTask を await の直下でも消費済みと見なさないので、この範囲だけ止める
-#pragma warning disable CA2012
+            // ValueTask を返す query は、CA2012 が query の翻訳を通して await を見ないので、C# が query 式を翻訳した呼び出しで書く。
+            // 翻訳は束縛の前の構文の書き換えなので、同じ Select と SelectMany の overload を呼ぶ
             Result<int, string>[] variants =
             [
                 await (from value in AsyncSamples.Task(result) from next in Parse(value - 1) select value + next),
                 await (from value in AsyncSamples.Task(result) from next in AsyncSamples.Task(Parse(value - 1)) select value + next),
                 await (from value in AsyncSamples.Task(result) from next in AsyncSamples.Value(Parse(value - 1)) select value + next),
-                await (from value in AsyncSamples.Value(result) from next in Parse(value - 1) select value + next),
+                await AsyncSamples.Value(result).SelectMany(value => Parse(value - 1), (value, next) => value + next),
                 await (from value in AsyncSamples.Value(result) from next in AsyncSamples.Task(Parse(value - 1)) select value + next),
-                await (from value in AsyncSamples.Value(result) from next in AsyncSamples.Value(Parse(value - 1)) select value + next),
+                await AsyncSamples.Value(result).SelectMany(value => AsyncSamples.Value(Parse(value - 1)), (value, next) => value + next),
                 await (from value in result from next in AsyncSamples.Task(Parse(value - 1)) select value + next),
-                await (from value in result from next in AsyncSamples.Value(Parse(value - 1)) select value + next),
+                await result.SelectMany(value => AsyncSamples.Value(Parse(value - 1)), (value, next) => value + next),
             ];
             Result<int, string>[] selected =
             [
                 await (from value in AsyncSamples.Task(result) select value + 1),
-                await (from value in AsyncSamples.Value(result) select value + 1),
+                await AsyncSamples.Value(result).Select(value => value + 1),
             ];
-#pragma warning restore CA2012
             await AsyncSamples.AllEqual(variants, expected);
             await AsyncSamples.AllEqual(selected, result.Map(value => value + 1));
         }
