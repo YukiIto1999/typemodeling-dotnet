@@ -668,6 +668,8 @@ let
         if [ -f "$suppression" ] && ! grep -q '<Suppression>' "$suppression"; then
           rm "$suppression"
         elif [ -f "$suppression" ]; then
+          # 書き出した抑制の CSharpier の書式への一致(verify の csharpier check の対象)
+          [ "$accept" -eq 0 ] || csharpier format "$suppression" >/dev/null
           while IFS= read -r item; do
             breaking+=("$project の $tfm の公開 API の抑制 $item")
           done < <(grep -o '<Target>[^<]*</Target>' "$suppression" | sed 's/<[^>]*>//g')
