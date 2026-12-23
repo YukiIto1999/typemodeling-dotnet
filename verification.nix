@@ -52,8 +52,10 @@ let
     exec ${pkgs.coreutils}/bin/nice -n 19 "$@"
   '';
   analysis = seconds: "${limit seconds} ${analysisRun} ${toString (seconds + 60)}";
-  # 受入の scope のメモリの上限(GB)。heavy-run accept の MemoryMax
-  acceptMemory = "32";
+  # 受入の scope のメモリの上限(GB)。heavy-run accept の MemoryMax。
+  # 2026-12-23 の verify-push(node の再利用と compiler server を止めた受入)の scope のメモリの山 1800 MiB に 1.5 倍の余裕を見て切り上げた。
+  # 受入の中身を変えたら、verify-push が最後に書く山から同じ計算で見直す
+  acceptMemory = "3";
 
   # build と analyzer の検査、in-process のテスト
   verifySteps = pkgs.writeShellScript "verify-steps" ''
