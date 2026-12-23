@@ -4,7 +4,8 @@
 
 # TypeModeling
 
-TypeModeling brings the type features of C# 15, the closed enums planned for C# 16, and type features of F# and Rust to C# projects on every language version from C# 7.3 to C# 15.
+TypeModeling brings the type features of C# 15, the closed enums planned for C# 16, and part of the type features of F# and Rust to C# projects on every language version from C# 7.3 to C# 15.
+[Scope](#scope) lists what it gives only through an alternative form or cannot give.
 Its runtime library targets `netstandard2.0`, `net10.0`, and `net11.0`, and its analyzers and generators run on Roslyn 4.14 (Visual Studio 17.14, .NET SDK 9.0.300) and later.
 Each feature has a library form that the oldest language version it needs can write and that keeps its meaning when the project raises `LangVersion`.
 Once the language has the feature, a diagnostic points at the library form, and its code fix rewrites the code into the language form, as the table below and the [Migration](#migration) section show.
@@ -27,6 +28,43 @@ This README is for developers who use the library in their projects.
 | Non-empty list | `NonEmptyList<T>` | None | None |
 | Unit and Never | `Unit`, `Never` | None | None |
 | Must-use value | `[MustUse]` | None | None |
+
+### Scope
+
+TypeModeling covers only part of F# and Rust.
+Its specification, `specification/TypeModeling.Specification`, sorts each feature that it takes from the C# 15 and closed enum proposals, F#, and Rust, for each language version, into one of four kinds: the language gives it, the library gives it, an alternative form gives it with a stated difference, or it is impossible.
+The table lists every feature that is an alternative or impossible on some supported language version or runtime, such as units inferred from generic arguments, active patterns, the `?` operator, and the never type; the specification states the difference and the reason for each.
+The specification also excludes, each with a reason, what is not type modeling, such as ownership, borrowing, moves and the affine typestate that relies on them, unsafe code, pointers, and numeric conversions, and what it declines, such as `unwrap` and `Option.get`, which take a value out without checking the case.
+
+| Capability | From | Provision |
+|---|---|---|
+| `AnalysisIntegrity.AnalyzerAttachment` | Rust | alternative (C# 7.3–C# 15) |
+| `AnalysisIntegrity.SeverityConfiguration` | Rust | alternative (C# 7.3–C# 15) |
+| `AnalysisIntegrity.UnweakenedDiagnostics` | Rust | alternative (C# 7.3–C# 15) |
+| `ClosedClass.ForeignDerivation` | C# | alternative (C# 7.3–C# 14); language (C# 15) |
+| `DataTypeShape.CopyAndUpdate` | F# | alternative (C# 7.3–C# 15) |
+| `DataTypeShape.Derivation` | Rust | alternative (C# 7.3–C# 15) |
+| `DataTypeShape.NonExhaustive` | Rust | alternative (C# 7.3–C# 15) |
+| `Exhaustiveness.ActivePattern` | F# | alternative (C# 7.3–C# 15) |
+| `Exhaustiveness.Deconstruction` | F#, Rust | impossible (C# 7.3); library (C# 8–C# 15) |
+| `Exhaustiveness.OrPattern` | C#, F#, Rust | alternative (C# 7.3–C# 15) |
+| `Exhaustiveness.SwitchExpression` | C#, F#, Rust | impossible (C# 7.3); library (C# 8–C# 15) |
+| `MustUse.DiscardedValue` | Rust | alternative (C# 7.3–C# 15) |
+| `NonEmptyList.FromSequence` | — | alternative (C# 7.3); library (C# 8–C# 15) |
+| `NonEmptyList.ListPattern` | F#, Rust | impossible (C# 7.3–C# 10); library (C# 11–C# 15) |
+| `Option.EarlyReturn` | Rust | alternative (C# 7.3–C# 15) |
+| `Option.Ordering` | F#, Rust | alternative (C# 7.3–C# 15) |
+| `Result.EarlyReturn` | Rust | alternative (C# 7.3–C# 15) |
+| `Result.Ordering` | Rust | alternative (C# 7.3–C# 15) |
+| `Union.InterfaceCaseConversion` | C# | alternative (C# 7.3–C# 14); language (C# 15) |
+| `Union.MemberProvider` | C# | impossible (C# 7.3); library (C# 8–C# 14, net10.0 and net11.0); impossible (C# 8–C# 14, netstandard2.0); language (C# 15) |
+| `Union.NestedMatching` | C#, F#, Rust | alternative (C# 7.3–C# 14); language (C# 15) |
+| `UnitAndNever.Absurd` | Rust | alternative (C# 7.3–C# 15) |
+| `UnitAndNever.Never` | Rust | alternative (C# 7.3–C# 15) |
+| `UnitAndNever.UninhabitedArmsInExpressions` | Rust | impossible (C# 7.3); library (C# 8–C# 15) |
+| `ValueObject.GenericUnits` | F# | impossible (C# 7.3–C# 15) |
+| `ValueObject.Struct` | F# | alternative (C# 7.3–C# 15) |
+| `ValueObject.UnitOfMeasure` | F# | alternative (C# 7.3–C# 15) |
 
 ## Installation
 

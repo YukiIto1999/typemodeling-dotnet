@@ -4,7 +4,8 @@
 
 # TypeModeling
 
-TypeModeling は、C# 15 の型機能、C# 16 で予定されている閉じた enum、F# と Rust の型機能を、C# 7.3 から C# 15 までのどの言語の版の C# project にも提供する。
+TypeModeling は、C# 15 の型機能、C# 16 で予定されている閉じた enum、F# と Rust の型機能の一部を、C# 7.3 から C# 15 までのどの言語の版の C# project にも提供する。
+代替の形でだけ提供するものと提供できないものは[範囲](#範囲)が挙げる。
 実行時のライブラリは `netstandard2.0`、`net10.0`、`net11.0` を対象にし、analyzer と generator は Roslyn 4.14(Visual Studio 17.14、.NET SDK 9.0.300)以降で動く。
 各機能には、その機能が要る最も古い言語の版で書けるライブラリの形があり、project が `LangVersion` を上げてもその意味は変わらない。
 言語がその機能を持つと、診断がライブラリの形を指し、その code fix がコードを言語の形へ書き換える。
@@ -28,6 +29,43 @@ TypeModeling は、C# 15 の型機能、C# 16 で予定されている閉じた 
 | 空でない並び | `NonEmptyList<T>` | なし | なし |
 | Unit と Never | `Unit`、`Never` | なし | なし |
 | 使う必要のある値 | `[MustUse]` | なし | なし |
+
+### 範囲
+
+TypeModeling が提供するのは F# と Rust の型機能の一部である。
+仕様(`specification/TypeModeling.Specification`)は、C# 15 と閉じた enum の提案、F#、Rust から採った各機能を、言語の版ごとに、言語が与える、ライブラリが与える、違いを明示した代替の形が与える、不可能、の四つに分ける。
+次の表は、対応するいずれかの言語の版か実行時で代替か不可能になる機能を全て挙げる。型引数からの単位の推論、active pattern、`?` 演算子、never 型などがこれに当たり、仕様が各機能の違いと理由を書く。
+仕様は、所有、借用、move とそれに頼る affine な typestate、unsafe、pointer、数値の変換のような型のモデル化でないものと、case を確かめずに値を取り出す `unwrap` や `Option.get` のような意図して与えないものも、それぞれの理由とともに除く。
+
+| 能力 | 由来 | 提供 |
+|---|---|---|
+| `AnalysisIntegrity.AnalyzerAttachment` | Rust | 代替(C# 7.3–C# 15) |
+| `AnalysisIntegrity.SeverityConfiguration` | Rust | 代替(C# 7.3–C# 15) |
+| `AnalysisIntegrity.UnweakenedDiagnostics` | Rust | 代替(C# 7.3–C# 15) |
+| `ClosedClass.ForeignDerivation` | C# | 代替(C# 7.3–C# 14)、言語(C# 15) |
+| `DataTypeShape.CopyAndUpdate` | F# | 代替(C# 7.3–C# 15) |
+| `DataTypeShape.Derivation` | Rust | 代替(C# 7.3–C# 15) |
+| `DataTypeShape.NonExhaustive` | Rust | 代替(C# 7.3–C# 15) |
+| `Exhaustiveness.ActivePattern` | F# | 代替(C# 7.3–C# 15) |
+| `Exhaustiveness.Deconstruction` | F#, Rust | 不可能(C# 7.3)、ライブラリ(C# 8–C# 15) |
+| `Exhaustiveness.OrPattern` | C#, F#, Rust | 代替(C# 7.3–C# 15) |
+| `Exhaustiveness.SwitchExpression` | C#, F#, Rust | 不可能(C# 7.3)、ライブラリ(C# 8–C# 15) |
+| `MustUse.DiscardedValue` | Rust | 代替(C# 7.3–C# 15) |
+| `NonEmptyList.FromSequence` | — | 代替(C# 7.3)、ライブラリ(C# 8–C# 15) |
+| `NonEmptyList.ListPattern` | F#, Rust | 不可能(C# 7.3–C# 10)、ライブラリ(C# 11–C# 15) |
+| `Option.EarlyReturn` | Rust | 代替(C# 7.3–C# 15) |
+| `Option.Ordering` | F#, Rust | 代替(C# 7.3–C# 15) |
+| `Result.EarlyReturn` | Rust | 代替(C# 7.3–C# 15) |
+| `Result.Ordering` | Rust | 代替(C# 7.3–C# 15) |
+| `Union.InterfaceCaseConversion` | C# | 代替(C# 7.3–C# 14)、言語(C# 15) |
+| `Union.MemberProvider` | C# | 不可能(C# 7.3)、ライブラリ(C# 8–C# 14、net10.0 と net11.0)、不可能(C# 8–C# 14、netstandard2.0)、言語(C# 15) |
+| `Union.NestedMatching` | C#, F#, Rust | 代替(C# 7.3–C# 14)、言語(C# 15) |
+| `UnitAndNever.Absurd` | Rust | 代替(C# 7.3–C# 15) |
+| `UnitAndNever.Never` | Rust | 代替(C# 7.3–C# 15) |
+| `UnitAndNever.UninhabitedArmsInExpressions` | Rust | 不可能(C# 7.3)、ライブラリ(C# 8–C# 15) |
+| `ValueObject.GenericUnits` | F# | 不可能(C# 7.3–C# 15) |
+| `ValueObject.Struct` | F# | 代替(C# 7.3–C# 15) |
+| `ValueObject.UnitOfMeasure` | F# | 代替(C# 7.3–C# 15) |
 
 ## 取り込み
 
