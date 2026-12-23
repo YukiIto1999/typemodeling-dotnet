@@ -92,7 +92,7 @@ public static partial class ExhaustivenessCapabilities
     private static Form ThrowingDefault =>
         new(
             "ThrowingDefaultSwitchStatement",
-            "switch (shape) { case Circle c: …; break; case Square s: …; break; default: throw new InvalidOperationException(); }。default 節の無い switch 文は C# の意味で部分的な照合で、合わない値では何もせずに抜けるので、TypeModeling も網羅を求めない。網羅を求めるには、8 からは switch 式を、文のままなら throw だけの default 節を書く",
+            "switch (shape) { case Circle c: …; break; case Square s: …; break; default: throw new InvalidOperationException(); }",
             CSharp73
         );
 
