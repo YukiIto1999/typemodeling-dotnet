@@ -85,4 +85,38 @@ public sealed class UnionPartialConstructorFormFixTests
             }
             """))).IsEmpty();
     }
+
+    /// <summary>method に付けられない属性を持つコンストラクタには、属性の意味を保てないので書き換えを提示しない</summary>
+    /// <returns>照合の完了</returns>
+    [Test]
+    public async Task Constructor_with_an_attribute_that_methods_cannot_take_is_not_rewritten()
+    {
+        const string source = """
+            using System.Runtime.CompilerServices;
+
+            namespace Probe;
+
+            public sealed record Cat(string Name);
+            public sealed record Dog(string Name);
+
+            [System.AttributeUsage(System.AttributeTargets.Constructor)]
+            public class ConstructorOnlyAttribute : System.Attribute;
+
+            public sealed class DerivedConstructorOnlyAttribute : ConstructorOnlyAttribute;
+
+            [Union]
+            public readonly partial struct Pet
+            {
+                [DerivedConstructorOnly]
+                public partial Pet(Cat value);
+
+                public partial Pet(Dog value);
+            }
+            """;
+
+        var (migrated, failure) = await CodeFixApplication.Apply(new FixSources(source, null), SpecifiedFixes.MigrateUnionPartialConstructorForm, Probe);
+
+        await Assert.That(migrated).IsNull();
+        await Assert.That(failure).StartsWith("TYPMOD304(").And.Contains("を提示しない");
+    }
 }

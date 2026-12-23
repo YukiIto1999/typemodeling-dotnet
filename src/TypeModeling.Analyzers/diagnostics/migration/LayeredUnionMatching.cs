@@ -4,6 +4,7 @@ using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 
 namespace TypeModeling.Analyzers.Diagnostics.Migration;
 
@@ -80,10 +81,35 @@ internal static class LayeredUnionMatching
             section.Statements[0] is not SwitchStatementSyntax { Sections.Count: > 0 } inner ||
             section.Statements[1] is not BreakStatementSyntax ||
             UnionValueMatching.HasGoto(inner) ||
+            (!inner.Sections.SelectMany(innerSection => innerSection.Labels).Any(CatchesAll) && LaterSectionMayMatch(section, pattern, model, cancellationToken)) ||
             Layer(section, pattern, inner, inner.Expression, model, cancellationToken) is not { } layer)
             return null;
 
         return inner.Sections.Any(innerSection => innerSection.Labels.Count > 1 && Uses(innerSection, layer.Variable, model)) ? null : layer;
+    }
+
+    /// <summary>switch 文のラベルが全ての値に合うかの判定</summary>
+    /// <param name="label">内側の switch 文のラベル</param>
+    /// <returns>default か、when の無い破棄の case なら true</returns>
+    private static bool CatchesAll(SwitchLabelSyntax label) =>
+        label is DefaultSwitchLabelSyntax or
+            CasePatternSwitchLabelSyntax { WhenClause: null, Pattern: DiscardPatternSyntax or VarPatternSyntax { Designation: DiscardDesignationSyntax } };
+
+    /// <summary>外側の後の節が、層の外側の case の値に合いうるかの判定</summary>
+    /// <param name="section">層の節</param>
+    /// <param name="pattern">外側の case を束縛する宣言の pattern</param>
+    /// <param name="model">構文の semantic model</param>
+    /// <param name="cancellationToken">取り消しの token</param>
+    /// <returns>後の節に default、pattern でないラベル、絞る型へ case の型から変換できる pattern のどれかがあれば true</returns>
+    private static bool LaterSectionMayMatch(SwitchSectionSyntax section, DeclarationPatternSyntax pattern, SemanticModel model, CancellationToken cancellationToken)
+    {
+        if (model.GetTypeInfo(pattern.Type, cancellationToken).Type is not { } matched || section.Parent is not SwitchStatementSyntax outer)
+            return true;
+
+        return outer.Sections.SkipWhile(other => other != section).Skip(1).SelectMany(other => other.Labels).Any(label =>
+            label is not CasePatternSwitchLabelSyntax later ||
+            model.GetOperation(later.Pattern, cancellationToken) is not IPatternOperation operation ||
+            model.Compilation.ClassifyCommonConversion(matched, operation.NarrowedType).Exists);
     }
 
     /// <summary>内側の照合の対象が、外側の case の変数の member の union の Value である層</summary>

@@ -65,6 +65,7 @@ internal static class ValueObjectClassDeclaration
     /// <param name="endOfLine">改行</param>
     /// <param name="documented">旧い Parse が文書化の comment を持つなら true</param>
     /// <returns>字下げと文書化の comment を前に、改行を後に持つ宣言</returns>
+    /// <remarks>引数の名前は生成した旧い Create と同じ raw とし、名前付きの引数で Create を呼ぶ呼び出しも Parse への書き換えで通す</remarks>
     internal static MemberDeclarationSyntax Parse(ParseNames names, string indent, string endOfLine, bool documented)
     {
         var map = $"validated => new {names.Self}(validated)";

@@ -41,9 +41,32 @@ public sealed class MigrateUnionPartialConstructorFormFix : CodeFixProvider
             parameters[0].Modifiers.Any(modifier => !modifier.IsKind(SyntaxKind.InKeyword)))
             return;
 
+        var model = await context.Document.GetSemanticModelAsync(context.CancellationToken).ConfigureAwait(false);
+        if (!constructor.AttributeLists.SelectMany(list => list.Attributes).All(attribute => AppliesToMethods(model!.GetSymbolInfo(attribute, context.CancellationToken).Symbol?.ContainingType)))
+            return;
+
         context.RegisterCodeFix(
             CodeAction.Create(Title, _ => Task.FromResult(context.Document.WithSyntaxRoot(root.ReplaceNode(constructor, CaseMethod(constructor)))), EquivalenceKey),
             context.Diagnostics);
+    }
+
+    /// <summary>属性を method に付けられるかの判定</summary>
+    /// <param name="attribute">属性の型。解決できなければ null</param>
+    /// <returns>AttributeUsage の対象（無ければ基底の型のもの、どれにも無ければ全て）が method を含むなら true</returns>
+    private static bool AppliesToMethods(INamedTypeSymbol? attribute)
+    {
+        if (attribute is null)
+            return false;
+
+        for (var type = attribute; type is not null; type = type.BaseType)
+        {
+            var usage = type.GetAttributes().FirstOrDefault(data =>
+                data.AttributeClass is { Name: nameof(System.AttributeUsageAttribute), ContainingNamespace: { Name: nameof(System), ContainingNamespace.IsGlobalNamespace: true } });
+            if (usage is { ConstructorArguments.Length: > 0 } && usage.ConstructorArguments[0].Value is int targets)
+                return ((System.AttributeTargets)targets & System.AttributeTargets.Method) != 0;
+        }
+
+        return true;
     }
 
     /// <summary>コンストラクタと同じ引数の partial void Case の宣言</summary>
