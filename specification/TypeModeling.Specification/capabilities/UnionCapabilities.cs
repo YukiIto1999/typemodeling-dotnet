@@ -99,7 +99,7 @@ public static partial class UnionCapabilities
     /// <remarks>
     /// C# 7.3 から C# 14 の帯: [Union] の宣言への生成の Value の型
     /// C# 15 の帯: 生成の Value と union の宣言の Value の既定の null 状態
-    /// null を取りうる case 型: Nullable の値型・? か注釈の文脈の外の参照型・notnull の制約の無い型引数(struct と unmanaged の制約を除く)
+    /// null を取りうる case 型: Nullable の値型・? か注釈の文脈の外の参照型・notnull の制約の無い型引数(struct と unmanaged の制約の型引数以外)
     /// </remarks>
     public static readonly IReadOnlyList<ValueTyping> ValueTypes =
     [

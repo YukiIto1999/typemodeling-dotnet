@@ -2,7 +2,7 @@
 // Value がその case 型の値のときだけ真でその値を渡す TryGetValue
 // C# 15 の直接の型の pattern の同じ結果
 //@ prints circle,square,False
-//@ no-migration ExplicitNonBoxingCall 明示の TryGetValue の呼び出しだけで照合する
+//@ no-migration ExplicitNonBoxingCall 明示の TryGetValue の呼び出しだけでの照合
 //# shared
 using System.Runtime.CompilerServices;
 

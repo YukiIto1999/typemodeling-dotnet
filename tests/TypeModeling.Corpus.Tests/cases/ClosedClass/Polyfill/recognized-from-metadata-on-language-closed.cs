@@ -2,7 +2,7 @@
 // BCL に属性の無い実行時では generator による internal の IsClosedTypeAttribute(netstandard2.0 では CompilerFeatureRequiredAttribute も)の出力
 //@ requires CSharp15
 //@ prints circle,square,True
-//@ differs prints 言語の closed だけが metadata に IsClosedTypeAttribute を出しその有無を足して確かめる
+//@ differs prints 言語の closed だけが metadata に出す IsClosedTypeAttribute の有無の追加の確認
 //# shared
 using System.Linq;
 
