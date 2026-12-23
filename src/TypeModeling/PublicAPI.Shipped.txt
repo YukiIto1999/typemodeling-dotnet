@@ -162,6 +162,8 @@ TypeModeling.Domain.NonEmptyList<T>.Tail.get -> System.Collections.Generic.IRead
 TypeModeling.Domain.NonEmptyList<T>.this[int index].get -> T
 TypeModeling.Domain.NonEmptyListJsonConverterFactory
 TypeModeling.Domain.NonEmptyListJsonConverterFactory.NonEmptyListJsonConverterFactory() -> void
+TypeModeling.Domain.NonExhaustiveAttribute
+TypeModeling.Domain.NonExhaustiveAttribute.NonExhaustiveAttribute() -> void
 TypeModeling.Domain.Option
 TypeModeling.Domain.Option<T>
 TypeModeling.Domain.Option<T>.CompareTo(object? obj) -> int

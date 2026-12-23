@@ -67,6 +67,11 @@ public sealed class ExhaustiveStatementAnalyzer : DiagnosticAnalyzer
             .OfType<SwitchStatementSyntax>();
         var plans = ExhaustivenessPlans.For(statements, model, context.CancellationToken);
         var outcomes = StatementProbe.Run(probeCompilation, model.SyntaxTree, plans, context.CancellationToken);
+        var opened = StatementProbe.Run(
+            probeCompilation,
+            model.SyntaxTree,
+            ExhaustivenessPlans.Opened(outcomes.Keys, model, context.CancellationToken).ToDictionary(pair => pair.Key, pair => pair.Value.Fillers),
+            context.CancellationToken);
         foreach (var (statement, outcome) in outcomes.Select(pair => (pair.Key, pair.Value)))
         {
             if (outcome.MissesValues && MissedCaseRule(statement, model, context.CancellationToken) is { } rule)
@@ -75,7 +80,9 @@ public sealed class ExhaustiveStatementAnalyzer : DiagnosticAnalyzer
             var labels = StatementProbe.Labels(statement).ToArray();
             for (var index = 0; index < labels.Length; index++)
             {
-                if (outcome.IsUnreachable(index) && !IsUnreachableWithoutClosedTypes(model, labels[index], context.CancellationToken))
+                if (outcome.IsUnreachable(index) &&
+                    (!opened.TryGetValue(statement, out var openedOutcome) || openedOutcome.IsUnreachable(index)) &&
+                    !IsUnreachableWithoutClosedTypes(model, labels[index], context.CancellationToken))
                     context.ReportDiagnostic(Diagnostic.Create(UnreachableArmAnalyzer.Rule, StatementProbe.Matcher(labels[index]).GetLocation()));
             }
         }

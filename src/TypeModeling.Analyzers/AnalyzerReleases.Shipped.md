@@ -74,6 +74,8 @@ TYPMOD030 | TypeModeling | Warning | 閉じた型と union の case 型の書き
 TYPMOD031 | TypeModeling | Warning | 閉じた型と union の case の record が参照で比べる member を持つことの警告(F# の record と union の構造の等価に対応)
 TYPMOD032 | TypeModeling | Error | struct の値オブジェクトの、Parse を経ない default と引数なしの構築の禁止
 TYPMOD033 | TypeModeling | Error | default 節の無い閉じた型の値の switch 文で、扱わない case を残すことの禁止(Rust の match の E0004 と F# の網羅に対応。一部の case だけを扱う意図は default 節で書く)
+TYPMOD034 | TypeModeling | Error | 外の assembly で [NonExhaustive] を付けた閉じた class、閉じた enum、union 型の、残りの arm の無い照合の禁止(Rust の non_exhaustive の enum の外での照合に対応)
+TYPMOD035 | TypeModeling | Error | 外の assembly で [NonExhaustive] を付けた class と struct の構築、with、Deconstruct による分解、派生の禁止(Rust の non_exhaustive の struct の外での構築に対応)
 TYPMOD040 | TypeModeling | Error | 閉じた階層のどの型も実装しない interface への明示の変換の禁止(C# 15 の閉じた class の仕様の CS0030 に対応)
 TYPMOD050 | TypeModeling | Error | 比較できない型引数を持つ Result と Option の順序の比較の禁止(F# の comparison の制約と Rust の Ord の境界に対応)
 TYPMOD051 | TypeModeling | Error | 複数 field の値オブジェクトの、property の名前にならない Parse の引数の禁止(型の名前、生成する member、他の引数と同じ名前)

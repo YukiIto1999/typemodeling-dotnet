@@ -60,11 +60,10 @@ public static partial class DataTypeShapeCapabilities
         ],
         Semantics = "後から case か member を足せると宣言した型は、定義の外で網羅の照合に残りの arm を要り、定義の外で構築できない",
         Bands = Spans.Everywhere(
-            new Provision.ByAlternative(
-                OpenTypeForm,
-                "閉じない型は定義した assembly の中でも網羅にならず、照合は常に残りの arm を要る。印の属性は無く、閉じた型の印を付けないことが非網羅の宣言になる。外での構築は internal のコンストラクタで止める",
-                "C# の網羅の判定は assembly を区別せず、閉じない class と enum の照合は常に残りの値を持つ"
-            )
+            new Provision.ByLibrary(NonExhaustiveForm)
+            {
+                EnforcedBy = [Diagnostics.NonExhaustiveMatchWithoutRemainder, Diagnostics.NonExhaustiveConstruction],
+            }
         ),
         Verifications = [Verification.Corpus],
     };
@@ -92,10 +91,10 @@ public static partial class DataTypeShapeCapabilities
             LanguageVersion.CSharp73
         );
 
-    private static Form OpenTypeForm =>
+    private static Form NonExhaustiveForm =>
         new(
-            "OpenType",
-            "[Closed] を付けない public abstract class Event { internal Event() { } } と enum。shape switch { …, _ => … } の残りの arm が要る",
+            "NonExhaustiveAttribute",
+            "[Closed, NonExhaustive] public abstract class Event、[Closed, NonExhaustive] public enum Level と [NonExhaustive] public sealed class Options。定義した assembly の外では、照合に event switch { …, _ => … } の残りの arm が要り、Options を new、with、Deconstruct で構築も分解もできない",
             LanguageVersion.CSharp73
         );
 
