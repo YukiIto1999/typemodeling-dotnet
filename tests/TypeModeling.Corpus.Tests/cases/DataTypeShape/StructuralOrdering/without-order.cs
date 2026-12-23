@@ -7,6 +7,7 @@
 //@ expect TYPMOD055 #private
 //@ expect TYPMOD055 #abstract
 //@ expect TYPMOD055 #outside
+//@ expect TYPMOD055 #unsealed
 //# shared
 using System.Runtime.CompilerServices;
 using TypeModeling.Domain;
@@ -41,6 +42,8 @@ public abstract partial class Root
     }
 
     public abstract class Branch : Root { } // #abstract
+
+    public class Loose : Root { } // #unsealed
 }
 
 public sealed class External : Root { } // #outside

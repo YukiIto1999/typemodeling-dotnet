@@ -111,6 +111,7 @@ public sealed class DerivationAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>生成で基底を補った case も含む、直接の派生の宣言場所と比較方法の検査</summary>
+    /// <remarks>sealed でない具象の case は、その派生が足した member を比べずに等しいと並べるので拒む</remarks>
     private static void CheckCases(SymbolAnalysisContext context, INamedTypeSymbol root)
     {
         ClosedSubtypes.TryGetDirectSubtypeDefinitions(root, context.Compilation, out var cases);
@@ -125,7 +126,11 @@ public sealed class DerivationAnalyzer : DiagnosticAnalyzer
                     Report(context, nested, $"abstract の case '{nested.Name}' は IComparable<自身> を実装する。");
             }
             else
+            {
+                if (!nested.IsSealed)
+                    Report(context, nested, $"case '{nested.Name}' は sealed にする。");
                 CheckFields(context, root, nested);
+            }
         }
     }
 

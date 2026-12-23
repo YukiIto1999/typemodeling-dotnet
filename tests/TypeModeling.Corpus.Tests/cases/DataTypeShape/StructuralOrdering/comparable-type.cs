@@ -40,9 +40,17 @@ public readonly partial struct Pair
     public Pair(int z, int a) { Z = z; A = a; }
 }
 
+[Comparable]
+public readonly partial struct Named
+{
+    public string Name { get; }
+    public Named(string name) { Name = name; }
+}
+
 [Union, Comparable]
 public partial struct Choice
 {
     partial void Case(Pair value);
     partial void Case(int value);
+    partial void Case(string value);
 }

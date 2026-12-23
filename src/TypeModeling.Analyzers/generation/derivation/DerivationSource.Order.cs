@@ -59,4 +59,10 @@ internal sealed partial class DerivationSource
             _source.AppendLine("        }");
         }
     }
+
+    /// <summary>二つの値を比べる式。string は値オブジェクトと同じく序数で比べ、他は Comparer の既定の比較を使う</summary>
+    private string Compare(ITypeSymbol valueType, string left, string right) =>
+        valueType.SpecialType == SpecialType.System_String
+            ? $"string.CompareOrdinal({left}, {right})"
+            : $"{Collections}.Comparer<{Display(valueType)}>.Default.Compare({left}, {right})";
 }
