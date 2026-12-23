@@ -5,7 +5,8 @@
 TypeModeling は、C# 15 の型機能、C# 16 で予定されている閉じた enum、F# と Rust の型機能を、C# 7.3 から C# 15 までのどの言語の版の C# project にも提供する。
 実行時のライブラリは `netstandard2.0`、`net10.0`、`net11.0` を対象にし、analyzer と generator は Roslyn 4.14(Visual Studio 17.14、.NET SDK 9.0.300)以降で動く。
 各機能には、その機能が要る最も古い言語の版で書けるライブラリの形があり、project が `LangVersion` を上げてもその意味は変わらない。
-言語がその機能を持つと、診断がライブラリの形を指し、その code fix がコードを言語の形へ書き換える。書き換えは下の表と[移行](#移行)の節が示す。
+言語がその機能を持つと、診断がライブラリの形を指し、その code fix がコードを言語の形へ書き換える。
+書き換えは下の表と[移行](#移行)の節が示す。
 この README の読み手は、自分のプロジェクトでこのライブラリを使う開発者である。
 
 ## 機能
@@ -53,7 +54,7 @@ analysis が欠けるか弱められると、build は error で失敗する。
 
 | ID | 原因 |
 |---|---|
-| TYPMOD201 | analyzer の project が checkout に無い |
+| TYPMOD201 | analyzer か code fix の project が checkout に無い |
 | TYPMOD202 | `RunAnalyzers` が `false` か、`RunAnalyzers` が `true` でないまま `RunAnalyzersDuringBuild` が `false` である |
 | TYPMOD203 | analyzer が project の analyzer に含まれない。たとえば `ProjectReference` や `Analyzer` の item を外している |
 | TYPMOD022 | TypeModeling の診断を弱める設定がある(下の節) |
@@ -120,16 +121,20 @@ public abstract partial record Shape
 }
 ```
 
-`partial` の閉じた class の直下に入れ子にした `partial class` と、C# 9 からは閉じた `record` の直下に入れ子にした `partial record` は、基底型を書かなければ case になる。generator はそれに `sealed` と、基底型としての閉じた class を足す。
-TYPMOD059 は、struct、`abstract` の宣言、別の基底型を持つ宣言のように、generator が補えない入れ子の `partial` の宣言を報告する。そのままでは何も報せずに case の外に残るからである。
+`partial` の閉じた class の直下に入れ子にした `partial class` と、C# 9 からは閉じた `record` の直下に入れ子にした `partial record` は、基底型を書かなければ case になる。
+generator はそれに `sealed` と、基底型としての閉じた class を足す。
+TYPMOD059 は、struct、`abstract` の宣言、別の基底型を持つ宣言のように、generator が補えない入れ子の `partial` の宣言を報告する。
+そのままでは何も報せずに case の外に残るからである。
 
 全ての型が sealed か閉じた class である閉じた階層から、どの型も実装しない interface への明示の変換は、C# 15 が CS0030 で定めるのと同じく error になる(TYPMOD040)。
 Roslyn 5.12 はこの規則をまだ実装していないので、TYPMOD040 は `[Closed]` の class と合わせて `closed` の class も検査する。
 
 compiler は `closed` の class に `IsClosedTypeAttribute` を付け、そのコンストラクタに `CompilerFeatureRequiredAttribute` を付ける。
-project が `closed` の class を宣言し、その project も参照する assembly もこれらの属性の参照できる写しを定義しないとき、generator は欠けている属性を internal な型として足す。`netstandard2.0` と `net10.0` には `IsClosedTypeAttribute` を、`netstandard2.0` には `CompilerFeatureRequiredAttribute` を足す。
+project が `closed` の class を宣言し、その project も参照する assembly もこれらの属性の参照できる写しを定義しないとき、generator は欠けている属性を internal な型として足す。
+`netstandard2.0` と `net10.0` には `IsClosedTypeAttribute` を、`netstandard2.0` には `CompilerFeatureRequiredAttribute` を足す。
 generator は他の generator が足したものを見られないので、PolySharp の `CompilerFeatureRequiredAttribute` のように同じ属性を project に足す polyfill の generator があると、build は CS0101 で失敗する。
-その generator からはこの属性を外す。PolySharp では `<PolySharpExcludeGeneratedTypes>System.Runtime.CompilerServices.CompilerFeatureRequiredAttribute</PolySharpExcludeGeneratedTypes>` を設定する。
+その generator からはこの属性を外す。
+PolySharp では `<PolySharpExcludeGeneratedTypes>System.Runtime.CompilerServices.CompilerFeatureRequiredAttribute</PolySharpExcludeGeneratedTypes>` を設定する。
 
 ### 閉じた enum
 
@@ -176,7 +181,8 @@ C# 15 より前では、C# が変換を許す case 型からの暗黙の変換�
 等価もそれ以外の member も足さないので、union 宣言へ書き換えても型の member は変わらない。
 `netstandard2.0` と `net10.0` では、generator が `UnionAttribute` と `IUnion` を internal な埋め込みの型として assembly ごとに足し、`net11.0` では union は BCL の型を使う。
 C# 15 より前は、union を `Value` で照合する。
-Roslyn 5.12 は C# 15 より前の union 型への property pattern を拒否するので、TYPMOD027 は union への `{ Value: p }` を報告する。union そのものへの型の pattern は C# 15 で意味が変わるので、TYPMOD026 が拒否する。
+Roslyn 5.12 は C# 15 より前の union 型への property pattern を拒否するので、TYPMOD027 は union への `{ Value: p }` を報告する。
+union そのものへの型の pattern は C# 15 で意味が変わるので、TYPMOD026 が拒否する。
 `Value` への switch は、単独でもタプルの中でも、全ての case 型を扱えば網羅になる。
 TYPMOD028 は、case 型が `null` を取りうるのに `null` を扱わないそのような switch 式を、C# 15 が CS8655 を報告するのと同じく報告する。
 C# 15 では同じ宣言と同じ照合が同じ意味で compile でき、TYPMOD301 と TYPMOD302 が書き換えを提示する。
@@ -262,7 +268,9 @@ Result<OrderId, OrderIdFailure> id = OrderId.Parse(input);
 ```
 
 `[ValueObject]` は、C# 7.3 から書ける `sealed partial class` か `readonly partial struct` に付ける。
-型は `public static` の `Parse` を一つだけ持ち、`Parse` は基底値を受け取って自分の型の `Result` を返す。引数の型が基底値の型になる。TYPMOD002 は、`Parse` の欠落と署名の不適合を理由とともに報告する。
+型は `public static` の `Parse` を一つだけ持ち、`Parse` は基底値を受け取って自分の型の `Result` を返す。
+引数の型が基底値の型になる。
+TYPMOD002 は、`Parse` の欠落と署名の不適合を理由とともに報告する。
 generator は、基底値からの private のコンストラクタ、get だけの `Value`、基底値による `IEquatable<T>`、`Equals`、`GetHashCode`、`==`、`!=` を足し、型が `ToString()` を宣言しなければそれも足す。
 project が System.Text.Json を参照し、型に `[JsonConverter]` がなければ、基底値をそのまま書き、`Parse` を通して読む JSON の converter も足す。
 `Parse` は入力を検証してから private のコンストラクタを呼ぶので、入力を正規化してもよい。
@@ -274,7 +282,8 @@ TYPMOD024 は、別の generator が出した code や生成 code と印を付�
 他の型は private のコンストラクタにもともと届かないので、この規則が塞ぐのは入れ子の型であり、入れ子の `Defaults` class に書いた `public static OrderId Empty => new OrderId(Guid.Empty)` は compile できない。
 型自身の member の中の `new` は、その中の lambda や初期化子も含めて許し、`public static Generation First { get; } = new Generation(1)` がこれに当たる。
 この組み立ては失敗しないので `Result` を介さずに値を返し、値が `Parse` の受け入れる範囲に収まることは型とそのテストが保つ。
-struct の値オブジェクトは、`Parse` が作ったかどうかも記録する。`default` の struct の `Value` は `InvalidOperationException` を投げ、`default` の struct は `Parse` が作ったどの値とも等しくならず、TYPMOD032 はその `default` と引数なしの `new` を拒否する。
+struct の値オブジェクトは、`Parse` が作ったかどうかも記録する。
+`default` の struct の `Value` は `InvalidOperationException` を投げ、`default` の struct は `Parse` が作ったどの値とも等しくならず、TYPMOD032 はその `default` と引数なしの `new` を拒否する。
 C# は配列の要素と初期化しない field の `default` を禁じられないので、それらは報告しない。
 reflection と unsafe code は、なお未初期化の instance を作れる。
 
@@ -310,7 +319,8 @@ Line more = line.WithQuantity(line.Quantity + 1);
 C# 9 からは位置引数の `record` が同じものを与え、TYPMOD325 はそのような class を record へ書き換える。
 TYPMOD057 は、配列のように、導いた等価が参照で比べる member を報告する。
 `partial` の class、struct、閉じた class、union に付けた `[Comparable]` は、`IComparable<T>`、`IComparable`、四つの順序の演算子を導き、`[Equatable]` のない class と struct には同じ構造の等価も与える。
-同じ型の値は宣言の順に member ごとに比べ、閉じた class の case は入れ子の宣言の順、union の case は `Case` の宣言の順で比べる。F# が union の case を位置で比べるのと同じである。
+同じ型の値は宣言の順に member ごとに比べ、閉じた class の case は入れ子の宣言の順、union の case は `Case` の宣言の順で比べる。
+F# が union の case を位置で比べるのと同じである。
 TYPMOD055 は、順序を持たない member を持つ型や、閉じた class の file の外で宣言した case を持つ型のように、順序を導けない型を報告する。
 
 ### その他の型
@@ -319,7 +329,8 @@ TYPMOD055 は、順序を持たない member を持つ型や、閉じた class �
 `var (head, tail) = list;` は最初の要素と残りを束縛し、C# 11 からは要素一つと二つ以上の list pattern で `switch` が網羅になる。
 `Unit` は値のない成功の型であり、`Never` は値を持たない型である。
 `Result<int, Never>` の `Failed<Never>` のように `Never` を持つ case には `switch` の arm が要らず、TYPMOD029 は `Never` を作ることになる `null`、`default`、cast を拒否する。
-型か method に付けた `[MustUse]` は、Rust の `#[must_use]` と同じくその値を捨てることを警告にし、`[MustUse("reason")]` は警告に理由を示す。`Result` もこの属性を持つ。
+型か method に付けた `[MustUse]` は、Rust の `#[must_use]` と同じくその値を捨てることを警告にし、`[MustUse("reason")]` は警告に理由を示す。
+`Result` もこの属性を持つ。
 
 ## 診断
 
@@ -365,7 +376,7 @@ TYPMOD055 は、順序を持たない member を持つ型や、閉じた class �
 | TYPMOD101 | 抑止 | 閉じた型の全ての値を扱う switch 式への CS8509 の抑止 | CS8509 |
 | TYPMOD102 | 抑止 | 閉じた enum の全ての member を扱う switch 式への CS8524 の抑止 | CS8524 |
 | TYPMOD103 | 抑止 | 閉じた型の全ての値を `when` の無い arm が扱う switch 式への CS8846 の抑止 | CS8846 |
-| TYPMOD201 | Error | checkout に analyzer の project が無い build の禁止 | なし |
+| TYPMOD201 | Error | checkout に analyzer か code fix の project が無い build の禁止 | なし |
 | TYPMOD202 | Error | `RunAnalyzers` か `RunAnalyzersDuringBuild` で analyzer を止めた build の禁止 | なし |
 | TYPMOD203 | Error | project の analyzer に TypeModeling の analyzer が無い build の禁止 | なし |
 | TYPMOD204 | Error | `TypeModeling.Analysis.props` を取り込まない C# の project を含む solution の build の禁止 | なし |
@@ -392,8 +403,10 @@ compiler が解釈しないので効かない設定、たとえば `dotnet_diagn
 - `.editorconfig` や global config の `dotnet_diagnostic.<id>.severity` が診断を下げる設定。たとえば error の診断を `none`、`silent`、`suggestion`、`warning` にする。
 - `dotnet_analyzer_diagnostic.severity` と `dotnet_analyzer_diagnostic.category-TypeModeling.severity` を `none`、`silent`、`suggestion` にする設定。
 - 診断を抑止するか下げる `NoWarn` などの compiler の設定。
-- TypeModeling の診断の `#pragma warning disable` と、診断を指定しない `#pragma warning disable`。`restore` で範囲を閉じても報告する。
-- TypeModeling の診断を抑止する `SuppressMessage` と `UnconditionalSuppressMessage`。assembly、module、型、member、引数のどれに付けても、`Scope` と `Target` で範囲を絞っても報告する。
+- TypeModeling の診断の `#pragma warning disable` と、診断を指定しない `#pragma warning disable`。
+  `restore` で範囲を閉じても報告する。
+- TypeModeling の診断を抑止する `SuppressMessage` と `UnconditionalSuppressMessage`。
+  assembly、module、型、member、引数のどれに付けても、`Scope` と `Target` で範囲を絞っても報告する。
 
 既定で無効な TYPMOD021 は守らないので、有効にした project が範囲を決めて戻してよい。
 assembly 全体を対象にして TYPMOD022 自身を挙げる `SuppressMessage` は、compiler が全ての診断に適用するので、この診断も抑止する。
@@ -446,7 +459,7 @@ case を挙げる pattern は、`A or B`、`A and { ... }`、`Settled(var at)`�
 switch 文には compiler のその検査がないので、guard を持つ catch-all の label も拒否される。
 `not` の内側と list pattern の内側にある守る位置、および守る位置に当てた list pattern は、受け取る範囲を確かめられないので、switch がその位置で分岐するときは拒否される。
 そのような case は、`not` と list pattern の外で肯定形に書く。
-この診断は `is` 式と `if` の連なりを検査せず、union は switch の入力が `Value` の式そのものであるときだけ認識する。
+この診断は `is` 式と `if` の連なりを検査せず、union は switch の入力が `Value` の式そのものか、C# 15 では union の値そのものであるときだけ認識する。
 
 ## 移行
 
@@ -465,14 +478,17 @@ Warning の診断は、0.6.0 で廃止を予告し次の minor 版で取り除�
 | TYPMOD307 | C# 15 | `new Pet(animal)` | `animal` |
 | TYPMOD303 | C# 15 | `[Closed] public abstract record Shape` | `public closed record Shape` |
 
-`dotnet format` は、診断の全ての fix を solution 全体に適用する。たとえば `LangVersion` を 15 に上げた後に次を実行する。
+`dotnet format` は、診断の全ての fix を solution 全体に適用する。
+たとえば `LangVersion` を 15 に上げた後に次を実行する。
 
 ```sh
 dotnet format analyzers App.slnx --diagnostics TYPMOD306 --severity info
 dotnet format analyzers App.slnx --diagnostics TYPMOD301 TYPMOD302 TYPMOD303 TYPMOD307 --severity info
 ```
 
-TYPMOD306 は単独で先に実行する。TYPMOD302 は同じ外側の `.Value` を報告して `.Value` を外すだけなので、先に TYPMOD302 の fix を当てると TYPMOD306 が展開する層が残らない。二つの ID を一つのコマンドに並べると、`dotnet format` は TYPMOD306 の fix も当てられずに `Unable to fix TYPMOD306` と出す。
+TYPMOD306 は単独で先に実行する。
+TYPMOD302 は同じ外側の `.Value` を報告して `.Value` を外すだけなので、先に TYPMOD302 の fix を当てると TYPMOD306 が展開する層が残らない。
+二つの ID を一つのコマンドに並べると、`dotnet format` は TYPMOD306 の fix も当てられずに `Unable to fix TYPMOD306` と出す。
 
 C# 16 で予定されている閉じた enum にはまだ書き換えがなく、enum の `[Closed]` の形はそのまま残る。
 
@@ -514,8 +530,9 @@ kill された process が残した directory は、どの process でも次の�
 
 ## 依存
 
-本体 `src/TypeModeling/` と `src/TypeModeling.Testing/` は他のライブラリに依存しない。
-`src/TypeModeling.Testing/` は、この repository の `src/TypeModeling.Testing.Host/` を参照し、環境変数を読むのはその project だけである。
+本体 `src/TypeModeling/` は、`net10.0` と `net11.0` では他のライブラリに依存しない。
+`netstandard2.0` では、`netstandard2.0` に無い BCL の型を足す `System.Text.Json`、`System.Threading.Tasks.Extensions`、`Microsoft.Bcl.AsyncInterfaces`、`Microsoft.Bcl.HashCode` に依存する。
+`src/TypeModeling.Testing/` が参照するのは、この repository の `src/TypeModeling.Testing.Host/` だけであり、環境変数を読むのはその project だけである。
 読むのは、起動する `git` と `dotnet` を探すための `PATH` と `DOTNET_HOST_PATH` である。
 
 ## アーキテクチャの標準
@@ -546,7 +563,8 @@ kill された process が残した directory は、どの process でも次の�
 - 在庫: 扱わない
 
 TypeModeling は自分のプロセスを持たず、利用側のプロセスとコンパイラの中で動くライブラリと analyzer であり、公開リポジトリのリリースタグで配る。
-自分のプロセスと UI を持たないので、実行形態、計画停止、テナント、ロケール、正本の所在の値を持たない。診断は利用側のコンパイラと IDE が表示する。
+自分のプロセスと UI を持たないので、実行形態、計画停止、テナント、ロケール、正本の所在の値を持たない。
+診断は利用側のコンパイラと IDE が表示する。
 閉包の loader の一時 directory は作った process のものであり、kill された process が残した directory の片付けは、共有の状態の同時更新に数えない。
 
 ## セキュリティ

@@ -97,7 +97,7 @@ public static partial class Diagnostics
     public static readonly DiagnosticSpec ClosedSwitchGuardedRemainder = Suppression("TYPMOD103", "閉じた型の全ての値を when の無い arm が扱う switch 式への CS8846 の抑止", "CS8846", "0.3.0");
 
     /// <summary>TYPMOD201</summary>
-    public static readonly DiagnosticSpec AnalyzerProjectMissing = Build("TYPMOD201", "checkout に analyzer の project が無い build の禁止", new Lifecycle.Shipped("0.4.0"));
+    public static readonly DiagnosticSpec AnalyzerProjectMissing = Build("TYPMOD201", "checkout に analyzer か code fix の project が無い build の禁止", new Lifecycle.Shipped("0.4.0"));
 
     /// <summary>TYPMOD202</summary>
     public static readonly DiagnosticSpec AnalyzersDisabled = Build("TYPMOD202", "RunAnalyzers か RunAnalyzersDuringBuild で analyzer を止めた build の禁止", new Lifecycle.Shipped("0.4.0"));

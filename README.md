@@ -53,7 +53,7 @@ The build fails with an error when the analysis is missing or weakened:
 
 | ID | Cause |
 |---|---|
-| TYPMOD201 | The analyzer project is not in the checkout |
+| TYPMOD201 | The analyzer or code fix project is not in the checkout |
 | TYPMOD202 | `RunAnalyzers` is `false`, or `RunAnalyzersDuringBuild` is `false` without `RunAnalyzers` set to `true` |
 | TYPMOD203 | The analyzer is not among the project's analyzers, for example because a `ProjectReference` or an `Analyzer` item was removed |
 | TYPMOD022 | A setting weakens a TypeModeling diagnostic (see below) |
@@ -359,7 +359,7 @@ A `switch` needs no arm for a case that holds `Never`, such as `Failed<Never>` i
 | TYPMOD101 | Suppression | Removes CS8509 from a switch expression that handles every value of a closed type | CS8509 |
 | TYPMOD102 | Suppression | Removes CS8524 from a switch expression that handles every member of a closed enum | CS8524 |
 | TYPMOD103 | Suppression | Removes CS8846 from a switch expression whose arms without `when` handle every value of a closed type | CS8846 |
-| TYPMOD201 | Error | The checkout contains the analyzer project | None |
+| TYPMOD201 | Error | The checkout contains the analyzer and code fix projects | None |
 | TYPMOD202 | Error | The build does not stop the analyzer with `RunAnalyzers` or `RunAnalyzersDuringBuild` | None |
 | TYPMOD203 | Error | The analyzer is among the analyzers of the project | None |
 | TYPMOD204 | Error | Every C# project that the solution builds imports `TypeModeling.Analysis.props` | None |
@@ -434,7 +434,7 @@ A switch expression arm with a `when` clause that is not the constant `true` is 
 A switch statement has no such compiler check, so a guarded catch-all label is rejected too.
 A protected position inside `not` or inside a list pattern, and a list pattern on a protected position, cannot be verified, so they are rejected whenever the switch branches on that position.
 Write such cases positively, outside `not` and list patterns.
-The diagnostic does not examine `is` expressions and `if` chains, and it recognizes a union only when the switch input is its `Value` expression itself.
+The diagnostic does not examine `is` expressions and `if` chains, and it recognizes a union only when the switch input is its `Value` expression itself or, with C# 15, the union value itself.
 
 ## Migration
 
@@ -502,8 +502,9 @@ A directory that a killed process left behind is deleted by the next load in any
 
 ## Dependencies
 
-The runtime `src/TypeModeling/` and `src/TypeModeling.Testing/` depend on no other library.
-`src/TypeModeling.Testing/` references `src/TypeModeling.Testing.Host/` of this repository, the only project that reads environment variables (`PATH` and `DOTNET_HOST_PATH`, to find the `git` and `dotnet` it starts).
+The runtime `src/TypeModeling/` depends on no other library on `net10.0` and `net11.0`.
+On `netstandard2.0` it depends on `System.Text.Json`, `System.Threading.Tasks.Extensions`, `Microsoft.Bcl.AsyncInterfaces`, and `Microsoft.Bcl.HashCode`, which add the BCL types that `netstandard2.0` lacks.
+`src/TypeModeling.Testing/` references only `src/TypeModeling.Testing.Host/` of this repository, the only project that reads environment variables (`PATH` and `DOTNET_HOST_PATH`, to find the `git` and `dotnet` it starts).
 
 ## Architecture standard
 
