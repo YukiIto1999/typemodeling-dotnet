@@ -66,16 +66,39 @@ let
     done
   '';
 
-  # lock file の依存を OSV の既知脆弱性と照合する。検出があれば非零で終わる
+  # lock file の依存を OSV の既知脆弱性と照合する。検出があれば非零で終わる。
+  # OSV の NuGet のデータベースは版を固定しない入力なので、実行の初めに一度だけ取得して一つの版(GCS の generation)へ解決し、
+  # 照合はその写しだけを読む(--offline-vulnerabilities)。取得できないか版を読めない実行は照合せずに失敗する。
+  # 最後の行に、終了状態と照合した版(generation と sha256)を書く
   scanDependencies = pkgs.writeShellScript "scan-dependencies" ''
     set -euo pipefail
-    # 照合する lock file は git が追跡するものを明示して渡す。
-    # 受入の worktree は外側の checkout が無視する .devenv の下にあり、osv-scanner の再帰の走査は .gitignore に従ってその木を丸ごと飛ばすため
+    commit=$(git rev-parse --verify "''${1:-HEAD}^{commit}")
+    work=$(mktemp -d)
+    trap 'rm -rf "$work"' EXIT
+    db=$work/db
+    tree=$work/tree
+    # osv-scanner 2.7 は OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY の osv-scalibr/<ecosystem>/all.zip を読む。置き場が外れると照合は非零で終わる
+    archive="$db/osv-scalibr/NuGet/all.zip"
+    mkdir -p "''${archive%/*}"
+    ${pkgs.curl}/bin/curl --fail --silent --show-error --retry 3 \
+      --dump-header "$db/headers" --output "$archive" \
+      https://osv-vulnerabilities.storage.googleapis.com/NuGet/all.zip
+    generation=$(${pkgs.gawk}/bin/awk 'tolower($1) == "x-goog-generation:" { sub(/\r$/, "", $2); print $2 }' "$db/headers")
+    if [ -z "$generation" ]; then
+      echo "scan-dependencies: 未確認。取得した OSV の NuGet のデータベースの版(x-goog-generation)を読めない" >&2
+      exit 1
+    fi
+    sha256=$(${pkgs.coreutils}/bin/sha256sum "$archive" | ${pkgs.coreutils}/bin/cut -d " " -f 1)
+    echo "scan-dependencies: OSV の NuGet のデータベースを generation $generation (sha256 $sha256) に解決した" >&2
     args=()
     while IFS= read -r -d "" lockfile; do
       args+=(--lockfile "$lockfile")
     done < <(git ls-files -z -- '*packages.lock.json')
-    ${pkgs.osv-scanner}/bin/osv-scanner scan source "''${args[@]}"
+    status=0
+    (cd "$tree" && OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY="$db" \
+      ${pkgs.osv-scanner}/bin/osv-scanner scan source --offline-vulnerabilities "''${args[@]}") || status=$?
+    echo "scan-dependencies: $commit の lock file を照合した。終了状態 $status。照合した OSV の NuGet のデータベースは generation $generation (sha256 $sha256)" >&2
+    exit "$status"
   '';
 
   # 利用者の床のコンパイラで、利用者が ProjectReference で参照する src を TFM ごとに build する。

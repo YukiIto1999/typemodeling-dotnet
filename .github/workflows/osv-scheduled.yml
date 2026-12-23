@@ -51,12 +51,44 @@ jobs:
           echo "${OSV_SCANNER_SHA256}  $RUNNER_TEMP/osv-scanner" | sha256sum --check
           chmod +x "$RUNNER_TEMP/osv-scanner"
 
+      # OSV の NuGet のデータベースは版を固定しない入力なので、照合の前に一度だけ取得して一つの版(GCS の generation)へ解決する。
+      # 取得できないか版を読めない run は照合せずに失敗する。
+      - name: Resolve the OSV NuGet database
+        id: osv-db
+        run: |
+          db="$RUNNER_TEMP/osv-db"
+          # osv-scanner 2.7 は OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY の osv-scalibr/<ecosystem>/all.zip を読む。置き場が外れると照合は非零で終わる
+          archive="$db/osv-scalibr/NuGet/all.zip"
+          mkdir -p "${archive%/*}"
+          curl --fail --silent --show-error --retry 3 \
+            --dump-header "$db/headers" --output "$archive" \
+            https://osv-vulnerabilities.storage.googleapis.com/NuGet/all.zip
+          generation="$(awk 'tolower($1) == "x-goog-generation:" { sub(/\r$/, "", $2); print $2 }' "$db/headers")"
+          test -n "$generation"
+          sha256="$(sha256sum "$archive" | cut -d ' ' -f 1)"
+          echo "Resolved the OSV NuGet database to generation $generation (sha256 $sha256)"
+          {
+            echo "dir=$db"
+            echo "generation=$generation"
+            echo "sha256=$sha256"
+          } >>"$GITHUB_OUTPUT"
+
+      # 照合は解決した写しだけを読む(--offline-vulnerabilities)。結果に照合した版を書く。
       # 開発の道具の package-lock.json は配布物の依存ではないので含めない。
       - name: Scan the NuGet lock files
+        env:
+          OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY: ${{ steps.osv-db.outputs.dir }}
+          OSV_DB_GENERATION: ${{ steps.osv-db.outputs.generation }}
+          OSV_DB_SHA256: ${{ steps.osv-db.outputs.sha256 }}
         run: |
           args=()
           while IFS= read -r -d '' lockfile; do
             args+=(--lockfile "$lockfile")
           done < <(find . -name packages.lock.json -print0)
           test "${#args[@]}" -gt 0
-          "$RUNNER_TEMP/osv-scanner" scan source "${args[@]}"
+          status=0
+          "$RUNNER_TEMP/osv-scanner" scan source --offline-vulnerabilities "${args[@]}" || status=$?
+          result="exit status $status against the OSV NuGet database generation $OSV_DB_GENERATION (sha256 $OSV_DB_SHA256)"
+          echo "$result"
+          echo "$result" >>"$GITHUB_STEP_SUMMARY"
+          exit "$status"
