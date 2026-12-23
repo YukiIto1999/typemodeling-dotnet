@@ -23,12 +23,12 @@
   <!-- 床の検査(verification.nix の checkFloor)だけ、コンパイラを TypeModelingFloorCompiler の版の Roslyn に差し替える。
        SDK は RoslynCompilerType が空か Core か Framework だと自分の Roslyn の置き場で package の設定を上書きするので、それ以外の値にする。
        SDK 10 が同梱する analyzer(CA と IDE の規則)は床より新しい Roslyn を要るので切る。床の利用者は自分の SDK の analyzer を使い、この検査の対象ではない。
-       差し替えた依存は commit した lock file に無いので、lock file は検査の作業場所へ書く -->
+       差し替えた依存の解決は、通常の lock file と別に floor-locks/<コンパイラの版>/<project>/packages.lock.json に commit する -->
   <PropertyGroup Condition="'$(TypeModelingFloorCompiler)' != ''">
     <RoslynCompilerType>Package</RoslynCompilerType>
     <EnableNETAnalyzers>false</EnableNETAnalyzers>
     <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
-    <NuGetLockFilePath>$(TypeModelingFloorLockDirectory)/$(MSBuildProjectName).packages.lock.json</NuGetLockFilePath>
+    <NuGetLockFilePath>$(MSBuildThisFileDirectory)floor-locks/$(TypeModelingFloorCompiler)/$(MSBuildProjectName)/packages.lock.json</NuGetLockFilePath>
   </PropertyGroup>
   <ItemGroup Condition="'$(TypeModelingFloorCompiler)' != ''">
     <PackageReference Include="Microsoft.Net.Compilers.Toolset"

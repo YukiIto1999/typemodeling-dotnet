@@ -121,17 +121,27 @@ let
 
   # 利用者の床のコンパイラで、利用者が ProjectReference で参照する src を TFM ごとに build する。
   # netstandard2.0 の床は Roslyn 4.14(VS 17.14、SDK 9.0.300)。net10.0 は SDK 10 の参照 pack の generator が Roslyn 5.0 を要るので、
-  # SDK 10 の最初の版の Roslyn 5.0 が床になる。SDK は 10 のまま、コンパイラを Microsoft.Net.Compilers.Toolset の版に差し替え、
-  # 出力と lock file は作業場所に置いて作業木を変えない
+  # SDK 10 の最初の版の Roslyn 5.0 が床になる。SDK は 10 のまま、コンパイラを Microsoft.Net.Compilers.Toolset の版に差し替え、出力は作業場所に置く。
+  # 差し替えた依存の解決は floor-locks/<コンパイラの版>/<project>/packages.lock.json に commit し、restore はそれと食い違えば失敗する(locked mode)。
+  # --update-locks は locked mode を外して lock file を書き直す。依存か床の版を変えたときに走らせ、書き直した lock file を同じ commit に含める
   checkFloor = pkgs.writeShellScript "check-floor" ''
     set -euo pipefail
 
+    locked=true
+    case ''${1:-} in
+    "") ;;
+    --update-locks) locked=false ;;
+    *)
+      echo "使い方: check-floor [--update-locks]" >&2
+      exit 2
+      ;;
+    esac
     work=$(mktemp -d)
     trap 'rm -rf "$work"' EXIT
     floor() {
       local compiler=$1 project=$2 framework=$3 output
       if ! output=$(${pkgs.dotnetCorePackages.sdk_10_0}/bin/dotnet build "src/$project/$project.csproj" --framework "$framework" \
-        --artifacts-path "$work/$compiler" -p:TypeModelingFloorCompiler="$compiler" -p:TypeModelingFloorLockDirectory="$work/$compiler" \
+        --artifacts-path "$work/$compiler" -p:TypeModelingFloorCompiler="$compiler" -p:RestoreLockedMode="$locked" \
         --nologo -v normal 2>&1); then
         printf '%s\n' "$output" >&2
         echo "check-floor: $project の $framework を Roslyn $compiler で build できない" >&2
@@ -513,9 +523,10 @@ in
     exec ${limit 1200} ${checkContractChanges} "$@"
   '';
 
-  # 床のコンパイラ(netstandard2.0 は Roslyn 4.14、net10.0 は Roslyn 5.0)での src の build。verify-push も走らせる。床に関わる変更の作業中に使う
+  # 床のコンパイラ(netstandard2.0 は Roslyn 4.14、net10.0 は Roslyn 5.0)での src の build。verify-push も走らせる。床に関わる変更の作業中に使う。
+  # --update-locks を渡すと、floor-locks の lock file を書き直す
   scripts.check-floor.exec = ''
-    exec ${limit 600} ${checkFloor}
+    exec ${limit 600} ${checkFloor} "$@"
   '';
 
   # lock file の依存の既知脆弱性の照合。依存を変えた候補では verify-push も走らせる。リリースの前に走らせる。
