@@ -21,7 +21,8 @@ public static partial class SerializationCapabilities
         Group = Group.Serialization,
         Aspect = Aspect.ConstructionAndConversion,
         LibraryRationale = "直列化の読み込みは構築の経路で、Parse を経ないと検証を経ない値オブジェクトができる",
-        Semantics = "値オブジェクトは基底値の JSON で書き、読むときは Parse を通し、失敗を JsonException にする",
+        Semantics =
+            "値オブジェクトは基底値の JSON で書き、複数 field の値オブジェクトは field を property に持つ JSON の object で書く。読むときは Parse を通し、失敗と、object の property の欠け、重複、未知の名前を JsonException にする",
         Bands = Spans.Everywhere(new Provision.ByLibrary(ValueObjectJsonForm)),
         Verifications = [Verification.Corpus, Verification.RuntimeLaws],
     };
@@ -47,7 +48,7 @@ public static partial class SerializationCapabilities
     private static Form ValueObjectJsonForm =>
         new(
             "GeneratedConverter",
-            "JsonSerializer.Deserialize<Email>(json, options)。generator が値オブジェクトに [JsonConverter] と、Value を書き Parse で読む converter を作る",
+            "JsonSerializer.Deserialize<Email>(json, options)。generator が値オブジェクトに [JsonConverter] と、Value か field の object を書き Parse で読む converter を作る。property の名前は PropertyNamingPolicy と PropertyNameCaseInsensitive に従う",
             LanguageVersion.CSharp73
         );
 

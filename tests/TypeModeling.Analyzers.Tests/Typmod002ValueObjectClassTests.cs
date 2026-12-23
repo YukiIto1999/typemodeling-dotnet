@@ -10,7 +10,8 @@ namespace TypeModeling.Analyzers.Tests;
 public sealed class Typmod002ValueObjectClassTests
 {
     /// <summary>新しい形が求める Parse の署名</summary>
-    private const string Required = "public static Result<Positive, TFailure> Parse(TUnderlying value)";
+    private const string Required =
+        "public static Result<Positive, TFailure> Parse(TUnderlying value)（複数 field では Parse(T1 field1, T2 field2, …)）";
 
     /// <summary>基底値を一つに定められない Parse の生成時診断</summary>
     /// <param name="members">Positive に宣言する member</param>
@@ -37,12 +38,16 @@ public sealed class Typmod002ValueObjectClassTests
         "Parse は public ではない。"
     )]
     [Arguments(
-        "public static Result<Positive, ValidationFailure> Parse(int value, int extra) => throw null!;",
-        "Parse は値渡しの引数を一つだけ取らない。"
+        "public static Result<Positive, ValidationFailure> Parse() => throw null!;",
+        "Parse は引数を取らない。"
     )]
     [Arguments(
         "public static Result<Positive, ValidationFailure> Parse(in int value) => throw null!;",
-        "Parse は値渡しの引数を一つだけ取らない。"
+        "Parse は値渡しでない引数を取る。"
+    )]
+    [Arguments(
+        "public static Result<Positive, ValidationFailure> Parse(int low, ref int high) => throw null!;",
+        "Parse は値渡しでない引数を取る。"
     )]
     [Arguments(
         "public static Result<int, ValidationFailure> Parse(int value) => throw null!;",

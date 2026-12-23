@@ -14,7 +14,7 @@ public sealed class QuantityAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rule = new(
         id: "TYPMOD056",
         title: "数でない基底値を持つ [Quantity] の値オブジェクト",
-        messageFormat: "'{0}' に [Quantity] を付けるには、数の型（整数、浮動小数点、decimal）の基底値を持つ [ValueObject] の sealed partial class か readonly partial struct にする。",
+        messageFormat: "'{0}' に [Quantity] を付けるには、数の型（整数、浮動小数点、decimal）の基底値一つを持つ [ValueObject] の sealed partial class か readonly partial struct にする。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true
@@ -70,13 +70,13 @@ public sealed class QuantityAnalyzer : DiagnosticAnalyzer
     /// <param name="type">Quantity の標識の付いた型</param>
     /// <param name="attribute">ValueObject 属性の定義。compilation が解決できなければ null</param>
     /// <param name="result">Result の定義。compilation が解決できなければ null</param>
-    /// <returns>ValueObject を持ち、Parse が一つに定まらないか、その引数が数の型なら true</returns>
+    /// <returns>ValueObject を持ち、Parse が一つに定まらないか、その引数が数の型の一つだけなら true</returns>
     private static bool HasNumberUnderlying(INamedTypeSymbol type, INamedTypeSymbol? attribute, INamedTypeSymbol? result)
     {
         if (ValueObjectContract.Application(type, attribute) is null)
             return false;
 
         var parse = ValueObjectContract.Parse(type, result);
-        return parse is null || ValueObjectContract.IsQuantityNumber(parse.Parameters[0].Type);
+        return parse is null || (parse.Parameters.Length == 1 && ValueObjectContract.IsQuantityNumber(parse.Parameters[0].Type));
     }
 }

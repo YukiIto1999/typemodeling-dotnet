@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
@@ -17,7 +18,7 @@ public sealed class ValueObjectShapeAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rule = new(
         id: "TYPMOD023",
         title: "ValueObject の宣言の形が不適合",
-        messageFormat: "型 {0} は検証を経ずに構築も書込もできない宣言にする。基底型のない sealed partial class か readonly partial struct とし、外側の型も partial にし、コンストラクタ、Value、書き込める field、property、indexer を宣言しない。{1}",
+        messageFormat: "型 {0} は検証を経ずに構築も書込もできない宣言にする。基底型のない sealed partial class か readonly partial struct とし、外側の型も partial にし、コンストラクタ、生成する Value と field の property、書き込める field、property、indexer を宣言しない。{1}",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true
@@ -67,8 +68,8 @@ public sealed class ValueObjectShapeAnalyzer : DiagnosticAnalyzer
         if (Marker(type, attribute, recordForm, result) is not { } marker)
             return;
 
-        var (application, underlying, isRecordForm) = marker;
-        var violations = ValueObjectShape.Violations(type, underlying, isRecordForm);
+        var (application, fields, generated, isRecordForm) = marker;
+        var violations = ValueObjectShape.Violations(type, fields, generated, isRecordForm);
         if (violations.Length == 0)
             return;
 
@@ -87,8 +88,8 @@ public sealed class ValueObjectShapeAnalyzer : DiagnosticAnalyzer
     /// <param name="attribute">ValueObject 属性の定義。compilation が解決できなければ null</param>
     /// <param name="recordForm">旧形の ValueObject 属性の定義。compilation が解決できなければ null</param>
     /// <param name="result">Result の定義。compilation が解決できなければ null</param>
-    /// <returns>属性の適用、基底型（Parse が定まらなければ null）、旧形かの組。どちらの属性も無ければ null</returns>
-    private static (AttributeData Application, ITypeSymbol? Underlying, bool RecordForm)? Marker(
+    /// <returns>属性の適用、基底型か field の型の列（Parse が定まらなければ null）、生成する property の名前、旧形かの組。どちらの属性も無ければ null</returns>
+    private static (AttributeData Application, IReadOnlyList<ITypeSymbol>? Fields, IEnumerable<string> Generated, bool RecordForm)? Marker(
         INamedTypeSymbol type,
         INamedTypeSymbol? attribute,
         INamedTypeSymbol? recordForm,
@@ -96,10 +97,15 @@ public sealed class ValueObjectShapeAnalyzer : DiagnosticAnalyzer
     )
     {
         if (ValueObjectContract.Application(type, attribute) is { } declared)
-            return (declared, ValueObjectContract.Parse(type, result)?.Parameters[0].Type, false);
+        {
+            var parse = ValueObjectContract.Parse(type, result);
+            return parse is null
+                ? (declared, null, [ValueObjectContract.ValueName], false)
+                : (declared, parse.Parameters.Select(static parameter => parameter.Type).ToArray(), ValueObjectContract.GeneratedPropertyNames(parse), false);
+        }
 
         return recordForm is not null && ValueObjectContract.Marker(type, recordForm) is { } marker
-            ? (marker.Application, marker.Underlying, true)
+            ? (marker.Application, [marker.Underlying], [ValueObjectContract.ValueName], true)
             : null;
     }
 

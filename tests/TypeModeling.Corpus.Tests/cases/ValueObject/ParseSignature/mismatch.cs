@@ -1,9 +1,10 @@
-// Parse が無い、static でない、型引数を持つ、public でない、引数が一つでない、自身の Result を返さない、署名に当たる method が二つある型は、基底値の型が定まらない
+// Parse が無い、static でない、型引数を持つ、public でない、引数を取らない、値渡しでない引数を取る、自身の Result を返さない、署名に当たる method が二つある型は、基底値の型が定まらない
 //@ expect TYPMOD002 #missing
 //@ expect TYPMOD002 #instance
 //@ expect TYPMOD002 #generic
 //@ expect TYPMOD002 #private
-//@ expect TYPMOD002 #two-parameters
+//@ expect TYPMOD002 #no-parameters
+//@ expect TYPMOD002 #by-reference
 //@ expect TYPMOD002 #return
 //@ expect TYPMOD002 #ambiguous
 //# shared
@@ -35,9 +36,15 @@ public sealed partial class Hidden // #private
 }
 
 [ValueObject]
-public sealed partial class Pair // #two-parameters
+public sealed partial class Empty // #no-parameters
 {
-    public static Result<Pair, string> Parse(int first, int second) => throw new NotSupportedException();
+    public static Result<Empty, string> Parse() => throw new NotSupportedException();
+}
+
+[ValueObject]
+public sealed partial class Pair // #by-reference
+{
+    public static Result<Pair, string> Parse(int first, ref int second) => throw new NotSupportedException();
 }
 
 [ValueObject]

@@ -42,8 +42,11 @@ internal static class ValueObjectParseProblem
         if (method.DeclaredAccessibility != Accessibility.Public)
             return "Parse は public ではない。";
 
-        if (method.Parameters.Length != 1 || method.Parameters[0].RefKind != RefKind.None)
-            return "Parse は値渡しの引数を一つだけ取らない。";
+        if (method.Parameters.IsEmpty)
+            return "Parse は引数を取らない。";
+
+        if (method.Parameters.Any(static parameter => parameter.RefKind != RefKind.None))
+            return "Parse は値渡しでない引数を取る。";
 
         return "Parse の返却型 "
             + method.ReturnType.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat)

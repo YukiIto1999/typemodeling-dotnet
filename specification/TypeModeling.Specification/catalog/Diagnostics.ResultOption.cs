@@ -1,6 +1,6 @@
 namespace TypeModeling.Specification;
 
-/// <summary>TypeModeling の診断の一覧。Result と Option の群が足す診断(TYPMOD050〜054、320〜324)</summary>
+/// <summary>TypeModeling の診断の一覧。Result と Option の群が足す診断(TYPMOD050、320〜324)</summary>
 public static partial class Diagnostics
 {
     /// <summary>

@@ -9,22 +9,28 @@ using TypeModeling.Analyzers.Generation;
 namespace TypeModeling.Analyzers.Diagnostics.ValueObject;
 
 /// <summary>検証を経ない構築と値の書込の経路を持たない値オブジェクト宣言の形の検査</summary>
-/// <remarks>検査は別の generator の出力を含む最終の compilation の symbol に対して行い、generator が出力する private コンストラクタは署名で、Value は同名の member が一つだけであることで認める。検査範囲は宣言の外から見える経路であり宣言の内側の member が呼べる生成コンストラクタの利用は対象外</remarks>
+/// <remarks>検査は別の generator の出力を含む最終の compilation の symbol に対して行い、generator が出力する private コンストラクタは署名で、Value と field の property は同名の member が一つだけであることで認める。検査範囲は宣言の外から見える経路であり宣言の内側の member が呼べる生成コンストラクタの利用は対象外</remarks>
 internal static partial class ValueObjectShape
 {
     /// <summary>宣言の形が禁じる経路の列挙</summary>
     /// <param name="type">値オブジェクト型</param>
-    /// <param name="underlying">値オブジェクトの基底型。Parse が定まらなければ null</param>
+    /// <param name="fields">値オブジェクトの基底型か field の型の列。Parse が定まらなければ null</param>
+    /// <param name="generated">generator が出力する公開の property の名前</param>
     /// <param name="recordForm">旧形の ValueObject&lt;T&gt; を付けた record の形なら true</param>
     /// <returns>禁じる経路ごとの理由の連結であり適合する宣言では空文字列</returns>
-    internal static string Violations(INamedTypeSymbol type, ITypeSymbol? underlying, bool recordForm) =>
+    internal static string Violations(
+        INamedTypeSymbol type,
+        IReadOnlyList<ITypeSymbol>? fields,
+        IEnumerable<string> generated,
+        bool recordForm
+    ) =>
         string.Concat(
             (recordForm ? RecordKindViolations(type) : KindViolations(type))
                 .Concat(ContainerViolations(type))
                 .Concat(InheritanceViolations(type))
                 .Concat(PrimaryConstructorViolations(type))
-                .Concat(ConstructorViolations(type, underlying))
-                .Concat(GeneratedValueViolations(type))
+                .Concat(ConstructorViolations(type, fields))
+                .Concat(GeneratedPropertyViolations(type, generated))
                 .Concat(WritableStateViolations(type))
         );
 
@@ -99,18 +105,18 @@ internal static partial class ValueObjectShape
 
     /// <summary>generator が出力する一つを除く、copy を含む宣言したコンストラクタの理由</summary>
     /// <param name="type">値オブジェクト型</param>
-    /// <param name="underlying">値オブジェクトの基底型。Parse が定まらなければ null</param>
+    /// <param name="fields">値オブジェクトの基底型か field の型の列。Parse が定まらなければ null</param>
     /// <returns>署名が同じ宣言を一つにまとめた、宣言したコンストラクタごとの理由</returns>
     private static IEnumerable<string> ConstructorViolations(
         INamedTypeSymbol type,
-        ITypeSymbol? underlying
+        IReadOnlyList<ITypeSymbol>? fields
     )
     {
         var declared = type.InstanceConstructors.Where(IsDeclaredConstructor).ToArray();
-        var generated = declared.Count(constructor => IsGenerated(constructor, underlying));
+        var generated = declared.Count(constructor => IsGenerated(constructor, fields));
 
         return declared
-            .Where(constructor => generated != 1 || !IsGenerated(constructor, underlying))
+            .Where(constructor => generated != 1 || !IsGenerated(constructor, fields))
             .Select(constructor =>
                 "コンストラクタ " + ConstructorSignature(constructor) + " を宣言している。"
             )
@@ -119,19 +125,20 @@ internal static partial class ValueObjectShape
 
     /// <summary>generator が出力するコンストラクタの署名かの判定</summary>
     /// <param name="constructor">宣言したコンストラクタ</param>
-    /// <param name="underlying">値オブジェクトの基底型。Parse が定まらなければ null</param>
-    /// <returns>基底型が定まり、その型を値で受け取る private コンストラクタなら true</returns>
-    private static bool IsGenerated(IMethodSymbol constructor, ITypeSymbol? underlying) =>
-        underlying is not null && ValueObjectContract.IsGeneratedConstructor(constructor, underlying);
+    /// <param name="fields">値オブジェクトの基底型か field の型の列。Parse が定まらなければ null</param>
+    /// <returns>field の型が定まり、その型の列を値で受け取る private コンストラクタなら true</returns>
+    private static bool IsGenerated(IMethodSymbol constructor, IReadOnlyList<ITypeSymbol>? fields) =>
+        fields is not null && ValueObjectContract.IsGeneratedConstructor(constructor, fields);
 
-    /// <summary>generator が出力する Value の他に Value という名前の member を持つ宣言の理由</summary>
+    /// <summary>generator が出力する property と同じ名前の member を別に持つ宣言の理由</summary>
     /// <param name="type">値オブジェクト型</param>
-    /// <returns>Value の宣言に関する理由</returns>
-    private static IEnumerable<string> GeneratedValueViolations(INamedTypeSymbol type)
-    {
-        if (type.GetMembers(ValueObjectContract.ValueName).Length > 1)
-            yield return "生成する member の Value を宣言している。";
-    }
+    /// <param name="generated">generator が出力する公開の property の名前</param>
+    /// <returns>生成する property と同じ名前の宣言ごとの理由</returns>
+    private static IEnumerable<string> GeneratedPropertyViolations(INamedTypeSymbol type, IEnumerable<string> generated) =>
+        generated
+            .Distinct()
+            .Where(name => type.GetMembers(name).Length > 1)
+            .Select(name => "生成する member の " + name + " を宣言している。");
 
     /// <summary>全ての宣言が partial の判定</summary>
     /// <param name="type">値オブジェクト型</param>

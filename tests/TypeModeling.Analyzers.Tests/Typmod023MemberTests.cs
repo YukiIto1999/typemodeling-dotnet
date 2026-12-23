@@ -39,7 +39,7 @@ public sealed class Typmod023MemberTests
         await AssertTypmod023(analysis, "コンストラクタ Positive() を宣言している。");
     }
 
-    /// <summary>コンストラクタ、Value、書き込める状態のうち、迂回経路を足す member の診断</summary>
+    /// <summary>コンストラクタ、生成する Value と field の property、書き込める状態のうち、迂回経路を足す member の診断</summary>
     /// <param name="members">型の本体へ足す member</param>
     /// <param name="reasons">期待する不適合理由</param>
     /// <returns>非同期 assertion</returns>

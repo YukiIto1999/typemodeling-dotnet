@@ -1,9 +1,19 @@
 namespace TypeModeling.Specification;
 
 /// <summary>TypeModeling の診断の一覧。値オブジェクト、データ型の形、生成の属性の診断</summary>
-/// <remarks>担当 C の帯: 055〜059、325〜329、206〜209</remarks>
+/// <remarks>担当 C の帯: 055〜059、325〜329、206〜209。複数 field の値オブジェクトの 051〜054</remarks>
 public static partial class Diagnostics
 {
+    /// <summary>TYPMOD051。複数 field の値オブジェクトの property の名前は Parse の引数の名前から作るので、型の名前、生成する member、他の引数と重なる名前は property にならない</summary>
+    public static readonly DiagnosticSpec ValueObjectFieldName = Analyzer(
+        "TYPMOD051",
+        "複数 field の値オブジェクトの、property の名前にならない Parse の引数",
+        DiagnosticLevel.Error
+    ) with
+    {
+        Lifecycle = new Lifecycle.Shipped("0.6.0"),
+    };
+
     /// <summary>TYPMOD055。Rust の derive(PartialOrd, Ord) が順序を持たない field を compile error にするのに当たる</summary>
     public static readonly DiagnosticSpec ComparableWithoutOrder = Analyzer(
         "TYPMOD055",
