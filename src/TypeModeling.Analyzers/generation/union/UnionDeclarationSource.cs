@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
@@ -8,7 +9,11 @@ using static TypeModeling.Analyzers.Generation.PartialDeclaration;
 
 namespace TypeModeling.Analyzers.Generation.Union;
 
-/// <summary>union 宣言の形の型への、C# 15 の lowering と同じ member の source</summary>
+/// <summary>union 宣言の形の型への、C# 15 の union の member の source</summary>
+/// <remarks>
+/// 参照型の case だけなら C# 15 の union 宣言の lowering と同じ形、値型の case を持つなら
+/// case 別に保持して HasValue と TryGetValue を持つ custom union の形
+/// </remarks>
 internal static class UnionDeclarationSource
 {
     /// <summary>引数の型を書く、nullable の注釈を保つ完全修飾の書式</summary>
@@ -49,29 +54,40 @@ internal static class UnionDeclarationSource
     /// <param name="type">union 型</param>
     /// <param name="declarations">case 型を宣言する、実装の無い partial コンストラクタか partial void Case</param>
     /// <param name="language">union 型を宣言する tree の言語版の機能</param>
-    /// <remarks>partial コンストラクタには実装を足し、Case には同じ引数の公開のコンストラクタを足す</remarks>
+    /// <remarks>
+    /// partial コンストラクタには実装、Case には同じ引数の公開のコンストラクタ
+    /// 値型の case を持つなら保持と非 boxing の access は <see cref="UnionStorage"/> が担当
+    /// </remarks>
     private static void AppendMembers(StringBuilder builder, INamedTypeSymbol type, IMethodSymbol[] declarations, LanguageFeatures language)
     {
         var caseTypes = declarations.Select(declaration => declaration.Parameters[0].Type).ToArray();
         var valueType = language.NullableAnnotations && caseTypes.Any(UnionTypeSet.CanBeNull) ? "object?" : "object";
-        builder.AppendLine("    /// <summary>union が持つ case の値</summary>");
-        builder.AppendLine($"    public {valueType} Value {{ get; }}");
-        foreach (var declaration in declarations)
+        if (caseTypes.Any(UnionDeclarationShape.IsValueTypeCase))
         {
-            var parameter = declaration.Parameters[0];
-            var modifier = parameter.RefKind == RefKind.In ? "in " : "";
-            var head = declaration.MethodKind == MethodKind.Constructor ? $"{Accessibility(declaration)} partial" : "public";
-            builder.AppendLine();
-            builder.AppendLine("    /// <summary>case の値を持つ union の構築</summary>");
-            builder.AppendLine($"    /// <param name=\"{parameter.Name}\">union が持つ case の値</param>");
-            builder.AppendLine("    [global::System.Runtime.CompilerServices.CompilerGenerated]");
-            builder.AppendLine($"    {head} {Escape(type.Name)}({modifier}{parameter.Type.ToDisplayString(ParameterTypeFormat)} {Escape(parameter.Name)}) => this.Value = {Escape(parameter.Name)};");
+            new UnionStorage(caseTypes, language.NullableAnnotations).Append(builder, type, declarations, valueType);
+        }
+        else
+        {
+            builder.AppendLine("    /// <summary>union が持つ case の値</summary>");
+            builder.AppendLine($"    public {valueType} Value {{ get; }}");
+            foreach (var declaration in declarations)
+            {
+                var parameter = declaration.Parameters[0];
+                builder.AppendLine();
+                builder.AppendLine("    /// <summary>case の値を持つ union の構築</summary>");
+                builder.AppendLine($"    /// <param name=\"{parameter.Name}\">union が持つ case の値</param>");
+                builder.AppendLine("    [global::System.Runtime.CompilerServices.CompilerGenerated]");
+                builder.AppendLine($"    {ConstructorHead(type, declaration)} => this.Value = {Escape(parameter.Name)};");
+            }
         }
 
         if (language.Unions)
             return;
 
-        foreach (var caseType in caseTypes.Where(caseType => AllowsConversion(type, caseType)))
+        var declared = new HashSet<ITypeSymbol>(
+            type.GetMembers(WellKnownMemberNames.ImplicitConversionName).OfType<IMethodSymbol>().Select(conversion => conversion.Parameters[0].Type),
+            SymbolEqualityComparer.Default);
+        foreach (var caseType in caseTypes.Where(caseType => AllowsConversion(type, caseType, declared)))
         {
             builder.AppendLine();
             builder.AppendLine("    /// <summary>C# 15 の union 変換に当たる case の値からの暗黙の変換</summary>");
@@ -81,17 +97,28 @@ internal static class UnionDeclarationSource
         }
     }
 
+    /// <summary>生成するコンストラクタの宣言の頭</summary>
+    /// <param name="type">union 型</param>
+    /// <param name="declaration">case 型を宣言する、実装の無い partial コンストラクタか partial void Case</param>
+    /// <returns>アクセシビリティ、名前、引数の並び</returns>
+    internal static string ConstructorHead(INamedTypeSymbol type, IMethodSymbol declaration)
+    {
+        var parameter = declaration.Parameters[0];
+        var modifier = parameter.RefKind == RefKind.In ? "in " : "";
+        var head = declaration.MethodKind == MethodKind.Constructor ? $"{Accessibility(declaration)} partial" : "public";
+        return $"{head} {Escape(type.Name)}({modifier}{parameter.Type.ToDisplayString(ParameterTypeFormat)} {Escape(parameter.Name)})";
+    }
+
     /// <summary>case 型からの暗黙の変換を宣言できるかの判定</summary>
     /// <param name="union">union 型</param>
     /// <param name="caseType">case 型</param>
-    /// <returns>言語が利用者定義の変換を許す case 型なら true</returns>
-    private static bool AllowsConversion(INamedTypeSymbol union, ITypeSymbol caseType) =>
-        caseType.TypeKind != TypeKind.Interface &&
+    /// <param name="declared">利用者が暗黙の変換を宣言した元の型</param>
+    /// <returns>言語が利用者定義の変換を許し、利用者が変換を宣言していない case 型なら true</returns>
+    private static bool AllowsConversion(INamedTypeSymbol union, ITypeSymbol caseType, HashSet<ITypeSymbol> declared) =>
+        caseType.TypeKind is not (TypeKind.Interface or TypeKind.Dynamic) &&
         caseType.SpecialType is not (SpecialType.System_Object or SpecialType.System_ValueType) &&
         !SymbolEqualityComparer.Default.Equals(caseType, union) &&
-        !union.GetMembers(WellKnownMemberNames.ImplicitConversionName)
-            .OfType<IMethodSymbol>()
-            .Any(conversion => SymbolEqualityComparer.Default.Equals(conversion.Parameters[0].Type, caseType));
+        !declared.Contains(caseType);
 
     /// <summary>コンストラクタの宣言のアクセシビリティ</summary>
     /// <param name="constructor">コンストラクタ</param>

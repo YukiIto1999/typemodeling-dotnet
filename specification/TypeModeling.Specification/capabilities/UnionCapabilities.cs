@@ -38,7 +38,9 @@ public static partial class UnionCapabilities
             RustEnum("r-items.enum.path-expr"),
         ],
         Semantics =
-            "union の宣言は case 型の列を持つ struct で、case 型ごとの公開のコンストラクタ、object? の Value、IUnion の実装を持ち、本体に member を足せる。case 型は object に変換できる任意の型で、重なり、入れ子、null を許す。",
+            "union の宣言は case 型の列を持つ struct で、case 型ごとの公開のコンストラクタ、Value、IUnion の実装を持ち、本体に member を足せる。"
+            + "Value の型は ValueTypes の決まりに従い、C# 8 からは null を取りうる case 型を持つときだけ object? で他は object、nullable の注釈の無い C# 7.3 では object で、C# 15 の Value の既定の null 状態と一致する。"
+            + "case 型は object に変換できる任意の型で、重なり、入れ子、null を許す。",
         Bands = [Spans.Between(CSharp73, CSharp14, Library(CaseForm)), Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(UnionForm))],
         Migrations = [new(CaseForm, UnionForm, CodeFixes.MigrateUnionDeclaration)],
         RetiredForms =
@@ -93,10 +95,32 @@ public static partial class UnionCapabilities
         Verifications = [Verification.Corpus],
     };
 
+    /// <summary>宣言の帯と case 型が null を取りうるかごとの Value の型</summary>
+    /// <remarks>
+    /// C# 7.3 から C# 14 の帯: [Union] の宣言への生成の Value の型
+    /// C# 15 の帯: 生成の Value と union の宣言の Value の既定の null 状態
+    /// null を取りうる case 型: Nullable の値型・? か注釈の文脈の外の参照型・notnull の制約の無い型引数(struct と unmanaged の制約を除く)
+    /// </remarks>
+    public static readonly IReadOnlyList<ValueTyping> ValueTypes =
+    [
+        new(CSharp73, CaseCanBeNull: false, "object"),
+        new(CSharp73, CaseCanBeNull: true, "object"),
+        new(CSharp8, CaseCanBeNull: false, "object"),
+        new(CSharp8, CaseCanBeNull: true, "object?"),
+    ];
+
+    /// <summary>case 型が null を取りうるかごとの C# 15 より前の Value への switch 式の null の診断</summary>
+    /// <remarks>全ての case 型の arm の後の null の arm: default の union の null の Value に当たる到達できる arm(TYPMOD006 の報告の外)</remarks>
+    public static readonly IReadOnlyList<NullMatching> NullMatches =
+    [
+        new(CaseCanBeNull: false, WithoutNullArm: null, NullArmAfterCases: null),
+        new(CaseCanBeNull: true, WithoutNullArm: Diagnostics.UnionNullUnhandled, NullArmAfterCases: null),
+    ];
+
     private static Form CaseForm =>
         new(
             "CaseDeclaration",
-            "[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }(生成は lowering と同じ member と case ごとの implicit 演算子。C# 15 でも同じ意味を保つ)",
+            "[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }(生成は参照型の case だけなら lowering の member で Value の型は ValueTypes の決まり、値型の case を持つなら HasValue と TryGetValue を持つ custom union の member、と case ごとの implicit 演算子。C# 15 でも同じ意味を保つ)",
             CSharp73
         );
 
@@ -111,4 +135,19 @@ public static partial class UnionCapabilities
     private static SectionRef RustEnum(string anchor) => new(RustSources.Enumerations, anchor);
 
     private static SectionRef FSharpPattern(string anchor) => new(FSharpSources.PatternMatching, anchor);
+
+    /// <summary>Value の型の決まり</summary>
+    /// <param name="From">決まりの効く最初の言語版
+    /// 次に From が大きい決まりの言語版の前までの適用</param>
+    /// <param name="CaseCanBeNull">null を取りうる case 型を持つか</param>
+    /// <param name="Type">Value の型</param>
+    public sealed record ValueTyping(LanguageVersion From, bool CaseCanBeNull, string Type);
+
+    /// <summary>Value への switch 式の null の診断の決まり</summary>
+    /// <param name="CaseCanBeNull">null を取りうる case 型を持つか</param>
+    /// <param name="WithoutNullArm">全ての case 型を扱い null の arm を持たない switch 式への診断
+    /// 診断なしのときの null</param>
+    /// <param name="NullArmAfterCases">全ての case 型の arm の後の null の arm への診断
+    /// 診断なしのときの null</param>
+    public sealed record NullMatching(bool CaseCanBeNull, DiagnosticSpec? WithoutNullArm, DiagnosticSpec? NullArmAfterCases);
 }
