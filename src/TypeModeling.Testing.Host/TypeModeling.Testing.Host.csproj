@@ -6,11 +6,9 @@
   </PropertyGroup>
 
   <!-- 環境変数の読み取りの許可をこの project の HostExecutables に限るため、TypeModeling.Testing から分けて internal のまま渡す。
-       子の git と dotnet を起動するテストの project も、同じ解決を使う -->
+       テストの project には渡さず、テストは TypeModeling.Testing の公開の振る舞いと自前の準備だけを使う -->
   <ItemGroup>
     <InternalsVisibleTo Include="TypeModeling.Testing" />
-    <InternalsVisibleTo Include="TypeModeling.Testing.Tests" />
-    <InternalsVisibleTo Include="TypeModeling.Analysis.Tests" />
   </ItemGroup>
 
 </Project>

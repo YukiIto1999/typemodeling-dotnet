@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/TypeModeling.Testing/TypeModeling.Testing.csproj" />
+    <!-- mutation で TypeModeling.Testing.Host を変異させ、このテストで検査する対の参照。internal は見えず、TypeModeling.Testing の公開の振る舞いを通して確かめる -->
     <ProjectReference Include="../../src/TypeModeling.Testing.Host/TypeModeling.Testing.Host.csproj" />
     <ProjectReference Include="../../src/TypeModeling/TypeModeling.csproj" />
     <!-- テストが確かめる能力を [Verifies] で名指し、仕様と照らす -->
