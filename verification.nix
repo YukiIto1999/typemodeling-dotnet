@@ -179,9 +179,48 @@ let
     fi
   '';
 
+  # 利用者が設定で参照し、AnalyzerReleases に載らない診断 ID を一行ずつ書く。
+  # 抑止は「suppression<TAB>ID<TAB>抑止する診断の ID」、build の診断は「build<TAB>ID<TAB>MSBuild の task の名前(Error か Warning)」。
+  # 引数は Roslyn の assembly の置き場、analyzer の assembly、利用者が取り込む MSBuild のファイル(残りの全て)。
+  # 取り出し方は tests/TypeModeling.Analyzers.Tests/ImplementedRules.cs と同じで、前回のタグの木にも同じ方法で当てる
+  publicDiagnosticIds = pkgs.writeText "public-diagnostic-ids.fsx" ''
+    open System
+    open System.Collections
+    open System.IO
+    open System.Reflection
+    open System.Xml.Linq
+
+    let args = fsi.CommandLineArgs |> Array.skip 1
+    let roslyn = Assembly.LoadFrom(Path.Combine(args[0], "Microsoft.CodeAnalysis.dll"))
+    Assembly.LoadFrom(Path.Combine(args[0], "Microsoft.CodeAnalysis.CSharp.dll")) |> ignore
+    let suppressor = roslyn.GetType("Microsoft.CodeAnalysis.Diagnostics.DiagnosticSuppressor", true)
+    let attribute = roslyn.GetType("Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzerAttribute", true)
+    let text (value: obj) (name: string) = value.GetType().GetProperty(name).GetValue(value) :?> string
+
+    let suppressions =
+        Assembly.LoadFrom(args[1]).GetTypes()
+        |> Seq.filter (fun t ->
+            not t.IsAbstract && not t.ContainsGenericParameters && suppressor.IsAssignableFrom t
+            && t.IsDefined(attribute, false))
+        |> Seq.collect (fun t ->
+            t.GetProperty("SupportedSuppressions").GetValue(Activator.CreateInstance t) :?> IEnumerable
+            |> Seq.cast<obj>)
+        |> Seq.map (fun d -> sprintf "suppression\t%s\t%s" (text d "Id") (text d "SuppressedDiagnosticId"))
+
+    let builds =
+        args[2..]
+        |> Seq.collect (fun file -> XDocument.Load(file).Descendants())
+        |> Seq.filter (fun e ->
+            (e.Name.LocalName = "Error" || e.Name.LocalName = "Warning") && not (isNull (e.Attribute(XName.Get "Code"))))
+        |> Seq.map (fun e -> sprintf "build\t%s\t%s" (e.Attribute(XName.Get "Code")).Value e.Name.LocalName)
+
+    Seq.append suppressions builds |> Seq.distinct |> Seq.sort |> Seq.iter (printfn "%s")
+  '';
+
   # 前回公開した版(版の順で最新の v* のタグ)と今の木の公開の契約を比べる。引数に次の版を渡すと、破壊に見合う上げ方かも照らす。
   # 利用者は checkout を ProjectReference で参照し package を経ないので、公開 API は assembly の検証(ApiCompat)で、
   # 診断 ID は AnalyzerReleases の照合(architecture-standard means/csharp/publication の四つのうち機械で取れる三つ)で比べる。
+  # AnalyzerReleases に載らない抑止と build の診断の ID は、タグと今の木の実装から取り出して比べる。
   # 診断を出す条件の変更は記録に現れないので、人が判断して版の上げ方を決める
   checkContractChanges = pkgs.writeShellScript "check-contract-changes" ''
     set -euo pipefail
@@ -277,6 +316,38 @@ let
         echo "check-contract-changes: $1 の build に失敗した" >&2
         exit 1
       fi
+    }
+
+    # 四. AnalyzerReleases に載らない公開の診断 ID(抑止と、利用者が取り込む MSBuild のファイルの build の診断)。
+    # ID ごとに「抑止する診断の ID」か「MSBuild の task の名前」を並べ、タグにあった ID が無くなるか、並びが変わったら破壊
+    roslyn=$(dotnet msbuild "$releases/TypeModeling.Analyzers.csproj" -getProperty:RoslynTargetsPath)/bincore
+    diagnostic_ids() {
+      local project=$1/$releases/TypeModeling.Analyzers.csproj
+      build "$project"
+      dotnet fsi ${publicDiagnosticIds} "$roslyn" "$(dotnet msbuild "$project" -p:Configuration=Release -getProperty:TargetPath)" \
+        "$1/TypeModeling.Analysis.props" "$1/TypeModeling.Solution.targets" |
+        awk -F '\t' '{ key = $1 "\t" $2; value[key] = (key in value) ? value[key] "," $3 : $3 } END { for (key in value) print key "\t" value[key] }' |
+        sort
+    }
+    diagnostic_ids "$base" >"$work/tag-ids"
+    diagnostic_ids . >"$work/ids"
+    while IFS=$'\t' read -r kind id before; do
+      case $kind in
+      suppression) label="抑止 $id" detail="抑止する診断" ;;
+      *) label="build の診断 $id" detail="MSBuild の task" ;;
+      esac
+      after=$(awk -F '\t' -v kind="$kind" -v id="$id" '$1 == kind && $2 == id { print $3 }' "$work/ids")
+      if [ -z "$after" ]; then
+        breaking+=("$label の削除")
+      elif [ "$after" != "$before" ]; then
+        breaking+=("$label の$detail の $before から $after への変更")
+      fi
+    done <"$work/tag-ids"
+
+    # project が TFM で参照する assembly の置き場をカンマで並べる。framework の参照が無いと ApiCompat は基底型と interface を辿れない
+    references() {
+      dotnet msbuild "$1" -p:TargetFramework="$2" -p:Configuration=Release -t:FindReferenceAssembliesForReferences \
+        -getItem:ReferencePathWithRefAssemblies | jq -r '[.Items.ReferencePathWithRefAssemblies[].FullPath | sub("/[^/]*$"; "")] | unique | join(",")'
     }
 
     frameworks() {
