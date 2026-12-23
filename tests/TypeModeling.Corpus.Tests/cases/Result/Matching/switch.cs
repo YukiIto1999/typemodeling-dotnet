@@ -1,0 +1,45 @@
+// Succeeded と Failed の二つの arm を書いた照合は網羅である
+//@ prints 42;数でない
+//# shared
+using TypeModeling.Domain;
+
+public static partial class Probe
+{
+    public static string Run() => Describe(Result.Succeeded(42)) + ";" + Describe(Result.Failed("数でない"));
+}
+//# form ValueMatching
+public static partial class Probe
+{
+    private static string Describe(Result<int, string> parsed)
+    {
+        switch (parsed.Value)
+        {
+            case Succeeded<int> succeeded:
+                return succeeded.Value.ToString();
+            case Failed<string> failed:
+                return failed.Failure;
+            default:
+                throw new System.InvalidOperationException();
+        }
+    }
+}
+//# form ValueMatching from CSharp8
+public static partial class Probe
+{
+    private static string Describe(Result<int, string> parsed) =>
+        parsed.Value switch
+        {
+            Succeeded<int>(var value) => value.ToString(),
+            Failed<string>(var failure) => failure,
+        };
+}
+//# form UnionMatching
+public static partial class Probe
+{
+    private static string Describe(Result<int, string> parsed) =>
+        parsed switch
+        {
+            Succeeded<int>(var value) => value.ToString(),
+            Failed<string>(var failure) => failure,
+        };
+}

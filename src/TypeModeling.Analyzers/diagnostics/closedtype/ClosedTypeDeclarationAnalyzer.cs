@@ -6,7 +6,8 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Diagnostics.ClosedType;
 
-/// <summary>閉じた class の宣言と派生の C# 15 の規則の検査</summary>
+/// <summary>Closed 属性で閉じた class の宣言と派生の、C# 15 の規則の検査</summary>
+/// <remarks>closed で宣言した class は compiler が同じ規則を検査する(CS9382、CS9383 など)ので対象にしない</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ClosedTypeDeclarationAnalyzer : DiagnosticAnalyzer
 {
@@ -59,10 +60,10 @@ public sealed class ClosedTypeDeclarationAnalyzer : DiagnosticAnalyzer
     {
         var type = (INamedTypeSymbol)context.Symbol;
         var location = type.Locations.FirstOrDefault();
-        if (ClosedTypeSet.IsClosedClass(type) && (!type.IsAbstract || type.IsStatic))
+        if (ClosedTypeSet.IsClosedByAttribute(type) && (!type.IsAbstract || type.IsStatic))
             context.ReportDiagnostic(Diagnostic.Create(NotAbstractRule, location, type.Name));
 
-        if (type.BaseType is not { } baseType || !ClosedTypeSet.IsClosedClass(baseType))
+        if (type.BaseType is not { } baseType || !ClosedTypeSet.IsClosedByAttribute(baseType))
             return;
 
         if (!SymbolEqualityComparer.Default.Equals(baseType.ContainingAssembly, type.ContainingAssembly))

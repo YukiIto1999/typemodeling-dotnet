@@ -10,10 +10,11 @@ namespace TypeModeling.Analyzers.Generation.ValueObject;
 internal static class ValueObjectDescriptionBuilder
 {
     /// <summary>ValueObject の Parse 署名診断</summary>
-    private static readonly DiagnosticDescriptor ParseRule = new(
+    /// <remarks>generator の診断は SupportedDiagnostics に現れないので、診断の照合が読めるよう public の field に置く</remarks>
+    public static readonly DiagnosticDescriptor ParseRule = new(
         id: "TYPMOD002",
         title: "ValueObject の Parse 署名が不適合",
-        messageFormat: "型 {0} には private static Result<{1}, TFailure> Parse({1} raw) が必要。{2}",
+        messageFormat: "型 {0} には {1} が必要。{2}",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true
@@ -63,11 +64,12 @@ internal static class ValueObjectDescriptionBuilder
             return ValueObjectDescription.Succeeded(CreateModel(type, underlying, returnType));
         }
 
+        var underlyingName = underlying.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
         return ValueObjectDescription.Failed(
             ParseRule,
             declaration.Identifier.GetLocation(),
             type.Name,
-            underlying.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
+            $"private static Result<{underlyingName}, TFailure> Parse({underlyingName} raw)",
             ParseFailureReason(parseMethods, underlying)
         );
     }

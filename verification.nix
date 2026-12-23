@@ -5,10 +5,14 @@ let
   mutationPairs = ''
     src/TypeModeling/TypeModeling.csproj tests/TypeModeling.Tests/TypeModeling.Tests.csproj
     src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj tests/TypeModeling.Analyzers.Tests/TypeModeling.Analyzers.Tests.csproj
+    src/TypeModeling.CodeFixes/TypeModeling.CodeFixes.csproj tests/TypeModeling.Analyzers.Tests/TypeModeling.Analyzers.Tests.csproj
     src/TypeModeling.Testing/TypeModeling.Testing.csproj tests/TypeModeling.Testing.Tests/TypeModeling.Testing.Tests.csproj
+    src/TypeModeling.Testing.Host/TypeModeling.Testing.Host.csproj tests/TypeModeling.Testing.Tests/TypeModeling.Testing.Tests.csproj
   '';
   # mutation の worker 数。既定の論理 core の半分では、作業機で並行する検証と合わせてメモリが逼迫する
   mutationConcurrency = "2";
+  # mutation でテストを走らせる target framework。TypeModeling.Tests は net10.0 と net11.0 を build するので、LTS の net10.0 の一つに決める
+  mutationFramework = "net10.0";
   # 原文の再生が写さずに省く、版管理の外の置き場(.gitignore の全て)。宣言の無い無視対象があると再生は断り、変異を判定しない。
   # 試験は版管理の外を読まない(repo を辿る閉包の検査は追跡する file だけを読む)ので、全てを宣言できる
   mutationOmittedIgnored = ".devenv,.direnv,.mutation-output,work,**/bin,**/obj,**/.vscode,**/.claude,**/.mcp.json,**/CLAUDE.md";
@@ -39,8 +43,21 @@ let
     exit "$status"
   '';
   limit = seconds: "${runLimited} ${toString seconds}";
-  # 分析は受入と作業中の確認より低い優先度で走らせる
-  lowPriority = "${pkgs.coreutils}/bin/nice -n 19";
+  # 分析は受入と作業中の確認に譲る。開発機では heavy-run analysis の scope(空いた CPU だけを使う slice)に置き、
+  # heavy-run の無い環境では nice で優先度を下げる。scope の時間の上限は、limit の取り消しが先に効くよう limit より長くする
+  analysisRun = pkgs.writeShellScript "analysis-run" ''
+    seconds=$1
+    shift
+    if command -v heavy-run >/dev/null; then
+      exec heavy-run analysis --runtime "$seconds" -- "$@"
+    fi
+    exec ${pkgs.coreutils}/bin/nice -n 19 "$@"
+  '';
+  analysis = seconds: "${limit seconds} ${analysisRun} ${toString (seconds + 60)}";
+  # 受入の scope のメモリの上限(GB)。heavy-run accept の MemoryMax。
+  # 2026-12-23 の verify-push(node の再利用と compiler server を止めた受入)の scope のメモリの山 1800 MiB に 1.5 倍の余裕を見て切り上げた。
+  # 受入の中身を変えたら、verify-push が最後に書く山から同じ計算で見直す
+  acceptMemory = "3";
 
   # build と analyzer の検査、in-process のテスト
   verifySteps = pkgs.writeShellScript "verify-steps" ''
@@ -48,31 +65,93 @@ let
 
     DOTNET_PROCESSOR_COUNT=1 dotnet build TypeModeling.slnx --no-restore
 
+    # 実行時の法則は TypeModeling の netstandard2.0、net10.0、net11.0 の build のそれぞれで走らせる。
+    # corpus は同じ case を Roslyn 4.14、5.0、5.12 の 3 つの host で走らせる
     for test_assembly in \
+      tests/TypeModeling.Specification.Tests/bin/Debug/net10.0/TypeModeling.Specification.Tests.dll \
       tests/TypeModeling.Tests/bin/Debug/net10.0/TypeModeling.Tests.dll \
-      tests/TypeModeling.Analyzers.Tests/bin/Debug/net10.0/TypeModeling.Analyzers.Tests.dll
+      tests/TypeModeling.Tests/bin/Debug/net11.0/TypeModeling.Tests.dll \
+      tests/TypeModeling.Tests.NetStandard20/bin/Debug/net10.0/TypeModeling.Tests.NetStandard20.dll \
+      tests/TypeModeling.Analyzers.Tests/bin/Debug/net10.0/TypeModeling.Analyzers.Tests.dll \
+      tests/TypeModeling.Corpus.Tests/Roslyn414/bin/Debug/net10.0/TypeModeling.Corpus.Roslyn414.dll \
+      tests/TypeModeling.Corpus.Tests/Roslyn50/bin/Debug/net10.0/TypeModeling.Corpus.Roslyn50.dll \
+      tests/TypeModeling.Corpus.Tests/Roslyn512/bin/Debug/net10.0/TypeModeling.Corpus.Roslyn512.dll
     do
       dotnet "$test_assembly" --no-ansi --disable-logo --no-progress
     done
   '';
 
-  # lock file の依存を OSV の既知脆弱性と照合する。検出があれば非零で終わる
+  # lock file の依存を OSV の既知脆弱性と照合する。検出があれば非零で終わる。
+  # OSV の NuGet のデータベースは版を固定しない入力なので、実行の初めに一度だけ取得して一つの版(GCS の generation)へ解決し、
+  # 照合はその写しだけを読む(--offline-vulnerabilities)。取得できないか版を読めない実行は照合せずに失敗する。
+  # 照合する lock file は、引数の commit(既定は HEAD)の木で git が追跡するものを一時の置き場へ取り出して読み、作業木を読まない。
+  # 最後の行に、終了状態と照合した版(generation と sha256)を書く
   scanDependencies = pkgs.writeShellScript "scan-dependencies" ''
     set -euo pipefail
-    # 照合する lock file は git が追跡するものを明示して渡す。
-    # 受入の worktree は外側の checkout が無視する .devenv の下にあり、osv-scanner の再帰の走査は .gitignore に従ってその木を丸ごと飛ばすため
+    commit=$(git rev-parse --verify "''${1:-HEAD}^{commit}")
+    work=$(mktemp -d)
+    trap 'rm -rf "$work"' EXIT
+    db=$work/db
+    tree=$work/tree
+    # osv-scanner 2.7 は OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY の osv-scalibr/<ecosystem>/all.zip を読む。置き場が外れると照合は非零で終わる
+    archive="$db/osv-scalibr/NuGet/all.zip"
+    mkdir -p "''${archive%/*}"
+    ${pkgs.curl}/bin/curl --fail --silent --show-error --retry 3 \
+      --dump-header "$db/headers" --output "$archive" \
+      https://osv-vulnerabilities.storage.googleapis.com/NuGet/all.zip
+    generation=$(${pkgs.gawk}/bin/awk 'tolower($1) == "x-goog-generation:" { sub(/\r$/, "", $2); print $2 }' "$db/headers")
+    if [ -z "$generation" ]; then
+      echo "scan-dependencies: 未確認。取得した OSV の NuGet のデータベースの版(x-goog-generation)を読めない" >&2
+      exit 1
+    fi
+    sha256=$(${pkgs.coreutils}/bin/sha256sum "$archive" | ${pkgs.coreutils}/bin/cut -d " " -f 1)
+    echo "scan-dependencies: OSV の NuGet のデータベースを generation $generation (sha256 $sha256) に解決した" >&2
     args=()
     while IFS= read -r -d "" lockfile; do
+      mkdir -p "$tree/$(dirname "$lockfile")"
+      git show "$commit:$lockfile" >"$tree/$lockfile"
       args+=(--lockfile "$lockfile")
-    done < <(git ls-files -z -- '*packages.lock.json')
-    ${pkgs.osv-scanner}/bin/osv-scanner scan source "''${args[@]}"
+    done < <(git ls-tree -r -z --full-tree --name-only "$commit" | grep -z 'packages\.lock\.json$')
+    status=0
+    (cd "$tree" && OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY="$db" \
+      ${pkgs.osv-scanner}/bin/osv-scanner scan source --offline-vulnerabilities "''${args[@]}") || status=$?
+    echo "scan-dependencies: $commit の lock file を照合した。終了状態 $status。照合した OSV の NuGet のデータベースは generation $generation (sha256 $sha256)" >&2
+    exit "$status"
+  '';
+
+  # 利用者の床のコンパイラで、利用者が ProjectReference で参照する src を TFM ごとに build する。
+  # netstandard2.0 の床は Roslyn 4.14(VS 17.14、SDK 9.0.300)。net10.0 は SDK 10 の参照 pack の generator が Roslyn 5.0 を要るので、
+  # SDK 10 の最初の版の Roslyn 5.0 が床になる。SDK は 10 のまま、コンパイラを Microsoft.Net.Compilers.Toolset の版に差し替え、
+  # 出力と lock file は作業場所に置いて作業木を変えない
+  checkFloor = pkgs.writeShellScript "check-floor" ''
+    set -euo pipefail
+
+    work=$(mktemp -d)
+    trap 'rm -rf "$work"' EXIT
+    floor() {
+      local compiler=$1 project=$2 framework=$3 output
+      if ! output=$(${pkgs.dotnetCorePackages.sdk_10_0}/bin/dotnet build "src/$project/$project.csproj" --framework "$framework" \
+        --artifacts-path "$work/$compiler" -p:TypeModelingFloorCompiler="$compiler" -p:TypeModelingFloorLockDirectory="$work/$compiler" \
+        --nologo -v normal 2>&1); then
+        printf '%s\n' "$output" >&2
+        echo "check-floor: $project の $framework を Roslyn $compiler で build できない" >&2
+        exit 1
+      fi
+      if ! grep -qi "microsoft.net.compilers.toolset/$compiler/.*csc" <<<"$output"; then
+        echo "check-floor: $project の $framework の build が Roslyn $compiler のコンパイラを使っていない" >&2
+        exit 1
+      fi
+    }
+    floor 4.14.0 TypeModeling netstandard2.0
+    floor 5.0.0 TypeModeling net10.0
+    floor 5.0.0 TypeModeling.Testing net10.0
   '';
 
   verifyPushSteps = pkgs.writeShellScript "verify-push-steps" ''
     set -euo pipefail
 
-    # 判定を送る候補(HEAD)のものにするため、開始時と終了時に作業木が HEAD と同じで、HEAD の tree が開始時から変わっていないことを確かめる
-    tree=$(git rev-parse 'HEAD^{tree}')
+    # 判定を送る候補のものにするため、開始時と終了時に、作業木が HEAD と同じで、HEAD の tree が verify-push が受け入れた候補の tree と同じことを確かめる
+    tree=''${VERIFY_PUSH_TREE:?verify-push-candidate は verify-push から呼ぶ}
     candidate() {
       local dirty
       dirty=$(git status --porcelain --untracked-files=normal) \
@@ -85,12 +164,6 @@ let
     }
     candidate 開始時
 
-    # 依存を変えた候補だけ、lock file を既知脆弱性と照合する。リリースの前は scan-dependencies を直に走らせる
-    base=$(git merge-base HEAD origin/develop)
-    if [ -n "$(git diff --name-only "$base" -- '*packages.lock.json')" ]; then
-      ${scanDependencies}
-    fi
-
     ${verifySteps}
     # 自リポジトリへの検査の適用(ADR 0004)と、fixture の solution を組む SolutionClosureConformance の検査
     dotnet tests/TypeModeling.Testing.Tests/bin/Debug/net10.0/TypeModeling.Testing.Tests.dll \
@@ -98,29 +171,323 @@ let
     # props の取り込みと診断を弱める設定の拒否を、利用側を模した repository の build で確かめる
     dotnet tests/TypeModeling.Analysis.Tests/bin/Debug/net10.0/TypeModeling.Analysis.Tests.dll \
       --no-ansi --disable-logo --no-progress
+    ${checkFloor}
 
     candidate 終了時
+    # heavy-run の scope では、acceptMemory を見直す根拠として scope のメモリの山を書く
+    if [ -n "''${HEAVY_RUN_SCOPE:-}" ]; then
+      peak=$(cat "/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)/memory.peak")
+      echo "verify-push: この受入の scope のメモリの山は $((peak / 1024 / 1024)) MiB" >&2
+    fi
+  '';
+
+  # 利用者が設定で参照し、AnalyzerReleases に載らない診断 ID を一行ずつ書く。
+  # 抑止は「suppression<TAB>ID<TAB>抑止する診断の ID」、build の診断は「build<TAB>ID<TAB>MSBuild の task の名前(Error か Warning)」。
+  # 引数は Roslyn の assembly の置き場、analyzer の assembly、利用者が取り込む MSBuild のファイル(残りの全て)。
+  # 取り出し方は tests/TypeModeling.Analyzers.Tests/ImplementedRules.cs と同じで、前回のタグの木にも同じ方法で当てる
+  publicDiagnosticIds = pkgs.writeText "public-diagnostic-ids.fsx" ''
+    open System
+    open System.Collections
+    open System.IO
+    open System.Reflection
+    open System.Xml.Linq
+
+    let args = fsi.CommandLineArgs |> Array.skip 1
+    let roslyn = Assembly.LoadFrom(Path.Combine(args[0], "Microsoft.CodeAnalysis.dll"))
+    Assembly.LoadFrom(Path.Combine(args[0], "Microsoft.CodeAnalysis.CSharp.dll")) |> ignore
+    let suppressor = roslyn.GetType("Microsoft.CodeAnalysis.Diagnostics.DiagnosticSuppressor", true)
+    let attribute = roslyn.GetType("Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzerAttribute", true)
+    let text (value: obj) (name: string) = value.GetType().GetProperty(name).GetValue(value) :?> string
+
+    let suppressions =
+        Assembly.LoadFrom(args[1]).GetTypes()
+        |> Seq.filter (fun t ->
+            not t.IsAbstract && not t.ContainsGenericParameters && suppressor.IsAssignableFrom t
+            && t.IsDefined(attribute, false))
+        |> Seq.collect (fun t ->
+            t.GetProperty("SupportedSuppressions").GetValue(Activator.CreateInstance t) :?> IEnumerable
+            |> Seq.cast<obj>)
+        |> Seq.map (fun d -> sprintf "suppression\t%s\t%s" (text d "Id") (text d "SuppressedDiagnosticId"))
+
+    let builds =
+        args[2..]
+        |> Seq.collect (fun file -> XDocument.Load(file).Descendants())
+        |> Seq.filter (fun e ->
+            (e.Name.LocalName = "Error" || e.Name.LocalName = "Warning") && not (isNull (e.Attribute(XName.Get "Code"))))
+        |> Seq.map (fun e -> sprintf "build\t%s\t%s" (e.Attribute(XName.Get "Code")).Value e.Name.LocalName)
+
+    Seq.append suppressions builds |> Seq.distinct |> Seq.sort |> Seq.iter (printfn "%s")
+  '';
+
+  # 前回公開した版(版の順で最新の v* のタグ)と今の木の公開の契約を比べる。引数に次の版を渡すと、破壊に見合う上げ方かも照らす。
+  # 利用者は checkout を ProjectReference で参照し package を経ないので、公開 API は assembly の検証(ApiCompat)で、
+  # 診断 ID は AnalyzerReleases の照合(architecture-standard means/csharp/publication の四つのうち機械で取れる三つ)で比べる。
+  # AnalyzerReleases に載らない抑止と build の診断の ID は、タグと今の木の実装から取り出して比べる。
+  # 診断を出す条件の変更は記録に現れないので、人が判断して版の上げ方を決める
+  checkContractChanges = pkgs.writeShellScript "check-contract-changes" ''
+    set -euo pipefail
+
+    usage() {
+      echo "使い方: check-contract-changes [--accept-breaking] [次の版]"
+      echo "  次の版             渡すと、破壊に見合う版の上げ方かも照らす(X.Y.Z の形、例 0.6.0)"
+      echo "  --accept-breaking  ApiCompat が見つけた公開 API の破壊を意図したものとして、project の CompatibilitySuppressions.<TFM>.xml に抑制を書き出す"
+    }
+    accept=0
+    next=
+    for arg in "$@"; do
+      case $arg in
+      -h | --help)
+        usage
+        exit 0
+        ;;
+      --accept-breaking) accept=1 ;;
+      *)
+        if [[ $arg == -* || -n $next || ! $arg =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          usage >&2
+          exit 2
+        fi
+        next=$arg
+        ;;
+      esac
+    done
+    # 公開 API を持つ project。analyzer の assembly は利用者が型を参照しないので、診断 ID の記録だけを比べる
+    projects=(TypeModeling TypeModeling.Testing)
+    releases=src/TypeModeling.Analyzers
+
+    # プレリリースのタグは公開した版に数えない。版の順の sort は v0.6.0-rc.1 を v0.6.0 より後に並べるので、X.Y.Z のタグだけを取る
+    previous=$(git tag -l 'v[0-9]*' --sort=-v:refname | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/ && !found { print; found = 1 }')
+    if [ -z "$previous" ]; then
+      echo "check-contract-changes: 公開した版のタグが無いので、比較は非適用"
+      exit 0
+    fi
+    work=$(mktemp -d)
+    base=$work/base
+    trap 'git worktree remove --force "$base" 2>/dev/null || true; rm -rf "$work"' EXIT
+    git worktree add --quiet --detach "$base" "$previous"
+    echo "check-contract-changes: $previous と比べる"
+
+    failed=0
+    breaking=()
+    fail() {
+      echo "check-contract-changes: $1" >&2
+      failed=1
+    }
+
+    # 表の行を「節の版<TAB>表<TAB>行」で並べる。最初の版の見出しより前の行は第二引数の節に置く
+    records() {
+      awk -v section="$2" '
+        /^## Release / { section = substr($0, 12); sub(/[ \t]+$/, "", section); next }
+        /^### / { table = $2; next }
+        /^[A-Za-z]+[0-9]+[ \t]*\|/ { row = $0; gsub(/[ \t]*\|[ \t]*/, "|", row); sub(/[ \t]+$/, "", row); print section "\t" table "\t" row }
+      ' "$1"
+    }
+    records "$base/$releases/AnalyzerReleases.Shipped.md" "" >"$work/tag-shipped"
+    records "$base/$releases/AnalyzerReleases.Unshipped.md" Unshipped >"$work/tag-unshipped"
+    records "$releases/AnalyzerReleases.Shipped.md" "" >"$work/shipped"
+    records "$releases/AnalyzerReleases.Unshipped.md" Unshipped >"$work/unshipped"
+
+    # 一. タグの Shipped の版の節が書き換わっていない。タグの無い版の節は公開していないので比べない
+    while IFS= read -r section; do
+      if ! git rev-parse -q --verify "refs/tags/v$section" >/dev/null; then
+        echo "check-contract-changes: $previous の Shipped の $section の節は、タグ v$section が無く公開していないので比べない"
+        continue
+      fi
+      if ! cmp -s <(awk -F '\t' -v s="$section" '$1 == s' "$work/tag-shipped") <(awk -F '\t' -v s="$section" '$1 == s' "$work/shipped"); then
+        fail "AnalyzerReleases.Shipped.md の $section の節が $previous から書き換わっている。出荷した節は追記だけにする"
+      fi
+    done < <(cut -f1 "$work/tag-shipped" | sed '/^$/d' | sort -u)
+
+    # 二. タグまでに公開した診断 ID(タグの Shipped と Unshipped の New)が今の記録にある
+    published=$(cat "$work/tag-shipped" "$work/tag-unshipped" | awk -F '\t' '$2 == "New" { split($3, a, "|"); print a[1] }' | sort -u)
+    recorded=$(cat "$work/shipped" "$work/unshipped" | awk -F '\t' '{ split($3, a, "|"); print a[1] }' | sort -u)
+    missing=$(comm -23 <(printf '%s\n' "$published") <(printf '%s\n' "$recorded") | paste -sd ' ')
+    [ -z "$missing" ] || fail "$previous までに公開した診断 ID $missing が今の記録に無い。消すなら Removed Rules に記す"
+
+    # 三. タグの後に足した記録(タグのどちらのファイルにも無い行)の Removed と Changed は破壊
+    while IFS=$'\t' read -r table row; do
+      case $table in
+      Removed | Changed) breaking+=("AnalyzerReleases の $table Rules の ''${row%%|*}") ;;
+      esac
+    done < <(comm -13 <(cut -f2,3 "$work/tag-shipped" "$work/tag-unshipped" | sort -u) <(cut -f2,3 "$work/shipped" "$work/unshipped" | sort -u))
+
+    # build の出力は失敗したときだけ見せる
+    build() {
+      local output
+      if ! output=$(dotnet build "$1" -c Release --nologo -v quiet 2>&1); then
+        printf '%s\n' "$output" >&2
+        echo "check-contract-changes: $1 の build に失敗した" >&2
+        exit 1
+      fi
+    }
+
+    # 四. AnalyzerReleases に載らない公開の診断 ID(抑止と、利用者が取り込む MSBuild のファイルの build の診断)。
+    # ID ごとに「抑止する診断の ID」か「MSBuild の task の名前」を並べ、タグにあった ID が無くなるか、並びが変わったら破壊
+    roslyn=$(dotnet msbuild "$releases/TypeModeling.Analyzers.csproj" -getProperty:RoslynTargetsPath)/bincore
+    diagnostic_ids() {
+      local project=$1/$releases/TypeModeling.Analyzers.csproj
+      build "$project"
+      dotnet fsi ${publicDiagnosticIds} "$roslyn" "$(dotnet msbuild "$project" -p:Configuration=Release -getProperty:TargetPath)" \
+        "$1/TypeModeling.Analysis.props" "$1/TypeModeling.Solution.targets" |
+        awk -F '\t' '{ key = $1 "\t" $2; value[key] = (key in value) ? value[key] "," $3 : $3 } END { for (key in value) print key "\t" value[key] }' |
+        sort
+    }
+    diagnostic_ids "$base" >"$work/tag-ids"
+    diagnostic_ids . >"$work/ids"
+    while IFS=$'\t' read -r kind id before; do
+      case $kind in
+      suppression) label="抑止 $id" detail="抑止する診断" ;;
+      *) label="build の診断 $id" detail="MSBuild の task" ;;
+      esac
+      after=$(awk -F '\t' -v kind="$kind" -v id="$id" '$1 == kind && $2 == id { print $3 }' "$work/ids")
+      if [ -z "$after" ]; then
+        breaking+=("$label の削除")
+      elif [ "$after" != "$before" ]; then
+        breaking+=("$label の$detail の $before から $after への変更")
+      fi
+    done <"$work/tag-ids"
+
+    # project が TFM で参照する assembly の置き場をカンマで並べる。framework の参照が無いと ApiCompat は基底型と interface を辿れない
+    references() {
+      dotnet msbuild "$1" -p:TargetFramework="$2" -p:Configuration=Release -t:FindReferenceAssembliesForReferences \
+        -getItem:ReferencePathWithRefAssemblies | jq -r '[.Items.ReferencePathWithRefAssemblies[].FullPath | sub("/[^/]*$"; "")] | unique | join(",")'
+    }
+
+    frameworks() {
+      dotnet msbuild "$1" -getProperty:TargetFrameworks -getProperty:TargetFramework |
+        jq -r '.Properties | if (.TargetFrameworks // "") != "" then .TargetFrameworks | split(";")[] else .TargetFramework end | gsub("\\s"; "") | select(. != "")' |
+        sort -u
+    }
+
+    # 利用者の TFM(第一引数)に、残りの TFM のうち NuGet が選ぶもの(上限以下で最も新しいもの、net は netstandard より先)を返す。無ければ空
+    nearest() {
+      local target=$1 candidate kind version limit key best= best_key=
+      shift
+      for candidate in "$@"; do
+        case $candidate in
+        netstandard*) kind=0 version=''${candidate#netstandard} ;;
+        net[0-9]*.*) kind=1 version=''${candidate#net} ;;
+        *) continue ;;
+        esac
+        case $target in
+        netstandard*)
+          [ "$kind" -eq 0 ] || continue
+          limit=''${target#netstandard}
+          ;;
+        *) if [ "$kind" -eq 1 ]; then limit=''${target#net}; else limit=2.1; fi ;;
+        esac
+        [ "$(printf '%s\n%s\n' "$version" "$limit" | sort -V | tail -n 1)" = "$limit" ] || continue
+        key="$kind $version"
+        if [ -z "$best" ] || [ "$(printf '%s\n%s\n' "$best_key" "$key" | sort -V | tail -n 1)" = "$key" ]; then
+          best=$candidate best_key=$key
+        fi
+      done
+      printf '%s' "$best"
+    }
+
+    # 公開 API。TFM ごとに、前回その TFM の利用者が使った build(前回の TFM のうち nearest が選ぶもの)と比べる。
+    # 前回に当たる TFM が無い TFM は比べず、前回にあって今は無い TFM は破壊に数える。
+    # 意図した破壊は src/<project>/CompatibilitySuppressions.<TFM>.xml の抑制に置き(--accept-breaking で書き出す)、その項目を破壊に数える。
+    # 抑制の Left は前回の版の名前を持つので、次の版を出した後は不要な抑制として照合が落ち、消すことになる。
+    # 今の版の TFM の間でも、低い TFM の build に対して compile した assembly が高い TFM の build と動くよう、nearest が選ぶ低い TFM と比べる。
+    # これは版の上げ方では許されないので、通らなければ落とす
+    for project in "''${projects[@]}"; do
+      build "$base/src/$project/$project.csproj"
+      build "src/$project/$project.csproj"
+      base_tfms=$(frameworks "$base/src/$project/$project.csproj")
+      tfms=$(frameworks "src/$project/$project.csproj")
+      for tfm in $(comm -23 <(printf '%s\n' "$base_tfms") <(printf '%s\n' "$tfms")); do
+        breaking+=("$project の $tfm($previous にあり今は無い TFM)")
+      done
+      for tfm in $tfms; do
+        lower=$(nearest "$tfm" $(grep -vxF "$tfm" <<<"$tfms"))
+        if [ -n "$lower" ] && ! dotnet tool execute Microsoft.DotNet.ApiCompat.Tool@10.0.405 --yes -- \
+          --left-assembly "src/$project/bin/Release/$lower/$project.dll" --right-assembly "src/$project/bin/Release/$tfm/$project.dll" \
+          --lref "$(references "src/$project/$project.csproj" "$lower")" --rref "$(references "src/$project/$project.csproj" "$tfm")" \
+          --enable-rule-cannot-change-parameter-name; then
+          fail "$project の $lower の公開 API が $tfm の build に揃っていない(上の ApiCompat の出力)。$lower に対して compile した利用者が $tfm で動かない"
+        fi
+      done
+      for tfm in $tfms; do
+        base_tfm=$(nearest "$tfm" $base_tfms)
+        if [ -z "$base_tfm" ]; then
+          echo "check-contract-changes: $project の $tfm に当たる TFM が $previous に無いので比べない"
+          continue
+        fi
+        [ "$base_tfm" = "$tfm" ] || echo "check-contract-changes: $project の $tfm を、$previous でその利用者が使った $base_tfm と比べる"
+        suppression=src/$project/CompatibilitySuppressions.$tfm.xml
+        args=(--left-assembly "$base/src/$project/bin/Release/$base_tfm/$project.dll" --right-assembly "src/$project/bin/Release/$tfm/$project.dll"
+          --lref "$(references "$base/src/$project/$project.csproj" "$base_tfm")" --rref "$(references "src/$project/$project.csproj" "$tfm")"
+          --left-assemblies-transformation-pattern "$base/src/;$previous/" --right-assemblies-transformation-pattern "src/;current/"
+          --enable-rule-cannot-change-parameter-name)
+        [ ! -f "$suppression" ] || args+=(--suppression-file "$suppression")
+        [ "$accept" -eq 0 ] || args+=(--generate-suppression-file --suppression-output-file "$suppression")
+        if ! dotnet tool execute Microsoft.DotNet.ApiCompat.Tool@10.0.405 --yes -- "''${args[@]}"; then
+          fail "$project の $tfm の公開 API の照合が通らない(上の ApiCompat の出力)。意図した破壊なら --accept-breaking を付けて抑制を書き出し、変更に含める。不要になった抑制は消す"
+        fi
+        if [ -f "$suppression" ] && ! grep -q '<Suppression>' "$suppression"; then
+          rm "$suppression"
+        elif [ -f "$suppression" ]; then
+          while IFS= read -r item; do
+            breaking+=("$project の $tfm の公開 API の抑制 $item")
+          done < <(grep -o '<Target>[^<]*</Target>' "$suppression" | sed 's/<[^>]*>//g')
+        fi
+      done
+    done
+
+    for item in "''${breaking[@]}"; do
+      echo "check-contract-changes: 破壊: $item"
+    done
+    if [ -n "$next" ]; then
+      prev=''${previous#v}
+      IFS=. read -r prev_major prev_minor _ <<<"$prev"
+      IFS=. read -r next_major next_minor _ <<<"$next"
+      if [ "$next" = "$prev" ] || ! printf '%s\n%s\n' "$prev" "$next" | sort -V -C; then
+        fail "次の版 $next が $previous より新しくない"
+      elif [ "''${#breaking[@]}" -gt 0 ]; then
+        # 1.0 より前は minor、以後は major を上げる(左端の 0 でない位置)
+        if [ "$prev_major" -eq 0 ] && [ "$next_major" -eq 0 ] && [ "$next_minor" -le "$prev_minor" ]; then
+          fail "破壊があるので、次の版は $prev_major.$((prev_minor + 1)).0 以上にする($next では上げ方が足りない)"
+        elif [ "$prev_major" -gt 0 ] && [ "$next_major" -le "$prev_major" ]; then
+          fail "破壊があるので、次の版は $((prev_major + 1)).0.0 以上にする($next では上げ方が足りない)"
+        fi
+      fi
+    fi
+    exit "$failed"
   '';
 
   acceptCandidate = pkgs.writeShellScript "accept-candidate" ''
     set -euo pipefail
 
+    # 判定を送る候補(HEAD の commit)のものにするため、作業木が HEAD と同じことを確かめ、HEAD の tree を受入の本体へ渡す
+    dirty=$(git status --porcelain --untracked-files=normal)
+    if [ -n "$dirty" ]; then
+      echo "verify-push: 不成立。作業木が送る候補(HEAD)と違う。変更を commit か stash して、送る候補の木で走らせる" >&2
+      printf '%s\n' "$dirty" >&2
+      exit 1
+    fi
     candidate=$(git rev-parse --verify 'HEAD^{commit}')
-    accept="$DEVENV_STATE/accept"
-    tree="$accept/typemodeling-dotnet"
-    mkdir -p "$accept"
-    exec 9>"$accept/lock"
-    ${pkgs.util-linux}/bin/flock 9
-    git worktree prune
-    [ -e "$tree/.git" ] || git worktree add --quiet --detach "$tree" "$candidate"
-    git -C "$tree" checkout --quiet --detach --force "$candidate"
-    git -C "$tree" clean -ffdq
-    echo "verify-push: 送る候補 $candidate を $tree で受け入れる" >&2
-    cd "$tree"
-    # 外側の shell の devenv の変数を外し、候補の木の devenv.nix を評価させる
-    env -u DEVENV_ROOT -u DEVENV_DOTFILE -u DEVENV_STATE -u DEVENV_PROFILE -u DEVENV_RUNTIME \
-      -u DEVENV_TASK_FILE -u DEVENV_TASKS -u DEVENV_CMDLINE \
-      devenv shell -- bash -c 'dotnet restore TypeModeling.slnx --locked-mode && verify-push-candidate' 9>&- </dev/null
+    tree=$(git rev-parse 'HEAD^{tree}')
+
+    # 依存を変えた候補だけ、候補の commit の lock file を既知脆弱性と照合する。照合は版を固定しない OSV のデータベースを読むので、
+    # 合格を内容で再利用する受入の外で毎回走らせる。リリースの前は scan-dependencies を直に走らせる
+    base=$(git merge-base "$candidate" origin/develop)
+    if [ -n "$(git diff --name-only "$base" "$candidate" -- '*packages.lock.json')" ]; then
+      ${scanDependencies} "$candidate"
+    fi
+
+    echo "verify-push: 送る候補 $candidate を受け入れる" >&2
+    # 外側の shell の devenv の変数を外し、受入の木の devenv.nix を評価させる
+    accept=(env -u DEVENV_ROOT -u DEVENV_DOTFILE -u DEVENV_STATE -u DEVENV_PROFILE -u DEVENV_RUNTIME
+      -u DEVENV_TASK_FILE -u DEVENV_TASKS -u DEVENV_CMDLINE VERIFY_PUSH_TREE="$tree"
+      devenv shell -- bash -c 'dotnet restore TypeModeling.slnx --locked-mode && verify-push-candidate')
+    # 開発機では heavy-run accept が受入を自分の scope に置き、作業木の兄弟の一時の worktree に取り出して走らせ、
+    # 同じ内容の合格を再利用する。heavy-run の無い環境(CI など)では、この作業木で走らせる。
+    # scope の外で先に動いている MSBuild の node と compiler server に build を任せると、そのメモリが scope の上限と山に入らないので、
+    # 受入の build は node を再利用せず、compiler server を使わない
+    if command -v heavy-run >/dev/null; then
+      exec heavy-run accept --memory ${acceptMemory} -- env MSBUILDDISABLENODEREUSE=1 UseSharedCompilation=false "''${accept[@]}" </dev/null
+    fi
+    exec "''${accept[@]}" </dev/null
   '';
 in
 {
@@ -130,21 +497,31 @@ in
   '';
 
   # この入口が受入を決める。送る候補(develop への統合、リリース)に対して一度走らせ、同じ内容で繰り返さない。
-  # 送る候補(HEAD の commit)を $DEVENV_STATE/accept/typemodeling-dotnet に detach した worktree へ取り出し、
-  # その木の devenv で候補自身の verify-push-candidate を走らせる。作業木の未コミットの変更は候補に混ざらない。
-  # 長く走るコマンドには錠の fd を渡さない
+  # 作業木が送る候補(HEAD の commit)と同じときだけ走り、その木の devenv で候補自身の verify-push-candidate を走らせる。
+  # 開発機では heavy-run accept の一時の worktree と scope で走らせ、外から heavy-run で包まない
   scripts.verify-push.exec = ''
     exec ${limit 1800} ${acceptCandidate}
   '';
 
-  # 受入の本体。verify-push が候補の worktree の中で呼ぶ
+  # 受入の本体。verify-push が受入の木の中で呼ぶ
   scripts.verify-push-candidate.exec = ''
     exec ${verifyPushSteps}
   '';
 
-  # lock file の依存の既知脆弱性の照合。依存を変えた候補では verify-push も走らせる。リリースの前に走らせる
+  # 前回公開した版との公開の契約の照合。リリースの前に次の版を渡して走らせる(check-contract-changes 0.6.0)
+  scripts.check-contract-changes.exec = ''
+    exec ${limit 1200} ${checkContractChanges} "$@"
+  '';
+
+  # 床のコンパイラ(netstandard2.0 は Roslyn 4.14、net10.0 は Roslyn 5.0)での src の build。verify-push も走らせる。床に関わる変更の作業中に使う
+  scripts.check-floor.exec = ''
+    exec ${limit 600} ${checkFloor}
+  '';
+
+  # lock file の依存の既知脆弱性の照合。依存を変えた候補では verify-push も走らせる。リリースの前に走らせる。
+  # 引数に commit を渡すとその木の lock file を、渡さなければ HEAD の lock file を照合する
   scripts.scan-dependencies.exec = ''
-    exec ${scanDependencies}
+    exec ${limit 600} ${scanDependencies} "$@"
   '';
 
   # 分析: 統合先との分岐点から変更した行の mutation。作業の終わりに一度走らせ、完了の報告の前に結果を読む。
@@ -210,10 +587,11 @@ in
     # SIGHUP、SIGINT、SIGTERM で中断すると部分の報告を書いてから 129、130、143 で終わる。
     # この入口の 3 はテストだけを変えた対の未分析なので、run の 3 は報告を判定した後に 4 へ読み替え、中断は報告を判定せずにその状態で終わる
     status=0
-    ${limit 3600} ${lowPriority} mutation-dotnet run \
+    ${analysis 3600} mutation-dotnet run \
       --project "$(IFS=,; echo "''${projects[*]}")" \
       --test-project "$(IFS=,; echo "''${test_projects[*]}")" \
       --since "$base" --changed-lines --omit-ignored '${mutationOmittedIgnored}' \
+      --framework ${mutationFramework} \
       --output "$output" --with-baseline --concurrency ${mutationConcurrency} || status=$?
     case $status in
     0 | 3) ;;
@@ -283,10 +661,11 @@ in
 
     # 上限で取り消した走行の報告は使わず、終了状態を残して失敗にする
     status=0
-    ${limit 14400} ${lowPriority} mutation-dotnet run \
+    ${analysis 14400} mutation-dotnet run \
       --project "$(IFS=,; echo "''${projects[*]}")" \
       --test-project "$(IFS=,; echo "''${test_projects[*]}")" \
       --omit-ignored '${mutationOmittedIgnored}' \
+      --framework ${mutationFramework} \
       --output "$output" --with-baseline --concurrency ${mutationConcurrency} || status=$?
     echo "$status" >"$output/runner-exit"
     if [ "$status" -ne 0 ]; then

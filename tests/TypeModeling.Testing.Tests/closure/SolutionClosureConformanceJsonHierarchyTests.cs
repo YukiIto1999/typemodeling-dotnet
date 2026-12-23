@@ -1,9 +1,11 @@
 using TUnit.Core;
+using TypeModeling.Specification;
 using TypeModeling.Testing.Closure;
 
 namespace TypeModeling.Testing.Tests.Closure;
 
 /// <summary>class と generic の基底に対する json 多相の登録の検証</summary>
+[Verifies(typeof(TestingCapabilities), nameof(TestingCapabilities.JsonDerivedTypeRegistration))]
 public sealed class SolutionClosureConformanceJsonHierarchyTests
 {
     /// <summary>class を基底にする json 多相の、基底の連鎖を辿った未登録の派生の報告</summary>

@@ -1,0 +1,15 @@
+# F# のレコード の節の一覧。specification/refresh-references.cs が書き、手で書き換えない
+# location: https://github.com/dotnet/docs/blob/8cea5d1f841b33bd33929aa21af49a21c508eaf0/docs/fsharp/language-reference/records.md
+# revision: 8cea5d1f841b33bd33929aa21af49a21c508eaf0
+records-f	Records (F#)
+syntax	Syntax
+remarks	Remarks
+creating-records-by-using-record-expressions	Creating Records by Using Record Expressions
+compose-records-with-spreads	Compose records with spreads
+record-constructors	Record constructors
+creating-mutually-recursive-records	Creating Mutually Recursive Records
+pattern-matching-with-records	Pattern Matching with Records
+records-and-members	Records and members
+accessibility-modifiers-on-records	Accessibility Modifiers on Records
+differences-between-records-and-classes	Differences Between Records and Classes
+see-also	See also

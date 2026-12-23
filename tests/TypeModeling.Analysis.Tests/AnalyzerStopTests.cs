@@ -1,12 +1,14 @@
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Specification;
 
 namespace TypeModeling.Analysis.Tests;
 
 /// <summary>analyzer を止める設定が build を失敗させること</summary>
 /// <remarks>旧 AnalyzerAttachmentExecutionDisableTests、AnalyzerAttachmentExecutionOverrideTests の性質に当たる</remarks>
 [NotInParallel]
+[Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.AnalyzerAttachment))]
 public sealed class AnalyzerStopTests
 {
     /// <summary>RunAnalyzers か RunAnalyzersDuringBuild を false にした project の build が TYPMOD202 で失敗すること</summary>

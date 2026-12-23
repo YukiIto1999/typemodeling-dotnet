@@ -2,23 +2,29 @@
 
 # TypeModeling
 
-TypeModeling is a C# 14 library that provides the type features of C# 15 and later in the same form, together with type features from Rust and F#.
-Code written with it moves to the language features by a mechanical rewrite, and the table below names that rewrite for each feature.
+TypeModeling brings the type features of C# 15, the closed enums planned for C# 16, and type features of F# and Rust to C# projects on every language version from C# 7.3 to C# 15.
+Its runtime library targets `netstandard2.0`, `net10.0`, and `net11.0`, and its analyzers and generators run on Roslyn 4.14 (Visual Studio 17.14, .NET SDK 9.0.300) and later.
+Each feature has a library form that the oldest language version it needs can write and that keeps its meaning when the project raises `LangVersion`.
+Once the language has the feature, a diagnostic points at the library form, and its code fix rewrites the code into the language form, as the table below and the [Migration](#migration) section show.
 This README is for developers who use the library in their projects.
 
 ## Features
 
-| Feature | Before C# 15 | In C# 15 and later | Migration |
+| Feature | Library form | Language form | Rewrite |
 |---|---|---|---|
-| Closed hierarchy | `[Closed] public abstract record Shape` | `public closed record Shape` | Replace the attribute with `closed` and remove `abstract` |
-| Closed enum | `[Closed] public enum Color` | `public closed enum Color` (planned for C# 16) | Replace the attribute with `closed` |
-| Union declaration | `[Union] public readonly partial struct Pet` with `public partial Pet(Cat value);` | `public union Pet(Cat, Dog);` | Not required, because C# 15 treats the generated type as a union |
-| Union matching | `pet.Value switch { Cat cat => ... }` | `pet switch { Cat cat => ... }` | Remove `.Value` |
-| Result | `result.Value switch { Succeeded<T>(var value) => ... }` | `result switch { Succeeded<T>(var value) => ... }` | Remove `.Value` |
-| Non-empty list | `NonEmptyList<T>` | Same | None |
-| Value object | `[ValueObject<Guid>] public sealed partial record OrderId` | Same | None |
-| Unit and Never | `Unit`, `Never` | Same | None |
-| Must-use value | `[MustUse]` | Same | None |
+| Closed hierarchy | `[Closed] public abstract record Shape` | `public closed record Shape` (C# 15) | TYPMOD303 |
+| Closed enum | `[Closed] public enum Color` | `public closed enum Color` (planned for C# 16) | None until a compiler implements it |
+| Union declaration | `[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }` | `public union Pet(Cat, Dog);` (C# 15) | TYPMOD301 |
+| Union matching | `pet.Value switch { Cat cat => ... }` | `pet switch { Cat cat => ... }` (C# 15) | TYPMOD302, TYPMOD306 |
+| Union from an interface case | `new Pet(animal)` | `animal` (C# 15) | TYPMOD307 |
+| Result and Option | `Result<TValue, TFailure>` and `Option<T>`, matched through `.Value` | The same types, matched directly (C# 15) | TYPMOD302 |
+| Structural equality | `[Equatable] public sealed partial class Line` | `public sealed record Line(string Code);` (C# 9) | TYPMOD325 |
+| Structural ordering | `[Comparable]` | None | None |
+| Value object | `[ValueObject] public sealed partial class OrderId` | None | None |
+| Unit of measure | `[ValueObject, Quantity] public readonly partial struct Meters` | None | None |
+| Non-empty list | `NonEmptyList<T>` | None | None |
+| Unit and Never | `Unit`, `Never` | None | None |
+| Must-use value | `[MustUse]` | None | None |
 
 ## Installation
 
@@ -47,11 +53,12 @@ The build fails with an error when the analysis is missing or weakened:
 
 | ID | Cause |
 |---|---|
-| TYPMOD201 | The analyzer project is not in the checkout |
+| TYPMOD201 | The analyzer or code fix project is not in the checkout |
 | TYPMOD202 | `RunAnalyzers` is `false`, or `RunAnalyzersDuringBuild` is `false` without `RunAnalyzers` set to `true` |
 | TYPMOD203 | The analyzer is not among the project's analyzers, for example because a `ProjectReference` or an `Analyzer` item was removed |
 | TYPMOD022 | A setting weakens a TypeModeling diagnostic (see below) |
 | TYPMOD204 | A C# project of the solution, or a C# project that a project of the solution references, does not import the props (see below) |
+| TYPMOD205 | The compiler is older than Roslyn 4.14 (Visual Studio 17.14, .NET SDK 9.0.300), which cannot load the analyzer and the generators |
 
 The build judges the configuration it builds. A defect that exists only in `Release` is found when `Release` is built, and a `Release` build of any project passes these checks only if the analyzer is attached and not stopped or weakened in `Release`. Build each configuration that you ship.
 
@@ -100,6 +107,30 @@ An arm for the base type after every subtype is unreachable, as in C# 15.
 A closed class from another assembly is exhausted only when that assembly attaches the analyzer, which records the number of its direct subtypes, and every direct subtype is visible, as C# 15 requires.
 The count is recorded for internal closed classes too, so an assembly that sees one through `InternalsVisibleTo` exhausts it the same way.
 
+A `partial` closed class can list its cases inside itself, as F# lists the cases of a union:
+
+```csharp
+using TypeModeling.Domain;
+
+[Closed]
+public abstract partial record Shape
+{
+    public partial record Circle(double Radius);
+    public partial record Square(double Side);
+}
+```
+
+A `partial class` nested directly in a `partial` closed class, or from C# 9 a `partial record` nested directly in a closed `record`, that names no base type becomes a case: the generator adds `sealed` and the closed class as its base type.
+TYPMOD059 reports a nested `partial` declaration that the generator cannot complete, such as a struct, an `abstract` declaration, or one with another base type, because it would stay outside the cases without a message.
+
+An explicit conversion from a closed hierarchy whose types are all sealed or closed to an interface that none of them implements is an error (TYPMOD040), as C# 15 specifies with CS0030.
+Roslyn 5.12 does not implement that rule yet, so TYPMOD040 checks `closed` classes as well as `[Closed]` ones.
+
+The compiler marks a `closed` class with `IsClosedTypeAttribute` and its constructors with `CompilerFeatureRequiredAttribute`.
+When a project declares a `closed` class and neither the project nor a referenced assembly defines an accessible copy of these attributes, the generator adds the missing ones as internal types: `IsClosedTypeAttribute` on `netstandard2.0` and `net10.0`, and `CompilerFeatureRequiredAttribute` on `netstandard2.0`.
+A generator cannot see what another generator adds, so a polyfill generator that adds the same attribute to the project, such as PolySharp with `CompilerFeatureRequiredAttribute`, makes the build fail with CS0101.
+Exclude the attribute from that generator, for PolySharp with `<PolySharpExcludeGeneratedTypes>System.Runtime.CompilerServices.CompilerFeatureRequiredAttribute</PolySharpExcludeGeneratedTypes>`.
+
 ### Closed enum
 
 ```csharp
@@ -117,6 +148,7 @@ public enum Color
 `[Closed]` on an enum corresponds to the `closed` enum planned for C# 16.
 A switch expression that handles every named member is exhaustive.
 A closed enum needs a member for 0, converts only from constants of its members, and allows an operator that returns it only over constants that produce a member.
+C# 15 has no closed enums, and Roslyn 5.12 rejects `closed enum` even with `LangVersion` `preview`, so the `[Closed]` form stays until a compiler implements them.
 
 ### Union
 
@@ -124,10 +156,10 @@ A closed enum needs a member for 0, converts only from constants of its members,
 using System.Runtime.CompilerServices;
 
 [Union]
-public readonly partial struct Pet
+public partial struct Pet
 {
-    public partial Pet(Cat value);
-    public partial Pet(Dog value);
+    partial void Case(Cat value);
+    partial void Case(Dog value);
 }
 
 Pet pet = new Cat("Tama");
@@ -138,11 +170,16 @@ string name = pet.Value switch
 };
 ```
 
-The declaration corresponds to the C# 15 union declaration `public union Pet(Cat, Dog);`.
-The generator adds the members of the C# 15 lowering, which are the constructor bodies, the `Value` property, and `IUnion`, and before C# 15 it also adds an implicit conversion from each case type that is not an interface.
-Before .NET 11, it adds `UnionAttribute` and `IUnion` to each assembly as embedded types.
-Before C# 15, match a union through its `Value`, because the .NET 10 compiler rejects a property pattern on a union type until C# 15.
+Each `partial void Case(T value);` names a case type, from C# 7.3, and the declaration corresponds to the C# 15 union declaration `public union Pet(Cat, Dog);`.
+The generator adds the members of the C# 15 lowering, which are a constructor for each case, the `Value` property, and `IUnion`.
+Before C# 15 it also adds an implicit conversion from each case type that C# allows a conversion from, so a union from an interface case is built with `new Pet(animal)`.
+It adds no equality and no other members, so the type keeps its members when it is rewritten to a union declaration.
+On `netstandard2.0` and `net10.0`, the generator adds `UnionAttribute` and `IUnion` to each assembly as internal embedded types, and on `net11.0` the union uses the types of the BCL.
+Before C# 15, match a union through its `Value`.
+Roslyn 5.12 rejects a property pattern on a union type before C# 15, so TYPMOD027 reports `{ Value: p }` on a union, and a type pattern on the union itself changes its meaning in C# 15, so TYPMOD026 rejects it.
 A switch on `Value`, alone or inside a tuple, is exhaustive when it handles every case type.
+TYPMOD028 reports such a switch expression that does not handle `null` when a case type can be `null`, as C# 15 reports CS8655.
+With C# 15 the same declaration and the same matches compile with the same meaning, and TYPMOD301 and TYPMOD302 offer the rewrite.
 
 ### Result
 
@@ -172,52 +209,121 @@ string text = Place(cart).Value switch
 `Map`, `Bind`, `MapFailure`, query expressions, and `Match` compose results.
 `Sequence` stops at the first failure, while `Accumulate` and `Zip` collect every failure in a `NonEmptyList<TFailure>`.
 The internal tag fixes 0 as uninitialized. `HasValue` is the only safe initialization-status query: it returns `false` for a `default` result, not a business failure or an absent payload. Every payload or case projection and semantic observation (`Value`, both `TryGetValue` overloads, `IsFailed`, `Match`, equality, hashing, and string conversion) throws `InvalidOperationException` on an uninitialized result. Equality checks both operands, even when their cases differ; an uninitialized result also rejects comparison with `null` or an unrelated object. A constructed success or failure with a permitted `null` payload remains initialized and keeps its distinct case.
+TYPMOD015 rejects `default` and a parameterless construction of a `Result`, and TYPMOD016 rejects a cast of its `Value` to a case type, which throws for the other case.
+
+### Option
+
+```csharp
+using TypeModeling.Domain;
+
+Option<Customer> Find(CustomerId id)
+{
+    if (customers.TryGetValue(id, out var customer))
+        return Option.Some(customer);
+
+    return Option.None;
+}
+
+string name = Find(id).Map(customer => customer.Name).ValueOr("guest");
+```
+
+`Option<T>` is a C# 15 union type like `Result`, whose case types are `Some<T>` and `None`.
+`default(Option<T>)` holds `None`, so an option has no uninitialized state.
+`TryGetValue` and `IsNone(out var value)` read the value only after they check the case.
+The combinators follow `Result`: `Map`, `Bind`, `Filter`, `Or`, `ValueOr`, `Match`, `Zip`, `Traverse`, query expressions, and their `…Async` forms over `Task` and `ValueTask`.
+`ToResult` turns an option into a `Result`, and `ToOption` and `ToNullable` convert from and to nullable values.
+
+The .NET analyzers report CA2012 on `await (from value in source select …)` when the query returns a `ValueTask`, although the `await` consumes it once.
+Disable CA2012 around such an `await`.
 
 ### Value object
 
 ```csharp
 using TypeModeling.Domain;
 
-[ValueObject<Guid>]
-public sealed partial record OrderId
+[ValueObject]
+public sealed partial class OrderId
 {
-    private static Result<Guid, OrderIdFailure> Parse(Guid raw) =>
-        raw == Guid.Empty
-            ? Result.Failed<OrderIdFailure>(new OrderIdFailure.Empty())
-            : Result.Succeeded(raw);
+    public static Result<OrderId, OrderIdFailure> Parse(Guid raw)
+    {
+        if (raw == Guid.Empty)
+            return Result.Failed<OrderIdFailure>(new OrderIdFailure.Empty());
+
+        return Result.Succeeded(new OrderId(raw));
+    }
 }
 
-Result<OrderId, OrderIdFailure> id = OrderId.Create(input);
+Result<OrderId, OrderIdFailure> id = OrderId.Parse(input);
 ```
 
-The generator adds a get-only `Value`, a private constructor, and a `Create` method that returns the result of `Parse`.
-`Create` keeps the value that `Parse` returns, so `Parse` can normalize its input.
-Code outside the declaration can therefore obtain an `OrderId` only from `Create` or a member of the record, and `id with { }` copies a validated value unchanged.
-TYPMOD023 keeps it so. It is an analyzer that checks the final compilation, including the code that another generator adds to the partial: the record must be a `sealed partial record` without a base type, and it rejects every constructor except the generated private one (a primary, copy, or private one included), a second member named `Value`, and a field, property, or indexer that code can write (`set`, `init`, or a field that is not `readonly`).
-A copy constructor that another generator adds is rejected for that reason, because `id with { }` would call it without a `new`.
+`[ValueObject]` marks a `sealed partial class` or a `readonly partial struct`, from C# 7.3.
+Its one `public static` method `Parse` takes the underlying value and returns a `Result` of the type itself, and its parameter type is the underlying type; TYPMOD002 reports a missing or mismatched `Parse` and says why.
+The generator adds a private constructor from the underlying value, a get-only `Value`, `IEquatable<T>`, `Equals`, `GetHashCode`, `==`, and `!=` by the underlying value, and `ToString()` unless the type declares one.
+When the project references System.Text.Json and the type has no `[JsonConverter]`, it also adds a JSON converter that writes the bare underlying value and reads it through `Parse`.
+`Parse` calls the private constructor after it validates the input, so it may normalize the input too.
+
+TYPMOD023 keeps `Parse` the only way to make or change a value.
+It checks the final compilation, including the code that another generator adds to the partial, and rejects a declaration that is not a `sealed partial class` or a `readonly partial struct`, that has a base type, that sits in a type that is not `partial`, or that declares a constructor other than the generated one, a second member named `Value`, or a field, property, or indexer that code can write.
 TYPMOD024 rejects a `new` of a value object outside the members of the value object itself, including code from another generator and code that is marked as generated.
-Other types cannot reach the private constructor anyway, so the rule covers the nested types of the record: `public static OrderId Empty => new(Guid.Empty)` in a nested `Defaults` class does not compile.
-A `new` inside a member of the record itself is accepted, including a lambda or an initializer there, such as the generated `Create`, `public static Generation First { get; } = new(1)`, or `Next() => new(Value + 1)`.
-Such a construction cannot fail, so it returns the value without a `Result`, and the record and its tests keep the value inside what `Parse` accepts.
-A member that another generator adds to the partial counts as a member of the record, because the final compilation does not show which declaration a member came from.
-The generated constructor is found by its signature, and the generated `Value` is the only member of that name that TYPMOD023 accepts.
-Reflection, serializers, and unsafe code can still create an uninitialized instance.
+Other types cannot reach the private constructor anyway, so the rule covers the nested types: `public static OrderId Empty => new OrderId(Guid.Empty)` in a nested `Defaults` class does not compile.
+A `new` inside a member of the type itself is accepted, including a lambda or an initializer there, such as `public static Generation First { get; } = new Generation(1)`.
+Such a construction cannot fail, so it returns the value without a `Result`, and the type and its tests keep the value inside what `Parse` accepts.
+A struct value object also records whether `Parse` made it: the `Value` of a `default` struct throws `InvalidOperationException`, a `default` struct equals no parsed value, and TYPMOD032 rejects `default` and a parameterless `new` of it.
+C# cannot forbid the `default` of an array element or an uninitialized field, so those are not reported.
+Reflection and unsafe code can still create an uninitialized instance.
+
+`[Comparable]` on a value object adds `IComparable<T>`, `IComparable`, and the four ordering operators by the underlying value.
+`[Quantity]` on a value object whose underlying type is a number adds `+` and `-` of two values, `*` and `/` by a number, and `/` of two values, which returns the bare ratio, as F# units of measure attach to numbers.
+Each result that is a value object passes through `Parse`, which makes a rejected result throw `ArithmeticException`.
+TYPMOD056 reports `[Quantity]` on a type that is not a value object or whose underlying type is not a number.
+
+The `[ValueObject<T>]` record form of 0.5 is deprecated, and TYPMOD305 rewrites it (see [Migration](#migration)).
+
+### Structural equality and ordering
+
+```csharp
+using TypeModeling.Domain;
+
+[Equatable, Comparable]
+public sealed partial class Line
+{
+    public Line(string code, int quantity)
+    {
+        Code = code;
+        Quantity = quantity;
+    }
+
+    public string Code { get; }
+    public int Quantity { get; }
+}
+
+Line more = line.WithQuantity(line.Quantity + 1);
+```
+
+`[Equatable]` on a concrete `partial class` seals it and derives equality over its members, a record-style `ToString()`, and a `WithX(value)` copy for each get-only auto-property that is not private, as an F# record has them.
+From C# 9 a positional `record` gives the same, and TYPMOD325 rewrites such a class to one.
+TYPMOD057 reports a member that the derived equality compares by reference, such as an array.
+`[Comparable]` on a `partial` class, struct, closed class, or union derives `IComparable<T>`, `IComparable`, and the four ordering operators, and gives a class or struct without `[Equatable]` the same structural equality.
+Values of one type compare member by member in declaration order, the cases of a closed class by the order of their nested declarations, and the cases of a union by the order of its `Case` declarations, as F# compares union cases by their position.
+TYPMOD055 reports a type whose order cannot be derived, such as one with a member without an order or a case declared outside the file of the closed class.
 
 ### Other types
 
 `NonEmptyList<T>` is an immutable list that has at least one item by construction, and `NonEmptyList.FromSequence` returns `null` for an empty sequence.
+`var (head, tail) = list;` binds its first item and the rest, and from C# 11 list patterns for one item and for two or more items make a `switch` exhaustive.
 `Unit` is the type of a success without a value, and `Never` is a type that has no value.
-`[MustUse]` on a type or a method makes discarding its value a warning, as `#[must_use]` does in Rust, and `Result` carries it.
+A `switch` needs no arm for a case that holds `Never`, such as `Failed<Never>` in `Result<int, Never>`, and TYPMOD029 rejects `null`, `default`, and casts that would make a `Never`.
+`[MustUse]` on a type or a method makes discarding its value a warning, as `#[must_use]` does in Rust, `[MustUse("reason")]` shows the reason in the warning, and `Result` carries it.
 
 ## Diagnostics
 
 | ID | Severity | Rule | C# counterpart |
 |---|---|---|---|
-| TYPMOD002 | Error | A value object needs a `Parse` with the required signature | None |
+| TYPMOD002 | Error | A value object has one `Parse` with the required signature | None |
 | TYPMOD003 | Error | A closed class is declared `abstract` | `closed` is implicitly abstract |
 | TYPMOD004 | Error | A direct subtype of a closed class is in the same assembly | CS9382 |
 | TYPMOD005 | Error | A direct subtype of a closed class uses every type parameter in its base type | CS9383 |
-| TYPMOD006 | Error | No arm follows arms that already exhaust a closed type | CS8510 |
+| TYPMOD006 | Error | No arm or case label follows arms that already exhaust a closed type | CS8510 |
 | TYPMOD007 | Error | A union declaration is a partial struct | Union declarations are structs |
 | TYPMOD008 | Error | A union declaration has no instance field, auto-property, or field-like event | CS9373 |
 | TYPMOD009 | Error | A union declaration has no public non-partial constructor with one parameter | CS9374 |
@@ -226,18 +332,48 @@ Reflection, serializers, and unsafe code can still create an uninitialized insta
 | TYPMOD012 | Error | A union type has a union creation member | CS9385 |
 | TYPMOD013 | Error | A union type has a public `object` property named `Value` | CS9386 |
 | TYPMOD014 | Error | The types that contain a union declaration are partial | None |
-| TYPMOD015 | Error | A `Result` is not built by `default` or a parameterless construction | None |
-| TYPMOD016 | Error | The `Value` of a `Result` is not cast to a case type | None |
+| TYPMOD015 | Error | A union whose `default` holds no case, such as `Result` or a `[Union]` struct, is not built by `default` or a parameterless construction | None |
+| TYPMOD016 | Error | The `Value` of a `Result` or an `Option` is not cast to a case type | None |
 | TYPMOD017 | Warning | A `[MustUse]` value is not discarded by an expression statement | Rust `#[must_use]` |
-| TYPMOD018 | Error | A closed enum has a member for 0 | Closed enums |
-| TYPMOD019 | Error | A conversion to a closed enum comes from a constant of a member | Closed enums |
-| TYPMOD020 | Error | An operator that returns a closed enum produces a member from constants | Closed enums |
-| TYPMOD021 | Error, off by default | A switch over a closed type or a union `Value` names its cases and has no arm that accepts a case added later | None |
+| TYPMOD018 | Error | A closed enum has a member for 0 | Closed enums (C# 16) |
+| TYPMOD019 | Error | A conversion to a closed enum comes from a constant of a member | Closed enums (C# 16) |
+| TYPMOD020 | Error | An operator that returns a closed enum produces a member from constants | Closed enums (C# 16) |
+| TYPMOD021 | Off by default | A switch over a closed type or a union `Value` names its cases and has no arm that accepts a case added later | None |
 | TYPMOD022 | Error | No setting lowers the severity of a TypeModeling diagnostic or suppresses it | None |
-| TYPMOD023 | Error | A value object is a sealed partial record without a base type that declares no constructor, no `Value`, and no writable field, property, or indexer | None |
-| TYPMOD024 | Error | A value object is built with `new` only inside its own members; other code uses `Create`, a member of the record, or a `with` copy | None |
+| TYPMOD023 | Error | A value object is a `sealed partial class` or a `readonly partial struct` without a base type, inside `partial` types, that declares no constructor, no `Value`, and no writable field, property, or indexer | None |
+| TYPMOD024 | Error | A value object is built with `new` only inside its own members; other code uses `Parse` | None |
+| TYPMOD025 | Warning | A `switch` statement over a closed type whose `default` section only throws handles every case | CS8509 |
+| TYPMOD026 | Error | Before C# 15, a type pattern or an `is` type test does not apply to a union value itself, because C# 15 applies it to the `Value` | None |
+| TYPMOD027 | Warning | Before C# 15, a union is not matched with a `{ Value: p }` property pattern, which Roslyn 5.12 rejects | None |
+| TYPMOD028 | Warning | A switch expression over the `Value` of a union whose case type can be `null` handles `null` | CS8655 |
+| TYPMOD029 | Error | No value of a type that holds none, such as `Never`, is made by `null`, `default`, a cast, or a parameterless construction | None |
+| TYPMOD030 | Warning | A closed class, its subtypes, and the case types of a union have no writable field, property, or indexer | None |
+| TYPMOD031 | Warning | A `record` that is a case of a closed class or a union has no member that equality compares by reference | None |
+| TYPMOD032 | Error | A struct value object is not built by `default` or a parameterless construction | None |
+| TYPMOD040 | Error | A closed hierarchy is not cast to an interface that none of its types implements | CS0030 |
+| TYPMOD050 | Error | A `Result` or an `Option` whose type argument cannot be compared is not ordered | None |
+| TYPMOD055 | Error | A `[Comparable]` type has an order for each member and each case | None |
+| TYPMOD056 | Error | `[Quantity]` marks a value object whose underlying type is a number | None |
+| TYPMOD057 | Warning | An `[Equatable]` type has no member that equality compares by reference | None |
+| TYPMOD059 | Error | A nested `partial` case declaration in a closed class can take the closed class as its base type | None |
+| TYPMOD101 | Suppression | Removes CS8509 from a switch expression that handles every value of a closed type | CS8509 |
+| TYPMOD102 | Suppression | Removes CS8524 from a switch expression that handles every member of a closed enum | CS8524 |
+| TYPMOD103 | Suppression | Removes CS8846 from a switch expression whose arms without `when` handle every value of a closed type | CS8846 |
+| TYPMOD201 | Error | The checkout contains the analyzer and code fix projects | None |
+| TYPMOD202 | Error | The build does not stop the analyzer with `RunAnalyzers` or `RunAnalyzersDuringBuild` | None |
+| TYPMOD203 | Error | The analyzer is among the analyzers of the project | None |
+| TYPMOD204 | Error | Every C# project that the solution builds imports `TypeModeling.Analysis.props` | None |
+| TYPMOD205 | Error | The compiler is Roslyn 4.14 or later | None |
+| TYPMOD301 | Info | With C# 15, a `[Union]` struct that lists its cases with `Case` is written as a union declaration | Union declarations |
+| TYPMOD302 | Info | With C# 15, a match on the `Value` of a union is written as a match on the union | Union patterns |
+| TYPMOD303 | Info | With C# 15, a `[Closed]` abstract class is written with the `closed` modifier | `closed` modifier |
+| TYPMOD304 | Warning | A `[Union]` struct lists its cases with `partial void Case` instead of the deprecated partial constructors | None |
+| TYPMOD305 | Warning | A value object uses `[ValueObject]` instead of the deprecated `[ValueObject<T>]` record form | None |
+| TYPMOD306 | Info | With C# 15, a match on the `Value` of a union inside a case is written as one nested pattern | Union patterns |
+| TYPMOD307 | Info | With C# 15, a union built with `new` from a value of an interface case is written as the value | Union conversions |
+| TYPMOD325 | Info | With C# 9, an `[Equatable]` class that a positional record can replace is written as one | Positional records |
 
-The suppressions TYPMOD101, TYPMOD102, and TYPMOD103 remove CS8509, CS8524, and CS8846 from a switch expression that C# 15 judges exhaustive.
+TYPMOD101, TYPMOD102, and TYPMOD103 are suppressors: they remove the compiler's warning from a switch expression that C# 15 judges exhaustive, and report nothing themselves.
 
 ### Weakened diagnostics
 
@@ -249,11 +385,12 @@ It reports these settings:
 - `dotnet_diagnostic.<id>.severity` in an `.editorconfig` or a global config that lowers the diagnostic, for example to `none`, `silent`, `suggestion`, or `warning` for an error.
 - `dotnet_analyzer_diagnostic.severity` or `dotnet_analyzer_diagnostic.category-TypeModeling.severity` set to `none`, `silent`, or `suggestion`.
 - `NoWarn` or another compiler setting that suppresses or lowers a diagnostic.
-- A `#pragma warning disable` of a TypeModeling diagnostic, or a bare `#pragma warning disable`, without a `restore` in the same file.
-- An assembly-wide `SuppressMessage` of a TypeModeling diagnostic.
+- A `#pragma warning disable` of a TypeModeling diagnostic, or a bare `#pragma warning disable`, also when a `restore` closes it.
+- A `SuppressMessage` or `UnconditionalSuppressMessage` of a TypeModeling diagnostic, on the assembly, the module, a type, a member, or a parameter, also when `Scope` and `Target` narrow it.
 
-TYPMOD021 is off by default, so it is not guarded.
+TYPMOD021 is off by default, so it is not guarded, and a project that enables it may turn it off again in a scope.
 A `SuppressMessage` at assembly scope that names TYPMOD022 itself suppresses even this diagnostic, because the compiler applies it to every diagnostic.
+A narrower one that names TYPMOD022 is reported without a source location, outside the scope it would hide.
 
 ### Explicit cases
 
@@ -297,7 +434,35 @@ A switch expression arm with a `when` clause that is not the constant `true` is 
 A switch statement has no such compiler check, so a guarded catch-all label is rejected too.
 A protected position inside `not` or inside a list pattern, and a list pattern on a protected position, cannot be verified, so they are rejected whenever the switch branches on that position.
 Write such cases positively, outside `not` and list patterns.
-The diagnostic does not examine `is` expressions and `if` chains, and it recognizes a union only when the switch input is its `Value` expression itself.
+The diagnostic does not examine `is` expressions and `if` chains, and it recognizes a union only when the switch input is its `Value` expression itself or, with C# 15, the union value itself.
+
+## Migration
+
+Each rewrite from a library form to a language form, or from a deprecated form to the current one, is a diagnostic with a code fix.
+The Info diagnostics appear once the project's `LangVersion` has the language form, so raising `LangVersion` shows what can be rewritten.
+The Warning diagnostics report the forms that are deprecated from 0.6.0 and will be removed in the next minor version, and their rewrites keep the language version.
+
+| ID | From | Before | After |
+|---|---|---|---|
+| TYPMOD304 | C# 7.3 | `[Union]` with `public partial Pet(Cat value);` | `partial void Case(Cat value);` |
+| TYPMOD305 | C# 7.3 | `[ValueObject<Guid>] public sealed partial record OrderId` with a private `Parse` that returns a `Guid` | `[ValueObject] public sealed partial class OrderId` with a public `Parse` that returns an `OrderId`; calls of `Create` become calls of `Parse` |
+| TYPMOD325 | C# 9 | `[Equatable] public sealed partial class Line` with get-only properties and a constructor | `public sealed record Line(string Code, int Quantity);`; `line.WithQuantity(2)` becomes `line with { Quantity = 2 }` |
+| TYPMOD301 | C# 15 | `[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }` | `public partial union Pet(Cat, Dog);` |
+| TYPMOD302 | C# 15 | `pet.Value switch { Cat cat => ... }` | `pet switch { Cat cat => ... }` |
+| TYPMOD306 | C# 15 | `outcome.Value switch { Adopted adopted => adopted.Pet.Value switch { Cat cat => ..., Dog dog => ... }, Error error => ... }` | `outcome switch { Adopted(Cat cat) => ..., Adopted(Dog dog) => ..., Error error => ... }` |
+| TYPMOD307 | C# 15 | `new Pet(animal)` | `animal` |
+| TYPMOD303 | C# 15 | `[Closed] public abstract record Shape` | `public closed record Shape` |
+
+`dotnet format` applies every fix of a diagnostic across the solution, for example after raising `LangVersion` to 15:
+
+```sh
+dotnet format analyzers App.slnx --diagnostics TYPMOD306 --severity info
+dotnet format analyzers App.slnx --diagnostics TYPMOD301 TYPMOD302 TYPMOD303 TYPMOD307 --severity info
+```
+
+Run TYPMOD306 alone and first. TYPMOD302 reports the same outer `.Value` and only removes it, so a TYPMOD302 fix applied first leaves no layer for TYPMOD306 to flatten. With both IDs in one command, `dotnet format` also fails to apply the TYPMOD306 fix and prints `Unable to fix TYPMOD306`.
+
+The closed enums planned for C# 16 have no rewrite yet, and the `[Closed]` form of an enum stays.
 
 ## Consumer checks
 
@@ -326,44 +491,58 @@ The loader reads the `ProjectReference` items that each project file declares an
 A reference through a property that a `Directory.Build.props` sets, such as the `$(TypeModelingProjectPath)` in a project that contract-generator emits, is therefore part of the closure.
 The loader rejects a property with an empty value and an expression that is not a plain property, because the closure would miss a project.
 
+The loader throws `InvalidOperationException` when restore, build, MSBuild evaluation, or type loading fails, when two projects share an `AssemblyName`, and when the loaded projects differ from the declared closure.
+`RepoProjectPaths` throws it when git is not on `PATH` or `git ls-files` fails.
+The test cannot recover from these and cannot check without the closure, so they are thrown with the tool output in the message and are not returned as values.
+The loader throws `TimeoutException` when restore or build takes longer than 30 minutes or an MSBuild evaluation longer than 1 minute, after it stops the process tree of `dotnet`.
+
 The loader builds the solution into a new directory under the temporary directory of the system and loads the assemblies from it.
 The loaded assemblies may read their dependencies from that directory until the process exits, so the directory is deleted when the process exits.
 A directory that a killed process left behind is deleted by the next load in any process.
 
 ## Dependencies
 
-The runtime `src/TypeModeling/` and `src/TypeModeling.Testing/` depend on no other library.
+The runtime `src/TypeModeling/` depends on no other library on `net10.0` and `net11.0`.
+On `netstandard2.0` it depends on `System.Text.Json`, `System.Threading.Tasks.Extensions`, `Microsoft.Bcl.AsyncInterfaces`, and `Microsoft.Bcl.HashCode`, which add the BCL types that `netstandard2.0` lacks.
+`src/TypeModeling.Testing/` references only `src/TypeModeling.Testing.Host/` of this repository, the only project that reads environment variables (`PATH` and `DOTNET_HOST_PATH`, to find the `git` and `dotnet` it starts).
 
 ## Architecture standard
 
 The architecture standard is at `/home/nixos/environment/architecture-standard`.
 Conformance is always judged against the current text of the standard.
-Application follows the four rules of application and the usage procedure in the standard's README.
+Application follows the section 適用のしかた (how to apply) in the standard's README.
 The current contracts and reader-facing documents start at this README.
 
 ### System properties (architecture-standard vocabulary)
 
 The values use the vocabulary of the standard's README.
 
-- 利用者: 不特定
+- 利用者: 不特定多数
 - 権限の差: なし
-- 成果物の流通: 主体の外へ配る
-- 到達範囲: 同じ計算機
+- UI: なし
+- 配布: する
+- アクセス元: 同じマシン
 - 呼び出し元: 同じプロセスだけ
 - 永続データ: なし
-- 保持の義務: なし
+- 保存義務: なし
 - 個人情報: なし
 - 法令や契約の要求: なし
-- 外の利用側: いる
+- 外部の利用者: いる
+- 可用性の合意: なし
+- 同時更新: なし
 - 寿命: 継続する
+- AI モデル: なし
+- 金額: 扱わない
+- 在庫: 扱わない
 
-TypeModeling is a library without a process of its own; it runs inside the consumer's process and is distributed as release tags of this public repository.
+TypeModeling is a library and a set of analyzers without a process of their own; they run inside the consumer's process and compiler, and are distributed as release tags of this public repository.
+Having no process and no UI of its own, TypeModeling has no value for 実行形態, 計画停止, テナント, ロケール, and 正本の所在; its diagnostics are shown by the consumer's compiler and IDE.
+The temporary directories of the closure loader belong to the process that made them, and the cleanup of directories left by killed processes is not counted as a concurrent update of shared state.
 
-### Deviations from the defaults
+## Security
 
-Each entry was written by an agent without the owner's confirmation and is a proposal.
-
-- Test method naming: the default limits the naming suppression to test entry methods. Instead, each test project suppresses CA1707 as a whole, and the names of non-entry test methods are checked in review. Reason: neither this repository nor its dependencies provide a suppressor that selects test entry methods. Revisit when the TypeModeling analyzers provide one.
+Report a vulnerability privately with **Report a vulnerability** on the **Security** tab of this repository (GitHub private vulnerability reporting), not in a public issue.
+The [security policy](https://github.com/YukiIto1999/.github/blob/main/SECURITY.md) of the owner's public repositories states the supported versions and the times for acknowledgement, fix, and disclosure.
 
 ## License
 

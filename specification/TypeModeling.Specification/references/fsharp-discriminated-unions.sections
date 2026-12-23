@@ -1,0 +1,15 @@
+# F# の判別共用体 の節の一覧。specification/refresh-references.cs が書き、手で書き換えない
+# location: https://github.com/dotnet/docs/blob/8cea5d1f841b33bd33929aa21af49a21c508eaf0/docs/fsharp/language-reference/discriminated-unions.md
+# revision: 8cea5d1f841b33bd33929aa21af49a21c508eaf0
+discriminated-unions	Discriminated Unions
+syntax	Syntax
+remarks	Remarks
+unwrapping-discriminated-unions	Unwrapping Discriminated Unions
+struct-discriminated-unions	Struct Discriminated Unions
+using-discriminated-unions-instead-of-object-hierarchies	Using Discriminated Unions Instead of Object Hierarchies
+using-discriminated-unions-for-tree-data-structures	Using Discriminated Unions for Tree Data Structures
+mutually-recursive-discriminated-unions	Mutually Recursive Discriminated Unions
+members	Members
+is-properties-on-cases	.Is* properties on cases
+common-attributes	Common attributes
+see-also	See also

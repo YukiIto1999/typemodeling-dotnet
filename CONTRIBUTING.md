@@ -32,7 +32,7 @@ devenv が .NET SDK と検証入口を管理する。
 ## コミット
 
 commit の件名は `型: 要約` の一行で書き、型はブランチの prefix に揃え、本文は付けない。
-要約の書き方は、[README](./README.ja.md#アーキテクチャの標準) が宣言する architecture-standard の `principles/documentation/commit-purpose.md` と `principles/documentation/sentence-endings.md` に従う。
+要約の書き方は、[README](./README.ja.md#アーキテクチャの標準) が宣言する architecture-standard の `means/git.md` の「コミットの件名には、変更の対象と、そこで成り立つ結果を書く」と `principles/documentation/sentence-endings.md` に従う。
 一つのコミットには一つの関心だけを含め、無関係な変更は分ける。
 `Co-authored-by` のような自動生成の痕跡は残さず、`commit-msg` フックがそれを拒否する。
 
@@ -55,15 +55,24 @@ ignore file はこの repository のものを明示し、別 repository の無�
 | ------------------------ | ------------ | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `verify`                 | 作業中の確認 | 触れた性質が build と in-process のテストに収まるとき | analyzer の警告をエラー扱いにした build(S3776 の認知的複雑度 15 を含む)、TypeModeling.Tests、TypeModeling.Analyzers.Tests                                                 |
 | `verify-push`            | 受入         | 送る候補(`develop` への統合、リリース)に一度       | `verify`、TypeModeling.Testing.Tests の全件(自リポジトリへの検査の適用を含む)、TypeModeling.Analysis.Tests(利用側を模した repository の build で、props の取り込みと診断を弱める設定の拒否を確かめる)、`packages.lock.json` を変えた候補での `scan-dependencies` |
-| `scan-dependencies`      | 受入         | 依存を変えた候補(`verify-push` が走らせる)とリリースの前 | `packages.lock.json` の依存と OSV の既知脆弱性の照合                                                                                                                          |
+| `scan-dependencies [commit]` | 受入     | 依存を変えた候補(`verify-push` が走らせる)とリリースの前 | `packages.lock.json` の依存と OSV の既知脆弱性の照合。lock file は渡した commit(既定は `HEAD`、`verify-push` は送る候補)の木から読み、作業木を読まない。実行の初めに OSV の NuGet のデータベースを一つの版へ解決してその写しだけを読み、最後の行に終了状態と照合した版(generation と sha256)を書く |
+| `check-contract-changes [次の版]` | 受入 | リリースの前                              | 前回のリリースタグとの公開の契約の照合。TypeModeling と TypeModeling.Testing の公開 API を TFM ごとに ApiCompat のアセンブリの検証で比べ、AnalyzerReleases の出荷した節の書換えと公開した診断 ID の欠落を拒み、AnalyzerReleases に載らない抑止(TYPMOD101〜103)と build の診断(TYPMOD2xx)の ID の削除と、抑止する診断か MSBuild の task(Error か Warning)の変更を破壊に数え、破壊があるのに次の版の上げ方(1.0 未満は minor、以後は major)が足りなければ失敗する |
 | `mutation-changed-lines` | 分析         | 作業の終わりに一度                                 | 統合先との分岐点から変更した行の mutation                                                                                                                                  |
-| `mutation-full <問い>`   | 分析         | 全量で答える問いがあるときだけ                     | 三つの source project 全量の mutation と、未検出 mutant の記録                                                                                                              |
+| `mutation-full <問い>`   | 分析         | 全量で答える問いがあるときだけ                     | 四つの source project 全量の mutation と、未検出 mutant の記録                                                                                                              |
 
 受入は `verify-push` が決める。
 受入は送る内容と同じ状態で走らせ、同じ内容で繰り返さない。
-`verify-push` は送る候補(HEAD の commit)を `.devenv/state/accept/typemodeling-dotnet` の専用の worktree に取り出し、その木の devenv で候補自身の受入の定義を走らせる。作業木の未コミットの変更や未追跡 file は受入に混ざらない。
-受入の本体は、開始時と終了時に index・作業ツリー・未追跡 file(無視した file は数えない)に差分が無く、HEAD の tree が開始時と同じことを確かめ、外れたら受入を不成立にする。
+`verify-push` は、index・作業ツリー・未追跡 file(無視した file は数えない)が送る候補(HEAD の commit)と同じときだけ走り、その木の devenv で候補自身の受入の定義を走らせる。
+開発機では `heavy-run accept` が受入を自分の scope(メモリの上限つき)に置き、作業木の兄弟の一時の worktree に取り出して走らせ、同じ内容の合格を再利用する。
+`verify-push` は自分で `heavy-run` を呼ぶので、外から `heavy-run` で包まない。
+`heavy-run` の無い環境では、その作業木で走らせる。
+受入の本体は、開始時と終了時に受入の木に差分が無く、HEAD の tree が `verify-push` が受け入れた候補の tree と同じことを確かめ、外れたら受入を不成立にする。
+`scan-dependencies` は版を固定しない OSV のデータベースを読むので、`verify-push` は合格を再利用する受入の外で毎回走らせる。
 commit は、その単位が触れた性質の検査が通った内容で作り、commit ごとに `verify-push` を待たない。
+公開 API の追加と削除は、PublicApiAnalyzers が `src/<project>/PublicAPI.Unshipped.txt` に記録を求め、レビューで人が判断する。
+意図した公開 API の破壊は、`check-contract-changes --accept-breaking` が書き出す `src/<project>/CompatibilitySuppressions.<TFM>.xml` を同じ変更に含める。
+抑制は比べた版の名前を持つので、次のリリースの後は不要な抑制として照合が落ち、消すことになる。
+診断を出す条件の変更は記録に現れないので、リリースの前に人が判断して版の上げ方を決める。
 依存の既知脆弱性は `scan-dependencies` だけで判定し、NuGet の audit は使わない。
 package を足すか版を変えたときは、`dotnet restore` が書き換えた `packages.lock.json` を同じ commit に含める。
 受入は `--locked-mode` で restore し、食い違う lock file を受け入れない。
@@ -81,7 +90,7 @@ lock file を commit していない版も、restore が書き出す解決の結
 これらを変えたときは、その差分を判定器の変更として挙げ、出所を添えて報告する。
 
 分析は受入と別の走行で、受入より低い優先度で走らせる。
-入口は mutation を `nice -n 19` で起動し、開発機では利用者の環境の低優先度の枠で入口を起動する。
+入口は、開発機では mutation を `heavy-run analysis` の scope(空いた CPU だけを使う枠)で起動し、`heavy-run` の無い環境では `nice -n 19` で起動する。
 分析の未完了と結果で commit、push、merge、release を止めない。
 比較の基点は、upstream を持つ枝では upstream との分岐点とし、持たない枝では `origin/develop` との分岐点とする。
 基点や差分を取れない実行は、失敗とする。
@@ -120,6 +129,7 @@ README は英語版を正本とし、日本語版を同じ変更で正本に合�
 1. `develop` の該当コミットが `verify-push` を通したことを確かめ、そのコミットで通していなければ通す。
    既存の mutation 分析に未解決の製品の欠陥がある場合は修正し、分析の未実行や未検出数を release の承認条件にしない。
    続けて `devenv shell -- scan-dependencies` で、lock file を変えていなくても公開後に増えた既知脆弱性を照合する。
+   `devenv shell -- check-contract-changes X.Y.Z` で、前回のリリースタグとの公開の契約と版の上げ方を照合する。
 2. `CHANGELOG.md` に、セマンティックバージョニングに従う該当バージョンの節を追記する。
 3. `chore: X.Y.Z のリリース準備` でコミットし、`develop` へマージする。
 4. `main` を該当コミットへ進め、`vX.Y.Z` タグを付ける。

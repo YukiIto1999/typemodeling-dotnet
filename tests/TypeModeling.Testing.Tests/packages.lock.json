@@ -144,7 +144,19 @@
       "typemodeling": {
         "type": "Project"
       },
+      "typemodeling.specification": {
+        "type": "Project",
+        "dependencies": {
+          "TypeModeling": "[1.0.0, )"
+        }
+      },
       "typemodeling.testing": {
+        "type": "Project",
+        "dependencies": {
+          "TypeModeling.Testing.Host": "[1.0.0, )"
+        }
+      },
+      "typemodeling.testing.host": {
         "type": "Project"
       }
     }

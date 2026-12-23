@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    corpus の case を netstandard2.0 の利用者として compile するための参照を出力に集める。
+    netstandard2.0 の library として TypeModeling を参照し、TypeModeling の netstandard2.0 の build と、その依存の package の netstandard2.0 の assembly を出力に写す。
+    corpus の host がこの出力を case の参照に使う
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <!-- source は無い。netstandard2.0 の既定の C# 7.3 では repository の既定の Nullable を受け付けない -->
+    <LangVersion>13</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../src/TypeModeling/TypeModeling.csproj" />
+  </ItemGroup>
+
+</Project>

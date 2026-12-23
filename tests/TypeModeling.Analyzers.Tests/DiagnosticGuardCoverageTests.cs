@@ -3,12 +3,22 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Analyzers.Diagnostics.CaseShape;
 using TypeModeling.Analyzers.Diagnostics.ClosedEnum;
 using TypeModeling.Analyzers.Diagnostics.ClosedType;
+using TypeModeling.Analyzers.Diagnostics.Derivation;
+using TypeModeling.Analyzers.Diagnostics.ExhaustiveStatement;
 using TypeModeling.Analyzers.Diagnostics.ExplicitCase;
 using TypeModeling.Analyzers.Diagnostics.Guard;
+using TypeModeling.Analyzers.Diagnostics.Migration;
 using TypeModeling.Analyzers.Diagnostics.MustUse;
+using TypeModeling.Analyzers.Diagnostics.NestedCase;
+using TypeModeling.Analyzers.Diagnostics.Ordering;
 using TypeModeling.Analyzers.Diagnostics.ResultUsage;
+using TypeModeling.Analyzers.Diagnostics.UninitializedUnion;
+using TypeModeling.Analyzers.Diagnostics.UninhabitedValue;
+using TypeModeling.Analyzers.Diagnostics.UnionNull;
+using TypeModeling.Analyzers.Diagnostics.UnionPattern;
 using TypeModeling.Analyzers.Diagnostics.UnionType;
 using TypeModeling.Analyzers.Diagnostics.UnreachableArm;
 using TypeModeling.Analyzers.Diagnostics.ValueObject;
@@ -45,16 +55,35 @@ public sealed class DiagnosticGuardCoverageTests
     {
         DiagnosticAnalyzer[] analyzers =
         [
+            new CaseShapeAnalyzer(),
+            new ClosedClassInterfaceConversionAnalyzer(),
+            new ClosedClassMigrationAnalyzer(),
             new ClosedEnumAnalyzer(),
             new ClosedTypeDeclarationAnalyzer(),
+            new DerivationAnalyzer(),
             new DiagnosticGuardAnalyzer(),
+            new EquatableClassAnalyzer(),
+            new ExhaustiveStatementAnalyzer(),
             new ExplicitCaseAnalyzer(),
+            new IncomparableOrderingAnalyzer(),
             new MustUseAnalyzer(),
+            new NestedCaseAnalyzer(),
+            new QuantityAnalyzer(),
             new ResultUsageAnalyzer(),
+            new UninitializedUnionAnalyzer(),
+            new UninhabitedValueAnalyzer(),
+            new UnionNullAnalyzer(),
+            new UnionPatternAnalyzer(),
             new UnionTypeAnalyzer(),
+            new UnionDeclarationMigratableAnalyzer(),
+            new UnionInterfaceConversionAnalyzer(),
+            new UnionPartialConstructorFormAnalyzer(),
+            new UnionMatchingMigrationAnalyzer(),
             new UnreachableArmAnalyzer(),
             new ValueObjectConstructionAnalyzer(),
+            new ValueObjectRecordFormAnalyzer(),
             new ValueObjectShapeAnalyzer(),
+            new ValueObjectStructDefaultAnalyzer(),
         ];
         var published = analyzers
             .SelectMany(analyzer => analyzer.SupportedDiagnostics.Select(rule => rule.Id))

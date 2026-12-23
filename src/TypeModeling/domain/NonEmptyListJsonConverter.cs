@@ -1,0 +1,62 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace TypeModeling.Domain;
+
+/// <summary>空でない並びを JSON の配列で読み書きする converter の factory</summary>
+/// <remarks>NonEmptyList が属性で指す。System.Text.Json の source generator が生成 code から構築できるよう公開する</remarks>
+public sealed class NonEmptyListJsonConverterFactory : JsonConverterFactory
+{
+    /// <summary>空でない並びの型かの判定</summary>
+    /// <param name="typeToConvert">変換を求められた型</param>
+    /// <returns>NonEmptyList の構築型なら true</returns>
+    public override bool CanConvert(Type typeToConvert) =>
+        typeToConvert.IsGenericType && typeToConvert.GetGenericTypeDefinition() == typeof(NonEmptyList<>);
+
+    /// <summary>要素の型に合わせた converter の構築</summary>
+    /// <param name="typeToConvert">NonEmptyList の構築型</param>
+    /// <param name="options">JSON serializer 設定</param>
+    /// <returns>その要素の型の空でない並びの converter</returns>
+    public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options) =>
+        (JsonConverter)Activator.CreateInstance(
+            typeof(NonEmptyListJsonConverter<>).MakeGenericType(typeToConvert.GetGenericArguments()[0]))!;
+}
+
+/// <summary>空でない並びを JSON の配列で読み書きする converter</summary>
+/// <remarks>要素は要素の型の設定で読み書きし、空の配列と配列でない値は JsonException にする</remarks>
+/// <typeparam name="T">要素の型</typeparam>
+internal sealed class NonEmptyListJsonConverter<T> : JsonConverter<NonEmptyList<T>>
+{
+    /// <summary>JSON の配列からの読み込み</summary>
+    /// <param name="reader">配列の先頭にある reader</param>
+    /// <param name="typeToConvert">読む型</param>
+    /// <param name="options">JSON serializer 設定</param>
+    /// <returns>配列の要素を並べた空でない並び</returns>
+    /// <exception cref="JsonException">配列でない値か空の配列</exception>
+    public override NonEmptyList<T> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType != JsonTokenType.StartArray)
+            throw new JsonException("空でない並びは JSON の配列で書く。");
+
+        var items = new List<T>();
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+            items.Add(JsonSerializer.Deserialize<T>(ref reader, options)!);
+
+        return items.Count == 0
+            ? throw new JsonException("空の配列は空でない並びにならない。")
+            : new NonEmptyList<T>([.. items]);
+    }
+
+    /// <summary>JSON の配列への書き出し</summary>
+    /// <param name="writer">書き出し先</param>
+    /// <param name="value">書き出す並び</param>
+    /// <param name="options">JSON serializer 設定</param>
+    public override void Write(Utf8JsonWriter writer, NonEmptyList<T> value, JsonSerializerOptions options)
+    {
+        writer.WriteStartArray();
+        for (var index = 0; index < value.Count; index++)
+            JsonSerializer.Serialize(writer, value[index], options);
+
+        writer.WriteEndArray();
+    }
+}

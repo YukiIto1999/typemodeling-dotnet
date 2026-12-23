@@ -1,5 +1,6 @@
 using CsCheck;
 using TypeModeling.Domain;
+using TypeModeling.Specification;
 using TUnit.Core;
 
 namespace TypeModeling.Tests;
@@ -9,6 +10,7 @@ public sealed class NonEmptyListLaws
 {
     /// <summary>先頭と残りからの構築と、要素の順序の保持</summary>
     [Test]
+    [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.Construction))]
     public void Create_keeps_the_head_first_and_the_tail_in_order()
     {
         Gen.Int.Select(Gen.Int.Array[0, 5]).Sample((head, tail) =>
@@ -18,8 +20,38 @@ public sealed class NonEmptyListLaws
         });
     }
 
+    /// <summary>先頭と末尾の要素と、先頭を除く残りの要素の取得</summary>
+    [Test]
+    [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.Declaration))]
+    public void Head_Last_and_Tail_return_both_ends_and_the_rest()
+    {
+        Gen.Int.Select(Gen.Int.Array[0, 5]).Sample((head, tail) =>
+        {
+            var list = NonEmptyList.Create(head, tail);
+            var rest = list.Tail;
+            return list.Head == head && list.Last == (tail.Length == 0 ? head : tail[^1]) &&
+                   rest.Count == tail.Length && rest.SequenceEqual(tail) &&
+                   Enumerable.Range(0, rest.Count).All(index => rest[index] == tail[index]);
+        });
+        _ = Expect.Throws<ArgumentOutOfRangeException>(() => NonEmptyList.Create(1, 2).Tail[1]);
+        _ = Expect.Throws<ArgumentOutOfRangeException>(() => NonEmptyList.Create(1, 2).Tail[-1]);
+    }
+
+    /// <summary>先頭の要素と残りの要素への分解</summary>
+    [Test]
+    [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.Deconstruction))]
+    public void Deconstruct_binds_the_head_and_the_rest()
+    {
+        Gen.Int.Select(Gen.Int.Array[0, 5]).Sample((head, tail) =>
+        {
+            var (first, rest) = NonEmptyList.Create(head, tail);
+            return first == head && rest.SequenceEqual(tail);
+        });
+    }
+
     /// <summary>空の並びの拒否と、空でない並びの受理</summary>
     [Test]
+    [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.FromSequence))]
     public void FromSequence_rejects_only_the_empty_sequence()
     {
         Gen.Int.Array[0, 5].Sample(items =>
@@ -30,6 +62,7 @@ public sealed class NonEmptyListLaws
 
     /// <summary>同じ要素を同じ順に持つ並びの等価とハッシュ値の一致</summary>
     [Test]
+    [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.Equality))]
     public void Lists_with_the_same_items_are_equal_and_hash_alike()
     {
         Gen.Int.Select(Gen.Int.Array[0, 5]).Sample((head, tail) =>
@@ -42,6 +75,7 @@ public sealed class NonEmptyListLaws
 
     /// <summary>要素の違う並びと null との非等価</summary>
     [Test]
+    [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.Equality))]
     public void Lists_with_other_items_or_null_are_not_equal()
     {
         Gen.Int.Select(Gen.Int.Array[0, 5]).Sample((head, tail) =>

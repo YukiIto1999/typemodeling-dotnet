@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace TypeModeling.Analyzers.Exhaustiveness;
 
@@ -22,6 +23,10 @@ internal sealed class TypeText(SemanticModel model, int position)
     /// <param name="symbol">参照の可否を調べる symbol</param>
     /// <returns>switch の位置から参照できる場合に true</returns>
     internal bool IsAccessible(ISymbol symbol) => model.IsAccessible(position, symbol);
+
+    /// <summary>switch の位置の言語が list pattern を持つか</summary>
+    internal bool HasListPatterns =>
+        model.SyntaxTree.Options is CSharpParseOptions { LanguageVersion: >= LanguageVersion.CSharp11 };
 
     /// <summary>型 pattern に書く型の名前</summary>
     /// <param name="type">名前にする型</param>

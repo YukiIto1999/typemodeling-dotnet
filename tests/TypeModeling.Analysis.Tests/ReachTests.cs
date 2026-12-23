@@ -1,12 +1,14 @@
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Specification;
 
 namespace TypeModeling.Analysis.Tests;
 
 /// <summary>props の取り込みが届かない project を、solution の build で TYPMOD204 として失敗させること</summary>
 /// <remarks>旧 inventory が検出していた、analyzer の届かない project に当たる。実行時の test には戻さず build の失敗で塞ぐ</remarks>
 [NotInParallel]
+[Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.SolutionCoverage))]
 public sealed class ReachTests
 {
     /// <summary>SDK の props より前に ImportDirectoryBuildProps を false にして、取り込みを外した project</summary>

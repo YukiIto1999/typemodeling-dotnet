@@ -1,12 +1,14 @@
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Specification;
 
 namespace TypeModeling.Analysis.Tests;
 
 /// <summary>取り込んだ analyzer を外す記述が build を失敗させること</summary>
 /// <remarks>旧 AnalyzerAttachmentMutationTests、AnalyzerAttachmentConditionalImportTests、AnalyzerAttachmentUnresolvedImportTests、AnalyzerAttachmentBuildDimensionTests の性質に当たる</remarks>
 [NotInParallel]
+[Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.AnalyzerAttachment))]
 public sealed class AnalyzerRemovalTests
 {
     /// <summary>外す記述の本体。DisableTypeModelingAnalyzer が真のときだけ ProjectReference を外す</summary>

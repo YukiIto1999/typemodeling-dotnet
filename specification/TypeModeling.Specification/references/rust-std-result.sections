@@ -1,0 +1,68 @@
+# Rust の core の Result の節の一覧。specification/refresh-references.cs が書き、手で書き換えない
+# location: https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html
+# revision: 1.100.1
+variant.Ok	Ok
+variant.Err	Err
+method.is_ok	is_ok (impl Result<T, E>)
+method.is_ok_and	is_ok_and (impl Result<T, E>)
+method.is_err	is_err (impl Result<T, E>)
+method.is_err_and	is_err_and (impl Result<T, E>)
+method.ok	ok (impl Result<T, E>)
+method.err	err (impl Result<T, E>)
+method.as_ref	as_ref (impl Result<T, E>)
+method.as_mut	as_mut (impl Result<T, E>)
+method.map	map (impl Result<T, E>)
+method.map_or	map_or (impl Result<T, E>)
+method.map_or_else	map_or_else (impl Result<T, E>)
+method.map_or_default	map_or_default (impl Result<T, E>)
+method.map_err	map_err (impl Result<T, E>)
+method.inspect	inspect (impl Result<T, E>)
+method.inspect_err	inspect_err (impl Result<T, E>)
+method.as_deref	as_deref (impl Result<T, E>)
+method.as_deref_mut	as_deref_mut (impl Result<T, E>)
+method.iter	iter (impl Result<T, E>)
+method.iter_mut	iter_mut (impl Result<T, E>)
+method.expect	expect (impl Result<T, E>)
+method.unwrap	unwrap (impl Result<T, E>)
+method.unwrap_or_default	unwrap_or_default (impl Result<T, E>)
+method.expect_err	expect_err (impl Result<T, E>)
+method.unwrap_err	unwrap_err (impl Result<T, E>)
+method.into_ok	into_ok (impl Result<T, E>) [unstable]
+method.into_err	into_err (impl Result<T, E>) [unstable]
+method.and	and (impl Result<T, E>)
+method.and_then	and_then (impl Result<T, E>)
+method.or	or (impl Result<T, E>)
+method.or_else	or_else (impl Result<T, E>)
+method.unwrap_or	unwrap_or (impl Result<T, E>)
+method.unwrap_or_else	unwrap_or_else (impl Result<T, E>)
+method.unwrap_unchecked	unwrap_unchecked (impl Result<T, E>)
+method.unwrap_err_unchecked	unwrap_err_unchecked (impl Result<T, E>)
+method.copied	copied (impl Result<&T, E>)
+method.cloned	cloned (impl Result<&T, E>)
+method.copied-1	copied (impl Result<&mut T, E>)
+method.cloned-1	cloned (impl Result<&mut T, E>)
+method.transpose	transpose (impl Result<Option<T>, E>)
+method.flatten	flatten (impl Result<Result<T, E>, E>)
+impl-Clone-for-Result%3CT,+E%3E	impl Clone for Result<T, E>
+impl-CloneFromCell-for-Result%3CT,+E%3E	impl CloneFromCell for Result<T, E> [unstable]
+impl-Copy-for-Result%3CT,+E%3E	impl Copy for Result<T, E>
+impl-Debug-for-Result%3CT,+E%3E	impl Debug for Result<T, E>
+impl-Eq-for-Result%3CT,+E%3E	impl Eq for Result<T, E>
+impl-FromIterator%3CResult%3CT,+E%3E%3E-for-Result%3CV,+E%3E	impl FromIterator<Result<T, E>> for Result<V, E>
+impl-FromResidual%3CResult%3C!,+E%3E%3E-for-Result%3CT,+F%3E	impl FromResidual<Result<!, E>> for Result<T, F> [unstable]
+impl-FromResidual%3CResult%3C!,+E%3E%3E-for-Poll%3CResult%3CT,+F%3E%3E	impl FromResidual<Result<!, E>> for Poll<Result<T, F>> [unstable]
+impl-FromResidual%3CResult%3C!,+E%3E%3E-for-Poll%3COption%3CResult%3CT,+F%3E%3E%3E	impl FromResidual<Result<!, E>> for Poll<Option<Result<T, F>>> [unstable]
+impl-FromResidual%3CYeet%3CE%3E%3E-for-Result%3CT,+F%3E	impl FromResidual<Yeet<E>> for Result<T, F> [unstable]
+impl-Hash-for-Result%3CT,+E%3E	impl Hash for Result<T, E>
+impl-IntoIterator-for-Result%3CT,+E%3E	impl IntoIterator for Result<T, E>
+impl-IntoIterator-for-%26Result%3CT,+E%3E	impl IntoIterator for &Result<T, E>
+impl-IntoIterator-for-%26mut+Result%3CT,+E%3E	impl IntoIterator for &mut Result<T, E>
+impl-Ord-for-Result%3CT,+E%3E	impl Ord for Result<T, E>
+impl-PartialEq-for-Result%3CT,+E%3E	impl PartialEq for Result<T, E>
+impl-PartialOrd-for-Result%3CT,+E%3E	impl PartialOrd for Result<T, E>
+impl-Product%3CResult%3CU,+E%3E%3E-for-Result%3CT,+E%3E	impl Product<Result<U, E>> for Result<T, E>
+impl-Residual%3CT%3E-for-Result%3C!,+E%3E	impl Residual<T> for Result<!, E> [unstable]
+impl-StructuralPartialEq-for-Result%3CT,+E%3E	impl StructuralPartialEq for Result<T, E>
+impl-Sum%3CResult%3CU,+E%3E%3E-for-Result%3CT,+E%3E	impl Sum<Result<U, E>> for Result<T, E>
+impl-Try-for-Result%3CT,+E%3E	impl Try for Result<T, E> [unstable]
+impl-UseCloned-for-Result%3CT,+E%3E	impl UseCloned for Result<T, E> [unstable]

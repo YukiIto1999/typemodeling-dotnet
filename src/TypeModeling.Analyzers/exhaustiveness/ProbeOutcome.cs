@@ -9,11 +9,13 @@ namespace TypeModeling.Analyzers.Exhaustiveness;
 /// <summary>arm を足した switch 式に compiler が出した診断</summary>
 /// <param name="Probe">arm を足した試験の switch 式</param>
 /// <param name="Diagnostics">試験の switch 式の範囲の診断</param>
-/// <param name="FillerCount">元の arm より前に足した arm の数</param>
+/// <param name="LeadingCount">元の arm より前に足した arm の数</param>
+/// <param name="TrailingCount">元の arm より後に足した arm の数</param>
 internal sealed record ProbeOutcome(
     SwitchExpressionSyntax Probe,
     ImmutableArray<Diagnostic> Diagnostics,
-    int FillerCount)
+    int LeadingCount,
+    int TrailingCount)
 {
     /// <summary>網羅していない switch 式の compiler 診断の ID</summary>
     internal static ImmutableHashSet<string> NotExhaustiveIds { get; } =
@@ -22,21 +24,38 @@ internal sealed record ProbeOutcome(
     /// <summary>到達できない arm の compiler 診断の ID</summary>
     private const string UnreachableArmId = "CS8510";
 
+    /// <summary>null を扱わない switch 式の compiler 診断の ID</summary>
+    private const string NullUnhandledId = "CS8655";
+
     /// <summary>試験の switch 式が網羅しているかの判定</summary>
     /// <remarks>足した arm が compile できない場合、compiler は網羅を判定しないことがあるので網羅とみなさない</remarks>
-    internal bool IsExhaustive => !Diagnostics.Any(diagnostic =>
-        (NotExhaustiveIds.Contains(diagnostic.Id) && diagnostic.Location.SourceSpan.Start == Probe.SwitchKeyword.SpanStart) ||
-        IsFillerError(diagnostic));
+    internal bool IsExhaustive => !Diagnostics.Any(diagnostic => IsNotExhaustive(diagnostic) || IsFillerError(diagnostic));
+
+    /// <summary>足した arm が compile でき、それでも compiler が網羅でないと判定したか</summary>
+    /// <remarks>足した arm が compile できない試験は網羅を判定しないので、値を残すとはみなさない</remarks>
+    internal bool MissesValues => Diagnostics.Any(IsNotExhaustive) && !Diagnostics.Any(IsFillerError);
+
+    /// <summary>足した arm が compile でき、null の他の値を扱い、null だけを残したか</summary>
+    /// <remarks>nullable の警告を出さない文脈では compiler が null の扱いを調べないので、残したとはみなさない</remarks>
+    internal bool LeavesNull =>
+        Diagnostics.Any(diagnostic => diagnostic.Id == NullUnhandledId && diagnostic.Location.SourceSpan.Start == Probe.SwitchKeyword.SpanStart) &&
+        !Diagnostics.Any(IsFillerError);
 
     /// <summary>元の arm の位置ごとの到達の可否</summary>
     /// <param name="originalArmIndex">元の switch 式での arm の位置</param>
     /// <returns>試験で到達できないと判定された場合に true</returns>
     internal bool IsUnreachable(int originalArmIndex)
     {
-        var pattern = Probe.Arms[FillerCount + originalArmIndex].Pattern;
+        var pattern = Probe.Arms[LeadingCount + originalArmIndex].Pattern;
         return Diagnostics.Any(diagnostic =>
             diagnostic.Id == UnreachableArmId && pattern.Span.Contains(diagnostic.Location.SourceSpan));
     }
+
+    /// <summary>試験の switch 式が網羅でないことの compiler の診断かの判定</summary>
+    /// <param name="diagnostic">試験の switch 式の範囲の診断</param>
+    /// <returns>switch keyword に付いた網羅でないことの診断なら true</returns>
+    private bool IsNotExhaustive(Diagnostic diagnostic) =>
+        NotExhaustiveIds.Contains(diagnostic.Id) && diagnostic.Location.SourceSpan.Start == Probe.SwitchKeyword.SpanStart;
 
     /// <summary>足した arm の中のエラーかの判定</summary>
     /// <param name="diagnostic">試験の switch 式の範囲の診断</param>
@@ -44,5 +63,13 @@ internal sealed record ProbeOutcome(
     private bool IsFillerError(Diagnostic diagnostic) =>
         diagnostic.Severity == DiagnosticSeverity.Error &&
         diagnostic.Id != UnreachableArmId &&
-        TextSpan.FromBounds(Probe.Arms[0].SpanStart, Probe.Arms[FillerCount - 1].Span.End).Contains(diagnostic.Location.SourceSpan);
+        (ArmsSpan(0, LeadingCount) is { } leading && leading.Contains(diagnostic.Location.SourceSpan) ||
+         ArmsSpan(Probe.Arms.Count - TrailingCount, TrailingCount) is { } trailing && trailing.Contains(diagnostic.Location.SourceSpan));
+
+    /// <summary>続けて並ぶ arm の範囲</summary>
+    /// <param name="start">最初の arm の位置</param>
+    /// <param name="count">arm の数</param>
+    /// <returns>arm の範囲。arm が無ければ null</returns>
+    private TextSpan? ArmsSpan(int start, int count) =>
+        count == 0 ? null : TextSpan.FromBounds(Probe.Arms[start].SpanStart, Probe.Arms[start + count - 1].Span.End);
 }

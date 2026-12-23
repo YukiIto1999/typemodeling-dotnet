@@ -22,6 +22,11 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
   </ItemGroup>
 
+  <!-- code fix は型の判定に analyzer の internal の部品を使う -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="TypeModeling.CodeFixes" />
+  </ItemGroup>
+
   <ItemGroup>
     <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
     <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />

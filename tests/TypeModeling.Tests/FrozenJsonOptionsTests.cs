@@ -1,5 +1,6 @@
 using System.Text.Json;
 using TypeModeling.Domain;
+using TypeModeling.Specification;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
@@ -7,6 +8,7 @@ using TUnit.Core;
 namespace TypeModeling.Tests;
 
 /// <summary>JSON serializer 設定の同一 instance を読取専用化する freeze factory の実証</summary>
+[Verifies(typeof(SerializationCapabilities), nameof(SerializationCapabilities.FrozenOptions))]
 public sealed class FrozenJsonOptionsTests
 {
     /// <summary>凍結済み options の同一性と変更拒否</summary>

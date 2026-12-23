@@ -1,0 +1,24 @@
+# F# のパターン の節の一覧。specification/refresh-references.cs が書き、手で書き換えない
+# location: https://github.com/dotnet/docs/blob/8cea5d1f841b33bd33929aa21af49a21c508eaf0/docs/fsharp/language-reference/pattern-matching.md
+# revision: 8cea5d1f841b33bd33929aa21af49a21c508eaf0
+pattern-matching	Pattern Matching
+remarks	Remarks
+constant-patterns	Constant Patterns
+identifier-patterns	Identifier Patterns
+variable-patterns	Variable Patterns
+as-pattern	as Pattern
+or-pattern	OR Pattern
+and-pattern	AND Pattern
+cons-pattern	Cons Pattern
+list-pattern	List Pattern
+array-pattern	Array Pattern
+parenthesized-pattern	Parenthesized Pattern
+tuple-pattern	Tuple Pattern
+record-pattern	Record Pattern
+wildcard-pattern	Wildcard Pattern
+patterns-that-have-type-annotations	Patterns That Have Type Annotations
+type-test-pattern	Type Test Pattern
+contrasting-type-annotations-and-type-test-patterns	Contrasting Type Annotations and Type Test Patterns
+null-pattern	Null Pattern
+nameof-pattern	Nameof pattern
+see-also	See also

@@ -1,0 +1,63 @@
+<Project>
+  <!--
+    実行時の法則のテストを、TypeModeling の netstandard2.0、net10.0、net11.0 の build のそれぞれに対して走らせる共通の定義。
+    TypeModeling.Tests は net10.0 と net11.0(SDK 11 以上)で build し、同じ TFM の TypeModeling を参照する。
+    TypeModeling.Tests.NetStandard20 は同じ source を net10.0 で build し、TypeModeling の netstandard2.0 の build を参照する。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>TypeModeling.Tests</RootNamespace>
+    <!--
+      旧い形の [ValueObject<T>] の record の generator は廃止まで出荷するので、その実行時の法則を確かめる sample は旧い形のまま残し、
+      TYPMOD305 の廃止の予告を受ける。予告は警告として表示したまま、build を止める error にはしない。
+    -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);TYPMOD305</WarningsNotAsErrors>
+    <_RuntimeLawSourceDirectory>$(MSBuildThisFileDirectory)</_RuntimeLawSourceDirectory>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TypeModelingAsset)' != ''">
+    <Compile Include="$(_RuntimeLawSourceDirectory)**/*.cs"
+             Exclude="$(_RuntimeLawSourceDirectory)bin/**;$(_RuntimeLawSourceDirectory)obj/**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../src/TypeModeling/TypeModeling.csproj"
+                      SetTargetFramework="TargetFramework=$(TypeModelingAsset)"
+                      Condition="'$(TypeModelingAsset)' != ''" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../src/TypeModeling/TypeModeling.csproj"
+                      Condition="'$(TypeModelingAsset)' == ''" />
+    <!-- テストが確かめる能力を [Verifies] で名指し、仕様と照らす -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../specification/TypeModeling.Specification/TypeModeling.Specification.csproj" />
+    <!-- テストメソッドの名前は仕様を表すスネークケースの文。その名前の CA1707 だけを抑止する -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../TypeModeling.TestNames/TypeModeling.TestNames.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+    <PackageReference Include="CsCheck" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- compile-time engine をテストコードにも適用する。 -->
+    <!-- TypeModeling 経由の推移参照に依存しない analyzer-only edge -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      ExposeAsReference="true" />
+  </ItemGroup>
+
+  <!-- analyzer 実出力から生成器の実装型を直接検証するテスト用参照 -->
+  <Target Name="AddTypeModelingAnalyzerImplementationReference"
+          AfterTargets="ResolveProjectReferences"
+          Condition="'$(MSBuildIsRestoring)' != 'true'">
+    <ItemGroup>
+      <Reference Include="%(Analyzer.FullPath)"
+                 Condition="'%(Analyzer.ExposeAsReference)' == 'true' and
+                            '%(Analyzer.Extension)' == '.dll'">
+        <Private>true</Private>
+      </Reference>
+    </ItemGroup>
+  </Target>
+</Project>

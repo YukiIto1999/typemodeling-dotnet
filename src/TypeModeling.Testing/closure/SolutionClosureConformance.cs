@@ -43,6 +43,7 @@ public static class SolutionClosureConformance
     /// <summary>repository が所有する project の相対パス列挙</summary>
     /// <param name="repoRoot">検査対象 repository の絶対パス</param>
     /// <returns>序数比較で整列した相対パス</returns>
+    /// <exception cref="InvalidOperationException">PATH に git が無いか、git ls-files が失敗した</exception>
     public static IReadOnlyList<string> RepoProjectPaths(string repoRoot) =>
         RepoProjectInventory.ProjectPaths(repoRoot);
 

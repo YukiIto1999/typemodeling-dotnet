@@ -20,9 +20,25 @@
                       PrivateAssets="all" />
   </ItemGroup>
 
+  <!-- 床の検査(verification.nix の checkFloor)だけ、コンパイラを TypeModelingFloorCompiler の版の Roslyn に差し替える。
+       SDK は RoslynCompilerType が空か Core か Framework だと自分の Roslyn の置き場で package の設定を上書きするので、それ以外の値にする。
+       SDK 10 が同梱する analyzer(CA と IDE の規則)は床より新しい Roslyn を要るので切る。床の利用者は自分の SDK の analyzer を使い、この検査の対象ではない。
+       差し替えた依存は commit した lock file に無いので、lock file は検査の作業場所へ書く -->
+  <PropertyGroup Condition="'$(TypeModelingFloorCompiler)' != ''">
+    <RoslynCompilerType>Package</RoslynCompilerType>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+    <NuGetLockFilePath>$(TypeModelingFloorLockDirectory)/$(MSBuildProjectName).packages.lock.json</NuGetLockFilePath>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TypeModelingFloorCompiler)' != ''">
+    <PackageReference Include="Microsoft.Net.Compilers.Toolset"
+                      VersionOverride="$(TypeModelingFloorCompiler)"
+                      PrivateAssets="all" />
+  </ItemGroup>
+
   <!-- 禁止 API の正本は root の BannedSymbols.txt。許可は project の直下に root の一覧から許す行だけを除いた
        BannedSymbols.txt を置いて表し、その project では root の一覧の代わりに読む(architecture-standard
-       languages/csharp/banned-api-analyzers)。局所の一覧は先頭の行に許す理由を、除いた行ごとに「// 許可: <symbol>」を書く。
+       means/csharp/banned-api-analyzers.md)。局所の一覧は先頭の行に許す理由を、除いた行ごとに「// 許可: <symbol>」を書く。
        SuppressMessage と #pragma による抑止は使わない -->
   <ItemGroup>
     <AdditionalFiles Include="$(MSBuildProjectDirectory)/BannedSymbols.txt"

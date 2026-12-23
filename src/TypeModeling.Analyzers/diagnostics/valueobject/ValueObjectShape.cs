@@ -4,20 +4,23 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using TypeModeling.Analyzers.Facts;
+using TypeModeling.Analyzers.Generation;
 
 namespace TypeModeling.Analyzers.Diagnostics.ValueObject;
 
 /// <summary>検証を経ない構築と値の書込の経路を持たない値オブジェクト宣言の形の検査</summary>
 /// <remarks>検査は別の generator の出力を含む最終の compilation の symbol に対して行い、generator が出力する private コンストラクタは署名で、Value は同名の member が一つだけであることで認める。検査範囲は宣言の外から見える経路であり宣言の内側の member が呼べる生成コンストラクタの利用は対象外</remarks>
-internal static class ValueObjectShape
+internal static partial class ValueObjectShape
 {
     /// <summary>宣言の形が禁じる経路の列挙</summary>
     /// <param name="type">値オブジェクト型</param>
-    /// <param name="underlying">値オブジェクトの基底型</param>
+    /// <param name="underlying">値オブジェクトの基底型。Parse が定まらなければ null</param>
+    /// <param name="recordForm">旧形の ValueObject&lt;T&gt; を付けた record の形なら true</param>
     /// <returns>禁じる経路ごとの理由の連結であり適合する宣言では空文字列</returns>
-    internal static string Violations(INamedTypeSymbol type, ITypeSymbol underlying) =>
+    internal static string Violations(INamedTypeSymbol type, ITypeSymbol? underlying, bool recordForm) =>
         string.Concat(
-            KindViolations(type)
+            (recordForm ? RecordKindViolations(type) : KindViolations(type))
+                .Concat(ContainerViolations(type))
                 .Concat(InheritanceViolations(type))
                 .Concat(PrimaryConstructorViolations(type))
                 .Concat(ConstructorViolations(type, underlying))
@@ -25,10 +28,25 @@ internal static class ValueObjectShape
                 .Concat(WritableStateViolations(type))
         );
 
-    /// <summary>partial の sealed な record でない宣言の理由</summary>
+    /// <summary>sealed partial class か readonly partial struct でない宣言の理由</summary>
     /// <param name="type">値オブジェクト型</param>
     /// <returns>宣言の種類に関する理由</returns>
     private static IEnumerable<string> KindViolations(INamedTypeSymbol type)
+    {
+        if (type.IsRecord)
+            yield return type.IsValueType ? "record struct である。" : "record である。";
+
+        if (!IsPartial(type))
+            yield return "partial ではない。";
+
+        if (type.IsValueType ? !type.IsReadOnly : !type.IsSealed)
+            yield return type.IsValueType ? "readonly ではない。" : "sealed ではない。";
+    }
+
+    /// <summary>旧形の、partial の sealed な record でない宣言の理由</summary>
+    /// <param name="type">値オブジェクト型</param>
+    /// <returns>宣言の種類に関する理由</returns>
+    private static IEnumerable<string> RecordKindViolations(INamedTypeSymbol type)
     {
         if (!type.IsRecord)
             yield return "record ではない。";
@@ -40,12 +58,22 @@ internal static class ValueObjectShape
             yield return "sealed ではない。";
     }
 
+    /// <summary>partial でない外側の型を持つ宣言の理由</summary>
+    /// <param name="type">値オブジェクト型</param>
+    /// <returns>生成の member を足せない外側の型に関する理由</returns>
+    private static IEnumerable<string> ContainerViolations(INamedTypeSymbol type)
+    {
+        if (!PartialDeclaration.AllContainersArePartial(type))
+            yield return "外側の型が partial ではない。";
+    }
+
     /// <summary>基底型を持つ宣言の理由</summary>
     /// <param name="type">値オブジェクト型</param>
     /// <returns>基底型に関する理由</returns>
+    /// <remarks>struct が常に持つ System.ValueType は宣言した基底型ではない</remarks>
     private static IEnumerable<string> InheritanceViolations(INamedTypeSymbol type)
     {
-        if (type.BaseType is { SpecialType: not SpecialType.System_Object } baseType)
+        if (type.BaseType is { SpecialType: not (SpecialType.System_Object or SpecialType.System_ValueType) } baseType)
         {
             yield return "基底型 "
                 + baseType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)
@@ -53,7 +81,7 @@ internal static class ValueObjectShape
         }
     }
 
-    /// <summary>いずれかの宣言に引数並びがある record の理由</summary>
+    /// <summary>いずれかの宣言に引数並びがある型の理由</summary>
     /// <param name="type">値オブジェクト型</param>
     /// <returns>primary コンストラクタに関する理由</returns>
     private static IEnumerable<string> PrimaryConstructorViolations(INamedTypeSymbol type)
@@ -61,8 +89,8 @@ internal static class ValueObjectShape
         if (
             type
                 .DeclaringSyntaxReferences.Select(reference => reference.GetSyntax())
-                .OfType<RecordDeclarationSyntax>()
-                .Any(recordDeclaration => recordDeclaration.ParameterList is not null)
+                .OfType<TypeDeclarationSyntax>()
+                .Any(declaration => declaration.ParameterList is not null)
         )
         {
             yield return "primary コンストラクタを宣言している。";
@@ -71,28 +99,30 @@ internal static class ValueObjectShape
 
     /// <summary>generator が出力する一つを除く、copy を含む宣言したコンストラクタの理由</summary>
     /// <param name="type">値オブジェクト型</param>
-    /// <param name="underlying">値オブジェクトの基底型</param>
+    /// <param name="underlying">値オブジェクトの基底型。Parse が定まらなければ null</param>
     /// <returns>署名が同じ宣言を一つにまとめた、宣言したコンストラクタごとの理由</returns>
     private static IEnumerable<string> ConstructorViolations(
         INamedTypeSymbol type,
-        ITypeSymbol underlying
+        ITypeSymbol? underlying
     )
     {
         var declared = type.InstanceConstructors.Where(IsDeclaredConstructor).ToArray();
-        var generated = declared.Count(constructor =>
-            ValueObjectContract.IsGeneratedConstructor(constructor, underlying)
-        );
+        var generated = declared.Count(constructor => IsGenerated(constructor, underlying));
 
         return declared
-            .Where(constructor =>
-                generated != 1
-                || !ValueObjectContract.IsGeneratedConstructor(constructor, underlying)
-            )
+            .Where(constructor => generated != 1 || !IsGenerated(constructor, underlying))
             .Select(constructor =>
                 "コンストラクタ " + ConstructorSignature(constructor) + " を宣言している。"
             )
             .Distinct();
     }
+
+    /// <summary>generator が出力するコンストラクタの署名かの判定</summary>
+    /// <param name="constructor">宣言したコンストラクタ</param>
+    /// <param name="underlying">値オブジェクトの基底型。Parse が定まらなければ null</param>
+    /// <returns>基底型が定まり、その型を値で受け取る private コンストラクタなら true</returns>
+    private static bool IsGenerated(IMethodSymbol constructor, ITypeSymbol? underlying) =>
+        underlying is not null && ValueObjectContract.IsGeneratedConstructor(constructor, underlying);
 
     /// <summary>generator が出力する Value の他に Value という名前の member を持つ宣言の理由</summary>
     /// <param name="type">値オブジェクト型</param>
@@ -102,21 +132,6 @@ internal static class ValueObjectShape
         if (type.GetMembers(ValueObjectContract.ValueName).Length > 1)
             yield return "生成する member の Value を宣言している。";
     }
-
-    /// <summary>書き込める instance の field と property と indexer の理由</summary>
-    /// <param name="type">値オブジェクト型</param>
-    /// <returns>書き込める状態ごとの理由</returns>
-    private static IEnumerable<string> WritableStateViolations(INamedTypeSymbol type) =>
-        type.GetMembers()
-            .OfType<IFieldSymbol>()
-            .Where(IsWritableField)
-            .Select(field => "書き込める field " + field.Name + " を宣言している。")
-            .Concat(
-                type.GetMembers()
-                    .OfType<IPropertySymbol>()
-                    .Where(IsWritableProperty)
-                    .Select(WritablePropertyReason)
-            );
 
     /// <summary>全ての宣言が partial の判定</summary>
     /// <param name="type">値オブジェクト型</param>
@@ -151,30 +166,4 @@ internal static class ValueObjectShape
                 parameter.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)
             )
         );
-
-    /// <summary>readonly でない instance field の判定</summary>
-    /// <param name="field">検査対象の field</param>
-    /// <returns>手書きの書き込める instance field の場合に true</returns>
-    private static bool IsWritableField(IFieldSymbol field) =>
-        !field.IsStatic && !field.IsConst && !field.IsReadOnly && field.AssociatedSymbol is null;
-
-    /// <summary>set か init の accessor を持つ instance の property か indexer の判定</summary>
-    /// <param name="property">検査対象の property</param>
-    /// <returns>property か indexer の宣言を持つ書き込める instance property の場合に true</returns>
-    private static bool IsWritableProperty(IPropertySymbol property) =>
-        !property.IsStatic
-        && property.SetMethod is not null
-        && property.DeclaringSyntaxReferences.Any(reference =>
-            reference.GetSyntax() is PropertyDeclarationSyntax or IndexerDeclarationSyntax
-        );
-
-    /// <summary>書き込める property か indexer の理由</summary>
-    /// <param name="property">書き込める property か indexer</param>
-    /// <returns>property の名前か indexer の引数型を含む理由</returns>
-    private static string WritablePropertyReason(IPropertySymbol property) =>
-        property.IsIndexer
-            ? "set か init を持つ indexer this["
-                + ParameterTypes(property.Parameters)
-                + "] を宣言している。"
-            : "set か init を持つ property " + property.Name + " を宣言している。";
 }

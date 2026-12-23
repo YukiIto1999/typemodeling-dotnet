@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace TypeModeling.Testing.Closure;
 
 /// <summary>MSBuild 評価による managed project 閉包</summary>
@@ -28,7 +30,7 @@ internal static class SolutionProjectClosureEvaluator
             if (!visited.Add(projectPath))
                 continue;
 
-            using var evaluation = await ClosureMsBuildQuery.EvaluateAsync(
+            using var evaluation = await EvaluateRuntimeOutputAsync(
                     repoRoot,
                     projectPath,
                     configuration,
@@ -47,6 +49,47 @@ internal static class SolutionProjectClosureEvaluator
         return projects
             .OrderBy(project => project.ProjectPath, StringComparer.Ordinal)
             .ToArray();
+    }
+
+    /// <summary>実行中の runtime で読む出力についての project の MSBuild 評価</summary>
+    /// <remarks>
+    /// 複数の target framework を持つ project の外側の評価には TargetPath が無いので、
+    /// runtime に最も近い target framework で評価し直す。
+    /// </remarks>
+    /// <param name="repoRoot">repository root の絶対パス</param>
+    /// <param name="projectPath">repository root からの project 相対パス</param>
+    /// <param name="configuration">build configuration</param>
+    /// <param name="outputRoot">隔離した build output root</param>
+    /// <param name="cancellationToken">処理中止 token</param>
+    /// <returns>runtime で読む出力の MSBuild 評価 JSON の非同期取得</returns>
+    private static async Task<JsonDocument> EvaluateRuntimeOutputAsync(
+        string repoRoot,
+        string projectPath,
+        string configuration,
+        string outputRoot,
+        CancellationToken cancellationToken)
+    {
+        var evaluation = await ClosureMsBuildQuery.EvaluateAsync(
+                repoRoot,
+                projectPath,
+                configuration,
+                outputRoot,
+                targetFramework: null,
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (ClosureMsBuildQuery.Property(evaluation, "TargetFramework").Length > 0)
+            return evaluation;
+
+        var targetFrameworks = ClosureMsBuildQuery.Property(evaluation, "TargetFrameworks");
+        evaluation.Dispose();
+        return await ClosureMsBuildQuery.EvaluateAsync(
+                repoRoot,
+                projectPath,
+                configuration,
+                outputRoot,
+                RuntimeTargetFramework.Nearest(projectPath, targetFrameworks, Environment.Version),
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <summary>AssemblyName 重複の拒否</summary>

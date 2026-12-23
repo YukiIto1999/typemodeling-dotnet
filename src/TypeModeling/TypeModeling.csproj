@@ -3,6 +3,21 @@
   <PropertyGroup>
     <AssemblyName>TypeModeling</AssemblyName>
     <RootNamespace>TypeModeling</RootNamespace>
+    <!-- netstandard2.0 は .NET Framework と古い実行時の利用者、net10.0 は LTS、net11.0 は BCL の IUnion を実装する版。
+         net10.0 は SDK 10 以上、net11.0 は SDK 11 以上でだけ足し、SDK 9 以前で source から build する利用者も通す -->
+    <TargetFramework />
+    <TargetFrameworks>netstandard2.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '10.0'))">$(TargetFrameworks);net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0'))">$(TargetFrameworks);net11.0</TargetFrameworks>
+    <!-- ライブラリの source は Roslyn 4.14 で build できる言語の版に留める -->
+    <LangVersion>13</LangVersion>
   </PropertyGroup>
+
+  <!-- 公開 API の記録。追加と削除は PublicAPI.Unshipped.txt に現れ、出荷の版で Shipped へ移す -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+  </ItemGroup>
+
+  <Import Project="NetStandard20Dependencies.props" Condition="'$(TargetFramework)' == 'netstandard2.0'" />
 
 </Project>

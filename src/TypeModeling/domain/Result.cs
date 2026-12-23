@@ -12,8 +12,12 @@ namespace TypeModeling.Domain;
 /// <typeparam name="TValue">成功したときの値の型</typeparam>
 /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
 [Union]
-[MustUse]
-public readonly struct Result<TValue, TFailure> : IUnion, IEquatable<Result<TValue, TFailure>>
+[MustUse("失敗の case を確かめずに捨てると、想定内の失敗を見落とす")]
+public readonly partial struct Result<TValue, TFailure>
+    : IUnion,
+        IEquatable<Result<TValue, TFailure>>,
+        IComparable<Result<TValue, TFailure>>,
+        IComparable
 {
     /// <summary>未初期化を表す tag</summary>
     private const byte UninitializedTag = 0;

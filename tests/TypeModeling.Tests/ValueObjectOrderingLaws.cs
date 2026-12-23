@@ -1,0 +1,68 @@
+using CsCheck;
+using TypeModeling.Specification;
+using TypeModeling.Tests.Samples;
+using TypeModeling.Tests.Support;
+using TUnit.Core;
+
+namespace TypeModeling.Tests;
+
+/// <summary>[Comparable] の値オブジェクトが基底値の順序で並ぶことの property 検証</summary>
+[Verifies(typeof(ValueObjectCapabilities), nameof(ValueObjectCapabilities.Ordering))]
+public sealed class ValueObjectOrderingLaws
+{
+    private static readonly Gen<string> Labels = Gen.OneOfConst("a", "b", "B", "ab", "Z", "é");
+
+    /// <summary>class の値は基底値の序数の順序で並び、順序は等価と一致し、比較の演算子は CompareTo と一致する</summary>
+    [Test]
+    public void Class_values_are_ordered_ordinally_by_their_underlying_values()
+    {
+        Gen.Select(Labels, Labels).Sample((leftRaw, rightRaw) =>
+        {
+            var left = Parsed.Value(SampleLabel.Parse(leftRaw));
+            var right = Parsed.Value(SampleLabel.Parse(rightRaw));
+            var expected = Math.Sign(string.CompareOrdinal(leftRaw, rightRaw));
+            var compared = Math.Sign(left.CompareTo(right));
+            return compared == expected &&
+                   Math.Sign(((IComparable)left).CompareTo(right)) == expected &&
+                   (compared == 0) == left.Equals(right) &&
+                   (left < right) == (compared < 0) &&
+                   (left <= right) == (compared <= 0) &&
+                   (left > right) == (compared > 0) &&
+                   (left >= right) == (compared >= 0);
+        });
+    }
+
+    /// <summary>struct の値は基底値の順序で並び、Parse を経ない default の値は他の値より前に並ぶ</summary>
+    [Test]
+    public void Struct_values_are_ordered_by_their_underlying_values_after_the_default_value()
+    {
+        Gen.Int[-3, 3].Array[0, 6].Sample(values =>
+        {
+            var blank = new SampleLevel[1].Single();
+            var levels = values.Select(value => Parsed.Value(SampleLevel.Parse(value))).Append(blank).ToArray();
+            var sorted = levels.Order().ToArray();
+            return sorted[0] == blank &&
+                   sorted.Skip(1).Select(level => level.Value).SequenceEqual(values.Order()) &&
+                   sorted.Skip(1).All(level => blank < level && level > blank && blank.CompareTo(level) < 0);
+        });
+    }
+
+    /// <summary>class の null は他の値より前に並び、別の型との比較は ArgumentException を投げる</summary>
+    [Test]
+    public void A_null_class_value_orders_first_and_another_type_is_rejected()
+    {
+        var label = Parsed.Value(SampleLabel.Parse("a"));
+        SampleLabel? missing = null;
+        SampleLabel? alsoMissing = null;
+        if (label.CompareTo(missing) <= 0 || ((IComparable)label).CompareTo(null) <= 0)
+            throw new InvalidOperationException("null が値より前に並ばなかった");
+
+        if (!(missing < label && missing <= label && label > missing && label >= missing))
+            throw new InvalidOperationException("比較の演算子が null を値より前に置かなかった");
+
+        if (!(missing <= alsoMissing && missing >= alsoMissing) || missing < alsoMissing)
+            throw new InvalidOperationException("null どうしが同じ順位にならなかった");
+
+        _ = Expect.Throws<ArgumentException>(() => ((IComparable)label).CompareTo("a"));
+    }
+}

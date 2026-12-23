@@ -2,23 +2,30 @@
 
 # TypeModeling
 
-TypeModeling は、C# 15 以降の型機能を同じ形で提供し、Rust と F# の型機能を合わせて提供する C# 14 のライブラリである。
-このライブラリで書いたコードは機械的な書き換えで言語機能へ移れ、その書き換えは機能ごとに下の表が示す。
+TypeModeling は、C# 15 の型機能、C# 16 で予定されている閉じた enum、F# と Rust の型機能を、C# 7.3 から C# 15 までのどの言語の版の C# project にも提供する。
+実行時のライブラリは `netstandard2.0`、`net10.0`、`net11.0` を対象にし、analyzer と generator は Roslyn 4.14(Visual Studio 17.14、.NET SDK 9.0.300)以降で動く。
+各機能には、その機能が要る最も古い言語の版で書けるライブラリの形があり、project が `LangVersion` を上げてもその意味は変わらない。
+言語がその機能を持つと、診断がライブラリの形を指し、その code fix がコードを言語の形へ書き換える。
+書き換えは下の表と[移行](#移行)の節が示す。
 この README の読み手は、自分のプロジェクトでこのライブラリを使う開発者である。
 
 ## 機能
 
-| 機能 | C# 15 より前 | C# 15 以降 | 移行 |
+| 機能 | ライブラリの形 | 言語の形 | 書き換え |
 |---|---|---|---|
-| 閉じた階層 | `[Closed] public abstract record Shape` | `public closed record Shape` | 属性を `closed` に替えて `abstract` を外す |
-| 閉じた enum | `[Closed] public enum Color` | `public closed enum Color`(C# 16 で予定) | 属性を `closed` に替える |
-| union 宣言 | `[Union] public readonly partial struct Pet` と `public partial Pet(Cat value);` | `public union Pet(Cat, Dog);` | C# 15 が生成した型を union として扱うので不要 |
-| union の照合 | `pet.Value switch { Cat cat => ... }` | `pet switch { Cat cat => ... }` | `.Value` を外す |
-| Result | `result.Value switch { Succeeded<T>(var value) => ... }` | `result switch { Succeeded<T>(var value) => ... }` | `.Value` を外す |
-| 空でない並び | `NonEmptyList<T>` | 同じ | なし |
-| 値オブジェクト | `[ValueObject<Guid>] public sealed partial record OrderId` | 同じ | なし |
-| Unit と Never | `Unit`、`Never` | 同じ | なし |
-| 使う必要のある値 | `[MustUse]` | 同じ | なし |
+| 閉じた階層 | `[Closed] public abstract record Shape` | `public closed record Shape`(C# 15) | TYPMOD303 |
+| 閉じた enum | `[Closed] public enum Color` | `public closed enum Color`(C# 16 で予定) | compiler が実装するまでなし |
+| union 宣言 | `[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }` | `public union Pet(Cat, Dog);`(C# 15) | TYPMOD301 |
+| union の照合 | `pet.Value switch { Cat cat => ... }` | `pet switch { Cat cat => ... }`(C# 15) | TYPMOD302、TYPMOD306 |
+| interface の case からの union | `new Pet(animal)` | `animal`(C# 15) | TYPMOD307 |
+| Result と Option | `Result<TValue, TFailure>` と `Option<T>` を `.Value` で照合する | 同じ型を直接照合する(C# 15) | TYPMOD302 |
+| 構造の等価 | `[Equatable] public sealed partial class Line` | `public sealed record Line(string Code);`(C# 9) | TYPMOD325 |
+| 構造の順序 | `[Comparable]` | なし | なし |
+| 値オブジェクト | `[ValueObject] public sealed partial class OrderId` | なし | なし |
+| 測定の単位 | `[ValueObject, Quantity] public readonly partial struct Meters` | なし | なし |
+| 空でない並び | `NonEmptyList<T>` | なし | なし |
+| Unit と Never | `Unit`、`Never` | なし | なし |
+| 使う必要のある値 | `[MustUse]` | なし | なし |
 
 ## 取り込み
 
@@ -47,11 +54,12 @@ analysis が欠けるか弱められると、build は error で失敗する。
 
 | ID | 原因 |
 |---|---|
-| TYPMOD201 | analyzer の project が checkout に無い |
+| TYPMOD201 | analyzer か code fix の project が checkout に無い |
 | TYPMOD202 | `RunAnalyzers` が `false` か、`RunAnalyzers` が `true` でないまま `RunAnalyzersDuringBuild` が `false` である |
 | TYPMOD203 | analyzer が project の analyzer に含まれない。たとえば `ProjectReference` や `Analyzer` の item を外している |
 | TYPMOD022 | TypeModeling の診断を弱める設定がある(下の節) |
 | TYPMOD204 | solution の C# project か、solution の project が参照する C# project が props を取り込んでいない(下の説明) |
+| TYPMOD205 | compiler が analyzer と generator を読み込めない Roslyn 4.14(Visual Studio 17.14、.NET SDK 9.0.300)より古い |
 
 build は、build する構成だけを判定する。`Release` だけにある欠陥は、`Release` を build した時に見つかる。いずれの project の `Release` の build も、`Release` で analyzer が attach され、止められず、弱められていない場合にだけ通る。出荷する構成は、それぞれ build する。
 
@@ -100,6 +108,34 @@ string text = state switch
 別の assembly の閉じた class は、その assembly が直接の派生の数を記録する analyzer を attach し、C# 15 と同じく全ての直接の派生が見える場合にだけ尽くされる。
 派生の数は internal な閉じた class にも記録するので、`InternalsVisibleTo` でそれが見える assembly でも同じく尽くされる。
 
+`partial` の閉じた class は、F# が union の case を並べるように、case を自分の中に並べられる。
+
+```csharp
+using TypeModeling.Domain;
+
+[Closed]
+public abstract partial record Shape
+{
+    public partial record Circle(double Radius);
+    public partial record Square(double Side);
+}
+```
+
+`partial` の閉じた class の直下に入れ子にした `partial class` と、C# 9 からは閉じた `record` の直下に入れ子にした `partial record` は、基底型を書かなければ case になる。
+generator はそれに `sealed` と、基底型としての閉じた class を足す。
+TYPMOD059 は、struct、`abstract` の宣言、別の基底型を持つ宣言のように、generator が補えない入れ子の `partial` の宣言を報告する。
+そのままでは何も報せずに case の外に残るからである。
+
+全ての型が sealed か閉じた class である閉じた階層から、どの型も実装しない interface への明示の変換は、C# 15 が CS0030 で定めるのと同じく error になる(TYPMOD040)。
+Roslyn 5.12 はこの規則をまだ実装していないので、TYPMOD040 は `[Closed]` の class と合わせて `closed` の class も検査する。
+
+compiler は `closed` の class に `IsClosedTypeAttribute` を付け、そのコンストラクタに `CompilerFeatureRequiredAttribute` を付ける。
+project が `closed` の class を宣言し、その project も参照する assembly もこれらの属性の参照できる写しを定義しないとき、generator は欠けている属性を internal な型として足す。
+`netstandard2.0` と `net10.0` には `IsClosedTypeAttribute` を、`netstandard2.0` には `CompilerFeatureRequiredAttribute` を足す。
+generator は他の generator が足したものを見られないので、PolySharp の `CompilerFeatureRequiredAttribute` のように同じ属性を project に足す polyfill の generator があると、build は CS0101 で失敗する。
+その generator からはこの属性を外す。
+PolySharp では `<PolySharpExcludeGeneratedTypes>System.Runtime.CompilerServices.CompilerFeatureRequiredAttribute</PolySharpExcludeGeneratedTypes>` を設定する。
+
 ### 閉じた enum
 
 ```csharp
@@ -117,6 +153,7 @@ public enum Color
 enum に付けた `[Closed]` は、C# 16 で予定されている `closed` enum に対応する。
 全ての名前付きの member を扱う switch 式は網羅になる。
 閉じた enum は、0 に当たる member を持ち、member に当たる定数からだけ変換でき、member になる定数どうしの演算だけで自分の型を返す。
+C# 15 は閉じた enum を持たず、Roslyn 5.12 は `LangVersion` が `preview` でも `closed enum` を拒否するので、compiler が実装するまで `[Closed]` の形を使う。
 
 ### Union
 
@@ -124,10 +161,10 @@ enum に付けた `[Closed]` は、C# 16 で予定されている `closed` enum 
 using System.Runtime.CompilerServices;
 
 [Union]
-public readonly partial struct Pet
+public partial struct Pet
 {
-    public partial Pet(Cat value);
-    public partial Pet(Dog value);
+    partial void Case(Cat value);
+    partial void Case(Dog value);
 }
 
 Pet pet = new Cat("Tama");
@@ -138,11 +175,17 @@ string name = pet.Value switch
 };
 ```
 
-この宣言は、C# 15 の union 宣言 `public union Pet(Cat, Dog);` に対応する。
-generator は、コンストラクタの本体、`Value` property、`IUnion` という C# 15 の lowering と同じ member を足し、C# 15 より前では interface でない case 型からの暗黙の変換も足す。
-.NET 11 より前では、`UnionAttribute` と `IUnion` を埋め込みの型として assembly ごとに足す。
-.NET 10 の compiler は C# 15 まで union 型への property pattern を拒否するので、C# 15 より前は union を `Value` で照合する。
+`partial void Case(T value);` の一つ一つが C# 7.3 から書ける case 型の宣言であり、この宣言は C# 15 の union 宣言 `public union Pet(Cat, Dog);` に対応する。
+generator は、case ごとのコンストラクタ、`Value` property、`IUnion` という C# 15 の lowering の member を足す。
+C# 15 より前では、C# が変換を許す case 型からの暗黙の変換も足すので、interface の case からの union は `new Pet(animal)` で作る。
+等価もそれ以外の member も足さないので、union 宣言へ書き換えても型の member は変わらない。
+`netstandard2.0` と `net10.0` では、generator が `UnionAttribute` と `IUnion` を internal な埋め込みの型として assembly ごとに足し、`net11.0` では union は BCL の型を使う。
+C# 15 より前は、union を `Value` で照合する。
+Roslyn 5.12 は C# 15 より前の union 型への property pattern を拒否するので、TYPMOD027 は union への `{ Value: p }` を報告する。
+union そのものへの型の pattern は C# 15 で意味が変わるので、TYPMOD026 が拒否する。
 `Value` への switch は、単独でもタプルの中でも、全ての case 型を扱えば網羅になる。
+TYPMOD028 は、case 型が `null` を取りうるのに `null` を扱わないそのような switch 式を、C# 15 が CS8655 を報告するのと同じく報告する。
+C# 15 では同じ宣言と同じ照合が同じ意味で compile でき、TYPMOD301 と TYPMOD302 が書き換えを提示する。
 
 ### Result
 
@@ -177,72 +220,177 @@ string text = Place(cart).Value switch
 payload や case の取り出しと意味的な観測（`Value`、両方の `TryGetValue`、`IsFailed`、`Match`、等価比較、ハッシュ値、文字列変換）は、未初期化の結果に対して `InvalidOperationException` を送出する。
 等価比較は case が違っても両辺の初期化を確認し、未初期化の結果は `null` や無関係な型の object との比較も拒否する。
 型が許す `null` payload で構築した成功や失敗は初期化済みであり、それぞれの case を保つ。
+TYPMOD015 は `Result` の `default` と引数なしの構築を拒否し、TYPMOD016 は他方の case で例外を投げる、`Value` の case 型への cast を拒否する。
+
+### Option
+
+```csharp
+using TypeModeling.Domain;
+
+Option<Customer> Find(CustomerId id)
+{
+    if (customers.TryGetValue(id, out var customer))
+        return Option.Some(customer);
+
+    return Option.None;
+}
+
+string name = Find(id).Map(customer => customer.Name).ValueOr("guest");
+```
+
+`Option<T>` は `Result` と同じく C# 15 の union 型であり、`Some<T>` と `None` を case 型に持つ。
+`default(Option<T>)` は `None` を持つので、option に未初期化の状態はない。
+`TryGetValue` と `IsNone(out var value)` は、case を確かめてから値を読む。
+組み合わせの method は `Result` にならい、`Map`、`Bind`、`Filter`、`Or`、`ValueOr`、`Match`、`Zip`、`Traverse`、query 式と、`Task` と `ValueTask` に対するそれぞれの `…Async` の形がある。
+`ToResult` は option を `Result` に変え、`ToOption` と `ToNullable` は null 許容の値との間で変換する。
+
+.NET の analyzer は、query が `ValueTask` を返すとき、`await` が一度だけ消費するにもかかわらず `await (from value in source select …)` に CA2012 を報告する。
+そのような `await` の周りでは CA2012 を無効にする。
 
 ### 値オブジェクト
 
 ```csharp
 using TypeModeling.Domain;
 
-[ValueObject<Guid>]
-public sealed partial record OrderId
+[ValueObject]
+public sealed partial class OrderId
 {
-    private static Result<Guid, OrderIdFailure> Parse(Guid raw) =>
-        raw == Guid.Empty
-            ? Result.Failed<OrderIdFailure>(new OrderIdFailure.Empty())
-            : Result.Succeeded(raw);
+    public static Result<OrderId, OrderIdFailure> Parse(Guid raw)
+    {
+        if (raw == Guid.Empty)
+            return Result.Failed<OrderIdFailure>(new OrderIdFailure.Empty());
+
+        return Result.Succeeded(new OrderId(raw));
+    }
 }
 
-Result<OrderId, OrderIdFailure> id = OrderId.Create(input);
+Result<OrderId, OrderIdFailure> id = OrderId.Parse(input);
 ```
 
-generator は get だけの `Value` と private のコンストラクタと、`Parse` の結果を返す `Create` を足す。
-`Create` は `Parse` が返した値を保つので、`Parse` は入力を正規化できる。
-宣言の外のコードが `OrderId` を得る道は `Create` と record の member だけであり、`id with { }` は検証を経た値を変えずに複製する。
-TYPMOD023 がこの性質を保つ。これは analyzer であり、別の generator が partial に足した code を含む最終の compilation を検査する。record は基底型のない `sealed partial record` にし、generator が出力する private のコンストラクタを除く全てのコンストラクタ（primary、copy、private を含む）、二つ目の `Value` という名前の member、コードが書き込める field、property、indexer（`set`、`init`、`readonly` でない field）を拒否する。
-別の generator が足した copy コンストラクタも、`id with { }` が `new` を経ずに呼ぶので、この理由で拒否する。
+`[ValueObject]` は、C# 7.3 から書ける `sealed partial class` か `readonly partial struct` に付ける。
+型は `public static` の `Parse` を一つだけ持ち、`Parse` は基底値を受け取って自分の型の `Result` を返す。
+引数の型が基底値の型になる。
+TYPMOD002 は、`Parse` の欠落と署名の不適合を理由とともに報告する。
+generator は、基底値からの private のコンストラクタ、get だけの `Value`、基底値による `IEquatable<T>`、`Equals`、`GetHashCode`、`==`、`!=` を足し、型が `ToString()` を宣言しなければそれも足す。
+project が System.Text.Json を参照し、型に `[JsonConverter]` がなければ、基底値をそのまま書き、`Parse` を通して読む JSON の converter も足す。
+`Parse` は入力を検証してから private のコンストラクタを呼ぶので、入力を正規化してもよい。
+
+TYPMOD023 は、`Parse` のほかに値を作る道も変える道もない状態を保つ。
+検査の対象は、別の generator が partial に足した code を含む最終の compilation である。
+拒否するのは、`sealed partial class` でも `readonly partial struct` でもない宣言、基底型を持つ宣言、`partial` でない型の中にある宣言と、生成したもの以外のコンストラクタ、`Value` という名前の二つ目の member、コードが書き込める field、property、indexer のどれかを宣言する宣言である。
 TYPMOD024 は、別の generator が出した code や生成 code と印を付けた code を含め、値オブジェクト自身の member の外にある値オブジェクトの `new` を拒否する。
-他の型は private のコンストラクタにもともと届かないので、この規則が塞ぐのは record の入れ子の型であり、入れ子の `Defaults` class に書いた `public static OrderId Empty => new(Guid.Empty)` は compile できない。
-record 自身の member の中の `new` は、その中の lambda や初期化子も含めて許す。生成した `Create`、`public static Generation First { get; } = new(1)`、`Next() => new(Value + 1)` がこれに当たる。
-この組み立ては失敗しないので `Result` を介さずに値を返し、値が `Parse` の受け入れる範囲に収まることは record とそのテストが保つ。
-最終の compilation は member がどの宣言から来たかを示さないので、別の generator が partial に足した member も record の member として扱う。
-生成したコンストラクタは署名で見つけ、TYPMOD023 は生成した `Value` を、その名前の唯一の member として許す。
-reflection、serializer、unsafe code は未初期化の instance を作れる。
+他の型は private のコンストラクタにもともと届かないので、この規則が塞ぐのは入れ子の型であり、入れ子の `Defaults` class に書いた `public static OrderId Empty => new OrderId(Guid.Empty)` は compile できない。
+型自身の member の中の `new` は、その中の lambda や初期化子も含めて許し、`public static Generation First { get; } = new Generation(1)` がこれに当たる。
+この組み立ては失敗しないので `Result` を介さずに値を返し、値が `Parse` の受け入れる範囲に収まることは型とそのテストが保つ。
+struct の値オブジェクトは、`Parse` が作ったかどうかも記録する。
+`default` の struct の `Value` は `InvalidOperationException` を投げ、`default` の struct は `Parse` が作ったどの値とも等しくならず、TYPMOD032 はその `default` と引数なしの `new` を拒否する。
+C# は配列の要素と初期化しない field の `default` を禁じられないので、それらは報告しない。
+reflection と unsafe code は、なお未初期化の instance を作れる。
+
+値オブジェクトに付けた `[Comparable]` は、基底値による `IComparable<T>`、`IComparable`、四つの順序の演算子を足す。
+基底値が数である値オブジェクトに付けた `[Quantity]` は、F# の測定の単位が数に付くのと同じく、二つの値の `+` と `-`、数との `*` と `/`、比をそのまま返す二つの値の `/` を足す。
+値オブジェクトになる結果はそれぞれ `Parse` を通るので、`Parse` が拒否した結果は `ArithmeticException` を投げる。
+TYPMOD056 は、値オブジェクトでない型と、基底値が数でない型に付けた `[Quantity]` を報告する。
+
+0.5 の `[ValueObject<T>]` の record の形は廃止を予告中であり、TYPMOD305 が書き換える([移行](#移行)を参照)。
+
+### 構造の等価と順序
+
+```csharp
+using TypeModeling.Domain;
+
+[Equatable, Comparable]
+public sealed partial class Line
+{
+    public Line(string code, int quantity)
+    {
+        Code = code;
+        Quantity = quantity;
+    }
+
+    public string Code { get; }
+    public int Quantity { get; }
+}
+
+Line more = line.WithQuantity(line.Quantity + 1);
+```
+
+具象の `partial class` に付けた `[Equatable]` は、F# の record と同じく、その class を sealed にし、member による等価、record と同じ形の `ToString()`、private でない get だけの自動実装 property ごとの複製 `WithX(value)` を導く。
+C# 9 からは位置引数の `record` が同じものを与え、TYPMOD325 はそのような class を record へ書き換える。
+TYPMOD057 は、配列のように、導いた等価が参照で比べる member を報告する。
+`partial` の class、struct、閉じた class、union に付けた `[Comparable]` は、`IComparable<T>`、`IComparable`、四つの順序の演算子を導き、`[Equatable]` のない class と struct には同じ構造の等価も与える。
+同じ型の値は宣言の順に member ごとに比べ、閉じた class の case は入れ子の宣言の順、union の case は `Case` の宣言の順で比べる。
+F# が union の case を位置で比べるのと同じである。
+TYPMOD055 は、順序を持たない member を持つ型や、閉じた class の file の外で宣言した case を持つ型のように、順序を導けない型を報告する。
 
 ### その他の型
 
 `NonEmptyList<T>` は構築の時点で少なくとも一つの要素を持つ不変の並びであり、`NonEmptyList.FromSequence` は空の並びに `null` を返す。
+`var (head, tail) = list;` は最初の要素と残りを束縛し、C# 11 からは要素一つと二つ以上の list pattern で `switch` が網羅になる。
 `Unit` は値のない成功の型であり、`Never` は値を持たない型である。
-型か method に付けた `[MustUse]` は、Rust の `#[must_use]` と同じくその値を捨てる呼び出しを警告にし、`Result` もこの属性を持つ。
+`Result<int, Never>` の `Failed<Never>` のように `Never` を持つ case には `switch` の arm が要らず、TYPMOD029 は `Never` を作ることになる `null`、`default`、cast を拒否する。
+型か method に付けた `[MustUse]` は、Rust の `#[must_use]` と同じくその値を捨てることを警告にし、`[MustUse("reason")]` は警告に理由を示す。
+`Result` もこの属性を持つ。
 
 ## 診断
 
 | ID | 重大度 | 規則 | C# の対応 |
 |---|---|---|---|
-| TYPMOD002 | Error | 値オブジェクトは求める署名の `Parse` を持つ | なし |
-| TYPMOD003 | Error | 閉じた class は `abstract` で宣言する | `closed` は暗黙に abstract |
-| TYPMOD004 | Error | 閉じた class の直接の派生は同じ assembly に置く | CS9382 |
-| TYPMOD005 | Error | 閉じた class の直接の派生は全ての型引数を基底型で参照する | CS9383 |
-| TYPMOD006 | Error | 閉じた型を尽くした arm の後に arm を置かない | CS8510 |
-| TYPMOD007 | Error | union 宣言は partial struct にする | union 宣言は struct |
-| TYPMOD008 | Error | union 宣言は instance field、自動実装 property、field 形式の event を持たない | CS9373 |
-| TYPMOD009 | Error | union 宣言は partial でない引数一つの公開コンストラクタを持たない | CS9374 |
-| TYPMOD010 | Error | union 宣言のコンストラクタは `this(...)` で他のコンストラクタを呼ぶ | CS9375 |
-| TYPMOD011 | Error | union 宣言は union member provider を使わない | CS9387 |
-| TYPMOD012 | Error | union 型は union 構築子を持つ | CS9385 |
-| TYPMOD013 | Error | union 型は `object` 型の公開の `Value` を持つ | CS9386 |
-| TYPMOD014 | Error | union 宣言を入れ子にする型は partial にする | なし |
-| TYPMOD015 | Error | `Result` を `default` や引数なしの構築で作らない | なし |
-| TYPMOD016 | Error | `Result` の `Value` を case 型へ cast しない | なし |
-| TYPMOD017 | Warning | `[MustUse]` の値を式文で捨てない | Rust の `#[must_use]` |
-| TYPMOD018 | Error | 閉じた enum は 0 に当たる member を持つ | closed enum |
-| TYPMOD019 | Error | 閉じた enum への変換は member に当たる定数から行う | closed enum |
-| TYPMOD020 | Error | 閉じた enum を返す演算は定数どうしで member を作る | closed enum |
-| TYPMOD021 | Error(既定で無効) | 閉じた型か union の `Value` への switch は case を一つずつ挙げ、後から足す case を受け取る arm を置かない | なし |
-| TYPMOD022 | Error | TypeModeling の診断の重大度を下げる設定や、診断を抑止する設定を置かない | なし |
-| TYPMOD023 | Error | 値オブジェクトは、基底型のない sealed partial record で、コンストラクタと `Value` と書き込める field、property、indexer を宣言しない | なし |
-| TYPMOD024 | Error | 値オブジェクトを `new` で作るのは自身の member の中だけにし、他のコードは `Create`、record の member、`with` の複製で得る | なし |
+| TYPMOD002 | Error | 値オブジェクトの `Parse` の欠落と署名の不適合の禁止 | なし |
+| TYPMOD003 | Error | `abstract` でない閉じた class の禁止 | `closed` は暗黙に abstract |
+| TYPMOD004 | Error | 別の assembly の閉じた class からの直接の派生の禁止 | CS9382 |
+| TYPMOD005 | Error | 閉じた基底型が参照しない派生の型引数の禁止 | CS9383 |
+| TYPMOD006 | Error | 閉じた型の網羅で到達できない arm の禁止 | CS8510 |
+| TYPMOD007 | Error | struct でない union 宣言の形の禁止 | union 宣言は struct |
+| TYPMOD008 | Error | union 宣言の形の instance の状態の禁止 | CS9373 |
+| TYPMOD009 | Error | union 宣言の形の case でない引数一つの公開コンストラクタの禁止 | CS9374 |
+| TYPMOD010 | Error | union 宣言の形の `this` 初期化子の無いコンストラクタの禁止 | CS9375 |
+| TYPMOD011 | Error | union 宣言の形の union member provider の禁止 | CS9387 |
+| TYPMOD012 | Error | union の作成の member の無い union 型の禁止 | CS9385 |
+| TYPMOD013 | Error | `Value` の無い union 型の禁止 | CS9386 |
+| TYPMOD014 | Error | `partial` でない型に入れ子の union 宣言の形の禁止 | なし |
+| TYPMOD015 | Error | `default` と引数なしの構築による、case を持たない union の値の禁止 | なし |
+| TYPMOD016 | Error | `Result` と `Option` の `Value` の case 型への cast による取り出しの禁止 | なし |
+| TYPMOD017 | Warning | `MustUse` の型と method の値を式文で捨てること | Rust の `#[must_use]` |
+| TYPMOD018 | Error | 0 に当たる member の無い閉じた enum の禁止 | closed enum(C# 16) |
+| TYPMOD019 | Error | 名前付きの member に当たらない値の閉じた enum への変換の禁止 | closed enum(C# 16) |
+| TYPMOD020 | Error | 名前付きの member に当たらない値を作る閉じた enum の演算の禁止 | closed enum(C# 16) |
+| TYPMOD021 | 既定で無効 | 閉じた型の case を挙げず、後から足す case を受け取る arm の禁止 | なし |
+| TYPMOD022 | Error | TypeModeling の診断を設定、`#pragma`、`SuppressMessage` で弱めることの禁止 | なし |
+| TYPMOD023 | Error | `Parse` を経ない構築と書込の経路を持つ値オブジェクトの宣言の禁止 | なし |
+| TYPMOD024 | Error | 値オブジェクトの宣言の外での `new` による構築の禁止 | なし |
+| TYPMOD025 | Warning | `default` 節が `throw` だけの switch 文で、閉じた型の扱わない値を残すこと | CS8509 |
+| TYPMOD026 | Error | C# 15 より前の版での union の値への型の pattern の禁止 | なし |
+| TYPMOD027 | Warning | C# 15 より前の版での union への `Value` の property pattern | なし |
+| TYPMOD028 | Warning | `null` を取りうる case 型を持つ union の照合で `null` を扱わないこと | CS8655 |
+| TYPMOD029 | Error | `Never` と値を持たない struct の値を `null`、`default`、cast、引数なしの構築で作ることの禁止 | なし |
+| TYPMOD030 | Warning | 閉じた型と union の case 型の書き込める field、property、indexer | なし |
+| TYPMOD031 | Warning | 閉じた型と union の case の record が参照で比べる member を持つこと | なし |
+| TYPMOD032 | Error | struct の値オブジェクトの `default` と引数なしの構築の禁止 | なし |
+| TYPMOD040 | Error | 閉じた階層のどの型も実装しない interface への変換の禁止 | CS0030 |
+| TYPMOD050 | Error | 比較できない型引数を持つ `Result` と `Option` の順序の比較 | なし |
+| TYPMOD055 | Error | `[Comparable]` の型の、順序を持たない member と宣言の順を持たない case | なし |
+| TYPMOD056 | Error | 数でない基底値を持つ `[Quantity]` の値オブジェクトの禁止 | なし |
+| TYPMOD057 | Warning | `[Equatable]` の型が参照で比べる member を持つこと | なし |
+| TYPMOD059 | Error | 閉じた型の中の、基底型を補えない入れ子の `partial` の case の宣言 | なし |
+| TYPMOD101 | 抑止 | 閉じた型の全ての値を扱う switch 式への CS8509 の抑止 | CS8509 |
+| TYPMOD102 | 抑止 | 閉じた enum の全ての member を扱う switch 式への CS8524 の抑止 | CS8524 |
+| TYPMOD103 | 抑止 | 閉じた型の全ての値を `when` の無い arm が扱う switch 式への CS8846 の抑止 | CS8846 |
+| TYPMOD201 | Error | checkout に analyzer か code fix の project が無い build の禁止 | なし |
+| TYPMOD202 | Error | `RunAnalyzers` か `RunAnalyzersDuringBuild` で analyzer を止めた build の禁止 | なし |
+| TYPMOD203 | Error | project の analyzer に TypeModeling の analyzer が無い build の禁止 | なし |
+| TYPMOD204 | Error | `TypeModeling.Analysis.props` を取り込まない C# の project を含む solution の build の禁止 | なし |
+| TYPMOD205 | Error | 対応の下限の Roslyn 4.14 より古いコンパイラでの build の禁止 | なし |
+| TYPMOD301 | Info | C# 15 の union 宣言に書き換えられる `[Union]` の宣言 | union 宣言 |
+| TYPMOD302 | Info | C# 15 の union の照合に書き換えられる `Value` への照合 | union の照合 |
+| TYPMOD303 | Info | C# 15 の `closed` に書き換えられる `[Closed]` `abstract` の宣言 | `closed` 修飾子 |
+| TYPMOD304 | Warning | 廃止を予告中の `partial` コンストラクタの union 宣言の形 | なし |
+| TYPMOD305 | Warning | 廃止を予告中の `[ValueObject<T>]` の record の値オブジェクトの形 | なし |
+| TYPMOD306 | Info | C# 15 の一つの pattern に書き換えられる入れ子の `Value` への照合 | union の照合 |
+| TYPMOD307 | Info | C# 15 の union 変換に書き換えられる interface の case からの `new` による構築 | union 変換 |
+| TYPMOD325 | Info | C# 9 の record に書き換えられる `[Equatable]` の class | 位置引数の record |
 
-抑止の TYPMOD101、TYPMOD102、TYPMOD103 は、C# 15 が網羅と判定する switch 式から CS8509、CS8524、CS8846 を外す。
+TYPMOD101、TYPMOD102、TYPMOD103 は抑止であり、C# 15 が網羅と判定する switch 式から compiler の警告を外し、自分では何も報告しない。
 
 ### 弱められた診断
 
@@ -255,11 +403,14 @@ compiler が解釈しないので効かない設定、たとえば `dotnet_diagn
 - `.editorconfig` や global config の `dotnet_diagnostic.<id>.severity` が診断を下げる設定。たとえば error の診断を `none`、`silent`、`suggestion`、`warning` にする。
 - `dotnet_analyzer_diagnostic.severity` と `dotnet_analyzer_diagnostic.category-TypeModeling.severity` を `none`、`silent`、`suggestion` にする設定。
 - 診断を抑止するか下げる `NoWarn` などの compiler の設定。
-- 同じ file の中で `restore` しない、TypeModeling の診断の `#pragma warning disable` と、診断を指定しない `#pragma warning disable`。
-- TypeModeling の診断を assembly 全体で抑止する `SuppressMessage`。
+- TypeModeling の診断の `#pragma warning disable` と、診断を指定しない `#pragma warning disable`。
+  `restore` で範囲を閉じても報告する。
+- TypeModeling の診断を抑止する `SuppressMessage` と `UnconditionalSuppressMessage`。
+  assembly、module、型、member、引数のどれに付けても、`Scope` と `Target` で範囲を絞っても報告する。
 
-既定で無効な TYPMOD021 は守らない。
+既定で無効な TYPMOD021 は守らないので、有効にした project が範囲を決めて戻してよい。
 assembly 全体を対象にして TYPMOD022 自身を挙げる `SuppressMessage` は、compiler が全ての診断に適用するので、この診断も抑止する。
+それより狭い範囲で TYPMOD022 を挙げる属性は、隠す範囲の外に、source の位置を持たずに報告する。
 
 ### case の明示
 
@@ -308,7 +459,38 @@ case を挙げる pattern は、`A or B`、`A and { ... }`、`Settled(var at)`�
 switch 文には compiler のその検査がないので、guard を持つ catch-all の label も拒否される。
 `not` の内側と list pattern の内側にある守る位置、および守る位置に当てた list pattern は、受け取る範囲を確かめられないので、switch がその位置で分岐するときは拒否される。
 そのような case は、`not` と list pattern の外で肯定形に書く。
-この診断は `is` 式と `if` の連なりを検査せず、union は switch の入力が `Value` の式そのものであるときだけ認識する。
+この診断は `is` 式と `if` の連なりを検査せず、union は switch の入力が `Value` の式そのものか、C# 15 では union の値そのものであるときだけ認識する。
+
+## 移行
+
+ライブラリの形から言語の形への書き換えと、廃止を予告中の形から現在の形への書き換えは、それぞれ code fix を持つ診断である。
+Info の診断は project の `LangVersion` が言語の形を持つと現れるので、`LangVersion` を上げると書き換えられる箇所が分かる。
+Warning の診断は、0.6.0 で廃止を予告し次の minor 版で取り除く形を報告し、その書き換えは言語の版を変えない。
+
+| ID | 言語の版 | 前 | 後 |
+|---|---|---|---|
+| TYPMOD304 | C# 7.3 | `public partial Pet(Cat value);` を持つ `[Union]` | `partial void Case(Cat value);` |
+| TYPMOD305 | C# 7.3 | `Guid` を返す private の `Parse` を持つ `[ValueObject<Guid>] public sealed partial record OrderId` | `OrderId` を返す public の `Parse` を持つ `[ValueObject] public sealed partial class OrderId`。`Create` の呼び出しは `Parse` の呼び出しになる |
+| TYPMOD325 | C# 9 | get だけの property とコンストラクタを持つ `[Equatable] public sealed partial class Line` | `public sealed record Line(string Code, int Quantity);`。`line.WithQuantity(2)` は `line with { Quantity = 2 }` になる |
+| TYPMOD301 | C# 15 | `[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }` | `public partial union Pet(Cat, Dog);` |
+| TYPMOD302 | C# 15 | `pet.Value switch { Cat cat => ... }` | `pet switch { Cat cat => ... }` |
+| TYPMOD306 | C# 15 | `outcome.Value switch { Adopted adopted => adopted.Pet.Value switch { Cat cat => ..., Dog dog => ... }, Error error => ... }` | `outcome switch { Adopted(Cat cat) => ..., Adopted(Dog dog) => ..., Error error => ... }` |
+| TYPMOD307 | C# 15 | `new Pet(animal)` | `animal` |
+| TYPMOD303 | C# 15 | `[Closed] public abstract record Shape` | `public closed record Shape` |
+
+`dotnet format` は、診断の全ての fix を solution 全体に適用する。
+たとえば `LangVersion` を 15 に上げた後に次を実行する。
+
+```sh
+dotnet format analyzers App.slnx --diagnostics TYPMOD306 --severity info
+dotnet format analyzers App.slnx --diagnostics TYPMOD301 TYPMOD302 TYPMOD303 TYPMOD307 --severity info
+```
+
+TYPMOD306 は単独で先に実行する。
+TYPMOD302 は同じ外側の `.Value` を報告して `.Value` を外すだけなので、先に TYPMOD302 の fix を当てると TYPMOD306 が展開する層が残らない。
+二つの ID を一つのコマンドに並べると、`dotnet format` は TYPMOD306 の fix も当てられずに `Unable to fix TYPMOD306` と出す。
+
+C# 16 で予定されている閉じた enum にはまだ書き換えがなく、enum の `[Closed]` の形はそのまま残る。
 
 ## 消費側の検査
 
@@ -337,42 +519,58 @@ loader は、各 project の file に書かれた `ProjectReference` を読み�
 `Directory.Build.props` が設定する property を使う参照も閉包に入り、contract-generator が出す project の `$(TypeModelingProjectPath)` がそれに当たる。
 値が空の property と、単純な property でない式は、閉包から project が漏れるので拒否する。
 
+loader は、restore、build、MSBuild の評価、型のロードが失敗したとき、二つの project が同じ `AssemblyName` を持つとき、ロードした project が宣言された閉包と食い違うときに `InvalidOperationException` を投げる。
+`RepoProjectPaths` は、`PATH` に git が無いときと `git ls-files` が失敗したときに投げる。
+テストはこれらから回復できず、閉包が無ければ検査できないので、値として返さず、道具の出力を message に入れて投げる。
+restore か build が 30 分、MSBuild の評価が 1 分を超えると、loader は `dotnet` の process の木を止めてから `TimeoutException` を投げる。
+
 loader は solution を system の一時 directory の下の新しい directory へ build し、そこから assembly をロードする。
 ロードした assembly は process が終わるまでその directory から依存を読むことがあるので、directory は process の終了時に消す。
 kill された process が残した directory は、どの process でも次のロードが消す。
 
 ## 依存
 
-本体 `src/TypeModeling/` と `src/TypeModeling.Testing/` は他のライブラリに依存しない。
+本体 `src/TypeModeling/` は、`net10.0` と `net11.0` では他のライブラリに依存しない。
+`netstandard2.0` では、`netstandard2.0` に無い BCL の型を足す `System.Text.Json`、`System.Threading.Tasks.Extensions`、`Microsoft.Bcl.AsyncInterfaces`、`Microsoft.Bcl.HashCode` に依存する。
+`src/TypeModeling.Testing/` が参照するのは、この repository の `src/TypeModeling.Testing.Host/` だけであり、環境変数を読むのはその project だけである。
+読むのは、起動する `git` と `dotnet` を探すための `PATH` と `DOTNET_HOST_PATH` である。
 
 ## アーキテクチャの標準
 
 アーキテクチャの標準は `/home/nixos/environment/architecture-standard` にある。
 準拠の基準は、常に現在の標準本文である。
-適用は、標準の README の適用の4則と利用の手順に従う。
+適用は、標準の README の「適用のしかた」に従う。
 現在の契約と読者向け文書の入口は、この README にある。
 
-### 系の性質（architecture-standard の前提の語彙）
+### システムの性質（architecture-standard の前提の語彙）
 
-- 利用者: 不特定
+- 利用者: 不特定多数
 - 権限の差: なし
-- 成果物の流通: 主体の外へ配る
-- 到達範囲: 同じ計算機
+- UI: なし
+- 配布: する
+- アクセス元: 同じマシン
 - 呼び出し元: 同じプロセスだけ
 - 永続データ: なし
-- 保持の義務: なし
+- 保存義務: なし
 - 個人情報: なし
 - 法令や契約の要求: なし
-- 外の利用側: いる
+- 外部の利用者: いる
+- 可用性の合意: なし
+- 同時更新: なし
 - 寿命: 継続する
+- AI モデル: なし
+- 金額: 扱わない
+- 在庫: 扱わない
 
-TypeModeling は自分のプロセスを持たず、利用側のプロセスの中で動くライブラリであり、公開リポジトリのリリースタグで配る。
+TypeModeling は自分のプロセスを持たず、利用側のプロセスとコンパイラの中で動くライブラリと analyzer であり、公開リポジトリのリリースタグで配る。
+自分のプロセスと UI を持たないので、実行形態、計画停止、テナント、ロケール、正本の所在の値を持たない。
+診断は利用側のコンパイラと IDE が表示する。
+閉包の loader の一時 directory は作った process のものであり、kill された process が残した directory の片付けは、共有の状態の同時更新に数えない。
 
-### 既定からの逸脱
+## セキュリティ
 
-各項目は、エージェントが所有者の確認なしに書いた提案である。
-
-- テストの method の命名: 既定は命名の抑止をテストの entry method だけに絞る。代わりに、テストの project ごとに CA1707 を全体で抑止し、entry 以外の method の名前はレビューで見る。理由は、この repository も依存先も、テストの entry method だけを選んで抑止する suppressor を持たないことである。見直しの契機は、TypeModeling の analyzer がその suppressor を提供したときである。
+脆弱性は、公開の issue でなく、このリポジトリの **Security** タブの **Report a vulnerability**（GitHub の private vulnerability reporting）から非公開で報告する。
+対象の版と、受領、修正、開示の目安は、所有者の公開リポジトリに共通の[セキュリティポリシー](https://github.com/YukiIto1999/.github/blob/main/SECURITY.md)にある。
 
 ## ライセンス
 

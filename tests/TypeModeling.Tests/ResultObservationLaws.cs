@@ -1,6 +1,7 @@
 using CsCheck;
 using TUnit.Core;
 using TypeModeling.Domain;
+using TypeModeling.Specification;
 
 namespace TypeModeling.Tests;
 
@@ -9,6 +10,7 @@ public sealed class ResultObservationLaws
 {
     /// <summary>IsFailed による失敗の取り出しと成功値の取り出し</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.CaseAccess))]
     public void IsFailed_separates_the_failure_from_the_value()
     {
         Gen.Int.Sample(value =>
@@ -24,6 +26,8 @@ public sealed class ResultObservationLaws
 
     /// <summary>失敗の case の、成功の型が違う結果へのそのままの受け渡し</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.EarlyReturn))]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Construction))]
     public void A_failure_passes_to_a_result_of_another_value_type_unchanged()
     {
         Gen.String.Sample(reason =>
@@ -55,6 +59,8 @@ public sealed class ResultObservationLaws
 
     /// <summary>Value に入る case と HasValue の対応</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Type))]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Construction))]
     public void Value_holds_the_case_that_built_the_result()
     {
         Gen.Int.Sample(value =>
@@ -68,6 +74,7 @@ public sealed class ResultObservationLaws
 
     /// <summary>未初期化の結果の観測の欠陥としての送出</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.DefaultState))]
     public void Observing_an_uninitialized_result_is_a_defect()
     {
         var uninitialized = new Result<int, string>[1].Single();

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- TypeModeling が提供する能力の仕様の正本。テストと文書の照合が読み、出荷しない -->
+  <PropertyGroup>
+    <AssemblyName>TypeModeling.Specification</AssemblyName>
+    <RootNamespace>TypeModeling.Specification</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/TypeModeling/TypeModeling.csproj" />
+  </ItemGroup>
+
+  <!-- 参照の文書の節の一覧。Catalog が references/{Source.Id}.sections の名前で読む -->
+  <ItemGroup>
+    <EmbeddedResource Include="references/*.sections" LogicalName="references/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- まだ満たさない検査の台帳。検査の受け持ちごとに一つのファイル。Pending が全て読み、各テストの project が自分の受け持つ key を照らす -->
+  <ItemGroup>
+    <EmbeddedResource Include="verification/pending/*.tsv" LogicalName="verification/pending/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

@@ -2,6 +2,7 @@ using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
 using TypeModeling.Domain;
+using TypeModeling.Specification;
 
 namespace TypeModeling.Tests;
 
@@ -10,6 +11,7 @@ public sealed class UnitLaws
 {
     /// <summary>任意の Unit 値同士の等価性</summary>
     [Test]
+    [Verifies(typeof(UnitAndNeverCapabilities), nameof(UnitAndNeverCapabilities.Unit))]
     public async Task Any_two_unit_values_are_always_equal()
     {
         var first = Unit.Value;

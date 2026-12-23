@@ -1,0 +1,81 @@
+namespace TypeModeling.Specification;
+
+/// <summary>TypeModeling の code fix の一覧</summary>
+/// <remarks>ID は code fix の equivalence key で、「TypeModeling.」と書き換えの名前からなる</remarks>
+public static partial class CodeFixes
+{
+    /// <summary>union の値への型の pattern を Value への pattern にする</summary>
+    public static readonly CodeFixSpec AddUnionValueAccess = Fix(
+        "TypeModeling.AddUnionValueAccess",
+        "照合の対象に .Value を足し、型の pattern を case の値へ当てる",
+        Diagnostics.UnionTypePatternBeforeCSharp15
+    );
+
+    /// <summary>Value の property pattern を Value の式への照合にする</summary>
+    public static readonly CodeFixSpec UseUnionValueExpression = Fix(
+        "TypeModeling.UseUnionValueExpression",
+        "{ Value: p } の pattern を .Value への照合に書き換える",
+        Diagnostics.UnionValuePatternBeforeCSharp15
+    );
+
+    /// <summary>網羅の意図の switch 文に扱わない値の節を足す</summary>
+    public static readonly CodeFixSpec AddMissingCases = Fix(
+        "TypeModeling.AddMissingCases",
+        "扱わない case の節を throw の default 節の前に足す",
+        Diagnostics.ExhaustiveStatementMissesCase
+    );
+
+    /// <summary>null の arm を足す</summary>
+    public static readonly CodeFixSpec AddNullArm = Fix("TypeModeling.AddNullArm", "null の arm を足す", Diagnostics.UnionNullUnhandled);
+
+    /// <summary>[Union] の宣言を union 宣言にする</summary>
+    public static readonly CodeFixSpec MigrateUnionDeclaration = Fix(
+        "TypeModeling.MigrateUnionDeclaration",
+        "[Union] の Case の宣言を C# 15 の union 宣言に書き換える",
+        Diagnostics.UnionDeclarationMigratable
+    );
+
+    /// <summary>Value への照合を union の照合にする</summary>
+    public static readonly CodeFixSpec MigrateUnionMatching = Fix(
+        "TypeModeling.MigrateUnionMatching",
+        ".Value を外し、case の値を unwrap しない pattern を { Value: p } に包む",
+        Diagnostics.UnionMatchingMigratable
+    );
+
+    /// <summary>入れ子の Value への照合を一つの pattern にする</summary>
+    public static readonly CodeFixSpec MigrateNestedUnionMatching = Fix(
+        "TypeModeling.MigrateNestedUnionMatching",
+        "入れ子の .Value の switch を一つの入れ子の pattern に書き換える",
+        Diagnostics.NestedUnionMatchingMigratable
+    );
+
+    /// <summary>interface の case からの new を union 変換にする</summary>
+    public static readonly CodeFixSpec MigrateUnionInterfaceConversion = Fix(
+        "TypeModeling.MigrateUnionInterfaceConversion",
+        "interface の case の値からの new を暗黙の union 変換に書き換える",
+        Diagnostics.UnionInterfaceConversionMigratable
+    );
+
+    /// <summary>[Closed] abstract を closed にする</summary>
+    public static readonly CodeFixSpec MigrateClosedClass = Fix(
+        "TypeModeling.MigrateClosedClass",
+        "[Closed] と abstract を外し、C# 15 の closed を付ける",
+        Diagnostics.ClosedClassMigratable
+    );
+
+    /// <summary>partial コンストラクタの union を Case の形にする</summary>
+    public static readonly CodeFixSpec MigrateUnionPartialConstructorForm = Fix(
+        "TypeModeling.MigrateUnionPartialConstructorForm",
+        "partial コンストラクタの case を partial void Case の宣言に書き換える",
+        Diagnostics.UnionPartialConstructorFormRetired
+    );
+
+    /// <summary>record の値オブジェクトを class の形にする</summary>
+    public static readonly CodeFixSpec MigrateValueObjectRecordForm = Fix(
+        "TypeModeling.MigrateValueObjectRecordForm",
+        "[ValueObject<T>] の record を [ValueObject] の sealed partial class に書き換える",
+        Diagnostics.ValueObjectRecordFormRetired
+    );
+
+    private static CodeFixSpec Fix(string id, string title, DiagnosticSpec fixes) => new(id, title) { Fixes = [fixes] };
+}

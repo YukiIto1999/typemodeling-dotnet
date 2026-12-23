@@ -1,12 +1,14 @@
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Specification;
 
 namespace TypeModeling.Analysis.Tests;
 
 /// <summary>solution に載せず、ProjectReference で推移的にだけ build される project も、props の取り込みが届かなければ solution の build を TYPMOD204 で失敗させること</summary>
 /// <remarks>旧 inventory は solution の推移閉包の全ての project を検査していた。直接載る project だけを検査すると、閉包の中の届かない project が analyzer なしで compile される</remarks>
 [NotInParallel]
+[Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.SolutionCoverage))]
 public sealed class TransitiveReachTests
 {
     /// <summary>複数の framework を build する、取り込みが届く project の framework の宣言</summary>

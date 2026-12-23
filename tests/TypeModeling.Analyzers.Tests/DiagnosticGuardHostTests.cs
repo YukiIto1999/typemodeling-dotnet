@@ -55,7 +55,7 @@ public sealed class DiagnosticGuardHostTests
         await Assert
             .That(messages)
             .IsEquivalentTo([
-                "Source.cs の #pragma warning disable が 'TYPMOD003' を restore なしに無効にしている",
+                "Source.cs の #pragma warning disable が 'TYPMOD003' を無効にしている",
                 "dotnet_analyzer_diagnostic.severity が none なので、TypeModeling の診断が隠れる",
             ]);
     }

@@ -1,0 +1,13 @@
+# F# の単位 の節の一覧。specification/refresh-references.cs が書き、手で書き換えない
+# location: https://github.com/dotnet/docs/blob/8cea5d1f841b33bd33929aa21af49a21c508eaf0/docs/fsharp/language-reference/units-of-measure.md
+# revision: 8cea5d1f841b33bd33929aa21af49a21c508eaf0
+units-of-measure	Units of Measure
+syntax	Syntax
+remarks	Remarks
+primitive-types-supporting-units-of-measure	Primitive Types supporting Units of Measure
+pre-defined-units-of-measure	Pre-defined Units of Measure
+using-generic-units	Using Generic Units
+creating-collection-types-with-generic-units	Creating Collection Types with Generic Units
+units-at-runtime	Units at Runtime
+conversions	Conversions
+see-also	See also

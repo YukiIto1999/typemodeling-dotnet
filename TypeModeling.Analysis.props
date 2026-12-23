@@ -1,20 +1,23 @@
 <Project InitialTargets="RequireTypeModelingAnalyzerProject">
   <!--
-    TypeModeling の analyzer を、利用側の全ての C# project へ 1 か所の取り込みで届ける。
+    TypeModeling の analyzer と code fix を、利用側の全ての C# project へ 1 か所の取り込みで届ける。
     利用側の Directory.Build.props から、この checkout の TypeModeling.Analysis.props を import する。
 
       <Import Project="../typemodeling-dotnet/TypeModeling.Analysis.props" />
 
     取り込みが欠けても、analyzer が止まっても、build は error で失敗する。
-    診断の重大度を下げる設定、NoWarn、#pragma による抑止は analyzer の TYPMOD022 が error にする。
+    Roslyn 4.14 より古いコンパイラでの build も error で失敗する。
+    診断の重大度を下げる設定、NoWarn、#pragma、SuppressMessage による抑止は analyzer の TYPMOD022 が error にする。
   -->
   <PropertyGroup>
     <TypeModelingAnalyzerProject>$(MSBuildThisFileDirectory)src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj</TypeModelingAnalyzerProject>
-    <_TypeModelingAnalysisApplies Condition="'$(MSBuildProjectExtension)' == '.csproj' And '$(MSBuildProjectFullPath)' != '$(TypeModelingAnalyzerProject)'">true</_TypeModelingAnalysisApplies>
+    <!-- code fix はコンパイラが使わず、IDE と dotnet format が Analyzer の項目から読む -->
+    <TypeModelingCodeFixProject>$(MSBuildThisFileDirectory)src/TypeModeling.CodeFixes/TypeModeling.CodeFixes.csproj</TypeModelingCodeFixProject>
+    <_TypeModelingAnalysisApplies Condition="'$(MSBuildProjectExtension)' == '.csproj' And '$(MSBuildProjectFullPath)' != '$(TypeModelingAnalyzerProject)' And '$(MSBuildProjectFullPath)' != '$(TypeModelingCodeFixProject)'">true</_TypeModelingAnalysisApplies>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(_TypeModelingAnalysisApplies)' == 'true'">
-    <ProjectReference Include="$(TypeModelingAnalyzerProject)"
+    <ProjectReference Include="$(TypeModelingAnalyzerProject);$(TypeModelingCodeFixProject)"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"
                       PrivateAssets="all" />
@@ -24,6 +27,9 @@
     <Error Code="TYPMOD201"
            Condition="!Exists('$(TypeModelingAnalyzerProject)')"
            Text="TypeModeling の analyzer project '$(TypeModelingAnalyzerProject)' が無い。TypeModeling の checkout を欠けなく置く。" />
+    <Error Code="TYPMOD201"
+           Condition="!Exists('$(TypeModelingCodeFixProject)')"
+           Text="TypeModeling の code fix project '$(TypeModelingCodeFixProject)' が無い。TypeModeling の checkout を欠けなく置く。" />
   </Target>
 
   <!--
@@ -71,5 +77,18 @@
     <Error Code="TYPMOD203"
            Condition="'@(Analyzer->WithMetadataValue('Filename', 'TypeModeling.Analyzers'))' == ''"
            Text="TypeModeling の analyzer がこの project に届いていない。ProjectReference や Analyzer を Remove せず、TypeModeling.Analysis.props を import した Directory.Build.props の下に置く。" />
+    <!--
+      Roslyn 4.14 より古いコンパイラは analyzer と generator を読み込まず、分析と生成が黙って欠ける。
+      コンパイラの targets が CompilerApiVersion を roslyn4.14 の形で決める。それより古い targets は決めないので、空も下限より古いとみなす。
+    -->
+    <PropertyGroup>
+      <_TypeModelingCompilerVersion Condition="'$(CompilerApiVersion.StartsWith(`roslyn`))' == 'true'">$(CompilerApiVersion.Substring(6))</_TypeModelingCompilerVersion>
+    </PropertyGroup>
+    <Error Code="TYPMOD205"
+           Condition="'$(_TypeModelingCompilerVersion)' == ''"
+           Text="コンパイラの版が分からない(CompilerApiVersion='$(CompilerApiVersion)')。TypeModeling は Roslyn 4.14 以降(Visual Studio 17.14、.NET SDK 9.0.300 以降)で build する。" />
+    <Error Code="TYPMOD205"
+           Condition="'$(_TypeModelingCompilerVersion)' != '' And $([MSBuild]::VersionLessThan('$(_TypeModelingCompilerVersion)', '4.14'))"
+           Text="コンパイラ Roslyn $(_TypeModelingCompilerVersion) は TypeModeling の下限 4.14 より古い。Visual Studio 17.14、.NET SDK 9.0.300 以降で build する。" />
   </Target>
 </Project>

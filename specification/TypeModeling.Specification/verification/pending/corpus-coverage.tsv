@@ -1,0 +1,2 @@
+# corpus の網羅(tests/TypeModeling.Corpus.Tests の CorpusCoverage)。key は形が corpus-coverage:{能力}/{形}、移行が corpus-coverage:{能力}/{前の形}>{後の形}。
+# 各行は「key<TAB>段階<TAB>理由」。S4 の群ごとに case を書いたら、その能力の行を消す。

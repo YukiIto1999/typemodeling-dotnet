@@ -5,12 +5,16 @@
   imports = [ ./verification.nix ];
 
   packages = [
-    pkgs.dotnet-sdk_10
+    # 既定は SDK 11(net11.0 を含む全ての TFM の build)。net10.0 のテストは同梱の runtime 10 で走る
+    (pkgs.dotnetCorePackages.combinePackages [
+      pkgs.dotnetCorePackages.sdk_11_0
+      pkgs.dotnetCorePackages.sdk_10_0
+    ])
     pkgs.csharpier
     pkgs.just
     pkgs.git
     pkgs.jq
-    # 既知脆弱性の判定。lock file を OSV と照合する(標準 tools/build/osv-scanner.md)
+    # 既知脆弱性の判定。lock file を OSV と照合する(標準 means/osv-scanner.md)
     pkgs.osv-scanner
   ];
 

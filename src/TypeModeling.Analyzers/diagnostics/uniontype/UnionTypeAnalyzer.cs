@@ -38,7 +38,7 @@ public sealed class UnionTypeAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (location?.SourceTree is { } tree && UnionDeclarationShape.LanguageHasUnions(tree))
+        if (CSharp15.CompilerChecksUnionTypes || (location?.SourceTree is { } tree && CSharp15.HasUnions(tree)))
             return;
 
         if (UnionTypeSet.CaseTypes(type).IsEmpty)
