@@ -59,6 +59,15 @@ let
   # 受入の中身を変えたら、verify-push が最後に書く山から同じ計算で見直す
   acceptMemory = "3";
 
+  # TypeModeling.Testing.Tests のうち、repository の構成(project の棚卸し、閉じた階層、layer の参照の向き)を検査する構造の静的検査の class。
+  # 落ちる原因が TypeModeling.Testing の振る舞いのテストと違うので、受入は二つを別の区分で走らせる
+  structureTestClasses = [
+    "SelfAuditTests"
+    "DependencyDirectionTests"
+  ];
+  structureTestFilter = "/*/*/${pkgs.lib.concatMapStringsSep "|" (name: "(${name})") structureTestClasses}/*";
+  functionalTestFilter = "/*/*/${pkgs.lib.concatMapStringsSep "&" (name: "(!${name})") structureTestClasses}/*";
+
   # 要求で名乗る名前と運用者への連絡先。照合の相手が、この検証と問い合わせ先を識別できるようにする
   userAgent = "typemodeling-dotnet-verification (+https://github.com/YukiIto1999/typemodeling-dotnet/issues)";
   # OSV の NuGet のデータベース(all.zip)の受け取りの上限。2026-12-23 の版(generation 1797969848177900)は
@@ -296,9 +305,12 @@ let
     candidate 開始時
 
     ${verifySteps}
-    # 自リポジトリへの検査の適用(ADR 0004)と、fixture の solution を組む SolutionClosureConformance の検査
+    # TypeModeling.Testing の振る舞い(solution の閉包の loader、fixture の solution を組む SolutionClosureConformance の検査)
     dotnet tests/TypeModeling.Testing.Tests/bin/Debug/net10.0/TypeModeling.Testing.Tests.dll \
-      --no-ansi --disable-logo --no-progress
+      --treenode-filter '${functionalTestFilter}' --no-ansi --disable-logo --no-progress
+    # 構造の静的検査。自リポジトリへの検査の適用(ADR 0004)と、layer の project の参照の向き
+    dotnet tests/TypeModeling.Testing.Tests/bin/Debug/net10.0/TypeModeling.Testing.Tests.dll \
+      --treenode-filter '${structureTestFilter}' --no-ansi --disable-logo --no-progress
     # props の取り込みと診断を弱める設定の拒否を、利用側を模した repository の build で確かめる
     dotnet tests/TypeModeling.Analysis.Tests/bin/Debug/net10.0/TypeModeling.Analysis.Tests.dll \
       --no-ansi --disable-logo --no-progress
