@@ -41,7 +41,7 @@
   <!-- 禁止 API の正本は root の BannedSymbols.txt
        許可の表し方は root の一覧から許す行だけを除いた BannedSymbols.txt の project の直下への配置
        その project での root の一覧の代わりの読み込み(architecture-standard means/csharp/banned-api-analyzers.md)
-       局所の一覧の先頭の行は許す理由
+       局所の一覧の先頭のコメントの行は許す理由
        局所の一覧で除いた行ごとの「// 許可: <symbol>」
        SuppressMessage と #pragma による抑止は不使用 -->
   <ItemGroup>
