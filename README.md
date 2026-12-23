@@ -231,10 +231,18 @@ string name = pet.Value switch
 
 Each `partial void Case(T value);` names a case type, from C# 7.3, and the declaration corresponds to the C# 15 union declaration `public union Pet(Cat, Dog);`.
 The generator adds the members of the C# 15 lowering, which are a constructor for each case, the `Value` property, and `IUnion`.
-From C# 8, the generated `Value` is `object?` only when a case type can be null and `object` otherwise, which matches the default null state that C# 15 gives `Value`.
-C# 7.3 has no nullable annotations, so `Value` is `object` there.
+A case type can be `null` when it is a nullable value type such as `int?`, a reference type annotated with `?` or declared outside a nullable annotation context, or a type parameter without a `notnull`, `struct`, or `unmanaged` constraint.
+The type of the generated `Value` and the diagnostics on a switch expression on it depend on that, as the following table shows.
+
+| A case type can be `null` | `Value` in C# 7.3 | `Value` from C# 8 | Switch expression on `Value` without a `null` arm | `null` arm after arms for every case type |
+|---|---|---|---|---|
+| No | `object` | `object` | None | None |
+| Yes | `object` | `object?` | TYPMOD028 (Warning, CS8655) | None |
+
+From C# 8, `Value` has the default null state that C# 15 gives it, and C# 7.3 has no nullable annotations, so `Value` is `object` there.
 A union with a case of a value type, such as `int` or `int?`, also gets `HasValue` and a `TryGetValue(out T value)` for each case type, the non-boxing access members of C# 15, and reads an `int?` case as `int`.
-It holds each value-type case in a field of its own, so `TryGetValue`, `HasValue`, and the C# 15 patterns on the union read the case without boxing, and only reading `Value` boxes it.
+It holds each value-type case in a field of its own, so `HasValue`, and `TryGetValue` and the C# 15 patterns for a value-type case type, read the case without boxing.
+Reading `Value` boxes a value-type case, and so do `TryGetValue` and the C# 15 patterns for a reference case type, such as `IComparable`, when the union holds a value-type case.
 Such a union stays a custom union in C# 15, so TYPMOD301 does not offer the rewrite to a union declaration, which would box its value-type cases.
 Before C# 15 it also adds an implicit conversion from each case type that C# allows a conversion from, so a union from an interface case is built with `new Pet(animal)`.
 It adds no equality, and a union whose cases are all reference types gets no other members, so it keeps its members when it is rewritten to a union declaration.

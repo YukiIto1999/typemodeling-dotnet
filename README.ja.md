@@ -241,10 +241,18 @@ string name = pet.Value switch
 
 `partial void Case(T value);` の一つ一つが C# 7.3 から書ける case 型の宣言であり、この宣言は C# 15 の union 宣言 `public union Pet(Cat, Dog);` に対応する。
 generator は、case ごとのコンストラクタ、`Value` property、`IUnion` という C# 15 の lowering の member を足す。
-生成する `Value` は、C# 8 からは、どれかの case 型が null を取りうるときだけ `object?` で、そうでなければ `object` であり、C# 15 が `Value` に与える既定の null 状態と一致する。
-nullable の注釈を書けない C# 7.3 では `object` である。
+case 型が `null` を取りうるのは、`int?` のような nullable の値型、`?` を付けたか nullable の注釈の文脈の外で宣言した参照型、`notnull`・`struct`・`unmanaged` の制約の無い型引数のときである。
+生成する `Value` の型と、それへの switch 式の診断は、次の表のとおりそれで決まる。
+
+| case 型の `null` | C# 7.3 の `Value` | C# 8 からの `Value` | `null` の arm の無い `Value` への switch 式 | 全ての case 型の arm の後の `null` の arm |
+|---|---|---|---|---|
+| 取らない | `object` | `object` | なし | なし |
+| 取りうる | `object` | `object?` | TYPMOD028 (Warning, CS8655) | なし |
+
+C# 8 からの `Value` は C# 15 が `Value` に与える既定の null 状態を持ち、nullable の注釈を書けない C# 7.3 では `object` である。
 `int` や `int?` のような値型の case を持つ union には、C# 15 の boxing しない読み出しの member に当たる `HasValue` と case 型ごとの `TryGetValue(out T value)` も足し、`int?` の case は `int` で読む。
-値型の case は case ごとの field に保持するので、`TryGetValue`、`HasValue`、C# 15 の union への pattern は case を box せずに読み、box するのは `Value` を読むときだけである。
+値型の case は case ごとの field に保持するので、`HasValue` と、値型の case 型への `TryGetValue` と C# 15 の pattern は case を box せずに読む。
+値型の case を box するのは、`Value` を読むときと、`IComparable` のような参照型の case 型への `TryGetValue` と C# 15 の pattern が値型の case を持つ union から読むときである。
 この union は C# 15 でも custom union のままであり、値型の case を box する union 宣言への書き換えを TYPMOD301 は提示しない。
 C# 15 より前では、C# が変換を許す case 型からの暗黙の変換も足すので、interface の case からの union は `new Pet(animal)` で作る。
 等価は足さず、case が全て参照型の union にはそれ以外の member も足さないので、union 宣言へ書き換えても型の member は変わらない。
