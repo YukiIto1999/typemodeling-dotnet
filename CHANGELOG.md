@@ -99,7 +99,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Migration
 
 1. Remove `SkipGetTargetFrameworkProperties="true"` from each `ProjectReference` to `src/TypeModeling/TypeModeling.csproj`. TypeModeling now targets several frameworks, so such a reference gets no assembly, and each use of a TypeModeling type fails with CS0246.
-2. Regenerate the `packages.lock.json` of each project that references `TypeModeling.Testing`, which now references `TypeModeling.Testing.Host`. With the old lock file, `dotnet restore --locked-mode` fails with NU1004.
+2. Regenerate with `dotnet restore --force-evaluate` the `packages.lock.json` of each project that references `TypeModeling.Testing`, which now references `TypeModeling.Testing.Host`, and each lock file that the repository keeps for its own copy of `src/TypeModeling/TypeModeling.csproj`, whose target frameworks changed. With the old lock file, `dotnet restore --locked-mode` fails with NU1004.
 3. When copying the TypeModeling checkout that `TypeModeling.Analysis.props` builds, copy `src/TypeModeling.CodeFixes` along with `src/TypeModeling.Analyzers`. A build with a copy that lacks it fails with TYPMOD201.
 4. Remove each extension method that the project wrote for a combinator that 0.6.0 adds, such as a `Flatten` over `Result<Result<T, E>, E>`. While a file imports both the project's copy and TypeModeling's through its `using` directives, each call fails with CS0121.
 5. Replace each `null`, `default`, or cast that makes a `Never`, which the new TYPMOD029 rejects as an error. A test that needs a `Never` that cannot exist can get one with `RuntimeHelpers.GetUninitializedObject(typeof(Never)) is Never forged`.
