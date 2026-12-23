@@ -1,4 +1,4 @@
-// 定数どうしでも名前付きの member に当たらない結果を作る演算は、TYPMOD020 が報告する
+// 定数どうしでも名前付きの member に当たらない結果を作る演算への TYPMOD020 の報告
 //@ expect TYPMOD020 #or
 //@ expect TYPMOD020 #add
 //# shared

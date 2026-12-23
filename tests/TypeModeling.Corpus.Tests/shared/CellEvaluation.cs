@@ -3,9 +3,12 @@ namespace TypeModeling.Corpus.Tests;
 /// <summary>セルの判定</summary>
 internal static class CellEvaluation
 {
-    /// <summary>セルを compile して期待と比べる</summary>
+    /// <summary>セルの compile と期待との比較</summary>
     /// <param name="cell">セル</param>
-    /// <returns>失敗の説明。合格なら null</returns>
+    /// <returns>
+    /// 失敗の説明
+    /// 合格のときの null
+    /// </returns>
     public static async Task<string?> Failure(Cell cell)
     {
         if (cell.Expected is CellExpectation.Chain chain)
@@ -42,8 +45,11 @@ internal static class CellEvaluation
     /// <param name="compiled">compile の結果</param>
     /// <param name="runtime">実行時</param>
     /// <param name="tooling">compile に TypeModeling を加えたか</param>
-    /// <returns>食い違いの説明。一致すれば null</returns>
-    /// <remarks>期待に無い観測のうち、error でなく期待の許す ID の診断は比べない</remarks>
+    /// <returns>
+    /// 食い違いの説明
+    /// 一致するときの null
+    /// </returns>
+    /// <remarks>期待に無い観測のうち error でなく期待の許す ID の診断の比べない扱い</remarks>
     public static async Task<string?> Disagreement(CellExpectation.Semantics expected, Compiled compiled, Specification.Runtime runtime, Tooling tooling)
     {
         var wanted = expected.Diagnostics.Select(expectation => expectation.Display).Order(StringComparer.Ordinal).ToArray();

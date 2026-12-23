@@ -5,13 +5,13 @@ using TUnit.Core;
 
 namespace TypeModeling.Tests;
 
-/// <summary>Result の連結、代わりの選択、取り出し、畳み込み、副作用、問いの property 検証</summary>
+/// <summary>Result の連結・代わりの選択・取り出し・畳み込み・副作用・問いの property 検証</summary>
 public sealed class ResultCombinatorLaws
 {
     private static readonly Gen<(Result<int, string> Result, Result<int, string> Other)> Pairs =
         ResultSamples.Results.Select(ResultSamples.Results);
 
-    /// <summary>And は成功なら与えた Result を、失敗ならその失敗を返す</summary>
+    /// <summary>And の成功のときの与えた Result と失敗のときのその失敗の返却</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Bind))]
     public void And_returns_the_next_result_only_after_a_success()
@@ -19,7 +19,8 @@ public sealed class ResultCombinatorLaws
         Pairs.Sample((result, next) => result.And(next) == (result.IsFailed(out _, out _) ? result : next));
     }
 
-    /// <summary>Or と OrElse は成功を素通しし、失敗なら代わりの Result を返し、関数は失敗の値で一度だけ呼ぶ</summary>
+    /// <summary>Or と OrElse の成功の素通しと失敗のときの代わりの Result の返却
+    /// 失敗の値での一度だけの関数の呼び出し</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.OrElse))]
     public void Or_and_OrElse_keep_a_success_and_replace_a_failure()
@@ -36,7 +37,7 @@ public sealed class ResultCombinatorLaws
         });
     }
 
-    /// <summary>OrElse は代わりの Result の失敗の型へ移れる</summary>
+    /// <summary>OrElse による代わりの Result の失敗の型への移行</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.OrElse))]
     public void OrElse_changes_the_failure_type()
@@ -51,7 +52,8 @@ public sealed class ResultCombinatorLaws
         });
     }
 
-    /// <summary>ValueOr は成功なら値を、失敗なら代わりの値を返し、関数は失敗の値で一度だけ呼ぶ</summary>
+    /// <summary>ValueOr の成功のときの値と失敗のときの代わりの値の返却
+    /// 失敗の値での一度だけの関数の呼び出し</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.ValueOr))]
     public void ValueOr_returns_the_value_or_the_fallback()
@@ -68,7 +70,8 @@ public sealed class ResultCombinatorLaws
         });
     }
 
-    /// <summary>Match は case ごとの関数の結果を返し、fold の形は失敗なら初期の状態を返す</summary>
+    /// <summary>Match の case ごとの関数の結果の返却
+    /// fold の形の失敗のときの初期の状態の返却</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Match))]
     public void Match_folds_each_case()
@@ -81,7 +84,7 @@ public sealed class ResultCombinatorLaws
         });
     }
 
-    /// <summary>Tap は成功の値に、TapFailure は失敗の値にだけ動作を当て、元の Result を返す</summary>
+    /// <summary>Tap の成功の値と TapFailure の失敗の値にだけの動作の適用と元の Result の返却</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Tap))]
     public void Tap_and_TapFailure_act_on_their_case_and_return_the_result()
@@ -98,7 +101,7 @@ public sealed class ResultCombinatorLaws
         });
     }
 
-    /// <summary>Exists、ExistsFailure、ForAll、Contains は各 case の値についての問いに答える</summary>
+    /// <summary>Exists・ExistsFailure・ForAll・Contains の各 case の値についての問いへの答え</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Predicates))]
     public void Predicates_answer_questions_about_each_case()

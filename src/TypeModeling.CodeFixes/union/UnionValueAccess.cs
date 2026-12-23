@@ -10,10 +10,11 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.CodeFixes.Union;
 
-/// <summary>C# 15 より前の版の union への照合を、Value への照合に書き換える規則</summary>
+/// <summary>C# 15 より前の版の union への照合を Value への照合に書き換える規則</summary>
 /// <remarks>
-/// 照合の対象 E に .Value を足し(E が union の nullable か参照型なら ?.Value)、各 pattern の <c>{ Value: P }</c> を P に戻す。
-/// 型を確かめる pattern と捨てる pattern はそのまま Value に当てる。他の pattern を持つ照合と、入れ子の位置の pattern は書き換えない
+/// 照合の対象 E への .Value の追加(E が union の nullable か参照型のときの ?.Value)と各 pattern の <c>{ Value: P }</c> の P への戻し
+/// 型を確かめる pattern と捨てる pattern のそのままの Value への当て
+/// 他の pattern を持つ照合と入れ子の位置の pattern の書き換えの省略
 /// </remarks>
 internal static class UnionValueAccess
 {
@@ -38,7 +39,8 @@ internal static class UnionValueAccess
 
     /// <summary>診断の位置の pattern を照合の一番上の pattern に持つ照合</summary>
     /// <param name="node">診断の位置の構文</param>
-    /// <returns>switch 式、switch 文、is の pattern か型の演算子。入れ子の位置なら null</returns>
+    /// <returns>switch 式か switch 文か is の pattern か型の演算子
+    /// 入れ子の位置のときの null</returns>
     private static SyntaxNode? Matching(SyntaxNode node)
     {
         var current = node.FirstAncestorOrSelf<SubpatternSyntax>() is { Parent: PropertyPatternClauseSyntax { Parent: RecursivePatternSyntax holder } } subpattern &&
@@ -71,7 +73,8 @@ internal static class UnionValueAccess
     /// <param name="matching">元の tree の照合</param>
     /// <param name="model">元の tree の semantic model</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>対象に .Value を足し、pattern を戻した照合。書き換えられなければ null</returns>
+    /// <returns>対象に .Value を足して pattern を戻した照合
+    /// 書き換えられないときの null</returns>
     private static SyntaxNode? Rewrite(SyntaxNode matching, SemanticModel model, CancellationToken cancellationToken)
     {
         var governing = matching switch
@@ -92,11 +95,12 @@ internal static class UnionValueAccess
             ValueAccess(governing, conditional: !SymbolEqualityComparer.Default.Equals(type, union) || type.IsReferenceType));
     }
 
-    /// <summary>対象を Value を読む式に替え、pattern を戻した照合</summary>
+    /// <summary>対象を Value を読む式に替えて pattern を戻した照合</summary>
     /// <param name="matching">元の tree の照合</param>
     /// <param name="patterns">pattern の戻し方</param>
     /// <param name="access">照合の対象の Value を読む式</param>
-    /// <returns>書き換えた照合。どれかの pattern を戻せなければ null</returns>
+    /// <returns>書き換えた照合
+    /// どれかの pattern を戻せないときの null</returns>
     private static SyntaxNode? Rewrite(SyntaxNode matching, UnionValuePatterns patterns, ExpressionSyntax access) =>
         matching switch
         {
@@ -113,7 +117,8 @@ internal static class UnionValueAccess
     /// <summary>照合の対象の Value を読む式</summary>
     /// <param name="governing">元の照合の対象 E</param>
     /// <param name="conditional">E が null を取りうるなら true</param>
-    /// <returns><c>E.Value</c> か <c>E?.Value</c>。E が一次式でなければ括弧に包む</returns>
+    /// <returns><c>E.Value</c> か <c>E?.Value</c>
+    /// E が一次式でないときの括弧での包み</returns>
     private static ExpressionSyntax ValueAccess(ExpressionSyntax governing, bool conditional)
     {
         var receiver = governing.WithoutTrivia() is var bare &&

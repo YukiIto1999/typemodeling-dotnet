@@ -12,10 +12,11 @@ using TypeModeling.Analyzers.Diagnostics.UninitializedUnion;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>Result の未初期化の構築、case 型への cast、使わずに捨てた値の検出</summary>
+/// <summary>Result の未初期化の構築・case 型への cast・使わずに捨てた値の検出</summary>
 public sealed class ResultUsageTests
 {
-    // analyzer は metadata 名で判定するため、実 assembly を参照しない同名の型の合成
+    // 実 assembly を参照しない同名の型の合成
+    // 理由: analyzer の metadata 名での判定
     private const string Domain = """
         namespace TypeModeling.Domain
         {
@@ -93,7 +94,7 @@ public sealed class ResultUsageTests
         await Assert.That(ids.Count(id => id == "TYPMOD016")).IsEqualTo(1);
     }
 
-    /// <summary>式文で捨てた MustUse の値の TYPMOD017 と、discard への代入の許可</summary>
+    /// <summary>式文で捨てた MustUse の値の TYPMOD017 と discard への代入の許可</summary>
     [Test]
     public async Task Discarding_a_must_use_value_is_reported()
     {
@@ -118,7 +119,8 @@ public sealed class ResultUsageTests
         await Assert.That(ids.Count(id => id == "TYPMOD017")).IsEqualTo(2);
     }
 
-    /// <summary>TYPMOD017 の文は MustUse の理由の文を一度だけ句点で閉じて含め、理由の無い属性では理由を書かない</summary>
+    /// <summary>TYPMOD017 の文での一度だけ句点で閉じた MustUse の理由の文
+    /// 理由の無い属性での理由の省略</summary>
     [Test]
     public async Task Discarded_value_message_states_the_reason()
     {
@@ -145,7 +147,7 @@ public sealed class ResultUsageTests
         );
     }
 
-    /// <summary>生成 code の source には、未初期化の Result と捨てた MustUse の値の規則を当てない</summary>
+    /// <summary>生成 code の source への未初期化の Result と捨てた MustUse の値の規則の不適用</summary>
     [Test]
     public async Task Generated_code_is_not_checked()
     {

@@ -9,20 +9,22 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 
 namespace TypeModeling.CodeFixes.Derivation;
 
-/// <summary>一つの文書での、[Equatable] の class から record への書き換えの計画</summary>
-/// <remarks>位置は書き換える前の構文木のもの。利用を書き換えた後の宣言を、member の位置で record にする</remarks>
+/// <summary>一つの文書での [Equatable] の class から record への書き換えの計画</summary>
+/// <remarks>書き換える前の構文木の位置
+/// 利用を書き換えた後の宣言の member の位置での record への書き換え</remarks>
 internal sealed class EquatableDocumentPlan
 {
-    /// <summary>with 式にする With の method の呼び出しの範囲と、書き換える property の名前</summary>
+    /// <summary>with 式にする With の method の呼び出しの範囲と書き換える property の名前</summary>
     internal Dictionary<TextSpan, string> Withs { get; } = [];
 
-    /// <summary>property を指す cref にする、With の method を指す cref の名前の開始位置と property の名前</summary>
+    /// <summary>property を指す cref にする With の method を指す cref の名前の開始位置と property の名前</summary>
     internal Dictionary<int, string> Crefs { get; } = [];
 
-    /// <summary>位置引数の名前にする、コンストラクタの名前付きの引数の名前の開始位置と新しい名前</summary>
+    /// <summary>位置引数の名前にするコンストラクタの名前付きの引数の名前の開始位置と新しい名前</summary>
     internal Dictionary<int, string> Arguments { get; } = [];
 
-    /// <summary>record にする class の宣言の範囲と書き換えの部分。この文書に無ければ null</summary>
+    /// <summary>record にする class の宣言の範囲と書き換えの部分
+    /// この文書に無いときの null</summary>
     internal (TextSpan Span, EquatableRecordParts Parts)? Declaration { get; set; }
 
     /// <summary>計画の適用</summary>
@@ -57,7 +59,9 @@ internal sealed class EquatableDocumentPlan
     /// <param name="original">書き換える前の呼び出し</param>
     /// <param name="rewritten">引数と受け手を書き換えた呼び出し</param>
     /// <param name="property">書き換える property の名前</param>
-    /// <returns>受け手の with 式。式の文なら破棄への代入、優先順位で必要なら括弧で包む</returns>
+    /// <returns>受け手の with 式
+    /// 式の文のときの破棄への代入
+    /// 優先順位で必要なときの括弧での包み</returns>
     private static ExpressionSyntax With(InvocationExpressionSyntax original, InvocationExpressionSyntax rewritten, string property)
     {
         ExpressionSyntax receiver = rewritten.Expression is MemberAccessExpressionSyntax access ? access.Expression.WithoutTrivia() : ThisExpression();

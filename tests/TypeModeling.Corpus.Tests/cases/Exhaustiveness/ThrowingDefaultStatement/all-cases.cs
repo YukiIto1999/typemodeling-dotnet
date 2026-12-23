@@ -1,4 +1,4 @@
-// default 節が throw だけの switch 文が閉じた class の全ての派生を扱えば、何も報告しない
+// default 節が throw だけの switch 文が閉じた class の全ての派生を扱うときの報告の無さ
 //@ prints circle 2,square 3
 //# shared
 using System;

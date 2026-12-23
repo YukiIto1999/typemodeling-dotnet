@@ -1,4 +1,4 @@
-// 複数 field の [Comparable] の値オブジェクトは、順序を持たない型の field を指して拒む
+// 複数 field の [Comparable] の値オブジェクトの順序を持たない型の field を指した拒否
 //@ expect TYPMOD055 #token
 //# shared
 using TypeModeling.Domain;

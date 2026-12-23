@@ -14,12 +14,18 @@ internal sealed record SequenceEqualityLine(int Depth, string Text);
 
 /// <summary>列の member を要素で比べる Equals と GetHashCode の本文</summary>
 /// <remarks>
-/// 比べる member は record が合成する等価と同じく、型の全ての instance の field で、自動実装の property は property の名前で読む。
-/// 参照で比べる member が全て、要素を値で比べる 1 次元の配列か、IList&lt;T&gt; か IReadOnlyList&lt;T&gt; を実装する class のときだけ書く。
-/// 他の class は構造が分からず、書いた Equals はそれを参照で比べたまま診断だけを消すので書かない。
-/// 利用者が GetHashCode を書いた型も、その hash が書く Equals と合うかを確かめられないので書かない。
-/// instance の field が <see cref="MemberBudget"/> を超える型も、書く本文の大きさと調べる field の数を抑えるために書かない。
-/// 列は同じ参照か、どちらも null でなく要素が順に等しいときに等しく、hash は要素の hash を順に畳み込む。他の member は EqualityComparer&lt;T&gt;.Default で比べる
+/// 比べる member は record が合成する等価と同じ型の全ての instance の field
+/// 自動実装の property の property の名前での読み取り
+/// 書く条件: 参照で比べる member が全て要素を値で比べる 1 次元の配列か IList&lt;T&gt; か IReadOnlyList&lt;T&gt; を実装する class のとき
+/// 他の class での記述の省略
+/// 理由: 構造が分からず書いた Equals がそれを参照で比べたまま診断だけを消すこと
+/// 利用者が GetHashCode を書いた型での記述の省略
+/// 理由: その hash と書く Equals の合致を確かめられないこと
+/// instance の field が <see cref="MemberBudget"/> を超える型での記述の省略
+/// 理由: 書く本文の大きさと調べる field の数の上限
+/// 列の等しさ: 同じ参照かどちらも null でなく要素が順に等しいとき
+/// hash は要素の hash の順の畳み込み
+/// 他の member は EqualityComparer&lt;T&gt;.Default での比較
 /// </remarks>
 internal sealed class SequenceEquality
 {
@@ -48,9 +54,11 @@ internal sealed class SequenceEquality
     /// <summary>型に書く等価の本文</summary>
     /// <param name="type">TYPMOD031 の record か TYPMOD057 の [Equatable] の型</param>
     /// <param name="model">書く宣言の文書の semantic model</param>
-    /// <param name="position">書く宣言の位置。nullable の注釈と言語の版を決める</param>
+    /// <param name="position">書く宣言の位置
+    /// nullable の注釈と言語の版の決め手</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>本文。参照で比べる member に列でないものがあるか、利用者が GetHashCode を書いたか、member が上限を超えるなら null</returns>
+    /// <returns>本文
+    /// 参照で比べる member に列でないものがあるか利用者が GetHashCode を書いたか member が上限を超えるときの null</returns>
     internal static SequenceEquality? Of(INamedTypeSymbol type, SemanticModel model, int position, CancellationToken cancellationToken)
     {
         if (type.GetMembers("GetHashCode").Any(IsWrittenByUser))
@@ -82,7 +90,7 @@ internal sealed class SequenceEquality
     }
 
     /// <summary>Equals の行</summary>
-    /// <returns>record は合成の規則に合う修飾子、他の型は IEquatable&lt;T&gt; の実装の宣言</returns>
+    /// <returns>record での合成の規則に合う修飾子か他の型での IEquatable&lt;T&gt; の実装の宣言</returns>
     internal IReadOnlyList<SequenceEqualityLine> EqualsMethod()
     {
         var reference = _type.IsReferenceType;
@@ -149,7 +157,8 @@ internal sealed class SequenceEquality
             : $"(global::System.Object.ReferenceEquals({self}, {other}) || {NotNull(self)} && {NotNull(other)} && global::System.Linq.Enumerable.SequenceEqual({self}, {other}))";
     }
 
-    /// <summary>hash の初期値。基底の record の状態と、sealed でない record の型を含める</summary>
+    /// <summary>hash の初期値
+    /// 基底の record の状態と sealed でない record の型を含む値</summary>
     private string HashSeed() =>
         (_type.IsReferenceType && _type.IsRecord, _type.BaseType) switch
         {
@@ -158,7 +167,8 @@ internal sealed class SequenceEquality
             _ => "17",
         };
 
-    /// <summary>一つの値の hash を畳み込む文。null の値は 0</summary>
+    /// <summary>一つの値の hash を畳み込む文
+    /// null の値は 0</summary>
     private static string Combine(string value, ITypeSymbol type)
     {
         var hash = type.IsValueType && type.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T
@@ -173,7 +183,8 @@ internal sealed class SequenceEquality
 
     /// <summary>順に並ぶ要素の型</summary>
     /// <param name="type">参照で比べる member の型</param>
-    /// <returns>1 次元の配列か、IList&lt;T&gt; か IReadOnlyList&lt;T&gt; を一つの要素の型で実装する型の要素の型。他は null</returns>
+    /// <returns>1 次元の配列か IList&lt;T&gt; か IReadOnlyList&lt;T&gt; を一つの要素の型で実装する型の要素の型
+    /// 他の型での null</returns>
     private static ITypeSymbol? ElementOf(ITypeSymbol type)
     {
         if (type is IArrayTypeSymbol array)
@@ -187,12 +198,14 @@ internal sealed class SequenceEquality
         return elements.Length == 1 ? elements[0] : null;
     }
 
-    /// <summary>利用者が書いた member かの判定。compiler の合成と generator の生成を除く</summary>
+    /// <summary>利用者が書いた member かの判定
+    /// compiler の合成と generator の生成の除外</summary>
     private static bool IsWrittenByUser(ISymbol member) =>
         !member.IsImplicitlyDeclared
         && !member.GetAttributes().Any(data => data.AttributeClass?.ToDisplayString() == "System.CodeDom.Compiler.GeneratedCodeAttribute");
 
-    /// <summary>field を読む名前。自動実装の property と field 風の event は宣言の名前</summary>
+    /// <summary>field を読む名前
+    /// 自動実装の property と field 風の event での宣言の名前</summary>
     private static string ReadName(IFieldSymbol field)
     {
         var name = (field.AssociatedSymbol ?? field).Name;
@@ -202,6 +215,6 @@ internal sealed class SequenceEquality
     /// <summary>比べる member</summary>
     /// <param name="Name">型の中で読む名前</param>
     /// <param name="Type">member の型</param>
-    /// <param name="Element">列なら要素の型、他は null</param>
+    /// <param name="Element">列のときの要素の型か他の型での null</param>
     private sealed record Member(string Name, ITypeSymbol Type, ITypeSymbol? Element);
 }

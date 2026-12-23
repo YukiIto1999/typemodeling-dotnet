@@ -3,7 +3,7 @@ namespace TypeModeling.Domain;
 /// <summary>結果を変えずに副作用を挟む combinator</summary>
 public static class ResultSideEffects
 {
-    /// <summary>成功の値にだけ動作を当て、元の結果を返す</summary>
+    /// <summary>成功の値にだけ動作を当てて元の結果を返す副作用の差し込み</summary>
     /// <typeparam name="TValue">成功値の型</typeparam>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <param name="result">元の結果</param>
@@ -17,7 +17,7 @@ public static class ResultSideEffects
         return result;
     }
 
-    /// <summary>失敗の値にだけ動作を当て、元の結果を返す</summary>
+    /// <summary>失敗の値にだけ動作を当てて元の結果を返す副作用の差し込み</summary>
     /// <typeparam name="TValue">成功値の型</typeparam>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <param name="result">元の結果</param>

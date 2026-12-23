@@ -1,4 +1,4 @@
-// 順序を持たない member と case、根から読めない member、宣言の順が決まらない case、sealed でない具象の case、基底の状態を報告する
+// 順序を持たない member と case・根から読めない member・宣言の順が決まらない case・sealed でない具象の case・基底の状態の報告
 //@ expect TYPMOD055 #member
 //@ expect TYPMOD057 #member
 //@ expect TYPMOD055 #union

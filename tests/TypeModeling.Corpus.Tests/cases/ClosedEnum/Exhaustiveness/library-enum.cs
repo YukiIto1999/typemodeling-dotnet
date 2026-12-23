@@ -1,4 +1,4 @@
-// 別の assembly の閉じた enum も、その全ての member を扱う switch 式で網羅する
+// 別の assembly の閉じた enum もその全ての member を扱う switch 式での網羅
 //@ requires CSharp8
 //@ prints red,green
 //# shared

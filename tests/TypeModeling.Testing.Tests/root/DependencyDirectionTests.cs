@@ -11,16 +11,19 @@ namespace TypeModeling.Testing.Tests;
 
 /// <summary>src と specification の layer の project が参照してよい repository の assembly の向きの検査</summary>
 /// <remarks>
-/// 参照の向きは <see cref="AllowedReferences"/> だけが宣言する。runtime(TypeModeling)と analyzer と Testing.Host は repository の他の assembly を参照せず、
-/// CodeFixes は Analyzers の診断を、Testing は Testing.Host の外部の実行ファイルの探索を、Specification は runtime の型を参照する。
-/// 宣言の外の参照は、csproj の ProjectReference と、build した assembly の参照(props から足した参照も含む)の両方で拒む
+/// 参照の向きの <see cref="AllowedReferences"/> だけによる宣言
+/// runtime(TypeModeling)と analyzer と Testing.Host の repository の他の assembly への参照の不在
+/// CodeFixes の Analyzers の診断への参照
+/// Testing の Testing.Host の外部の実行ファイルの探索への参照
+/// Specification の runtime の型への参照
+/// csproj の ProjectReference と build した assembly の参照(props から足した参照も含む)の両方での宣言の外の参照の拒否
 /// </remarks>
 public sealed class DependencyDirectionTests
 {
     /// <summary>repository が所有する assembly の名前の接頭辞</summary>
     private const string RepositoryAssemblyPrefix = "TypeModeling";
 
-    /// <summary>layer の project の repository root からの相対パスと、参照してよい repository の assembly</summary>
+    /// <summary>layer の project の repository root からの相対パスと参照してよい repository の assembly</summary>
     private static readonly IReadOnlyDictionary<string, IReadOnlySet<string>> AllowedReferences =
         new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)
         {
@@ -32,8 +35,8 @@ public sealed class DependencyDirectionTests
             ["specification/TypeModeling.Specification/TypeModeling.Specification.csproj"] = Allow("TypeModeling"),
         };
 
-    /// <summary>src と specification の project は、どれも参照してよい assembly を宣言する</summary>
-    /// <remarks>新しい layer の project は、宣言を足すまで参照の向きの検査を受けずに済まない</remarks>
+    /// <summary>src と specification の全ての project の参照してよい assembly の宣言</summary>
+    /// <remarks>新しい layer の project の宣言を足すまでの参照の向きの検査の失敗</remarks>
     /// <returns>確認の完了</returns>
     [Test]
     public async Task Every_layer_project_declares_the_references_it_may_make()
@@ -53,8 +56,9 @@ public sealed class DependencyDirectionTests
         await Assert.That(string.Join("\n", violations)).IsEmpty();
     }
 
-    /// <summary>layer の project は、宣言した repository の assembly だけを参照する</summary>
-    /// <remarks>build の出力を読むので、solution を build してから走らせる。失敗の出力に違反を全て並べるため、一つの文字列にして比べる</remarks>
+    /// <summary>layer の project の宣言した repository の assembly だけへの参照</summary>
+    /// <remarks>build の出力を読むための solution の build の後の実行
+    /// 失敗の出力に違反を全て並べるための一つの文字列での比較</remarks>
     /// <returns>確認の完了</returns>
     [Test]
     public async Task Layer_projects_reference_only_the_repository_assemblies_they_declare()
@@ -67,7 +71,7 @@ public sealed class DependencyDirectionTests
         await Assert.That(string.Join("\n", violations)).IsEmpty();
     }
 
-    /// <summary>一つの layer の project の、宣言の外の参照</summary>
+    /// <summary>一つの layer の project の宣言の外の参照</summary>
     /// <param name="repoRoot">repository root の絶対パス</param>
     /// <param name="projectPath">repository root からの project の相対パス</param>
     /// <param name="allowed">参照してよい repository の assembly</param>

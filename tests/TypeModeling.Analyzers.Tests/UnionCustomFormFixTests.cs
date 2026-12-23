@@ -12,7 +12,9 @@ using SpecifiedFixes = TypeModeling.Specification.CodeFixes;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>TYPMOD304 の code fix が、method に付けられない属性を持つ case のコンストラクタの型を、コンストラクタを保つ union の型に書き換えること</summary>
+/// <summary>TYPMOD304 の code fix による書き換え
+/// 対象: method に付けられない属性を持つ case のコンストラクタの型
+/// 書き換え先: コンストラクタを保つ union の型</summary>
 public sealed class UnionCustomFormFixTests
 {
     private static readonly FixEnvironment Probe = new(
@@ -24,7 +26,7 @@ public sealed class UnionCustomFormFixTests
         [new MigrateUnionPartialConstructorFormFix()]
     );
 
-    /// <summary>書き換えた Pet を case 型から作り、Value で case を分ける利用側</summary>
+    /// <summary>書き換えた Pet を case 型から作って Value で case を分ける利用側</summary>
     private const string Use = """
 
         internal static class Use
@@ -66,7 +68,8 @@ public sealed class UnionCustomFormFixTests
         }
         """;
 
-    /// <summary>method に付けられない属性を持つコンストラクタがある型は、コンストラクタと属性を保つ union の型になり、上の版でも同じ union として compile できる</summary>
+    /// <summary>method に付けられない属性を持つコンストラクタがある型のコンストラクタと属性を保つ union の型への書き換え
+    /// 上の版でも同じ union としての compile</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Type_with_a_constructor_only_attribute_becomes_a_custom_union_keeping_the_attribute()
@@ -116,7 +119,8 @@ public sealed class UnionCustomFormFixTests
         await Assert.That(attributes).IsEquivalentTo(["DerivedConstructorOnlyAttribute"]);
     }
 
-    /// <summary>C# 15 の文書では、言語の union 変換があるので case 型からの暗黙の変換を書かない</summary>
+    /// <summary>C# 15 の文書での case 型からの暗黙の変換の省略
+    /// 理由: 言語の union 変換の存在</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Custom_union_in_csharp_15_relies_on_the_language_union_conversion()

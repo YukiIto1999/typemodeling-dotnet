@@ -2,16 +2,17 @@ using System.Reflection;
 
 namespace TypeModeling.Specification;
 
-/// <summary>テストの assembly が、受け持つ種類の検査を持つ能力を全て名指すことの照合</summary>
+/// <summary>テストの assembly が受け持つ種類の検査を持つ能力を全て名指すことの照合</summary>
 public static class VerificationCoverage
 {
     /// <summary>
-    /// 種類 kind の検査を持つ能力ごとに、tests のどれかのテストが <see cref="VerifiesAttribute"/> で名指すかを照らす。
-    /// key は「verifies:{kind}:{能力の ID}」。名指しはテストの class か public の method に置く
+    /// 種類 kind の検査を持つ能力ごとの tests のどれかのテストの <see cref="VerifiesAttribute"/> での名指しの照合
+    /// key: 「verifies:{kind}:{能力の ID}」
+    /// 名指しの置き場: テストの class か public の method
     /// </summary>
     /// <param name="tests">テストの assembly</param>
     /// <param name="kind">その assembly が受け持つ検査の種類</param>
-    /// <returns>台帳との食い違いと、名指しの誤り(能力でない field、種類 kind を持たない能力)</returns>
+    /// <returns>台帳との食い違いと名指しの誤り(能力でない field・種類 kind を持たない能力)</returns>
     public static IReadOnlyList<string> Reconcile(Assembly tests, Verification kind)
     {
         var capabilities = Catalog.Current.Capabilities.ToDictionary(entry => (entry.Holder, entry.Field), entry => entry.Value);

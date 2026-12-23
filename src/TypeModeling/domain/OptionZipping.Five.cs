@@ -14,7 +14,10 @@ public static partial class OptionZipping
     /// <param name="third">三つ目の Option</param>
     /// <param name="fourth">四つ目の Option</param>
     /// <param name="fifth">五つ目の Option</param>
-    /// <returns>全てが Some なら値の組の Some、それ以外は None</returns>
+    /// <returns>
+    /// 全てが Some なら値の組の Some
+    /// それ以外は None
+    /// </returns>
     public static Option<(T1, T2, T3, T4, T5)> Zip<T1, T2, T3, T4, T5>(
         this Option<T1> first,
         Option<T2> second,
@@ -42,7 +45,10 @@ public static partial class OptionZipping
     /// <param name="fourth">四つ目の Option</param>
     /// <param name="fifth">五つ目の Option</param>
     /// <param name="combine">全ての値を組み合わせる関数</param>
-    /// <returns>全てが Some なら組み合わせた値の Some、それ以外は None</returns>
+    /// <returns>
+    /// 全てが Some なら組み合わせた値の Some
+    /// それ以外は None
+    /// </returns>
     public static Option<TResult> Zip<T1, T2, T3, T4, T5, TResult>(
         this Option<T1> first,
         Option<T2> second,
@@ -71,7 +77,10 @@ public static partial class OptionZipping
     /// <param name="fourth">四つ目の Option</param>
     /// <param name="fifth">五つ目の Option</param>
     /// <param name="sixth">六つ目の Option</param>
-    /// <returns>全てが Some なら値の組の Some、それ以外は None</returns>
+    /// <returns>
+    /// 全てが Some なら値の組の Some
+    /// それ以外は None
+    /// </returns>
     public static Option<(T1, T2, T3, T4, T5, T6)> Zip<T1, T2, T3, T4, T5, T6>(
         this Option<T1> first,
         Option<T2> second,
@@ -103,7 +112,10 @@ public static partial class OptionZipping
     /// <param name="fifth">五つ目の Option</param>
     /// <param name="sixth">六つ目の Option</param>
     /// <param name="combine">全ての値を組み合わせる関数</param>
-    /// <returns>全てが Some なら組み合わせた値の Some、それ以外は None</returns>
+    /// <returns>
+    /// 全てが Some なら組み合わせた値の Some
+    /// それ以外は None
+    /// </returns>
     public static Option<TResult> Zip<T1, T2, T3, T4, T5, T6, TResult>(
         this Option<T1> first,
         Option<T2> second,

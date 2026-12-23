@@ -1,4 +1,4 @@
-// Result の値は必ず case を持ち、default と引数なしの構築で case を持たない値を作れない
+// 必ず case を持つ Result の値と default と引数なしの構築で case を持たない値を作れない形
 //@ expect TYPMOD015 #default-expression
 //@ expect TYPMOD015 #default-literal
 //@ expect TYPMOD015 #parameterless

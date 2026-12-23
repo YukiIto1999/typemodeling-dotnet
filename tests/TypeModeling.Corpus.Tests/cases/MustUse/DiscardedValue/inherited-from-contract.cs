@@ -1,4 +1,5 @@
-// interface の method と基底の method に付けた MustUse は、実装と override の直接の呼び出しにも効く。実装の method に付けた MustUse はその直接の呼び出しに効き、interface を経た呼び出しには効かない
+// interface の method と基底の method に付けた MustUse の実装と override の直接の呼び出しへの効き
+// 実装の method に付けた MustUse のその直接の呼び出しへの効きと interface を経た呼び出しへの効かなさ
 //@ expect TYPMOD017 #interface
 //@ expect TYPMOD017 #implementation
 //@ expect TYPMOD017 #generic-method

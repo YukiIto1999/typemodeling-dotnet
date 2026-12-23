@@ -1,4 +1,4 @@
-// Case を複数の partial の宣言に分けた形も、最初の Case を持つ宣言に case 型を順に並べた union の宣言に移り、他の宣言の member を保つ
+// Case を複数の partial の宣言に分けた形の最初の Case を持つ宣言に case 型を順に並べた union の宣言への移行と他の宣言の member の保持
 //@ prints cat,dog,bird
 //# shared
 using System.Runtime.CompilerServices;

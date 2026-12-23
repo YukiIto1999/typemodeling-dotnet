@@ -1,4 +1,5 @@
-// Parse が無い、static でない、型引数を持つ、public でない、引数を取らない、値渡しでない引数を取る、自身の Result を返さない、署名に当たる method が二つある型は、基底値の型が定まらない
+// 基底値の型が定まらない型
+// Parse が無い・static でない・型引数を持つ・public でない・引数を取らない・値渡しでない引数を取る・自身の Result を返さない・署名に当たる method が二つある型
 //@ expect TYPMOD002 #missing
 //@ expect TYPMOD002 #instance
 //@ expect TYPMOD002 #generic

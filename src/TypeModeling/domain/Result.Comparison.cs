@@ -3,9 +3,16 @@ namespace TypeModeling.Domain;
 /// <summary>Result の順序</summary>
 public readonly partial struct Result<TValue, TFailure>
 {
-    /// <summary>Succeeded を Failed より前に置き、同じ case どうしは値の順序で比べる比較</summary>
+    /// <summary>
+    /// Succeeded を Failed より前に置く比較
+    /// 同じ case どうしは値の順序
+    /// </summary>
     /// <param name="other">比較する相手</param>
-    /// <returns>この Result が前なら負、同じなら 0、後なら正</returns>
+    /// <returns>
+    /// この Result が前なら負
+    /// 同じなら 0
+    /// 後なら正
+    /// </returns>
     /// <exception cref="ArgumentException">比較できない値どうしの比較</exception>
     /// <exception cref="InvalidOperationException">比較対象に含まれる未初期化の結果</exception>
     public int CompareTo(Result<TValue, TFailure> other)
@@ -21,10 +28,17 @@ public readonly partial struct Result<TValue, TFailure>
     }
 
     /// <summary>Result 以外と混ざる並びのための比較</summary>
-    /// <param name="obj">比較する相手。null はどの初期化済みの Result よりも前</param>
-    /// <returns>この Result が前なら負、同じなら 0、後なら正</returns>
-    /// <remarks>相手が null か Result 以外でも、この Result の未初期化を先に確かめる</remarks>
-    /// <exception cref="ArgumentException">初期化済みの Result と Result 以外との比較か、比較できない値どうしの比較</exception>
+    /// <param name="obj">
+    /// 比較する相手
+    /// null はどの初期化済みの Result よりも前
+    /// </param>
+    /// <returns>
+    /// この Result が前なら負
+    /// 同じなら 0
+    /// 後なら正
+    /// </returns>
+    /// <remarks>相手が null か Result 以外でも先に行うこの Result の未初期化の確認</remarks>
+    /// <exception cref="ArgumentException">初期化済みの Result と Result 以外との比較か比較できない値どうしの比較</exception>
     /// <exception cref="InvalidOperationException">比較対象に含まれる未初期化の結果</exception>
     public int CompareTo(object? obj)
     {

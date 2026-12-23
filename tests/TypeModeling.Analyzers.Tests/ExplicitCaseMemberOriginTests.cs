@@ -5,10 +5,11 @@ using static TypeModeling.Analyzers.Tests.ExplicitCaseFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>同じ宣言を指す member は一つの位置とし、隠した別の宣言の member は混ぜないこと</summary>
+/// <summary>同じ宣言を指す member の一つの位置
+/// 隠した別の宣言の member の不混同</summary>
 public sealed class ExplicitCaseMemberOriginTests
 {
-    /// <summary>派生が new で隠す property、派生が override する property、派生の positional parameter が基底の property を指す record の宣言</summary>
+    /// <summary>派生が new で隠す property・派生が override する property・派生の positional parameter が基底の property を指す record の宣言</summary>
     private const string Declarations = """
 
         internal abstract record Memo
@@ -36,7 +37,8 @@ public sealed class ExplicitCaseMemberOriginTests
         internal sealed record Savings(PaymentState State, decimal Rate) : Account(State);
         """;
 
-    /// <summary>派生が new で隠した property は、基底の property と別の位置として、基底の型で書く arm の拒否を残すこと</summary>
+    /// <summary>派生が new で隠した property の基底の property と別の位置としての扱い
+    /// 基底の型で書く arm の拒否の維持</summary>
     [Test]
     public async Task A_hidden_member_is_not_merged_with_the_member_it_hides()
     {
@@ -60,7 +62,7 @@ public sealed class ExplicitCaseMemberOriginTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>override した property と基底の property を、同じ仮想 slot の一つの位置として許可すること</summary>
+    /// <summary>override した property と基底の property の同じ仮想 slot の一つの位置としての許可</summary>
     [Test]
     public async Task An_overriding_member_and_the_member_it_overrides_are_one_position()
     {
@@ -85,7 +87,7 @@ public sealed class ExplicitCaseMemberOriginTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>派生 record の positional parameter が指す基底の property を、基底の型の property pattern と一つの位置として許可すること</summary>
+    /// <summary>派生 record の positional parameter が指す基底の property と基底の型の property pattern の一つの位置としての許可</summary>
     [Test]
     public async Task A_derived_record_slot_and_the_inherited_property_are_one_position()
     {

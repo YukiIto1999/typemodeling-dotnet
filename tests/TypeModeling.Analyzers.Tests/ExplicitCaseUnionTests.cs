@@ -5,10 +5,10 @@ using static TypeModeling.Analyzers.Tests.ExplicitCaseFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>union の Value への switch が、後から足す case 型を受け取る arm を持たないことを、診断の設定で求めること</summary>
+/// <summary>後から足す case 型を受け取る arm を持たない union の Value への switch の診断の設定での要求</summary>
 public sealed class ExplicitCaseUnionTests
 {
-    /// <summary>case 型の基底と、二つの case 型を持つ union の宣言</summary>
+    /// <summary>case 型の基底と二つの case 型を持つ union の宣言</summary>
     private const string Pets = """
         using System.Runtime.CompilerServices;
 
@@ -26,7 +26,7 @@ public sealed class ExplicitCaseUnionTests
         }
         """;
 
-    /// <summary>case 型を挙げた後の、他の全ての値を受け取る arm の拒否</summary>
+    /// <summary>case 型を挙げた後の他の全ての値を受け取る arm の拒否</summary>
     /// <param name="arm">case 型を挙げた後に置く arm</param>
     /// <param name="flagged">拒否される pattern の source</param>
     [Test]
@@ -59,7 +59,7 @@ public sealed class ExplicitCaseUnionTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>case 型を一つずつ挙げる arm と、組の各要素の Value を全て挙げた arm の許可</summary>
+    /// <summary>case 型を一つずつ挙げる arm と組の各要素の Value を全て挙げた arm の許可</summary>
     [Test]
     public async Task Case_types_are_accepted_alone_and_inside_a_tuple_of_values()
     {
@@ -101,7 +101,7 @@ public sealed class ExplicitCaseUnionTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>組の要素の Value と switch 文の default を、case 型を挙げていなくても守ること</summary>
+    /// <summary>case 型を挙げていなくても組の要素の Value と switch 文の default を守ること</summary>
     [Test]
     public async Task Every_union_value_of_a_tuple_input_and_a_default_label_are_protected()
     {
@@ -135,7 +135,7 @@ public sealed class ExplicitCaseUnionTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>組の入力の全体に当てる discard と束縛が、組の要素の Value を隠すときの拒否</summary>
+    /// <summary>組の入力の全体に当てる discard と束縛が組の要素の Value を隠すときの拒否</summary>
     [Test]
     public async Task A_broad_arm_over_a_tuple_with_a_union_value_is_rejected()
     {

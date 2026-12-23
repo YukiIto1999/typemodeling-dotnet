@@ -7,11 +7,13 @@ using static TypeModeling.Analyzers.Facts.Derivation;
 
 namespace TypeModeling.Analyzers.Generation.Derivation;
 
-/// <summary>閉じた型と union の、case の並びによる順序</summary>
+/// <summary>閉じた型と union の case の並びによる順序</summary>
 internal sealed partial class DerivationSource
 {
-    /// <summary>case の順を先に決め、同じ case なら根の状態、次に case 自身の状態を比べる</summary>
-    /// <remarks>他の generator の出力は見えないので、基底を補う前の入れ子の case も拾う</remarks>
+    /// <summary>case の順の先の決定
+    /// 同じ case での根の状態・次に case 自身の状態の比較</summary>
+    /// <remarks>基底を補う前の入れ子の case も拾う対象
+    /// 理由: 他の generator の出力の不可視</remarks>
     private void AppendClosedOrder()
     {
         var cases = type.GetTypeMembers().Where(nested => nested.Arity == 0 &&
@@ -39,7 +41,8 @@ internal sealed partial class DerivationSource
         }
     }
 
-    /// <summary>union の case の宣言順に値を照合する。Nullable の値は基底値の型で box される</summary>
+    /// <summary>union の case の宣言順での値の照合
+    /// Nullable の値の基底値の型での box</summary>
     private void AppendUnionOrder()
     {
         var methods = UnionDeclarationShape.CaseMethods(type);

@@ -8,7 +8,7 @@ using TypeModeling.Analyzers.Diagnostics.UnionPattern;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>C# 15 より前の版で、C# 15 の union の照合と意味か可否の変わる pattern の検出</summary>
+/// <summary>C# 15 より前の版での C# 15 の union の照合と意味か可否の変わる pattern の検出</summary>
 public sealed class UnionPatternTests
 {
     private const string Union = """
@@ -70,21 +70,21 @@ public sealed class UnionPatternTests
             }
             """;
 
-    /// <summary>型を確かめる pattern と is の型の演算子を union の値に当てると、C# 15 より前の版で TYPMOD026</summary>
+    /// <summary>型を確かめる pattern と is の型の演算子を union の値に当てたときの C# 15 より前の版での TYPMOD026</summary>
     [Test]
     public async Task Type_tests_on_union_values_before_CSharp15_are_rejected() =>
         await Assert
             .That(await Ids(TypeTests, LanguageVersion.CSharp14))
             .IsEquivalentTo(["TYPMOD026", "TYPMOD026", "TYPMOD026", "TYPMOD026", "TYPMOD026"]);
 
-    /// <summary>union への Value の property pattern は、拡張と入れ子の property pattern を含めて C# 15 より前の版で TYPMOD027</summary>
+    /// <summary>拡張と入れ子の property pattern を含む union への Value の property pattern の C# 15 より前の版での TYPMOD027</summary>
     [Test]
     public async Task Value_property_patterns_on_unions_before_CSharp15_are_warned() =>
         await Assert
             .That(await Ids(ValuePatterns, LanguageVersion.CSharp9))
             .IsEquivalentTo(["TYPMOD027", "TYPMOD027", "TYPMOD027"]);
 
-    /// <summary>C# 15 の版では、どちらの pattern も言語の union の照合として通す</summary>
+    /// <summary>C# 15 の版でのどちらの pattern の言語の union の照合としての通過</summary>
     [Test]
     public async Task Union_patterns_in_CSharp15_are_left_to_the_language()
     {

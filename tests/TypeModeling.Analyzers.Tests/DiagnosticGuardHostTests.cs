@@ -6,15 +6,16 @@ using static TypeModeling.Analyzers.Tests.DiagnosticGuardFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>compiler の host と source の種類が違っても、診断を弱める設定を見落とさないことの確認</summary>
+/// <summary>compiler の host と source の種類が違っても診断を弱める設定を見落とさないことの確認</summary>
 public sealed class DiagnosticGuardHostTests
 {
     /// <summary>診断を隠す global config の一括の重大度</summary>
     private const string HidingGlobalConfig =
         "is_global = true\ndotnet_analyzer_diagnostic.severity = none\n";
 
-    /// <summary>手書きの source が無い compilation でも、global config の一括の重大度を検出する</summary>
-    /// <remarks>生成 code の source は検査しないので、compilation 全体の検査だけが報告し、位置を持たない</remarks>
+    /// <summary>手書きの source が無い compilation での global config の一括の重大度の検出</summary>
+    /// <remarks>生成 code の source の検査の対象外
+    /// 報告は compilation 全体の検査だけで位置の無い形</remarks>
     [Test]
     public async Task A_global_bulk_severity_is_reported_when_every_source_is_generated()
     {
@@ -32,7 +33,8 @@ public sealed class DiagnosticGuardHostTests
         await Assert.That(diagnostic.Location).IsEqualTo(Location.None);
     }
 
-    /// <summary>生成 code の source の #pragma は利用者の設定ではないので検査しない</summary>
+    /// <summary>生成 code の source の #pragma の検査の対象外
+    /// 理由: 利用者の設定でないこと</summary>
     [Test]
     public async Task A_pragma_in_generated_code_is_not_reported()
     {
@@ -43,7 +45,7 @@ public sealed class DiagnosticGuardHostTests
         await Assert.That(messages).IsEmpty();
     }
 
-    /// <summary>syntax tree ごとの重大度を渡さない host でも、他の設定の検査を続ける</summary>
+    /// <summary>syntax tree ごとの重大度を渡さない host での他の設定の検査の継続</summary>
     [Test]
     public async Task A_host_without_tree_options_still_checks_the_other_settings()
     {

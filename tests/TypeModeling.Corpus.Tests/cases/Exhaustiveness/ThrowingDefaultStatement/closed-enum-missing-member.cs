@@ -1,4 +1,4 @@
-// 閉じた enum の member を残す、default 節が throw だけの switch 文も TYPMOD025 が報告する
+// 閉じた enum の member を残す default 節が throw だけの switch 文への TYPMOD025 の報告
 //@ expect CS8509 #switch
 //@ prints red,threw
 //# shared

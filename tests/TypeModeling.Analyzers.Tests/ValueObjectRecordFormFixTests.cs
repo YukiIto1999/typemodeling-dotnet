@@ -11,7 +11,7 @@ using SpecifiedFixes = TypeModeling.Specification.CodeFixes;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>TYPMOD305 の code fix が、[ValueObject&lt;T&gt;] の record を [ValueObject] の sealed partial class に書き換えること</summary>
+/// <summary>TYPMOD305 の code fix による [ValueObject&lt;T&gt;] の record の [ValueObject] の sealed partial class への書き換え</summary>
 public sealed class ValueObjectRecordFormFixTests
 {
     private static readonly FixEnvironment Probe = new(
@@ -148,7 +148,9 @@ public sealed class ValueObjectRecordFormFixTests
         }
         """;
 
-    /// <summary>属性、文書化の comment、他の member を保って class にし、旧い Parse を包む Parse を足し、別の project の Create と with 式を書き換える</summary>
+    /// <summary>属性・文書化の comment・他の member を保つ class への書き換え
+    /// 旧い Parse を包む Parse の追加
+    /// 別の project の Create と with 式の書き換え</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Record_becomes_class_and_other_project_uses_parse()
@@ -161,7 +163,7 @@ public sealed class ValueObjectRecordFormFixTests
         await Assert.That(FixCompilation.Errors(Probe, migrated)).IsEmpty();
     }
 
-    /// <summary>名前の重なる Validate、修飾した属性、record class、本体の無い別の partial の宣言、文書化の無い Parse を書き換える</summary>
+    /// <summary>名前の重なる Validate・修飾した属性・record class・本体の無い別の partial の宣言・文書化の無い Parse の書き換え</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Every_partial_declaration_becomes_a_class_and_the_old_parse_takes_a_free_name()

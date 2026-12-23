@@ -2,7 +2,7 @@ using TypeModeling.Specification;
 
 namespace TypeModeling.Specification.Tests;
 
-/// <summary>規則を破る仕様と、それを報告するはずの規則</summary>
+/// <summary>規則を破る仕様とそれを報告するはずの規則</summary>
 /// <param name="Name">破り方</param>
 /// <param name="Model">仕様</param>
 /// <param name="Rules">報告するはずの規則の全て</param>

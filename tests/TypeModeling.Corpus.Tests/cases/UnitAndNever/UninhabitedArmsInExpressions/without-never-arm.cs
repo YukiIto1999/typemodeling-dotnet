@@ -1,4 +1,4 @@
-// Failed<Never> の arm を挙げない Result の照合も網羅で、CS8509 を TYPMOD101 が抑止する
+// Failed<Never> の arm を挙げない Result の照合の網羅と CS8509 の TYPMOD101 による抑止
 //@ prints 3
 //# shared
 using TypeModeling.Domain;

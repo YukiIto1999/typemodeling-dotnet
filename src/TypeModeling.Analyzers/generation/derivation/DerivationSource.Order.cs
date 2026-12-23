@@ -40,14 +40,14 @@ internal sealed partial class DerivationSource
         AppendOperator("op_GreaterThanOrEqual", ">=");
     }
 
-    /// <summary>参照型の null 同士は等しく、null はどの値よりも前に並べる</summary>
+    /// <summary>参照型の null 同士の等価と null のどの値よりも前の並び</summary>
     private void AppendOperator(string name, string token)
     {
         if (!HasOperator(name))
             Member($"public static bool operator {token}({_operand} left, {_operand} right) => {Collections}.Comparer<{_self}>.Default.Compare(left, right) {token} 0;");
     }
 
-    /// <summary>宣言の順に調べ、最初の異なる member の比較結果を返す</summary>
+    /// <summary>宣言の順に調べた最初の異なる member の比較結果</summary>
     private void AppendComparisons(IEnumerable<IFieldSymbol> fields, string left, string right)
     {
         foreach (var field in fields)
@@ -60,7 +60,9 @@ internal sealed partial class DerivationSource
         }
     }
 
-    /// <summary>二つの値を比べる式。string は値オブジェクトと同じく序数で比べ、他は Comparer の既定の比較を使う</summary>
+    /// <summary>二つの値を比べる式
+    /// string の値オブジェクトと同じ序数での比較
+    /// 他の Comparer の既定の比較の使用</summary>
     private string Compare(ITypeSymbol valueType, string left, string right) =>
         valueType.SpecialType == SpecialType.System_String
             ? $"string.CompareOrdinal({left}, {right})"

@@ -57,7 +57,7 @@ public sealed class UnionRuleTests
         await Assert.That(Errors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>class の union 宣言の形と、partial でない型への入れ子の診断</summary>
+    /// <summary>class の union 宣言の形と partial でない型への入れ子の診断</summary>
     [Test]
     public async Task Union_declarations_must_be_partial_structs_inside_partial_types()
     {

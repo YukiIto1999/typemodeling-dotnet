@@ -6,8 +6,9 @@ using Microsoft.CodeAnalysis.CodeFixes;
 
 namespace TypeModeling.CodeFixes.Union;
 
-/// <summary>union への Value の property pattern を、Value の式への照合に書き換える</summary>
-/// <remarks>Roslyn 5.12 が C# 15 より前の版で error にする { Value: P } を、照合の対象に .Value を足した P の照合にする。規則は <see cref="UnionValueAccess"/></remarks>
+/// <summary>union への Value の property pattern の Value の式への照合への書き換え</summary>
+/// <remarks>Roslyn 5.12 が C# 15 より前の版で error にする { Value: P } の照合の対象に .Value を足した P の照合への書き換え
+/// 規則は <see cref="UnionValueAccess"/></remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(UseUnionValueExpressionFix)), Shared]
 public sealed class UseUnionValueExpressionFix : CodeFixProvider
 {
@@ -20,7 +21,7 @@ public sealed class UseUnionValueExpressionFix : CodeFixProvider
     /// <summary>直す診断</summary>
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["TYPMOD027"];
 
-    /// <summary>文書と solution の全ての診断を一度に直す</summary>
+    /// <summary>文書と solution の全ての診断の一度での修正</summary>
     /// <returns>診断ごとの書き換えをまとめる既定の FixAll</returns>
     public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
 

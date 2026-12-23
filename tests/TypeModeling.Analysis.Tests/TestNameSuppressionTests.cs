@@ -4,12 +4,13 @@ using TUnit.Core;
 
 namespace TypeModeling.Analysis.Tests;
 
-/// <summary>この repository のテストの project が読む、テストメソッドの名前だけに絞った CA1707 の抑止</summary>
-/// <remarks>tests/TypeModeling.TestNames を analyzer として読む project の build で、SDK の CA1707 に当てて確かめる</remarks>
+/// <summary>この repository のテストの project が読むテストメソッドの名前だけに絞った CA1707 の抑止</summary>
+/// <remarks>tests/TypeModeling.TestNames を analyzer として読む project の build での SDK の CA1707 に当てた確認</remarks>
 [NotInParallel]
 public sealed class TestNameSuppressionTests
 {
-    /// <summary>TUnit のテスト属性を付けたメソッドの名前だけが抑止され、ヘルパーと、名前だけ同じ属性のメソッドの名前は error に残ること</summary>
+    /// <summary>TUnit のテスト属性を付けたメソッドの名前だけの抑止
+    /// ヘルパーと名前だけ同じ属性のメソッドの名前の error の残存</summary>
     [Test]
     public async Task Only_the_names_of_TUnit_test_methods_escape_CA1707()
     {

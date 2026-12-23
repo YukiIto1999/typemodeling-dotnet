@@ -7,7 +7,9 @@ namespace TypeModeling.Specification;
 public sealed record Violation(string Rule, string Subject, string Detail);
 
 /// <summary>仕様に抜け漏れと矛盾が無いことの規則</summary>
-/// <remarks>規則は仕様の全体を受け取り、違反を全て返す。違反が無いことが仕様の完成の条件である</remarks>
+/// <remarks>規則の入力: 仕様の全体
+/// 規則の出力: 違反の全て
+/// 仕様の完成の条件: 違反が無いこと</remarks>
 public static class CompletenessRules
 {
     /// <summary>全ての規則</summary>
@@ -38,7 +40,7 @@ public static class CompletenessRules
     /// <returns>違反の一覧</returns>
     public static IReadOnlyList<Violation> Check(SpecificationModel model) => [.. All.SelectMany(rule => rule(model))];
 
-    /// <summary>能力、診断、参照の文書が一つ以上ある</summary>
+    /// <summary>能力・診断・参照の文書が一つ以上あること</summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
     public static IEnumerable<Violation> CatalogIsPopulated(SpecificationModel model)
@@ -59,7 +61,8 @@ public static class CompletenessRules
         }
     }
 
-    /// <summary>能力は群ごとの {Group}Capabilities に置き、ID は {Group}.{field の名前}。診断の ID は TYPMOD と 3 桁の数字</summary>
+    /// <summary>能力の置き場は群ごとの {Group}Capabilities で ID は {Group}.{field の名前}
+    /// 診断の ID は TYPMOD と 3 桁の数字</summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
     public static IEnumerable<Violation> IdentifiersFollowTheirPlace(SpecificationModel model)
@@ -85,7 +88,7 @@ public static class CompletenessRules
         }
     }
 
-    /// <summary>能力、診断、code fix、文書の ID と、能力の中の形の ID は重ならない</summary>
+    /// <summary>能力・診断・code fix・文書の ID と能力の中の形の ID の重ならないこと</summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
     public static IEnumerable<Violation> IdentifiersAreUnique(SpecificationModel model)
@@ -115,7 +118,7 @@ public static class CompletenessRules
         }
     }
 
-    /// <summary>参照の意味からの差、提供できない理由、意味の一文、ライブラリ独自の理由を空にしない</summary>
+    /// <summary>参照の意味からの差・提供できない理由・意味の一文・ライブラリ独自の理由の空でないこと</summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
     public static IEnumerable<Violation> DeviationsExplainThemselves(SpecificationModel model)
@@ -160,7 +163,7 @@ public static class CompletenessRules
         }
     }
 
-    /// <summary>予定の形は対応の範囲より後の版にあり、その版で書ける形で、確度を書く</summary>
+    /// <summary>予定の形が対応の範囲より後の版にありその版で書ける形で確度を書くこと</summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
     public static IEnumerable<Violation> PlannedFormsLieBeyondTheSupportRange(SpecificationModel model)
@@ -174,7 +177,7 @@ public static class CompletenessRules
         }
     }
 
-    /// <summary>全ての能力が、確かめる検査を一つ以上、重ねずに挙げる</summary>
+    /// <summary>全ての能力が確かめる検査を一つ以上重ねずに挙げること</summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
     public static IEnumerable<Violation> CapabilitiesNameTheirVerification(SpecificationModel model) =>
@@ -192,9 +195,9 @@ public static class CompletenessRules
 /// <summary>能力が持つ形</summary>
 internal static class Forms
 {
-    /// <summary>帯、提供できない帯で書こうとした形、移行、撤去した形、予定に現れる全ての形</summary>
+    /// <summary>帯・提供できない帯で書こうとした形・移行・撤去した形・予定に現れる全ての形</summary>
     /// <param name="capability">能力</param>
-    /// <returns>形の列(重なりを含む)</returns>
+    /// <returns>形の列(重なりも含む列)</returns>
     public static IEnumerable<Form> Of(Capability capability) =>
         capability
             .Bands.Select(band => FormOf(band.Provision) ?? AttemptedIn(band.Provision))
@@ -203,7 +206,8 @@ internal static class Forms
             .Concat(capability.RetiredForms.SelectMany(retired => new[] { retired.Migration.From, retired.Migration.To }))
             .Concat(capability.Planned is { } planned ? [planned.Form] : []);
 
-    /// <summary>提供の仕方が持つ形。提供できないなら null</summary>
+    /// <summary>提供の仕方が持つ形
+    /// 提供できないときの null</summary>
     /// <param name="provision">提供の仕方</param>
     /// <returns>形</returns>
     public static Form? FormOf(Provision provision) =>
@@ -215,7 +219,8 @@ internal static class Forms
             Provision.Impossible => null,
         };
 
-    /// <summary>提供できない帯で、利用者が書こうとした形。書く形が無いか提供できるなら null</summary>
+    /// <summary>提供できない帯で利用者が書こうとした形
+    /// 書く形が無いときか提供できるときの null</summary>
     /// <param name="provision">提供の仕方</param>
     /// <returns>形</returns>
     public static Form? AttemptedIn(Provision provision) =>

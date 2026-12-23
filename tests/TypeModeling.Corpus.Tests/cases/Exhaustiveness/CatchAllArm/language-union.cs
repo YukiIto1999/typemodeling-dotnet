@@ -1,4 +1,4 @@
-// TYPMOD021 は言語の union と、.Value を通さない照合にも効く(plan.md A5 の 4 つ目)
+// 言語の union と .Value を通さない照合にも効く TYPMOD021(plan.md A5 の 4 つ目)
 //@ requires CSharp15
 //@ enable TYPMOD021
 //@ expect TYPMOD021 #catch-all

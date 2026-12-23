@@ -10,7 +10,7 @@ using static TypeModeling.Analyzers.Tests.ClosedTypeDiagnosticFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>NonExhaustive を付けた型の診断の実行基盤と、検査対象の source</summary>
+/// <summary>NonExhaustive を付けた型の診断の実行基盤と検査対象の source</summary>
 internal static class NonExhaustiveFixture
 {
     /// <summary>NonExhaustive 属性の宣言</summary>
@@ -57,7 +57,8 @@ internal static class NonExhaustiveFixture
     internal static Task<ImmutableArray<Diagnostic>> RunForeign(string source) =>
         Analyze(source, Library(TypesSource + AttributeSource));
 
-    /// <summary>照合と構築の analyzer と網羅の suppressor を当てた解析。TYPMOD021 は有効にする</summary>
+    /// <summary>照合と構築の analyzer と網羅の suppressor を当てた解析
+    /// TYPMOD021 の有効化</summary>
     /// <param name="source">検査対象の C# source</param>
     /// <param name="references">追加で参照する assembly</param>
     /// <returns>抑止された診断を含む全ての診断</returns>

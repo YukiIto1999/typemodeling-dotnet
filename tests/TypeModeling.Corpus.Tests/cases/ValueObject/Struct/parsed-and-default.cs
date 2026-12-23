@@ -1,4 +1,5 @@
-// struct の値オブジェクトも Parse で作る。032 が検出できない配列の要素の default は、Value の読み出しが InvalidOperationException を投げ、Parse を経た値と等しくない
+// struct の値オブジェクトも Parse での作成
+// 032 が検出できない配列の要素の default の Value の読み出しの InvalidOperationException と Parse を経た値との不一致
 //@ prints 3;InvalidOperationException;False;True
 //# shared
 using System;

@@ -6,7 +6,7 @@ using TypeModeling.Specification;
 
 namespace TypeModeling.Tests;
 
-/// <summary>結果の等価、文字列表現、case の取り出しの property 検証</summary>
+/// <summary>結果の等価・文字列表現・case の取り出しの property 検証</summary>
 public sealed class ResultEqualityLaws
 {
     private static Result<int, string> Succeed(int value) => Result.Succeeded(value);

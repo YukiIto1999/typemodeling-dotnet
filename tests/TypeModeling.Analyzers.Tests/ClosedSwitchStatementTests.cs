@@ -7,10 +7,11 @@ using SpecifiedFixes = TypeModeling.Specification.CodeFixes;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>default 節の無い閉じた型の値の switch 文の TYPMOD033 と、その code fix が最後の節の後に扱わない case の節を足すこと</summary>
+/// <summary>default 節の無い閉じた型の値の switch 文の TYPMOD033
+/// その code fix による最後の節の後への扱わない case の節の追加</summary>
 public sealed class ClosedSwitchStatementTests
 {
-    /// <summary>default 節の無い文の TYPMOD033 は、扱わない派生の節を最後の節の後に同じ字下げで足す</summary>
+    /// <summary>default 節の無い文の TYPMOD033 での最後の節の後への同じ字下げの扱わない派生の節の追加</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Appends_sections_after_the_last_section_of_a_statement_without_default()
@@ -60,7 +61,7 @@ public sealed class ClosedSwitchStatementTests
         await Assert.That(migrated!.Source).IsEqualTo(expected);
     }
 
-    /// <summary>Value で初期化して書き込まないローカルの switch 文は、Value の switch 文と同じく union の case の欠けを報告して節を足す</summary>
+    /// <summary>Value で初期化して書き込まないローカルの switch 文での Value の switch 文と同じ union の case の欠けの報告と節の追加</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Treats_an_unchanged_local_initialized_with_a_union_value_as_the_value()
@@ -118,7 +119,8 @@ public sealed class ClosedSwitchStatementTests
         await Assert.That(migrated!.Source).IsEqualTo(expected);
     }
 
-    /// <summary>後から書き込むローカルは Value と同じ値と限らないので、閉じた型の値として網羅を求めない</summary>
+    /// <summary>後から書き込むローカルの閉じた型の値としての網羅の不要求
+    /// 理由: Value と同じ値と限らないこと</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Reports_nothing_for_a_local_written_after_its_union_value_initializer()
@@ -152,7 +154,7 @@ public sealed class ClosedSwitchStatementTests
         await Assert.That(reported).IsEmpty();
     }
 
-    /// <summary>一部の case だけを扱う意図の throw でない default 節の文は報告しない</summary>
+    /// <summary>一部の case だけを扱う意図の throw でない default 節の文の報告の対象外</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Reports_nothing_for_a_statement_with_a_default_section_that_does_not_throw()

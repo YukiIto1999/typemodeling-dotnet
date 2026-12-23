@@ -5,7 +5,7 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Generation.Union;
 
-/// <summary>C# 15 の union 宣言と同じ形を、C# 14 以前の partial struct に生成する generator</summary>
+/// <summary>C# 15 の union 宣言と同じ形を C# 14 以前の partial struct に生成する generator</summary>
 [Generator]
 public sealed class UnionGenerator : IIncrementalGenerator
 {

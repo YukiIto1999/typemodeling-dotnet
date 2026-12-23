@@ -5,10 +5,10 @@ using static TypeModeling.Analyzers.Tests.ExplicitCaseFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>ある arm が分岐して守った case の中身を、書かずに受け取る祖先の arm の拒否</summary>
+/// <summary>ある arm が分岐して守った case の中身を書かずに受け取る祖先の arm の拒否</summary>
 public sealed class ExplicitCaseActivatedPayloadTests
 {
-    /// <summary>決済の状態を中身に持つ、閉じた record と、閉じた型を部分値に持つ閉じていない record の宣言</summary>
+    /// <summary>決済の状態を中身に持つ閉じた record と閉じた型を部分値に持つ閉じていない record の宣言</summary>
     private const string OutcomeDeclaration = """
 
         [Closed]
@@ -24,7 +24,7 @@ public sealed class ExplicitCaseActivatedPayloadTests
         internal sealed record Receipt(PaymentState State, int Count);
         """;
 
-    /// <summary>ある arm が分岐して守った case の中身を、組と property の祖先の広い arm が隠すときの拒否</summary>
+    /// <summary>ある arm が分岐して守った case の中身を組と property の祖先の広い arm が隠すときの拒否</summary>
     [Test]
     public async Task A_broad_ancestor_arm_hides_a_payload_that_another_arm_branched_on()
     {
@@ -73,7 +73,7 @@ public sealed class ExplicitCaseActivatedPayloadTests
         await Assert.That(CompilerErrors(property)).IsEmpty();
     }
 
-    /// <summary>他の arm が分岐した中身を、書かずに受け取る case の pattern の拒否</summary>
+    /// <summary>他の arm が分岐した中身を書かずに受け取る case の pattern の拒否</summary>
     [Test]
     public async Task A_case_pattern_that_omits_an_activated_payload_is_rejected()
     {
@@ -135,7 +135,8 @@ public sealed class ExplicitCaseActivatedPayloadTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>中身に分岐する arm がなければ受け取りを許し、分岐しても中身を書く arm、別の case の arm、guard の arm は許すこと</summary>
+    /// <summary>中身に分岐する arm がないときの受け取りの許可
+    /// 分岐しても許す arm: 中身を書く arm・別の case の arm・guard の arm</summary>
     [Test]
     public async Task A_case_pattern_is_accepted_where_the_payload_is_untouched_named_disjoint_or_guarded()
     {

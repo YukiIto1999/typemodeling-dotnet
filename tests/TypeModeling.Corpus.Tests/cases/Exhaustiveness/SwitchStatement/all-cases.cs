@@ -1,5 +1,5 @@
-// default 節の無い switch 文が閉じた class の全ての派生を扱えば、何も報告しない
-//@ no-migration NonUnionValueSubject 閉じた class の値の switch 文は Value を通さず、前の形と後の形が同じ
+// default 節の無い switch 文が閉じた class の全ての派生を扱うときの報告の無さ
+//@ no-migration NonUnionValueSubject 閉じた class の値の switch 文は Value を通さず前の形と後の形が同じ
 //@ prints circle 2,square 3
 //# shared
 using TypeModeling.Domain;

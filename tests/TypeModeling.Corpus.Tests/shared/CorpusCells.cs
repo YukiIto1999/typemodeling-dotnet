@@ -5,19 +5,25 @@ namespace TypeModeling.Corpus.Tests;
 
 /// <summary>仕様のモデルからのセルの作り方</summary>
 /// <remarks>
-/// 前方互換: 形 F の各節を、節の版と F を提供する帯の最初の版の遅い方から C# 15 までの全ての版と、その帯の最も古い実行時以上の全ての実行時で、
-/// case の期待と比べる。同じ形の新しい節が書けるようになった版でも、古い節を据え置いて確かめる。撤去した形の節は前方互換のセルを作らず、移行の連鎖の出発点にだけ使う。
-/// 検出: F を試行の形に名指す提供できない帯の版と実行時で、その版以下で最も新しい節の検出を確かめる。
-/// 差分の oracle: C# 15 と net11.0 で言語が F を提供するなら、F の最も新しい節を言語だけで compile して確かめる。TypeModeling を名指す節はライブラリとの結合の試験なので除く。
-/// 移行の連鎖は <see cref="CorpusChains"/> が作る。版はコンパイラが受け付けるものに限る
+/// 前方互換: 形 F の各節の節の版と F を提供する帯の最初の版の遅い方から C# 15 までの全ての版とその帯の最も古い実行時以上の全ての実行時での case の期待との比較
+/// 同じ形の新しい節が書けるようになった版でも据え置いた古い節の確認
+/// 撤去した形の節の前方互換のセルを作らず移行の連鎖の出発点にだけ使う扱い
+/// 検出: F を試行の形に名指す提供できない帯の版と実行時でのその版以下で最も新しい節の検出の確認
+/// 差分の oracle: C# 15 と net11.0 で言語が F を提供するときの F の最も新しい節の言語だけでの compile の確認
+/// TypeModeling を名指す節の除外(ライブラリとの結合の試験)
+/// 移行の連鎖の作成の <see cref="CorpusChains"/>
+/// コンパイラが受け付けるものに限る版
 /// </remarks>
 internal static class CorpusCells
 {
-    /// <summary>差分の oracle の実行時。言語の union の型を framework が持つ</summary>
+    /// <summary>
+    /// 差分の oracle の実行時
+    /// 言語の union の型を持つ framework
+    /// </summary>
     private const Runtime OracleRuntime = Runtime.Net11;
 
-    /// <summary>言語の版と実行時ごとの、版を上げた古い形のコードに出てよい診断の ID</summary>
-    /// <remarks>その組で後の形を提供する移行の code fix が直す診断と、その組を覆う提供できない帯がライブラリの診断で検出する試行の形の診断</remarks>
+    /// <summary>言語の版と実行時ごとの版を上げた古い形のコードに出てよい診断の ID</summary>
+    /// <remarks>その組で後の形を提供する移行の code fix が直す診断とその組を覆う提供できない帯がライブラリの診断で検出する試行の形の診断</remarks>
     private static readonly Dictionary<Specification.Cell, HashSet<string>> UpgradeDiagnostics = Specification.Cells.All.ToDictionary(
         place => place,
         place =>
@@ -80,7 +86,7 @@ internal static class CorpusCells
         return new([.. cells.Values], errors);
     }
 
-    /// <summary>能力の帯の境界の移行と、撤去した形の移行</summary>
+    /// <summary>能力の帯の境界の移行と撤去した形の移行</summary>
     /// <param name="capability">能力</param>
     /// <returns>移行</returns>
     public static IEnumerable<Migration> Migrations(Capability capability) =>
@@ -88,14 +94,17 @@ internal static class CorpusCells
 
     /// <summary>能力が書ける形と試行の形の ID</summary>
     /// <param name="capability">能力</param>
-    /// <returns>帯が提供する形と、提供できない帯がコンパイラの拒否かライブラリの報告を確かめる試行の形</returns>
+    /// <returns>帯が提供する形と提供できない帯がコンパイラの拒否かライブラリの報告を確かめる試行の形</returns>
     public static IEnumerable<string> FormIds(Capability capability) =>
         capability.Bands.Select(band => Provided(band) ?? Attempted(band).Form?.Id).OfType<string>().Distinct(StringComparer.Ordinal);
 
     /// <summary>形を使う実行時</summary>
     /// <param name="capability">能力</param>
     /// <param name="formId">形</param>
-    /// <returns>形を提供する帯の最も古い実行時以上の実行時。撤去した形は全ての実行時</returns>
+    /// <returns>
+    /// 形を提供する帯の最も古い実行時以上の実行時
+    /// 撤去した形での全ての実行時
+    /// </returns>
     public static IEnumerable<Runtime> RuntimesOf(Capability capability, string formId) =>
         IsRetired(capability, formId)
             ? SupportRange.Runtimes
@@ -128,7 +137,7 @@ internal static class CorpusCells
     /// <param name="capability">能力</param>
     /// <param name="case">case</param>
     /// <param name="section">節</param>
-    /// <returns>節の版と形を提供する帯の最初の版の遅い方から C# 15 までの版と、帯の最も古い実行時以上の実行時の組</returns>
+    /// <returns>節の版と形を提供する帯の最初の版の遅い方から C# 15 までの版と帯の最も古い実行時以上の実行時の組</returns>
     public static IEnumerable<(LanguageVersion Version, Runtime Runtime)> ForwardPlaces(Capability capability, CorpusCase @case, FormSection section)
     {
         var earliest = Later(section.From, @case.Requires);
@@ -143,21 +152,30 @@ internal static class CorpusCells
             .Distinct();
     }
 
-    /// <summary>節を書いた版。前方互換で確かめる最も古い版</summary>
+    /// <summary>
+    /// 節を書いた版
+    /// 前方互換で確かめる最も古い版
+    /// </summary>
     /// <param name="capability">能力</param>
     /// <param name="case">case</param>
     /// <param name="section">節</param>
-    /// <returns>前方互換の版の最小。無ければ節の版</returns>
+    /// <returns>
+    /// 前方互換の版の最小
+    /// 無いときの節の版
+    /// </returns>
     public static LanguageVersion Written(Capability capability, CorpusCase @case, FormSection section) =>
         ForwardPlaces(capability, @case, section).Select(place => (LanguageVersion?)place.Version).Min() ?? section.From;
 
     /// <summary>版と実行時で形の節に期待する意味</summary>
     /// <param name="case">case</param>
-    /// <param name="section">形の節。null なら case の共通の期待</param>
+    /// <param name="section">
+    /// 形の節
+    /// null のときの case の共通の期待
+    /// </param>
     /// <param name="version">言語の版</param>
     /// <param name="runtime">実行時</param>
     /// <param name="nullable">セルが nullable の文脈を有効にするか</param>
-    /// <returns>case の期待と、仕様のモデルから導いた出てよい診断</returns>
+    /// <returns>case の期待と仕様のモデルから導いた出てよい診断</returns>
     public static CellExpectation.Semantics Semantics(CorpusCase @case, FormSection? section, LanguageVersion version, Runtime runtime, bool nullable) =>
         new(@case.ExpectationsFor(section, nullable), @case.PrintsFor(section), UpgradeDiagnostics[new(version, runtime)]);
 
@@ -228,14 +246,15 @@ internal static class CorpusCells
     public static bool ProvidedByLanguage(Capability capability, string formId) =>
         capability.Bands.Any(band => band.Provision is Provision.ByLanguage language && language.Form.Id == formId && band.Covers(SupportRange.LanguageVersions[^1], OracleRuntime));
 
-    /// <summary>oracle に置く source が TypeModeling の名前空間を名指すか、generator の case の宣言を書くか</summary>
+    /// <summary>oracle に置く source が TypeModeling の名前空間を名指すか generator の case の宣言を書くか</summary>
     /// <remarks>
-    /// それらの節はライブラリの型か generator と結んで意味を持つので、言語だけの oracle を作らず、ライブラリを参照する前方互換のセルが確かめる。
-    /// generator の case の宣言は、本体の無い partial void Case(T value) の method である
+    /// それらの節の言語だけの oracle を作らずライブラリを参照する前方互換のセルによる確認
+    /// 理由: ライブラリの型か generator と結んで意味を持つ節
+    /// generator の case の宣言の本体の無い partial void Case(T value) の method
     /// </remarks>
     /// <param name="case">case</param>
     /// <param name="section">言語の形の節</param>
-    /// <returns>shared(言語の shared があればそれ)、節、別の assembly のどれかが名指すか宣言を書けば true</returns>
+    /// <returns>shared(言語の shared があればそれ)か節か別の assembly のどれかが名指すか宣言を書くときの true</returns>
     private static bool NamesLibrary(CorpusCase @case, FormSection section) =>
         new[] { @case.LanguageShared ?? @case.Shared, section.Text, section.Library ?? "" }.Any(source =>
             Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes().Any(node => node switch

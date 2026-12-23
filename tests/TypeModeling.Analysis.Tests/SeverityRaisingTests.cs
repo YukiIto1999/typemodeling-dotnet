@@ -5,12 +5,13 @@ using TypeModeling.Specification;
 
 namespace TypeModeling.Analysis.Tests;
 
-/// <summary>TypeModeling の診断の重大度を上げる設定が build に効き、TYPMOD022 にならないこと</summary>
+/// <summary>TypeModeling の診断の重大度を上げる設定が build に効き TYPMOD022 にならないこと</summary>
 [NotInParallel]
 [Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.SeverityConfiguration))]
 public sealed class SeverityRaisingTests
 {
-    /// <summary>MustUse の値を捨てる source。既定では TYPMOD017 の warning になる</summary>
+    /// <summary>MustUse の値を捨てる source
+    /// 既定では TYPMOD017 の warning の対象</summary>
     private const string DiscardingSource = """
         namespace TypeModeling.Domain
         {
@@ -35,7 +36,8 @@ public sealed class SeverityRaisingTests
         }
         """;
 
-    /// <summary>case を挙げずに残りを受ける arm。既定で無効の TYPMOD021 が報告する</summary>
+    /// <summary>case を挙げずに残りを受ける arm
+    /// 既定で無効の TYPMOD021 の報告の対象</summary>
     private const string CatchAllSource =
         ConsumerFixture.CleanSource
         + """
@@ -55,7 +57,7 @@ public sealed class SeverityRaisingTests
             }
             """;
 
-    /// <summary>editorconfig が既定より上げた重大度で、診断が error として build を失敗させること</summary>
+    /// <summary>editorconfig が既定より上げた重大度での診断の error としての build の失敗</summary>
     /// <param name="setting">editorconfig の [Source.cs] の section に書く設定</param>
     /// <param name="id">error になる診断の ID</param>
     [Test]
@@ -77,7 +79,7 @@ public sealed class SeverityRaisingTests
         await Assert.That(result.Reports("TYPMOD022")).IsFalse().Because(result.Describe());
     }
 
-    /// <summary>project の property で warning を error に上げると、診断が error として build を失敗させること</summary>
+    /// <summary>project の property で warning を error に上げたときの診断の error としての build の失敗</summary>
     /// <param name="property">project に足す property</param>
     [Test]
     [Arguments("<WarningsAsErrors>$(WarningsAsErrors);TYPMOD017</WarningsAsErrors>")]

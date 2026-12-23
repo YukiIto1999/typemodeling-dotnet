@@ -5,7 +5,7 @@ using static TypeModeling.Analyzers.Tests.UnionFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>C# 14 の union 宣言の形を、C# 15 の union と同じく使えること</summary>
+/// <summary>C# 15 の union と同じ C# 14 の union 宣言の形の使い方</summary>
 public sealed class UnionExhaustivenessTests
 {
     /// <summary>C# 15 の <c>union Pet(Cat, Dog);</c> に当たる宣言</summary>
@@ -62,7 +62,7 @@ public sealed class UnionExhaustivenessTests
         await Assert.That(diagnostics.Any(diagnostic => diagnostic.Id == "CS8509" && diagnostic.IsSuppressed)).IsTrue();
     }
 
-    /// <summary>Value への switch 式の網羅と、case 型を欠く switch 式の CS8509 の維持</summary>
+    /// <summary>Value への switch 式の網羅と case 型を欠く switch 式の CS8509 の維持</summary>
     [Test]
     public async Task Switching_on_value_is_exhaustive_only_when_every_case_type_is_handled()
     {
@@ -115,7 +115,7 @@ public sealed class UnionExhaustivenessTests
         await Assert.That(diagnostics.Where(diagnostic => diagnostic.Id == "CS8509" && !diagnostic.IsSuppressed)).IsEmpty();
     }
 
-    /// <summary>C# 15 の言語では生成した union が言語の union になり、暗黙の変換を生成しないこと</summary>
+    /// <summary>C# 15 の言語での生成した union の言語の union としての扱いと暗黙の変換の不生成</summary>
     [Test]
     public async Task Under_csharp_15_the_generated_type_is_a_language_union()
     {

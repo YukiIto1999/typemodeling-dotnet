@@ -132,7 +132,7 @@ internal sealed partial class TemporarySolutionFixture : IDisposable
         );
     }
 
-    /// <summary>参照は静的に解決できるが、App の source が compile できない変更</summary>
+    /// <summary>参照は静的に解決できるが App の source が compile できない変更</summary>
     internal void UseSourceThatDoesNotCompile() =>
         File.WriteAllText(
             Path.Combine(RepoRoot, "App", "AppType.cs"),
@@ -150,21 +150,23 @@ internal sealed partial class TemporarySolutionFixture : IDisposable
             """
         );
 
-    /// <summary>App が、App.csproj に書かず import した props から analyzer だけを届ける参照を足す変更。props の取り込みの形</summary>
+    /// <summary>App が App.csproj に書かず import した props から analyzer だけを届ける参照を足す変更
+    /// props の取り込みの形</summary>
     internal void UseAnalyzerOnlyReferenceFromImportedProps() =>
         ImportReferenceFromProps(
             """<ProjectReference Include="../../external/Companion.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />""",
             "Companion"
         );
 
-    /// <summary>App が、App.csproj に書かず import した props から通常の参照を足す変更。宣言された graph に無い runtime の参照の漏れの形</summary>
+    /// <summary>App が App.csproj に書かず import した props から通常の参照を足す変更
+    /// 宣言された graph に無い runtime の参照の漏れの形</summary>
     internal void UseRuntimeReferenceFromImportedProps() =>
         ImportReferenceFromProps(
             """<ProjectReference Include="../../external/Companion.csproj" />""",
             "Companion"
         );
 
-    /// <summary>props から足す参照と、その先の project の書き込み</summary>
+    /// <summary>props から足す参照とその先の project の書き込み</summary>
     /// <param name="reference">props に書く ProjectReference</param>
     /// <param name="targetName">参照先の project 名</param>
     private void ImportReferenceFromProps(string reference, string targetName)

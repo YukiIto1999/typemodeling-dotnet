@@ -7,11 +7,12 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Diagnostics.Migration;
 
-/// <summary>union の Value に当てた pattern が、C# 15 の union への照合でどう当たるかの判定</summary>
+/// <summary>union の Value に当てた pattern の C# 15 の union への照合での当たり方の判定</summary>
 /// <remarks>
-/// C# 15 は、型を確かめる pattern(型、宣言、型付きの recursive、定数、関係)を Value に当て、他の pattern を union の値そのものに当てる。
-/// 型を確かめる pattern で、型がどれかの case 型と pattern で互換なものはそのまま Value に当たる。
-/// 互換でない型を確かめる pattern は、<c>{ Value: P }</c> に包んでも C# 15 では誤りになるので書き換えられない
+/// C# 15 で Value に当てる pattern: 型を確かめる pattern(型・宣言・型付きの recursive・定数・関係)
+/// C# 15 で union の値そのものに当てる pattern: 他の pattern
+/// 型がどれかの case 型と pattern で互換な型を確かめる pattern のそのままの Value への当たり
+/// 書き換えられない pattern: <c>{ Value: P }</c> に包んでも C# 15 で誤りになる互換でない型を確かめる pattern
 /// </remarks>
 public sealed class UnionCasePatterns
 {
@@ -31,7 +32,7 @@ public sealed class UnionCasePatterns
     }
 
     /// <summary>照合の構文の全ての pattern が C# 15 の union への照合に書き換えられるかの判定</summary>
-    /// <param name="node">switch 式、switch 文、is の pattern か型の演算子</param>
+    /// <param name="node">switch 式・switch 文・is の pattern か型の演算子</param>
     /// <returns>互換でない型を確かめる pattern が無ければ true</returns>
     internal bool Expressible(SyntaxNode node) =>
         node switch
@@ -45,8 +46,9 @@ public sealed class UnionCasePatterns
 
     /// <summary>pattern が書き換えずに case の値に当たるかの判定</summary>
     /// <param name="pattern">元の tree の pattern</param>
-    /// <returns>型を確かめる pattern で、型が case 型と互換なら true</returns>
-    /// <remarks>and は、左が case の値に当たり、左が型を絞るか右も case の値に当たるとき。絞った値に当てた右は書き換えない</remarks>
+    /// <returns>型を確かめる pattern で型が case 型と互換なら true</returns>
+    /// <remarks>and の条件: 左が case の値に当たり左が型を絞るか右も case の値に当たるとき
+    /// 絞った値に当てた右は書き換えの対象外</remarks>
     public bool Keeps(PatternSyntax pattern) =>
         pattern switch
         {
@@ -64,7 +66,7 @@ public sealed class UnionCasePatterns
 
     /// <summary>定数か型の式が case の値に当たるかの判定</summary>
     /// <param name="value">元の tree の定数か型の式</param>
-    /// <returns>null はどれかの case 型が null を取るとき、他は式の型が case 型と互換なとき true</returns>
+    /// <returns>null はどれかの case 型が null を取るとき・他は式の型が case 型と互換なときに true</returns>
     public bool KeepsConstant(ExpressionSyntax value) =>
         value.IsKind(SyntaxKind.NullLiteralExpression) ? cases.Any(UnionTypeSet.CanBeNull) : Compatible(model.GetTypeInfo(value).Type);
 
@@ -75,7 +77,7 @@ public sealed class UnionCasePatterns
 
     /// <summary>switch 文のラベルが書き換えられるかの判定</summary>
     /// <param name="label">元の tree のラベル</param>
-    /// <returns>default、null の定数、互換な定数か型と、書き換えられる pattern のラベルは true</returns>
+    /// <returns>default・null の定数・互換な定数か型と書き換えられる pattern のラベルなら true</returns>
     private bool Expressible(SwitchLabelSyntax label) =>
         label switch
         {
@@ -87,7 +89,8 @@ public sealed class UnionCasePatterns
     /// <summary>pattern が union への pattern に書き換えられるかの判定</summary>
     /// <param name="pattern">元の tree の pattern</param>
     /// <returns>Value に当たる型を確かめる pattern の型が全て case 型と互換なら true</returns>
-    /// <remarks>and の左が case の値に当たり型を絞るなら、右は絞った値に当たるので問わない</remarks>
+    /// <remarks>and の左が case の値に当たり型を絞るときの問わない右
+    /// 理由: 絞った値への右の当たり</remarks>
     internal bool Expressible(PatternSyntax pattern) =>
         pattern switch
         {
@@ -114,8 +117,9 @@ public sealed class UnionCasePatterns
         };
 
     /// <summary>型がどれかの case 型と pattern で互換かの判定</summary>
-    /// <param name="type">型。分からなければ null</param>
-    /// <returns>case 型から型への同一、参照、boxing、unboxing、同じ型の Nullable の変換があれば true</returns>
+    /// <param name="type">型
+    /// 分からなければ null</param>
+    /// <returns>case 型から型への同一・参照・boxing・unboxing・同じ型の Nullable の変換があれば true</returns>
     private bool Compatible(ITypeSymbol? type) =>
         type is not null &&
         cases.Any(caseType =>

@@ -1,15 +1,17 @@
 #:project TypeModeling.Specification/TypeModeling.Specification.csproj
 #:property RestorePackagesWithLockFile=false
 
-// 参照の文書の節の一覧(TypeModeling.Specification/references/{Source.Id}.sections)を、文書の今の版から書き直す。
-// 文書は TypeModeling.Specification の Catalog が集めた Source で、版は Source.Origin が決める
-// (GitHub の branch の先頭の commit、NuGet の package の最新の安定版、Rust の最新の安定版)。
-// 宣言から消えた文書の一覧は消す。差分は git diff で確かめ、増えた節を能力か除外に写してから commit する。
-// 取得の取り決め(相手の一覧と robots.txt と転送と速度と時間と大きさの上限)は PoliteClient が持つ。
-// 読んだ JSON の未知の項目の名前と、応答の Deprecation と Sunset の告知は、受け取るたびに標準エラーへ書く。
-// 取得に失敗して止まるときも、その前に受け取った告知と未知の項目を書く。
-// 外部から読んだ版と repository と commit は形を検査し、URL へは節ごとに符号化する(RefreshLocations)。
-// 廃止の告知があれば、一覧を書き終えたうえで終了コード 1 で終わる。
+// 参照の文書の節の一覧(TypeModeling.Specification/references/{Source.Id}.sections)の文書の今の版からの書き直し
+// 文書: TypeModeling.Specification の Catalog が集めた Source
+// 版の決め手: Source.Origin
+// (GitHub の branch の先頭の commit・NuGet の package の最新の安定版・Rust の最新の安定版)
+// 宣言から消えた文書の一覧の削除
+// 差分の git diff での確認と増えた節の能力か除外への写しの後の commit
+// 取得の取り決め(相手の一覧と robots.txt と転送と速度と時間と大きさの上限)の持ち主は PoliteClient
+// 読んだ JSON の未知の項目の名前と応答の Deprecation と Sunset の告知の受信ごとの標準エラーへの書き出し
+// 取得の失敗での停止の前の受信済みの告知と未知の項目の書き出し
+// 外部から読んだ版と repository と commit の形の検査と URL への節ごとの符号化(RefreshLocations)
+// 廃止の告知があるときの一覧を書き終えた後の終了コード 1 での終了
 //
 //   dotnet run specification/refresh-references.cs
 
@@ -20,7 +22,8 @@ using TypeModeling.Specification;
 const string RustRepository = "rust-lang/rust";
 const string RustReference = "rust-lang/reference";
 string[] rustReferenceSubmodule = ["src", "doc", "reference"];
-// 読む JSON の最上位の項目。これに無い項目は読まずに名前だけを報告する
+// 読む JSON の最上位の項目
+// これに無い項目の読まずに名前だけの報告
 string[] nugetIndexMembers = ["versions"];
 string[] releaseMembers =
 [
@@ -91,8 +94,8 @@ async Task<(Uri Location, string Revision, IReadOnlyList<OutlineSection> Section
     return (RefreshLocations.Blob(RustReference, commit, reference.Path), version, RustReferenceOutline.Read(await Raw(RustReference, commit, reference.Path)));
 }
 
-// doc.rust-lang.org の robots.txt は版の下の path(/1.)を禁じるので、stable の下の page を取得し、
-// page の channel が最新の安定版と同じことを確かめてから、版の下の location として記録する
+// doc.rust-lang.org の robots.txt が版の下の path(/1.)を禁じるための stable の下の page の取得
+// page の channel が最新の安定版と同じことを確かめた後の版の下の location としての記録
 async Task<(Uri Location, string Revision, IReadOnlyList<OutlineSection> Sections)> FetchRustDoc(Origin.RustDoc doc)
 {
     var (version, _) = await Rust();
@@ -125,7 +128,8 @@ async Task<string> Commit(string repository, string branch)
     return commit;
 }
 
-// 最新の安定版と、その版を build した repository と commit。repository は nuspec の注釈の https の github.com の URL の owner/name
+// 最新の安定版とその版を build した repository と commit
+// repository: nuspec の注釈の https の github.com の URL の owner/name
 async Task<(string Version, string Repository, string Commit)> Package(string id)
 {
     if (!packages.TryGetValue(id, out var package))
@@ -143,7 +147,7 @@ async Task<(string Version, string Repository, string Commit)> Package(string id
     return package;
 }
 
-// Rust の最新の安定版と、その版の tag が submodule として指す Rust reference の commit
+// Rust の最新の安定版とその版の tag が submodule として指す Rust reference の commit
 async Task<(string Version, string ReferenceCommit)> Rust()
 {
     if (rust is not { } found)

@@ -1,4 +1,4 @@
-// 扱わない派生を残す switch 式の CS8509 は抑止せず、実行時はその値で例外を投げる
+// 扱わない派生を残す switch 式の抑止しない CS8509 と実行時のその値での例外
 //@ expect CS8509 #switch
 //@ prints circle 2,threw
 //# shared

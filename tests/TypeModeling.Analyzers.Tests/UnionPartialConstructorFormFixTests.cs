@@ -12,7 +12,7 @@ using SpecifiedFixes = TypeModeling.Specification.CodeFixes;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>TYPMOD304 の code fix が、partial コンストラクタの case を partial void Case の宣言に書き換えること</summary>
+/// <summary>TYPMOD304 の code fix による partial コンストラクタの case の partial void Case の宣言への書き換え</summary>
 public sealed class UnionPartialConstructorFormFixTests
 {
     private static readonly FixEnvironment Probe = new(
@@ -24,7 +24,8 @@ public sealed class UnionPartialConstructorFormFixTests
         [new MigrateUnionPartialConstructorFormFix()]
     );
 
-    /// <summary>文書化の comment、行の comment、属性を保って全ての case を書き換え、書き換えた宣言が同じ union として compile できる</summary>
+    /// <summary>文書化の comment・行の comment・属性を保つ全ての case の書き換え
+    /// 書き換えた宣言の同じ union としての compile</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Every_case_constructor_becomes_a_case_method_keeping_comments_and_attributes()

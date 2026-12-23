@@ -13,7 +13,7 @@
     <TargetFrameworks>netstandard2.0</TargetFrameworks>
     <TargetFrameworks Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '10.0'))">$(TargetFrameworks);net10.0</TargetFrameworks>
     <TargetFrameworks Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0'))">$(TargetFrameworks);net11.0</TargetFrameworks>
-    <!-- ライブラリの source は Roslyn 4.14 で build できる言語の版に留める -->
+    <!-- ライブラリの source の言語の版の上限は Roslyn 4.14 で build できる版 -->
     <LangVersion>13</LangVersion>
   </PropertyGroup>
 

@@ -20,7 +20,7 @@ using TypeModeling.Analyzers.Diagnostics.UnreachableArm;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>利用者へ公開する診断と抑止の ID、重大度、題、メッセージの契約</summary>
+/// <summary>利用者へ公開する診断と抑止の ID・重大度・題・メッセージの契約</summary>
 public sealed partial class DiagnosticContractTests
 {
     /// <summary>CaseShapeAnalyzer が公開する診断</summary>
@@ -68,7 +68,7 @@ public sealed partial class DiagnosticContractTests
             ]
         );
 
-    /// <summary>ExplicitCaseAnalyzer が公開する、診断の設定で有効にする診断</summary>
+    /// <summary>ExplicitCaseAnalyzer が公開する診断の設定で有効にする診断</summary>
     [Test]
     public async Task ExplicitCaseAnalyzer_publishes_its_diagnostic_disabled_by_default()
     {
@@ -192,9 +192,9 @@ public sealed partial class DiagnosticContractTests
             ]
         );
 
-    /// <summary>診断の ID、重大度、題、メッセージ、分類、既定の有効の照合</summary>
+    /// <summary>診断の ID・重大度・題・メッセージ・分類・既定の有効の照合</summary>
     /// <param name="analyzer">照合する analyzer</param>
-    /// <param name="expected">ID、重大度、題、メッセージの期待</param>
+    /// <param name="expected">ID・重大度・題・メッセージの期待</param>
     /// <returns>照合の完了</returns>
     private static async Task AssertDiagnostics(DiagnosticAnalyzer analyzer, string[] expected)
     {

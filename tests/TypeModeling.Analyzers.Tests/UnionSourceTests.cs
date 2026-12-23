@@ -7,7 +7,7 @@ using static TypeModeling.Analyzers.Tests.UnionFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>union 宣言の形に generator が足す、C# 15 の lowering と同じ member の source</summary>
+/// <summary>union 宣言の形に generator が足す C# 15 の lowering と同じ member の source</summary>
 public sealed class UnionSourceTests
 {
     /// <summary>case 型の宣言</summary>
@@ -34,7 +34,7 @@ public sealed class UnionSourceTests
         }
         """;
 
-    /// <summary>C# 14 で足す、Value、union 構築子の本体、Case の空の実装、暗黙の変換の source</summary>
+    /// <summary>C# 14 で足す source: Value・union 構築子の本体・Case の空の実装・暗黙の変換</summary>
     [Test]
     public async Task The_generator_adds_the_members_of_the_csharp_15_lowering()
     {
@@ -114,7 +114,7 @@ public sealed class UnionSourceTests
             .Contains("partial interface IZone\n{\npartial record Area\n{\npartial record struct Spot\n{\npartial struct Pet");
     }
 
-    /// <summary>C# 15 以降で、言語の union 変換に任せて暗黙の変換を足さないこと</summary>
+    /// <summary>C# 15 以降での言語の union 変換への委任と暗黙の変換の不追加</summary>
     [Test]
     public async Task Csharp_15_gets_no_implicit_conversions()
     {
@@ -124,7 +124,7 @@ public sealed class UnionSourceTests
         await Assert.That(generated).DoesNotContain("implicit operator");
     }
 
-    /// <summary>generic の型引数を角括弧にした、型ごとの生成 source の file 名</summary>
+    /// <summary>generic の型引数を角括弧にした型ごとの生成 source の file 名</summary>
     [Test]
     public async Task Each_union_gets_a_file_named_after_its_full_name()
     {
@@ -140,7 +140,7 @@ public sealed class UnionSourceTests
         await Assert.That(names).Contains("Probe.Box[T].Union.g.cs");
     }
 
-    /// <summary>仕様の宣言の帯ごとの Value の型の決まりに一致する、生成の Value の型</summary>
+    /// <summary>仕様の宣言の帯ごとの Value の型の決まりに一致する生成の Value の型</summary>
     /// <param name="declaration">union 宣言の型の名前と制約</param>
     /// <param name="cases">partial void Case の引数</param>
     /// <param name="version">union 型を宣言する言語版</param>
@@ -186,7 +186,7 @@ public sealed class UnionSourceTests
         await Assert.That(Errors(await Run(source, version))).IsEmpty();
     }
 
-    /// <summary>参照型の case だけの union への、C# 15 の union 宣言と同じ object の Value だけの形</summary>
+    /// <summary>参照型の case だけの union への C# 15 の union 宣言と同じ object の Value だけの形</summary>
     [Test]
     public async Task Reference_only_unions_keep_the_boxing_lowering()
     {

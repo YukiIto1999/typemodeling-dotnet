@@ -1,4 +1,5 @@
-// Value を Some へ cast すると None で例外になるので、cast による取り出しは書けない
+// Value の Some への cast による取り出しを書けない形
+// 理由: None での例外
 //@ expect TYPMOD016 #cast
 //# shared
 using TypeModeling.Domain;

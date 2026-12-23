@@ -1,4 +1,4 @@
-// 二つの導出を別々の宣言に求めても、補う等価は一つで、生成した member だけに生成物の印がある
+// 二つの導出を別々の宣言に求めたときの一つの補う等価と生成した member だけの生成物の印
 //@ prints True,True,True,False
 //# shared
 using System;

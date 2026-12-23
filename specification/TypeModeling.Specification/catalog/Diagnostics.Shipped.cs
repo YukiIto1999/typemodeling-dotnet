@@ -1,9 +1,11 @@
 namespace TypeModeling.Specification;
 
-/// <summary>TypeModeling の診断の一覧。出荷済みと廃止済みの診断</summary>
+/// <summary>TypeModeling の診断の一覧
+/// 出荷済みと廃止済みの診断</summary>
 public static partial class Diagnostics
 {
-    /// <summary>TYPMOD001。C# 15 が switch 文を制限しないので 0.3.0 で廃止した</summary>
+    /// <summary>TYPMOD001
+    /// C# 15 が switch 文を制限しないための 0.3.0 での廃止</summary>
     public static readonly DiagnosticSpec CatchAllSwitchStatement = Analyzer("TYPMOD001", "閉じた型の case を判別する switch 文の禁止", DiagnosticLevel.Warning) with
     {
         Lifecycle = new Lifecycle.Removed("0.3.0"),
@@ -48,13 +50,19 @@ public static partial class Diagnostics
     /// <summary>TYPMOD014</summary>
     public static readonly DiagnosticSpec UnionDeclarationInNonPartialType = Shipped("TYPMOD014", "partial でない型に入れ子の union 宣言の形の禁止", "0.3.0");
 
-    /// <summary>TYPMOD015。0.3.0 の Result から、default が case を持たない全ての union の struct へ広げる。default が None の Option は当たらない</summary>
+    /// <summary>TYPMOD015
+    /// 0.3.0 の Result から default が case を持たない全ての union の struct への拡大
+    /// default が None の Option は対象外</summary>
     public static readonly DiagnosticSpec UninitializedUnion = Shipped("TYPMOD015", "default と引数なしの構築による、case を持たない union の値の禁止", "0.3.0");
 
-    /// <summary>TYPMOD016。0.3.0 で Result から Option へ、0.6.0 で全ての union へ広げる</summary>
+    /// <summary>TYPMOD016
+    /// 0.3.0 の Result から Option への拡大
+    /// 0.6.0 の Result と Option から全ての union への拡大</summary>
     public static readonly DiagnosticSpec ResultValueCast = Shipped("TYPMOD016", "union の Value の case 型への cast による取り出しの禁止", "0.3.0");
 
-    /// <summary>TYPMOD017。0.3.0 の式文の呼び出しから、new と ?. の式、override した method と実装した interface の method の属性へ広げ、理由の文を示す</summary>
+    /// <summary>TYPMOD017
+    /// 0.3.0 の式文の呼び出しから new と ?. の式・override した method と実装した interface の method の属性への拡大
+    /// 理由の文の表示</summary>
     public static readonly DiagnosticSpec MustUseDiscarded = Analyzer("TYPMOD017", "MustUse の型と method の値を式文で捨てること", DiagnosticLevel.Warning) with
     {
         Lifecycle = new Lifecycle.Shipped("0.3.0"),

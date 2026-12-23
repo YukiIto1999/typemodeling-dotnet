@@ -1,4 +1,4 @@
-// 使う場所から使えない派生があると、使える派生だけの switch 式は網羅でない
+// 使う場所から使えない派生があるときの使える派生だけの switch 式の網羅でない扱い
 //@ requires CSharp8
 //@ expect CS8509 #partial
 //@ prints circle

@@ -5,7 +5,7 @@ using static TypeModeling.Analyzers.Tests.UnionFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>手書きの union 型の union 構築子と Value を、C# 15 と同じ規則で探すこと</summary>
+/// <summary>C# 15 と同じ規則での手書きの union 型の union 構築子と Value の探索</summary>
 public sealed class UnionProviderTests
 {
     /// <summary>case 型の宣言</summary>
@@ -135,7 +135,8 @@ public sealed class UnionProviderTests
         await Assert.That(diagnostics.Select(diagnostic => diagnostic.Id)).Contains(MissingValueId);
     }
 
-    /// <summary>名前を解決できない case 型を持つ union の、網羅とみなさない判定と、同じ file の他の switch 式の抑止</summary>
+    /// <summary>名前を解決できない case 型を持つ union の網羅とみなさない判定
+    /// 同じ file の他の switch 式の抑止</summary>
     [Test]
     public async Task Unions_with_unresolved_case_types_are_not_exhaustive()
     {

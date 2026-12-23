@@ -8,13 +8,14 @@ using static TypeModeling.Analyzers.Tests.DiagnosticGuardFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>source の中の #pragma による、TypeModeling の診断を弱める記述の検出</summary>
+/// <summary>source の中の #pragma による TypeModeling の診断を弱める記述の検出</summary>
 public sealed class DiagnosticGuardSourceTests
 {
     /// <summary>TypeModeling の診断を無効にする #pragma warning disable の検出</summary>
     /// <param name="directive">source の先頭に置く directive</param>
     /// <param name="expected">期待する message</param>
-    /// <remarks>restore で範囲を閉じても、その範囲で診断が消えるので報告する</remarks>
+    /// <remarks>restore で範囲を閉じた #pragma の報告
+    /// 理由: その範囲で診断が消えること</remarks>
     [Test]
     [Arguments(
         "#pragma warning disable TYPMOD003",
@@ -55,8 +56,9 @@ public sealed class DiagnosticGuardSourceTests
         await Assert.That(messages).IsEquivalentTo([expected]);
     }
 
-    /// <summary>有効でない記述と、TypeModeling の診断を無効にしない #pragma の許可</summary>
-    /// <remarks>既定で無効の TYPMOD021 は、利用側が有効にしていないだけなので無効にしてよい</remarks>
+    /// <summary>有効でない記述と TypeModeling の診断を無効にしない #pragma の許可</summary>
+    /// <remarks>既定で無効の TYPMOD021 の無効化の許可
+    /// 理由: 利用側が有効にしていないだけの状態</remarks>
     [Test]
     public async Task Inactive_lookalikes_and_other_pragmas_are_accepted()
     {
@@ -82,7 +84,7 @@ public sealed class DiagnosticGuardSourceTests
         await Assert.That(messages).IsEmpty();
     }
 
-    /// <summary>一つの #pragma が無効にする複数の ID の、書いた順によらない ID 順の報告</summary>
+    /// <summary>一つの #pragma が無効にする複数の ID の書いた順によらない ID 順の報告</summary>
     [Test]
     public async Task Disabled_identifiers_are_reported_in_identifier_order()
     {
@@ -106,7 +108,7 @@ public sealed class DiagnosticGuardSourceTests
             );
     }
 
-    /// <summary>同じ ID を無効にする #pragma の、directive ごとの報告</summary>
+    /// <summary>同じ ID を無効にする #pragma の directive ごとの報告</summary>
     [Test]
     public async Task Each_disabling_pragma_is_reported_at_its_directive()
     {
@@ -128,7 +130,7 @@ public sealed class DiagnosticGuardSourceTests
         await Assert.That(lines).IsEquivalentTo([0, 3]);
     }
 
-    /// <summary>検出の診断は設定で変えられない</summary>
+    /// <summary>設定で変えられない検出の診断</summary>
     [Test]
     public async Task The_guard_diagnostic_is_not_configurable()
     {

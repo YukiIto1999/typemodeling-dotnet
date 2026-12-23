@@ -1,4 +1,4 @@
-// 値を持つ case の節を欠く、default 節が throw だけの switch 文は TYPMOD025 が報告する
+// 値を持つ case の節を欠く default 節が throw だけの switch 文への TYPMOD025 の報告
 //@ expect CS8509 #switch
 //@ prints 3
 //# shared

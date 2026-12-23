@@ -1,4 +1,4 @@
-// 全ての派生の後の基底型の arm には到達できない
+// 全ての派生の後の基底型の到達できない arm
 //@ requires CSharp8
 //@ expect CS8510 #unreachable
 //# shared

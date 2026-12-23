@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis;
 namespace TypeModeling.Analyzers.Facts;
 
 /// <summary>閉じた class の構築形に対応する派生の構築形の導出</summary>
-/// <remarks>C# 15 の closed の「Determining subtypes of a closed class」と同じく、基底の型引数から派生の型引数を逆算する</remarks>
+/// <remarks>C# 15 の closed の「Determining subtypes of a closed class」と同じ基底の型引数からの派生の型引数の逆算</remarks>
 internal static class SubtypeConstruction
 {
     /// <summary>派生定義を閉じた class の構築形に合わせた構築</summary>
@@ -37,8 +37,9 @@ internal static class SubtypeConstruction
     /// <summary>generic な型に入れ子の派生の構築</summary>
     /// <param name="subtypeDefinition">入れ子の派生の元定義</param>
     /// <param name="closedType">使用位置での閉じた class の型</param>
-    /// <returns>外側の型をそのまま基底にする派生なら構築形、それ以外は判定不能</returns>
-    /// <remarks>外側の型を基底にする直接の派生の外側は閉じた class 自身なので、使用位置の閉じた class の入れ子として必ず名前を引ける</remarks>
+    /// <returns>外側の型をそのまま基底にする派生なら構築形・それ以外は判定不能</returns>
+    /// <remarks>使用位置の閉じた class の入れ子としての必ず引ける名前
+    /// 理由: 外側の型を基底にする直接の派生の外側は閉じた class 自身</remarks>
     private static SubtypeCandidate ConstructNested(INamedTypeSymbol subtypeDefinition, INamedTypeSymbol closedType)
     {
         if (!SymbolEqualityComparer.Default.Equals(subtypeDefinition.BaseType, subtypeDefinition.ContainingType))
@@ -121,7 +122,7 @@ internal static class SubtypeConstruction
     /// <param name="variable">割り当てる派生の型引数</param>
     /// <param name="actual">使用位置の型</param>
     /// <param name="bindings">確定した型引数の割当</param>
-    /// <returns>未割当か既存の割当と一致すれば一致、使用位置の型引数次第なら判定不能、それ以外は不一致</returns>
+    /// <returns>未割当か既存の割当と一致すれば一致・使用位置の型引数次第なら判定不能・それ以外は不一致</returns>
     private static Unification Bind(
         ITypeParameterSymbol variable,
         ITypeSymbol actual,
@@ -139,13 +140,13 @@ internal static class SubtypeConstruction
     /// <summary>単一化の結果</summary>
     private enum Unification
     {
-        /// <summary>割当が一つに定まった</summary>
+        /// <summary>一つに定まった割当</summary>
         Matched,
 
-        /// <summary>どの割当でも一致しない</summary>
+        /// <summary>どの割当でも不一致</summary>
         Mismatched,
 
-        /// <summary>使用位置の型引数に依存して定まらない</summary>
+        /// <summary>使用位置の型引数に依存して定まらない状態</summary>
         Undecidable,
     }
 }

@@ -1,4 +1,4 @@
-// union の宣言は case 型ごとの公開のコンストラクタ、Value、IUnion の実装を持ち、本体に member を足せる
+// union の宣言の case 型ごとの公開のコンストラクタと Value と IUnion の実装と本体に足せる member
 //@ prints cat:True,dog:True
 //# shared
 using System.Runtime.CompilerServices;

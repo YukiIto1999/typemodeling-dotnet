@@ -1,4 +1,5 @@
-// case の値は Result へ暗黙に変換でき、Result.Succeeded と Result.Failed は相手の型を書かずに case の値を作る
+// case の値の Result への暗黙の変換
+// 相手の型を書かずに case の値を作る Result.Succeeded と Result.Failed
 //@ prints True;True;False
 //# shared
 using TypeModeling.Domain;

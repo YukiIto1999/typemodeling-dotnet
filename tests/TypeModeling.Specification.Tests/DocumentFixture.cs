@@ -4,7 +4,7 @@ using TypeModeling.Specification;
 
 namespace TypeModeling.Specification.Tests;
 
-/// <summary>test の assembly に埋め込んだ利用者向けの文書を読み、節と表と診断の ID を取り出す道具</summary>
+/// <summary>test の assembly に埋め込んだ利用者向けの文書を読み節と表と診断の ID を取り出す道具</summary>
 internal static partial class DocumentFixture
 {
     /// <summary>埋め込んだ文書の本文</summary>
@@ -21,7 +21,7 @@ internal static partial class DocumentFixture
     /// <summary>二段の見出しの節の本文</summary>
     /// <param name="document">文書の本文</param>
     /// <param name="heading">節の見出しの行</param>
-    /// <returns>見出しの次の行から、次の二段の見出しの前までの本文</returns>
+    /// <returns>見出しの次の行から次の二段の見出しの前までの本文</returns>
     internal static string Section(string document, string heading)
     {
         var start = document.IndexOf($"\n{heading}\n", StringComparison.Ordinal);
@@ -35,8 +35,10 @@ internal static partial class DocumentFixture
 
     /// <summary>変更履歴の一つの版の節の本文</summary>
     /// <param name="changelog">変更履歴の本文</param>
-    /// <param name="version">版。未出荷の節は Unreleased</param>
-    /// <returns>版の見出しから次の版の見出しの前までの本文。版の節が無ければ null</returns>
+    /// <param name="version">版
+    /// 未出荷の節の Unreleased</param>
+    /// <returns>版の見出しから次の版の見出しの前までの本文
+    /// 版の節が無いときの null</returns>
     internal static string? Release(string changelog, string version)
     {
         var start = changelog.IndexOf($"\n## [{version}]", StringComparison.Ordinal);
@@ -50,7 +52,8 @@ internal static partial class DocumentFixture
     /// <summary>版の節の中の三段の見出しの節の本文</summary>
     /// <param name="release">版の節の本文</param>
     /// <param name="heading">節の見出しの行</param>
-    /// <returns>見出しの次の行から次の三段の見出しの前までの本文。節が無ければ空</returns>
+    /// <returns>見出しの次の行から次の三段の見出しの前までの本文
+    /// 節が無いときの空</returns>
     internal static string Subsection(string release, string heading)
     {
         var start = release.IndexOf($"\n{heading}\n", StringComparison.Ordinal);
@@ -67,7 +70,7 @@ internal static partial class DocumentFixture
     /// <param name="section">節の本文</param>
     /// <param name="columns">表の列の数</param>
     /// <param name="breaches">列の数が違う行を足す食い違い</param>
-    /// <returns>見出しの行と区切りの行を除き、列の数が合う行の、前後の空白を除いた欄</returns>
+    /// <returns>見出しの行と区切りの行を除き列の数が合う行の前後の空白を除いた欄</returns>
     internal static List<string[]> Rows(string resource, string section, int columns, List<string> breaches)
     {
         var rows = new List<string[]>();
@@ -88,7 +91,7 @@ internal static partial class DocumentFixture
     /// <param name="heading">表の節の見出し</param>
     /// <param name="listed">表が挙げる ID</param>
     /// <param name="expected">仕様が求める ID</param>
-    /// <returns>重複、欠落、余分の ID の食い違い</returns>
+    /// <returns>重複・欠落・余分の ID の食い違い</returns>
     internal static IEnumerable<string> SetBreaches(string resource, string heading, IEnumerable<string> listed, IEnumerable<string> expected)
     {
         var listedIds = listed.ToList();
@@ -98,7 +101,8 @@ internal static partial class DocumentFixture
             .Concat(listedIds.Except(expectedIds, StringComparer.Ordinal).Order(StringComparer.Ordinal).Select(id => $"{resource} {heading}: {id} は仕様が求めない"));
     }
 
-    /// <summary>本文が挙げる診断の ID。範囲の書き方(TYPMOD007 to TYPMOD011、TYPMOD101–103)は間の ID に広げる</summary>
+    /// <summary>本文が挙げる診断の ID
+    /// 範囲の書き方(TYPMOD007 to TYPMOD011・TYPMOD101–103)の間の ID への展開</summary>
     /// <param name="text">本文</param>
     /// <returns>診断の ID</returns>
     internal static HashSet<string> MentionedIds(string text)
@@ -115,9 +119,9 @@ internal static partial class DocumentFixture
         return ids;
     }
 
-    /// <summary>言語の版の、文書での書き方</summary>
+    /// <summary>言語の版の文書での書き方</summary>
     /// <param name="version">言語の版</param>
-    /// <returns>C# 7.3、C# 9 のような書き方</returns>
+    /// <returns>C# 7.3 か C# 9 のような書き方</returns>
     internal static string VersionText(LanguageVersion version)
     {
         var value = (int)version;
@@ -126,7 +130,7 @@ internal static partial class DocumentFixture
             : $"C# {value / 100}.{value % 100}";
     }
 
-    /// <summary>実行時の、文書での書き方</summary>
+    /// <summary>実行時の文書での書き方</summary>
     /// <param name="runtime">実行時</param>
     /// <returns>target framework の名前</returns>
     internal static string RuntimeText(Runtime runtime) =>
@@ -142,7 +146,8 @@ internal static partial class DocumentFixture
     /// <returns>backtick で囲んだ中身</returns>
     internal static IEnumerable<string> CodeSpans(string text) => CodeSpan().Matches(text).Select(match => match.Groups["code"].Value);
 
-    /// <summary>本文の文。行と、句点か、終止符と空白で区切る</summary>
+    /// <summary>本文の文
+    /// 行と句点か終止符と空白での区切り</summary>
     /// <param name="text">本文</param>
     /// <returns>空でない文</returns>
     internal static IEnumerable<string> Sentences(string text) =>
@@ -154,7 +159,7 @@ internal static partial class DocumentFixture
     private static partial Regex CodeSpan();
 
     /// <summary>文の終わり</summary>
-    /// <returns>句点の後か、終止符の後の空白の正規表現</returns>
+    /// <returns>句点の後か終止符の後の空白の正規表現</returns>
     [GeneratedRegex(@"(?<=。)|(?<=\.)\s+")]
     private static partial Regex SentenceEnd();
 
@@ -163,8 +168,8 @@ internal static partial class DocumentFixture
     [GeneratedRegex(@"\bCS\d{4}\b")]
     internal static partial Regex CompilerDiagnostic();
 
-    /// <summary>診断の ID と、その範囲の書き方</summary>
-    /// <returns>TYPMOD と三桁の数、続く範囲の終わりの正規表現</returns>
+    /// <summary>診断の ID とその範囲の書き方</summary>
+    /// <returns>TYPMOD と三桁の数と続く範囲の終わりの正規表現</returns>
     [GeneratedRegex(@"TYPMOD(?<first>\d{3})(?:(?:–| to )(?:TYPMOD)?(?<last>\d{3}))?")]
     private static partial Regex DiagnosticMention();
 }
@@ -175,9 +180,9 @@ internal static partial class DocumentFixture
 /// <param name="MigrationHeading">移行の表の節の見出しの行</param>
 /// <param name="Level">既定の重大度の書き方</param>
 /// <param name="FeaturesHeading">機能の表の節の見出しの行</param>
-/// <param name="ScopeHeading">機能の節の中の、範囲の表の節の見出しの行</param>
+/// <param name="ScopeHeading">機能の節の中の範囲の表の節の見出しの行</param>
 /// <param name="UsageHeading">使い方の節の見出しの行</param>
-/// <param name="UnionHeading">使い方の節の中の、union の節の見出しの行</param>
+/// <param name="UnionHeading">使い方の節の中の union の節の見出しの行</param>
 /// <param name="Provision">提供の仕方の書き方</param>
 internal sealed record Readme(
     string Resource,

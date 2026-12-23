@@ -8,9 +8,11 @@ namespace TypeModeling.Analyzers.Generation.NestedCase;
 
 /// <summary>閉じた型の直下の partial の宣言を case にできるかの分類</summary>
 /// <remarks>
-/// F# の union が case を型の宣言の中に並べる形に当たり、閉じた class の直下の partial の class と record を case の宣言とする。
-/// 基底型を書かない宣言には generator が sealed と閉じた型への基底を補う。
-/// static の class と interface は値を持たないので case の宣言としない
+/// F# の union が case を型の宣言の中に並べる形に当たる case の宣言
+/// 閉じた class の直下の partial の class と record
+/// 基底型を書かない宣言への generator による sealed と閉じた型への基底の補い
+/// static の class と interface の case の宣言からの除外
+/// 理由: 値を持たない型
 /// </remarks>
 internal static class NestedCaseShape
 {
@@ -31,7 +33,8 @@ internal static class NestedCaseShape
     /// <summary>generator が sealed と基底型を補えない理由</summary>
     /// <param name="nested">閉じた型の直下の partial の宣言</param>
     /// <param name="closed">外側の閉じた型</param>
-    /// <returns>補えない理由と直し方の文。補えるなら null</returns>
+    /// <returns>補えない理由と直し方の文
+    /// 補えるなら null</returns>
     internal static string? Obstacle(INamedTypeSymbol nested, INamedTypeSymbol closed)
     {
         var kind = closed.IsRecord ? "record" : "class";
@@ -55,8 +58,8 @@ internal static class NestedCaseShape
 
     /// <summary>case の宣言に当たる構文かの判定</summary>
     /// <param name="node">判定する構文</param>
-    /// <returns>class、record、struct の型の宣言の直下の、static でない partial の class、record、struct の宣言なら true</returns>
-    /// <remarks>閉じた型かは意味の解析で確かめる</remarks>
+    /// <returns>class・record・struct の型の宣言の直下の static でない partial の class・record・struct の宣言なら true</returns>
+    /// <remarks>閉じた型かの意味の解析での確認</remarks>
     internal static bool IsCandidateSyntax(SyntaxNode node) =>
         node is ClassDeclarationSyntax or StructDeclarationSyntax or RecordDeclarationSyntax
         && node.Parent is ClassDeclarationSyntax or RecordDeclarationSyntax
@@ -66,7 +69,8 @@ internal static class NestedCaseShape
     /// <summary>閉じた型の階層の下に宣言済みかの判定</summary>
     /// <param name="nested">入れ子の型</param>
     /// <param name="closed">外側の閉じた型</param>
-    /// <returns>基底型の連鎖に閉じた型の定義があれば true。型引数の違いは問わない</returns>
+    /// <returns>基底型の連鎖に閉じた型の定義があれば true
+    /// 型引数の違いの不問</returns>
     private static bool DerivesFrom(INamedTypeSymbol nested, INamedTypeSymbol closed)
     {
         for (var baseType = nested.BaseType; baseType is not null; baseType = baseType.BaseType)
@@ -80,7 +84,7 @@ internal static class NestedCaseShape
 
     /// <summary>case の宣言に当たる型かの判定</summary>
     /// <param name="nested">入れ子の型</param>
-    /// <returns>static でない partial の class、record、struct なら true</returns>
+    /// <returns>static でない partial の class・record・struct なら true</returns>
     private static bool IsCaseDeclaration(INamedTypeSymbol nested) =>
         nested.TypeKind is TypeKind.Class or TypeKind.Struct
         && !nested.IsStatic
@@ -90,18 +94,19 @@ internal static class NestedCaseShape
             .Any(syntax => syntax.Modifiers.Any(SyntaxKind.PartialKeyword));
 }
 
-/// <summary>閉じた型の直下の宣言の、case としての分類</summary>
+/// <summary>閉じた型の直下の宣言の case としての分類</summary>
 internal enum NestedCaseKind
 {
-    /// <summary>case の宣言でない。閉じた型の直下でないか、partial でないか、static の class か interface</summary>
+    /// <summary>case の宣言でない宣言
+    /// 閉じた型の直下でないか partial でないか static の class か interface</summary>
     NotCase,
 
     /// <summary>閉じた型の階層を基底型に宣言済み</summary>
     Declared,
 
-    /// <summary>generator が sealed と閉じた型への基底を補う</summary>
+    /// <summary>generator が sealed と閉じた型への基底を補う宣言</summary>
     Completable,
 
-    /// <summary>case の宣言だが、generator が sealed と基底型を補えない</summary>
+    /// <summary>generator が sealed と基底型を補えない case の宣言</summary>
     NotCompletable,
 }

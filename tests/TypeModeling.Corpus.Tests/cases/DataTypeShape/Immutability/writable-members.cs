@@ -1,4 +1,5 @@
-// 書き込める field と、set を持つ property と indexer は case の値を作った後に変えるので、閉じた class とその下の型と union の case 型で警告する
+// 書き込める field と set を持つ property と indexer への閉じた class とその下の型と union の case 型での警告
+// 理由: case の値を作った後に変える member
 //@ expect TYPMOD030 #base-field
 //@ expect TYPMOD030 #setter
 //@ expect TYPMOD030 #private-setter

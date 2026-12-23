@@ -11,10 +11,12 @@ namespace TypeModeling.Analyzers.Diagnostics.Guard;
 
 /// <summary>TypeModeling の診断を設定で弱めることの検出</summary>
 /// <remarks>
-/// この診断は NotConfigurable で、NoWarn、editorconfig、ruleset、#pragma では抑止も重大度の変更もできない。
-/// 利用側が診断を無効にしても build は成功しない。assembly 全体を対象にする SuppressMessage だけは、compiler が
-/// NotConfigurable の診断にも適用するので、この診断の ID を明示した場合に限り抑止できる。
-/// 範囲を絞った #pragma と SuppressMessage も、その範囲で約束を外すので報告する
+/// NotConfigurable の診断
+/// NoWarn・editorconfig・ruleset・#pragma で抑止も重大度の変更もできない設定
+/// 利用側が診断を無効にしても成功しない build
+/// 例外: compiler が NotConfigurable の診断にも適用する assembly 全体を対象にする SuppressMessage
+/// その場合の抑止の条件: この診断の ID の明示
+/// その範囲で約束を外す範囲を絞った #pragma と SuppressMessage の報告
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DiagnosticGuardAnalyzer : DiagnosticAnalyzer
@@ -198,7 +200,7 @@ public sealed class DiagnosticGuardAnalyzer : DiagnosticAnalyzer
     private static string LoweredMessage(string id, string source, ReportDiagnostic severity) =>
         $"'{id}' の重大度が {source}により {GuardedDiagnostics.Display(severity)} に下げられている";
 
-    /// <summary>同じ message を一度だけ報告する</summary>
+    /// <summary>同じ message の一度だけの報告</summary>
     /// <param name="report">診断の報告</param>
     /// <param name="reported">報告した message の集合</param>
     /// <param name="location">報告する位置</param>

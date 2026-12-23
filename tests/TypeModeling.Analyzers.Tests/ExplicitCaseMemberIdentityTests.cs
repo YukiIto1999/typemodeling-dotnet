@@ -5,10 +5,11 @@ using static TypeModeling.Analyzers.Tests.ExplicitCaseFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>同じ値を指す positional と property の位置を一つとし、別の値を指す位置は混ぜないこと</summary>
+/// <summary>同じ値を指す positional と property の一つの位置
+/// 別の値を指す位置の不混同</summary>
 public sealed class ExplicitCaseMemberIdentityTests
 {
-    /// <summary>record の positional parameter、Deconstruct が別の値を返す class、閉じた型を部分値に持つ record の宣言</summary>
+    /// <summary>record の positional parameter・Deconstruct が別の値を返す class・閉じた型を部分値に持つ record の宣言</summary>
     private const string Declarations = """
 
         [Closed]
@@ -29,7 +30,7 @@ public sealed class ExplicitCaseMemberIdentityTests
         }
         """;
 
-    /// <summary>record の positional parameter と同名の property は、どちらの書き方が先でも同じ位置として守ること</summary>
+    /// <summary>record の positional parameter と同名の property のどちらの書き方が先でも同じ位置としての保護</summary>
     [Test]
     public async Task A_record_slot_and_its_property_are_one_position_in_either_order()
     {
@@ -61,7 +62,7 @@ public sealed class ExplicitCaseMemberIdentityTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>別の member だけを書く pattern が、他の arm が分岐した守る中身を書かずに受け取るときの拒否</summary>
+    /// <summary>別の member だけを書く pattern が他の arm が分岐した守る中身を書かずに受け取るときの拒否</summary>
     [Test]
     public async Task An_unrelated_written_member_does_not_hide_an_omitted_active_payload()
     {
@@ -95,7 +96,8 @@ public sealed class ExplicitCaseMemberIdentityTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>自分で書いた Deconstruct が返す値は、同名の property と混ぜず、守る位置を書かない pattern を拒否すること</summary>
+    /// <summary>自分で書いた Deconstruct が返す値と同名の property の不混同
+    /// 守る位置を書かない pattern の拒否</summary>
     [Test]
     public async Task A_custom_deconstruct_slot_is_never_merged_with_a_similarly_named_property()
     {
@@ -132,7 +134,7 @@ public sealed class ExplicitCaseMemberIdentityTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>両方の書き方で case を挙げる arm、分岐しない位置、guard の arm、別の case の arm の許可</summary>
+    /// <summary>両方の書き方で case を挙げる arm・分岐しない位置・guard の arm・別の case の arm の許可</summary>
     [Test]
     public async Task Mixed_forms_are_accepted_where_every_active_position_is_written_or_exempt()
     {

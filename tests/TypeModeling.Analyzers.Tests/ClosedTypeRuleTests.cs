@@ -5,7 +5,7 @@ using static TypeModeling.Analyzers.Tests.ClosedTypeDiagnosticFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>閉じた class の宣言と、到達できない arm の C# 15 と同じ規則</summary>
+/// <summary>閉じた class の宣言と到達できない arm の C# 15 と同じ規則</summary>
 public sealed class ClosedTypeRuleTests
 {
     /// <summary>abstract でない閉じた class の TYPMOD003</summary>
@@ -26,7 +26,7 @@ public sealed class ClosedTypeRuleTests
             .IsEquivalentTo(["閉じた class 'Concrete' は abstract で宣言する。"]);
     }
 
-    /// <summary>別の assembly の閉じた class からの直接の派生の TYPMOD004 と、間接の派生の許可</summary>
+    /// <summary>別の assembly の閉じた class からの直接の派生の TYPMOD004 と間接の派生の許可</summary>
     [Test]
     public async Task Direct_subtypes_of_a_closed_class_from_another_assembly_are_rejected()
     {
@@ -72,7 +72,7 @@ public sealed class ClosedTypeRuleTests
             .IsEquivalentTo(["W", "X"]);
     }
 
-    /// <summary>全ての派生の後の基底型の arm の TYPMOD006 と、null を拾う discard の arm の許可</summary>
+    /// <summary>全ての派生の後の基底型の arm の TYPMOD006 と null を拾う discard の arm の許可</summary>
     [Test]
     public async Task A_base_type_arm_after_every_subtype_is_unreachable()
     {

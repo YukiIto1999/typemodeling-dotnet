@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis;
 namespace TypeModeling.Analyzers.Facts;
 
 /// <summary>閉じた class の直接の派生定義の索引</summary>
-/// <remarks>C# 15 の closed と同じく、直接の派生は閉じた型と同じ assembly にだけ存在する</remarks>
+/// <remarks>C# 15 の closed と同じく閉じた型と同じ assembly にだけある直接の派生</remarks>
 internal static class ClosedSubtypes
 {
     /// <summary>compilation ごとの assembly 別の派生索引</summary>
@@ -22,7 +22,8 @@ internal static class ClosedSubtypes
     /// <param name="compilation">解析中の compilation</param>
     /// <param name="subtypes">見える直接の派生定義</param>
     /// <returns>全ての直接の派生が見える場合に true</returns>
-    /// <remarks>別の assembly の非公開の派生は metadata から見えないので、記録された派生の数と照らして欠けを判定する</remarks>
+    /// <remarks>記録された派生の数と照らした欠けの判定
+    /// 理由: metadata から見えない別の assembly の非公開の派生</remarks>
     internal static bool TryGetDirectSubtypeDefinitions(
         INamedTypeSymbol closedDefinition,
         Compilation compilation,
@@ -56,7 +57,8 @@ internal static class ClosedSubtypes
 
     /// <summary>閉じた class の assembly が記録した直接の派生の数</summary>
     /// <param name="closedDefinition">閉じた class の元定義</param>
-    /// <returns>記録された数。記録がなければ null</returns>
+    /// <returns>記録された数
+    /// 記録がなければ null</returns>
     private static int? RecordedSubtypeCount(INamedTypeSymbol closedDefinition) =>
         closedDefinition.ContainingAssembly.GetAttributes()
             .Where(attribute =>
@@ -67,14 +69,14 @@ internal static class ClosedSubtypes
             .Select(attribute => attribute.ConstructorArguments[1].Value as int?)
             .FirstOrDefault();
 
-    /// <summary>assembly ごとに一度だけ作る、基底定義から直接の派生定義への索引</summary>
+    /// <summary>assembly ごとに一度だけ作る基底定義から直接の派生定義への索引</summary>
     private sealed class AssemblyIndexes
     {
         /// <summary>作成済みの索引</summary>
         private readonly ConcurrentDictionary<IAssemblySymbol, ImmutableDictionary<INamedTypeSymbol, ImmutableArray<INamedTypeSymbol>>> _indexes =
             new(SymbolEqualityComparer.Default);
 
-        /// <summary>assembly の索引の取得または作成</summary>
+        /// <summary>assembly の索引の取得か作成</summary>
         /// <param name="assembly">索引を引く assembly</param>
         /// <returns>基底定義から直接の派生定義への索引</returns>
         internal ImmutableDictionary<INamedTypeSymbol, ImmutableArray<INamedTypeSymbol>> For(IAssemblySymbol assembly) =>

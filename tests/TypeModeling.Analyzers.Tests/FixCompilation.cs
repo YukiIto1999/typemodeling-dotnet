@@ -4,12 +4,13 @@ using TypeModeling.Corpus.Tests;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>code fix が直した source の、generator を通した compile</summary>
+/// <summary>code fix が直した source の generator を通した compile</summary>
 internal static class FixCompilation
 {
     /// <summary>直した source の compile の error</summary>
     /// <param name="environment">code fix を適用した project の設定</param>
-    /// <param name="sources">直した source。Library は Probe が参照する別の assembly にする</param>
+    /// <param name="sources">直した source
+    /// Library は Probe が参照する別の assembly</param>
     /// <returns>generator の出力を含む compile の error の本文</returns>
     internal static string[] Errors(FixEnvironment environment, FixSources sources)
     {

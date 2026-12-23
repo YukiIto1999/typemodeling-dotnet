@@ -1,4 +1,4 @@
-// Option は値を持つ Some か値を持たない None のどちらか一方を持つ
+// 値を持つ Some か値を持たない None のどちらか一方を持つ Option
 //@ prints some 42;none
 //# shared
 using TypeModeling.Domain;

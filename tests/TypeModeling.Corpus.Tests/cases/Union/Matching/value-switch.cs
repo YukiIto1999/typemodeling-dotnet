@@ -1,4 +1,4 @@
-// 全ての case 型を扱う照合は網羅である
+// 全ての case 型を扱う照合の網羅
 //@ prints cat,dog
 //# shared
 using System.Runtime.CompilerServices;

@@ -7,16 +7,16 @@ using static TypeModeling.Specification.Tests.DocumentFixture;
 
 namespace TypeModeling.Specification.Tests;
 
-/// <summary>README の union の使い方が、仕様の union の Value と null の意味と一致することの確認</summary>
+/// <summary>README の union の使い方が仕様の union の Value と null の意味と一致することの確認</summary>
 public sealed partial class DocumentationConformanceTests
 {
     /// <summary>
-    /// README の union の使い方は、仕様が union の型に認める Value の型を全て Value とともに書き、
-    /// C# 15 の union の null の意味の節を参照する能力の診断を、それぞれ null とともに説明する
+    /// README の union の使い方での仕様が union の型に認める Value の型の全ての Value とともの記述
+    /// C# 15 の union の null の意味の節を参照する能力の診断のそれぞれの null とともの説明
     /// </summary>
     /// <remarks>
-    /// 旧い README は、生成する Value を lowering と同じとし、null を取りうる case 型の網羅の警告(TYPMOD028)と、
-    /// 全ての case の後の null の arm を TYPMOD006 が報告しないことを書かなかった
+    /// 旧い README の誤り: 生成する Value を lowering と同じとした記述
+    /// 旧い README の欠落: null を取りうる case 型の網羅の警告(TYPMOD028)と全ての case の後の null の arm への TYPMOD006 の報告の無さの記述
     /// </remarks>
     /// <returns>確認の完了</returns>
     [Test]

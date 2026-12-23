@@ -15,10 +15,12 @@ internal static partial class ValueObjectClassSource
     /// <summary>読む値の中の同じ object の重複した項目名を拒む文</summary>
     private const string RejectDuplicates = "            global::TypeModeling.Domain.JsonDuplicateProperties.Reject(reader);";
 
-    /// <summary>基底値の JSON を Parse に通して読み、基底値を書く入れ子の converter の追記</summary>
+    /// <summary>基底値の JSON を Parse に通して読み基底値を書く入れ子の converter の追記</summary>
     /// <param name="builder">source の書き込み先</param>
     /// <param name="target">値オブジェクトの型と基底値</param>
-    /// <remarks>読みは Parse を経るので、検証を通らない JSON は値オブジェクトにならず JsonException になる。基底値の中の入れ子までの同じ object の重複した項目名も JsonException になる</remarks>
+    /// <remarks>検証を通らない JSON の JsonException
+    /// 理由: Parse を経る読み
+    /// 基底値の中の入れ子までの同じ object の重複した項目名での JsonException</remarks>
     private static void AppendJson(StringBuilder builder, ValueObjectTarget target)
     {
         if (target.IsComposite)
@@ -70,10 +72,12 @@ internal static partial class ValueObjectClassSource
         builder.AppendLine("    }");
     }
 
-    /// <summary>field を property に持つ JSON の object を Parse に通して読み、書く入れ子の converter の追記</summary>
+    /// <summary>field を property に持つ JSON の object を Parse に通して読み書く入れ子の converter の追記</summary>
     /// <param name="builder">source の書き込み先</param>
     /// <param name="target">複数 field の値オブジェクトの型と field</param>
-    /// <remarks>property の名前は options の PropertyNamingPolicy で変え、PropertyNameCaseInsensitive に従って照合する。object でない JSON、重複、未知、欠けた property、null を受け取れない field の null は JsonException になる。field の値の中の入れ子までの同じ object の重複した項目名も JsonException になる</remarks>
+    /// <remarks>property の名前の options の PropertyNamingPolicy での変換と PropertyNameCaseInsensitive に従う照合
+    /// object でない JSON・重複・未知・欠けた property・null を受け取れない field の null での JsonException
+    /// field の値の中の入れ子までの同じ object の重複した項目名での JsonException</remarks>
     private static void AppendObjectJson(StringBuilder builder, ValueObjectTarget target)
     {
         var self = target.Self;
@@ -164,7 +168,7 @@ internal static partial class ValueObjectClassSource
         builder.AppendLine("            }");
     }
 
-    /// <summary>field を property に持つ object の書き出しと、property の名前の変換の追記</summary>
+    /// <summary>field を property に持つ object の書き出しと property の名前の変換の追記</summary>
     /// <param name="builder">source の書き込み先</param>
     /// <param name="target">複数 field の値オブジェクトの型と field</param>
     private static void AppendObjectWrite(StringBuilder builder, ValueObjectTarget target)

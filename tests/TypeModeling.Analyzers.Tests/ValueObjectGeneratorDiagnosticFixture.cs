@@ -80,7 +80,8 @@ internal static class ValueObjectGeneratorDiagnosticFixture
 
     /// <summary>決めた source を通常の source 出力で compilation へ追加するだけの別の generator</summary>
     /// <param name="source">追加する source</param>
-    /// <remarks>通常の出力は他の generator の入力にならないので、ValueObject の generator はこの source を見られない</remarks>
+    /// <remarks>ValueObject の generator からこの source が見えないこと
+    /// 理由: 通常の出力が他の generator の入力にならないこと</remarks>
     private sealed class SourceAddingGenerator(string source) : IIncrementalGenerator
     {
         /// <summary>追加する source の登録</summary>
@@ -95,7 +96,7 @@ internal static class ValueObjectGeneratorDiagnosticFixture
     /// <summary>TYPMOD002 の内容検証</summary>
     /// <param name="result">generator 実行結果</param>
     /// <param name="reason">期待する不適合理由</param>
-    /// <param name="required">期待する、必要な Parse の署名</param>
+    /// <param name="required">期待する必要な Parse の署名</param>
     /// <returns>非同期 assertion</returns>
     internal static async Task AssertTypmod002(
         ValueObjectGeneratorResult result,

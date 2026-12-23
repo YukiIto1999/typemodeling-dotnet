@@ -9,8 +9,9 @@ namespace TypeModeling.Tests;
 
 /// <summary>TypeModeling の union の型（Result と Option）と生成 union が union の型の約束を実行時に満たすことの検証</summary>
 /// <remarks>
-/// テストの assembly にも generator の UnionAttribute と IUnion があり、名前で書くとテストの側の型を指すので、
-/// TypeModeling の側の型は reflection で名前から引く
+/// 理由: テストの assembly にもある generator の UnionAttribute と IUnion
+/// 名前で書いたときのテストの側の型の指定
+/// TypeModeling の側の型の reflection による名前からの解決
 /// </remarks>
 public sealed class UnionLaws
 {
@@ -42,7 +43,7 @@ public sealed class UnionLaws
         return (found, arguments[0]);
     }
 
-    /// <summary>引数一つの公開の作成の member が case 型を定め、作った値の Value はその case の値だけを返す</summary>
+    /// <summary>引数一つの公開の作成の member による case 型の決定と作った値の Value のその case の値だけの返却</summary>
     [Test]
     [Verifies(typeof(UnionCapabilities), nameof(UnionCapabilities.CustomUnion))]
     public void Creation_members_define_the_cases_and_Value_returns_the_created_case()
@@ -63,7 +64,7 @@ public sealed class UnionLaws
             })));
     }
 
-    /// <summary>HasValue と TryGetValue は Value と同じ case を示す</summary>
+    /// <summary>HasValue と TryGetValue の Value と同じ case の表示</summary>
     [Test]
     [Verifies(typeof(UnionCapabilities), nameof(UnionCapabilities.NonBoxingAccess))]
     public void HasValue_and_TryGetValue_agree_with_Value()
@@ -87,7 +88,7 @@ public sealed class UnionLaws
             })));
     }
 
-    /// <summary>生成 union の null の case の値は値を持たず、default の union と同じ</summary>
+    /// <summary>生成 union の null の case の値の値を持たない default の union との一致</summary>
     [Test]
     [Verifies(typeof(UnionCapabilities), nameof(UnionCapabilities.NonBoxingAccess))]
     public void Generated_unions_hold_nothing_for_null_case_values()
@@ -104,7 +105,7 @@ public sealed class UnionLaws
             throw new InvalidOperationException("null の型引数の case の値から作った union が値を持つ。");
     }
 
-    /// <summary>生成 union の値型の case は HasValue と TryGetValue で読む限り boxing しない</summary>
+    /// <summary>生成 union の値型の case の HasValue と TryGetValue で読む限りの boxing の不在</summary>
     [Test]
     [Verifies(typeof(UnionCapabilities), nameof(UnionCapabilities.NonBoxingAccess))]
     public void Generated_unions_read_value_type_cases_without_allocating()
@@ -125,7 +126,7 @@ public sealed class UnionLaws
             (holder.HasValue && holder.TryGetValue(out int held) ? held : 0);
     }
 
-    /// <summary>union の型は名前で認識される UnionAttribute と IUnion を持ち、IUnion.Value で中身を読める</summary>
+    /// <summary>union の型の名前で認識される UnionAttribute と IUnion の保持と IUnion.Value での中身の読み取り</summary>
     [Test]
     [Verifies(typeof(UnionCapabilities), nameof(UnionCapabilities.Polyfill))]
     public void Unions_carry_the_attribute_and_interface_recognized_by_name()

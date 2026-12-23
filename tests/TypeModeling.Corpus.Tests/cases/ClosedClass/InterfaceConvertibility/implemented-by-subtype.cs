@@ -1,4 +1,4 @@
-// 階層のどれかの型が実装する interface へは明示に変換でき、実行時に型で成否が決まる
+// 階層のどれかの型が実装する interface への明示の変換と実行時の型での成否
 //@ prints True,False
 //# shared
 public interface IMeasurable { }

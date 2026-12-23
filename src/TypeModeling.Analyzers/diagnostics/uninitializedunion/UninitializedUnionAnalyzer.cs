@@ -6,10 +6,12 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Diagnostics.UninitializedUnion;
 
-/// <summary>default と引数なしの構築による、case を持たない union の値の検出</summary>
+/// <summary>default と引数なしの構築による case を持たない union の値の検出</summary>
 /// <remarks>
-/// union の値は必ずどれかの case を持つ。Result と、case 型を並べて宣言した union の struct の default は Value が null で、
-/// null を取る case 型が無ければどの case にも当たらない。default が None に当たる Option と、利用者が default を定める custom union は対象外
+/// 必ずどれかの case を持つ union の値
+/// Result と case 型を並べて宣言した union の struct の default の null の Value
+/// null を取る case 型が無いときのどの case にも当たらない値
+/// 対象外: default が None に当たる Option と利用者が default を定める custom union
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UninitializedUnionAnalyzer : DiagnosticAnalyzer
@@ -42,9 +44,10 @@ public sealed class UninitializedUnionAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    /// <summary>default と引数なしの構築による、case を持たない union の値の報告</summary>
+    /// <summary>default と引数なしの構築による case を持たない union の値の報告</summary>
     /// <param name="context">operation 解析 context</param>
-    /// <param name="result">Result 型の定義。参照に無ければ null</param>
+    /// <param name="result">Result 型の定義
+    /// 参照に無ければ null</param>
     private static void Analyze(OperationAnalysisContext context, INamedTypeSymbol? result)
     {
         var type = context.Operation switch
@@ -59,8 +62,9 @@ public sealed class UninitializedUnionAnalyzer : DiagnosticAnalyzer
 
     /// <summary>default の値がどの case にも当たらない union かの判定</summary>
     /// <param name="type">default を作る struct</param>
-    /// <param name="result">Result 型の定義。参照に無ければ null</param>
-    /// <returns>Result か、null を取る case 型の無い、case 型を並べて宣言した union なら true</returns>
+    /// <param name="result">Result 型の定義
+    /// 参照に無ければ null</param>
+    /// <returns>Result か null を取る case 型の無い case 型を並べて宣言した union なら true</returns>
     private static bool DefaultHasNoCase(INamedTypeSymbol type, INamedTypeSymbol? result) =>
         SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, result) ||
         (UnionTypeSet.IsUnion(type) && UnionTypeSet.IsDeclaredUnion(type) && !UnionTypeSet.HasDeclaredNullableCase(type));

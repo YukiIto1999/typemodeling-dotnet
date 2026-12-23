@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace TypeModeling.Analyzers.Diagnostics.Migration;
 
-/// <summary>引数を property に順に代入するだけの、record の位置引数に置き換えられるコンストラクタの判定</summary>
+/// <summary>引数を property に順に代入するだけの record の位置引数に置き換えられるコンストラクタの判定</summary>
 internal static class EquatableRecordConstructor
 {
     /// <summary>位置引数に置き換えられるコンストラクタの宣言の取得</summary>
@@ -17,7 +17,8 @@ internal static class EquatableRecordConstructor
     /// <param name="type">型</param>
     /// <param name="compilation">型の compilation</param>
     /// <param name="cancellationToken">取消の token</param>
-    /// <returns>属性と初期化子を持たない public のコンストラクタで、i 番目の文が i 番目の引数を i 番目の property に代入するなら宣言。他は null</returns>
+    /// <returns>属性と初期化子を持たない public のコンストラクタで i 番目の文が i 番目の引数を i 番目の property に代入するなら宣言
+    /// 他は null</returns>
     internal static ConstructorDeclarationSyntax? Assigns(
         IMethodSymbol constructor, ImmutableArray<IPropertySymbol> properties, INamedTypeSymbol type, Compilation compilation, CancellationToken cancellationToken)
     {
@@ -51,9 +52,10 @@ internal static class EquatableRecordConstructor
         return syntax;
     }
 
-    /// <summary>コンストラクタの本体の文の、property への単純な代入</summary>
+    /// <summary>コンストラクタの本体の文の property への単純な代入</summary>
     /// <param name="syntax">コンストラクタの宣言</param>
-    /// <returns>文ごとの、左辺が名前か this の member の単純な代入。他の文は null</returns>
+    /// <returns>文ごとの左辺が名前か this の member の単純な代入
+    /// 他の文は null</returns>
     private static IEnumerable<AssignmentExpressionSyntax?> Statements(ConstructorDeclarationSyntax syntax)
     {
         IEnumerable<ExpressionSyntax?> expressions = syntax.ExpressionBody is { } body

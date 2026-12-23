@@ -4,7 +4,7 @@ using Version = TypeModeling.Specification.LanguageVersion;
 
 namespace TypeModeling.Specification.Tests;
 
-/// <summary>診断、code fix、節の規則の破り方</summary>
+/// <summary>診断・code fix・節の規則の破り方</summary>
 internal static partial class Breaches
 {
     private static IEnumerable<Breach> Diagnostics()

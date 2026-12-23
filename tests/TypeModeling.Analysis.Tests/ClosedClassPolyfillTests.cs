@@ -5,20 +5,21 @@ using TypeModeling.Specification;
 
 namespace TypeModeling.Analysis.Tests;
 
-/// <summary>C# 15 の閉じた class を、BCL に IsClosedTypeAttribute の無い実行時を含めて build し、参照する project が閉じた class と認識すること</summary>
+/// <summary>C# 15 の閉じた class の BCL に IsClosedTypeAttribute の無い実行時を含めた build と参照する project による閉じた class としての認識</summary>
 /// <remarks>
-/// netstandard2.0 は IsClosedTypeAttribute と CompilerFeatureRequiredAttribute が、net10.0 は IsClosedTypeAttribute が BCL に無い。
-/// generator がそれを internal で出さなければ、閉じた class の宣言が CS0656 で失敗する
+/// netstandard2.0 の BCL に無い IsClosedTypeAttribute と CompilerFeatureRequiredAttribute
+/// net10.0 の BCL に無い IsClosedTypeAttribute
+/// generator がそれを internal で出さないときの閉じた class の宣言の CS0656 の失敗
 /// </remarks>
 [NotInParallel]
 [Verifies(typeof(ClosedClassCapabilities), nameof(ClosedClassCapabilities.Polyfill))]
 public sealed class ClosedClassPolyfillTests
 {
-    /// <summary>閉じた class の library と、それを参照する project が build する framework</summary>
+    /// <summary>閉じた class の library とそれを参照する project が build する framework</summary>
     private const string Frameworks =
         "<TargetFrameworks>netstandard2.0;net10.0;net11.0</TargetFrameworks><LangVersion>15</LangVersion>";
 
-    /// <summary>別の project の閉じた class の全ての派生を扱う switch 式が、全ての framework で網羅であること</summary>
+    /// <summary>別の project の閉じた class の全ての派生を扱う switch 式の全ての framework での網羅</summary>
     [Test]
     public async Task A_switch_over_every_subtype_of_a_referenced_closed_class_is_exhaustive_for_every_framework()
     {
@@ -48,7 +49,7 @@ public sealed class ClosedClassPolyfillTests
         await Assert.That(result.Succeeded).IsTrue().Because(result.Describe());
     }
 
-    /// <summary>別の project の閉じた class から直接派生すると、全ての framework で CS9382 になること</summary>
+    /// <summary>別の project の閉じた class からの直接の派生の全ての framework での CS9382</summary>
     [Test]
     public async Task Deriving_from_a_referenced_closed_class_fails_for_every_framework()
     {
@@ -63,7 +64,7 @@ public sealed class ClosedClassPolyfillTests
         }
     }
 
-    /// <summary>閉じた class の library と、それを参照する利用側の project を書く</summary>
+    /// <summary>閉じた class の library とそれを参照する利用側の project の書き込み</summary>
     /// <returns>利用側の source を書く前の fixture</returns>
     private static ConsumerFixture WithClosedLibrary()
     {

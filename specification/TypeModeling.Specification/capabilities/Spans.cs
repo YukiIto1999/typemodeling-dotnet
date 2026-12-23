@@ -8,21 +8,24 @@ internal static class Spans
     /// <returns>帯の列</returns>
     internal static Band[] Everywhere(Provision provision) => [new(SupportRange.LanguageVersions[0], SupportRange.LanguageVersions[^1], provision)];
 
-    /// <summary>言語の版の範囲を、全ての実行時で一つの提供で覆う帯</summary>
+    /// <summary>言語の版の範囲を全ての実行時で一つの提供で覆う帯</summary>
     /// <param name="from">最初の言語の版</param>
-    /// <param name="to">最後の言語の版(含む)</param>
+    /// <param name="to">最後の言語の版(この版を含む範囲)</param>
     /// <param name="provision">提供の仕方</param>
     /// <returns>帯</returns>
     internal static Band Between(LanguageVersion from, LanguageVersion to, Provision provision) => new(from, to, provision);
 
     /// <summary>
-    /// 言語に構文が無いので提供できない、版ごとの帯。
-    /// 利用者が書こうとした形は、その版のコンパイラが「その版では使えない機能」の error にする
+    /// 言語に構文が無いために提供できない版ごとの帯
+    /// 利用者が書こうとした形の扱い: その版のコンパイラによる「その版では使えない機能」の error
     /// </summary>
     /// <param name="from">最初の言語の版</param>
-    /// <param name="before">構文が入る言語の版。この版は含まない</param>
-    /// <param name="attempted">利用者が書こうとする形。構文が入る版の帯の形</param>
-    /// <param name="reason">提供できない理由。どの構文が無いか</param>
+    /// <param name="before">構文が入る言語の版
+    /// この版自体は範囲の外</param>
+    /// <param name="attempted">利用者が書こうとする形
+    /// 構文が入る版の帯の形</param>
+    /// <param name="reason">提供できない理由
+    /// どの構文が無いか</param>
     /// <returns>帯の列</returns>
     internal static IEnumerable<Band> LanguageLacks(LanguageVersion from, LanguageVersion before, Form attempted, string reason) =>
         SupportRange
@@ -36,7 +39,8 @@ internal static class Spans
     /// <summary>その言語の版では使えない機能を使ったときのコンパイラの error の ID</summary>
     /// <param name="version">言語の版</param>
     /// <returns>診断の ID</returns>
-    /// <remarks>9、10、11、12、13、14 は Roslyn 5.12 の試作で、7.3 と 8 は Roslyn の ErrorCode で確かめた</remarks>
+    /// <remarks>9・10・11・12・13・14 の確認: Roslyn 5.12 の試作
+    /// 7.3 と 8 の確認: Roslyn の ErrorCode</remarks>
     internal static string FeatureUnavailable(LanguageVersion version) =>
         version switch
         {

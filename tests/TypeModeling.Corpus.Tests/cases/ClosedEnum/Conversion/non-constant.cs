@@ -1,4 +1,5 @@
-// 定数でない値の閉じた enum への変換は、値が member に当たるかを compile の時に決められないので TYPMOD019 が報告する(閉じていない enum は制限しない)
+// 定数でない値の閉じた enum への変換への TYPMOD019 の報告(閉じていない enum は制限の対象外)
+// 理由: 値が member に当たるかを compile の時に決められない変換
 //@ expect TYPMOD019 #variable
 //# shared
 public static class Conversions

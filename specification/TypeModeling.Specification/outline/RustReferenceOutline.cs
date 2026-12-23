@@ -2,18 +2,20 @@ using System.Text.RegularExpressions;
 
 namespace TypeModeling.Specification;
 
-/// <summary>Rust reference の Markdown から、rule の識別子を節として取り出す</summary>
+/// <summary>Rust reference の Markdown からの rule の識別子の節としての取り出し</summary>
 /// <remarks>
-/// Rust reference は規範の一つ一つに「r[識別子]」の行を置き、描いた page はそれを id="r-識別子" の anchor にする。
-/// rule は見出しより細かく、見出しの rule も含むので、rule の全体が文書の全ての規範を覆う。
-/// 表題は rule の直後の見出しの文か、直後の段落の最初の文で、文で始まらない rule(文法の block など)は識別子。
-/// Rust reference の描画は定義の無い [名前] も rule と標準の library への link にするので、角括弧は全て link の文として読む
+/// Rust reference の規範の一つ一つに置く「r[識別子]」の行と描いた page での id="r-識別子" の anchor
+/// 見出しより細かく見出しの rule も含む rule の全体による文書の全ての規範の網羅
+/// 表題: rule の直後の見出しの文か直後の段落の最初の文
+/// 文で始まらない rule(文法の block など)の表題: 識別子
+/// Rust reference の描画が定義の無い [名前] も rule と標準の library への link にするための全ての角括弧の link の文としての読み取り
 /// </remarks>
 public static partial class RustReferenceOutline
 {
-    /// <summary>文書の節を取り出す</summary>
+    /// <summary>文書の節の取り出し</summary>
     /// <param name="text">Rust reference の Markdown の本文</param>
-    /// <returns>節。文書の中の順</returns>
+    /// <returns>節
+    /// 文書の中の順</returns>
     public static IReadOnlyList<OutlineSection> Read(string text)
     {
         var lines = text.Split('\n').Select(line => line.TrimEnd('\r')).ToArray();
@@ -30,7 +32,8 @@ public static partial class RustReferenceOutline
         ];
     }
 
-    /// <summary>rule の後の最初の段落。引用の記号と、注意書きの種類の行は外す</summary>
+    /// <summary>rule の後の最初の段落
+    /// 引用の記号と注意書きの種類の行を外した形</summary>
     private static string[] Paragraph(string[] lines, int start) =>
     [
         .. lines
@@ -50,7 +53,8 @@ public static partial class RustReferenceOutline
             _ => MarkdownOutline.Plain(FirstSentence(ListMarker().Replace(string.Join(" ", paragraph.Select(line => line.Trim())), "")), Linked),
         };
 
-    /// <summary>最初の文。code span の中の記号と、略語(e.g.、i.e.、etc.、vs.)の点では文を切らない</summary>
+    /// <summary>最初の文
+    /// code span の中の記号と略語(e.g.・i.e.・etc.・vs.)の点では切らない区切り</summary>
     private static string FirstSentence(string markdown) => Sentence().Match(markdown) is { Success: true } sentence ? sentence.Value : markdown;
 
     private static bool Linked(string label) => true;

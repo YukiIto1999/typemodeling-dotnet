@@ -7,7 +7,7 @@ using TUnit.Core;
 
 namespace TypeModeling.Tests;
 
-/// <summary>Option が Some と None のどちらか一方を表し、functor と monad の法則を満たすことの property 検証</summary>
+/// <summary>Option の Some と None のどちらか一方の表現と functor と monad の法則の property 検証</summary>
 public sealed class OptionLaws
 {
     private static Option<int> Some(int value) => Option.Some(value);
@@ -60,7 +60,7 @@ public sealed class OptionLaws
         });
     }
 
-    /// <summary>Some の値は Some を確かめる問い合わせでだけ取り出せる</summary>
+    /// <summary>Some を確かめる問い合わせだけによる Some の値の取り出し</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.CaseAccess))]
     public void Some_value_is_read_only_through_a_query_that_confirms_some()
@@ -73,7 +73,7 @@ public sealed class OptionLaws
             Some(value).HasValue && default(Option<int>).HasValue);
     }
 
-    /// <summary>既定値と引数なしの構築は None を持つ</summary>
+    /// <summary>既定値と引数なしの構築の None</summary>
     /// <returns>確認の完了</returns>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.DefaultState))]
@@ -99,7 +99,7 @@ public sealed class OptionLaws
             option.Select(F) == option.Map(F));
     }
 
-    /// <summary>Bind の monad の法則と、None が次を評価しないこと</summary>
+    /// <summary>Bind の monad の法則と None による次の評価の省略</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Bind))]
     public void Bind_satisfies_the_monad_laws_and_skips_the_binder_on_None()
@@ -115,7 +115,7 @@ public sealed class OptionLaws
         });
     }
 
-    /// <summary>And は Some なら与えた Option を、None なら None を返す</summary>
+    /// <summary>And の Some のときの与えた Option と None のときの None の返却</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Bind))]
     public void And_returns_the_next_option_only_on_Some()
@@ -124,7 +124,7 @@ public sealed class OptionLaws
             option.And(next) == (option.IsNone(out _) ? Option.None : next));
     }
 
-    /// <summary>IsNone による早期 return と query 式が、どちらも最初の None で止まる</summary>
+    /// <summary>IsNone による早期 return と query 式のどちらも最初の None での停止</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.EarlyReturn))]
     public void Early_return_and_query_stop_at_the_first_None()
@@ -137,7 +137,7 @@ public sealed class OptionLaws
         });
     }
 
-    /// <summary>文字列表現は持つ case の名前と値を示す</summary>
+    /// <summary>持つ case の名前と値を示す文字列表現</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Formatting))]
     public void ToString_shows_the_case_name_and_value()

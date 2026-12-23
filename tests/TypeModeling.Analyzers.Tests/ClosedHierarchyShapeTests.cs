@@ -4,7 +4,7 @@ using static TypeModeling.Analyzers.Tests.ExhaustivenessAssertions;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>閉じた class の派生の集合を、C# 15 の closed と同じ規則で数えること</summary>
+/// <summary>C# 15 の closed と同じ規則での閉じた class の派生の集合の数え方</summary>
 public sealed class ClosedHierarchyShapeTests
 {
     /// <summary>同じ assembly の top-level で sealed でない派生を持つ階層の網羅</summary>
@@ -28,7 +28,7 @@ public sealed class ClosedHierarchyShapeTests
         }
         """);
 
-    /// <summary>閉じた派生をさらに場合分けした階層の網羅と、その欠落の維持</summary>
+    /// <summary>閉じた派生をさらに場合分けした階層の網羅とその欠落の維持</summary>
     [Test]
     public async Task Closed_subtypes_are_exhausted_by_their_own_subtypes()
     {
@@ -111,7 +111,8 @@ public sealed class ClosedHierarchyShapeTests
         }
         """);
 
-    /// <summary>構築形に対応しない派生を数えず、型引数で定まらない派生は名前で網羅できないこと</summary>
+    /// <summary>構築形に対応しない派生の不算入
+    /// 型引数で定まらない派生を名前で網羅できないこと</summary>
     [Test]
     public async Task Subtypes_are_selected_by_the_generic_instantiation()
     {
@@ -137,7 +138,7 @@ public sealed class ClosedHierarchyShapeTests
             """);
     }
 
-    /// <summary>派生のない閉じた class と、参照できない派生を持つ閉じた class の網羅の不成立</summary>
+    /// <summary>派生のない閉じた class と参照できない派生を持つ閉じた class の網羅の不成立</summary>
     [Test]
     public async Task Empty_hierarchies_and_inaccessible_subtypes_are_not_exhaustive()
     {

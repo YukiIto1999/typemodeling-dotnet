@@ -1,4 +1,4 @@
-// 閉じた class の照合は派生の集合を網羅すれば網羅で、閉じた派生はその派生の集合で網羅できる
+// 閉じた class の照合での派生の集合の網羅と閉じた派生のその派生の集合での網羅
 //@ requires CSharp8
 //@ prints circle,square,triangle
 //# shared

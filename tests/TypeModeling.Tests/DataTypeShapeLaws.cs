@@ -7,7 +7,7 @@ using TypeModeling.Specification;
 
 namespace TypeModeling.Tests;
 
-/// <summary>同じ値を別々に構築した三つ組と、宣言から決めた順序に照らす構造の法則</summary>
+/// <summary>同じ値を別々に構築した三つ組と宣言から決めた順序に照らす構造の法則</summary>
 public sealed partial class DataTypeShapeLaws
 {
     [Equatable, Comparable]
@@ -34,7 +34,7 @@ public sealed partial class DataTypeShapeLaws
         public object Value { get; }
     }
 
-    /// <summary>With、with、union の中身を写して更新する操作は、指定しない状態と元の値を保つ</summary>
+    /// <summary>With・with・union の中身を写して更新する操作での指定しない状態と元の値の保持</summary>
     [Test]
     [Verifies(typeof(DataTypeShapeCapabilities), nameof(DataTypeShapeCapabilities.CopyAndUpdate))]
     public async Task Updates_preserve_unnamed_members_and_leave_the_source_unchanged()
@@ -58,7 +58,9 @@ public sealed partial class DataTypeShapeLaws
         await Assert.That(union.Value).IsEqualTo(new Coordinate(1, 2));
     }
 
-    /// <summary>構造の等価は同値関係で、等しい値は同じ hash を持ち、演算子と二つの Equals が一致する</summary>
+    /// <summary>構造の等価の同値関係
+    /// 等しい値の同じ hash
+    /// 演算子と二つの Equals の一致</summary>
     [Test]
     [Verifies(typeof(DataTypeShapeCapabilities), nameof(DataTypeShapeCapabilities.StructuralEquality))]
     public async Task Equality_is_an_equivalence_and_agrees_with_hash_and_operators()
@@ -70,7 +72,7 @@ public sealed partial class DataTypeShapeLaws
             (x, y) => (x == y, x != y));
     }
 
-    /// <summary>宣言の順を期待値とし、全ての二つ組と三つ組で全順序と演算子を検査する</summary>
+    /// <summary>宣言の順を期待値とした全ての二つ組と三つ組での全順序と演算子の検査</summary>
     [Test]
     [Verifies(typeof(DataTypeShapeCapabilities), nameof(DataTypeShapeCapabilities.StructuralOrdering))]
     public async Task Order_is_total_and_lexicographic_and_agrees_with_equality_and_operators()

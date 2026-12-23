@@ -2,8 +2,8 @@ using System.Runtime.CompilerServices;
 
 namespace TypeModeling.Tests.Samples;
 
-/// <summary>値型、Nullable、参照型、値型を boxing して持てる interface を case に持つテスト専用の生成 union</summary>
-/// <remarks>generator が値型の case を boxing せずに保持し、HasValue と TryGetValue を足す検証対象</remarks>
+/// <summary>値型・Nullable・参照型・値型を boxing して持てる interface を case に持つテスト専用の生成 union</summary>
+/// <remarks>generator が値型の case を boxing せずに保持し HasValue と TryGetValue を足す検証対象</remarks>
 [Union]
 public readonly partial struct SampleReading
 {
@@ -12,7 +12,8 @@ public readonly partial struct SampleReading
     partial void Case(int value);
 
     /// <summary>欠けうる長整数の読み取り値</summary>
-    /// <param name="value">case の値。null なら値を持たない</param>
+    /// <param name="value">case の値
+    /// null のときは値を持たない形</param>
     partial void Case(long? value);
 
     /// <summary>文字列の読み取り値</summary>
@@ -20,7 +21,8 @@ public readonly partial struct SampleReading
     partial void Case(string value);
 
     /// <summary>比較できる任意の読み取り値</summary>
-    /// <param name="value">case の値。値型なら boxing した値</param>
+    /// <param name="value">case の値
+    /// 値型のときは boxing した値</param>
     partial void Case(IComparable value);
 }
 

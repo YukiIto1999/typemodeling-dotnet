@@ -14,7 +14,7 @@ internal static class ValueObjectConstructionFixture
     /// <summary>generator を適用した compilation への値オブジェクトの analyzer の実行</summary>
     /// <param name="source">検査対象の C# source</param>
     /// <param name="otherGeneratorSource">追加しなければ null の別の generator が追加する source</param>
-    /// <returns>generator の実行結果と、analyzer が報告した診断</returns>
+    /// <returns>generator の実行結果と analyzer が報告した診断</returns>
     internal static async Task<ValueObjectAnalysis> Observe(
         string source,
         string? otherGeneratorSource = null
@@ -35,7 +35,7 @@ internal static class ValueObjectConstructionFixture
     /// <summary>generator を適用した compilation への analyzer の実行</summary>
     /// <param name="source">検査対象の C# source</param>
     /// <param name="otherGeneratorSource">追加しなければ null の別の generator が追加する source</param>
-    /// <returns>generator の実行結果と、TYPMOD024 が指す式の source 文字列</returns>
+    /// <returns>generator の実行結果と TYPMOD024 が指す式の source 文字列</returns>
     internal static async Task<(ValueObjectGeneratorResult Result, string[] Flagged)> Analyze(
         string source,
         string? otherGeneratorSource = null

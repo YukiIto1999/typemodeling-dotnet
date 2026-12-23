@@ -9,9 +9,12 @@ namespace TypeModeling.Analyzers.Diagnostics.Ordering;
 
 /// <summary>比較できない型引数を持つ Result と Option の順序の比較の検出</summary>
 /// <remarks>
-/// Result と Option は型引数に依らず IComparable と比較の演算子を持ち、比較できない型引数の値を比べると実行時に ArgumentException を投げる。
-/// F# の comparison の制約と Rust の Ord の境界に当たる検査として、比較の演算子、CompareTo、比較を求める型引数、並べ替えの鍵と比較子の無い整列の集まりへの使用を報告する。
-/// 比較できないことが Result か Option の型引数に由来する型だけを報告し、それ以外の型の比較は .NET の制約と利用者に任せる
+/// 型引数に依らず IComparable と比較の演算子を持つ Result と Option
+/// 比較できない型引数の値の比較での実行時の ArgumentException
+/// F# の comparison の制約と Rust の Ord の境界に当たる検査
+/// 報告する使用: 比較の演算子・CompareTo・比較を求める型引数・並べ替えの鍵と比較子の無い整列の集まり
+/// 報告の対象: 比較できないことが Result か Option の型引数に由来する型だけ
+/// それ以外の型の比較の .NET の制約と利用者への委任
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class IncomparableOrderingAnalyzer : DiagnosticAnalyzer
@@ -72,7 +75,8 @@ public sealed class IncomparableOrderingAnalyzer : DiagnosticAnalyzer
 
     /// <summary>Result と Option 自身の宣言の中かの判定</summary>
     /// <param name="symbol">式を含む member</param>
-    /// <returns>Result か Option の宣言の member なら true。順序の定義は全ての型引数について書く</returns>
+    /// <returns>Result か Option の宣言の member なら true
+    /// 理由: 全ての型引数について書く順序の定義</returns>
     private static bool DefinesOrdering(ISymbol symbol)
     {
         for (var type = symbol as INamedTypeSymbol ?? symbol.ContainingType; type is not null; type = type.ContainingType)
@@ -86,7 +90,8 @@ public sealed class IncomparableOrderingAnalyzer : DiagnosticAnalyzer
 
     /// <summary>比較の演算子が比べる比較できない型</summary>
     /// <param name="binary">二項演算</param>
-    /// <returns>Result か Option の &lt;、&lt;=、&gt;、&gt;= で、比較できない型引数を持つならその型。それ以外は null</returns>
+    /// <returns>Result か Option の &lt; か &lt;= か &gt; か &gt;= で比較できない型引数を持つならその型
+    /// それ以外は null</returns>
     private static ITypeSymbol? ComparedByOperator(IBinaryOperation binary) =>
         binary.OperatorKind is BinaryOperatorKind.LessThan or BinaryOperatorKind.LessThanOrEqual or BinaryOperatorKind.GreaterThan or BinaryOperatorKind.GreaterThanOrEqual
         && binary.OperatorMethod?.ContainingType is { } owner
@@ -96,7 +101,8 @@ public sealed class IncomparableOrderingAnalyzer : DiagnosticAnalyzer
 
     /// <summary>呼び出しが比べる比較できない型</summary>
     /// <param name="invocation">呼び出し</param>
-    /// <returns>CompareTo、比較を求める型引数、比較子の無い並べ替えの鍵のうち、比較できない型。無ければ null</returns>
+    /// <returns>CompareTo・比較を求める型引数・比較子の無い並べ替えの鍵のうちの比較できない型
+    /// 無ければ null</returns>
     private static ITypeSymbol? ComparedByCall(IInvocationOperation invocation)
     {
         var method = invocation.TargetMethod;
@@ -117,7 +123,8 @@ public sealed class IncomparableOrderingAnalyzer : DiagnosticAnalyzer
 
     /// <summary>比較子を受けない並べ替えと探索の method が比べる鍵の型</summary>
     /// <param name="invocation">呼び出し</param>
-    /// <returns>LINQ と Span の並べ替えと最小と最大、List と Array と Span の整列と二分探索が比べる型。それ以外の method は null</returns>
+    /// <returns>LINQ と Span の並べ替えと最小と最大と List と Array と Span の整列と二分探索が比べる型
+    /// それ以外の method は null</returns>
     private static ITypeSymbol? SortKey(IInvocationOperation invocation)
     {
         var method = invocation.TargetMethod;
@@ -134,7 +141,8 @@ public sealed class IncomparableOrderingAnalyzer : DiagnosticAnalyzer
 
     /// <summary>非 generic の Array.Sort と Array.BinarySearch が並べる配列の要素の型</summary>
     /// <param name="invocation">呼び出し</param>
-    /// <returns>最初の引数の変換前の配列の要素の型。配列でなければ null</returns>
+    /// <returns>最初の引数の変換前の配列の要素の型
+    /// 配列でなければ null</returns>
     private static ITypeSymbol? ElementType(IInvocationOperation invocation)
     {
         var argument = invocation.Arguments.FirstOrDefault()?.Value;
@@ -145,7 +153,8 @@ public sealed class IncomparableOrderingAnalyzer : DiagnosticAnalyzer
 
     /// <summary>構築する型が比べる比較できない型</summary>
     /// <param name="creation">構築</param>
-    /// <returns>比較を求める型引数か、比較子の無い整列の集まりの鍵の型のうち、比較できない型。無ければ null</returns>
+    /// <returns>比較を求める型引数か比較子の無い整列の集まりの鍵の型のうちの比較できない型
+    /// 無ければ null</returns>
     private static ITypeSymbol? ComparedByCreation(IObjectCreationOperation creation)
     {
         if (creation.Type is not INamedTypeSymbol created)
@@ -171,7 +180,8 @@ public sealed class IncomparableOrderingAnalyzer : DiagnosticAnalyzer
 
     /// <summary>Comparer&lt;T&gt;.Default が比べる比較できない型</summary>
     /// <param name="property">参照する property</param>
-    /// <returns>Comparer&lt;T&gt;.Default の T が比較できなければその型。それ以外は null</returns>
+    /// <returns>Comparer&lt;T&gt;.Default の T が比較できなければその型
+    /// それ以外は null</returns>
     private static ITypeSymbol? ComparedByDefaultComparer(IPropertySymbol property) =>
         property is { Name: "Default", ContainingType: { } comparer }
         && FullName(comparer) == "System.Collections.Generic.Comparer`1"
@@ -187,7 +197,7 @@ public sealed class IncomparableOrderingAnalyzer : DiagnosticAnalyzer
 
     /// <summary>引数の型が比べ方を渡すものかの判定</summary>
     /// <param name="type">引数の型</param>
-    /// <returns>IComparer、IComparer&lt;T&gt;、Comparison&lt;T&gt; か、それを制約に持つ型引数なら true</returns>
+    /// <returns>IComparer・IComparer&lt;T&gt;・Comparison&lt;T&gt; かそれを制約に持つ型引数なら true</returns>
     private static bool TakesComparison(ITypeSymbol type) =>
         type is ITypeParameterSymbol parameter
             ? parameter.ConstraintTypes.Any(TakesComparison)
@@ -195,7 +205,7 @@ public sealed class IncomparableOrderingAnalyzer : DiagnosticAnalyzer
 
     /// <summary>比較できないことが Result か Option の型引数に由来する型かの判定</summary>
     /// <param name="type">比べる型</param>
-    /// <returns>比較できない型引数を持つ Result か Option か、それを要素に持つ Nullable と tuple なら true</returns>
+    /// <returns>比較できない型引数を持つ Result か Option かそれを要素に持つ Nullable と tuple なら true</returns>
     private static bool Incomparable(ITypeSymbol type) =>
         type is INamedTypeSymbol named
         && (IsResultOrOption(named) ? !Arguments(named).All(Comparable) : IsComposite(named) && Arguments(named).Any(Incomparable));

@@ -1,4 +1,4 @@
-// Never は型引数と引数の型に置く名前で、完了しない式は throw 式で書ける
+// 型引数と引数の型に置く名前の Never と完了しない式の throw 式での記述
 //@ prints 42;none;stopped
 //# shared
 using System;

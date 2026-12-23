@@ -1,4 +1,5 @@
-// 閉じた印は metadata に残り、別の assembly の閉じた enum への member に当たらない変換も TYPMOD019 が報告する
+// metadata に残る閉じた印
+// 別の assembly の閉じた enum への member に当たらない変換への TYPMOD019 の報告
 //@ expect TYPMOD019 #outside
 //# shared
 public static class Conversions

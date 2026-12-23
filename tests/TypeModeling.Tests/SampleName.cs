@@ -9,7 +9,7 @@ public sealed partial class SampleName
 {
     /// <summary>前後の空白を除いた外部表現の内容検証</summary>
     /// <param name="raw">検証していない外部表現</param>
-    /// <returns>前後の空白を除いた名前または空白だけであることを表す失敗</returns>
+    /// <returns>前後の空白を除いた名前か空白だけであることを表す失敗</returns>
     public static Result<SampleName, SampleNameFailure> Parse(string raw) =>
         string.IsNullOrWhiteSpace(raw)
             ? Result.Failed<SampleNameFailure>(new SampleNameFailure.Blank())

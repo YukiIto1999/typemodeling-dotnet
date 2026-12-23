@@ -1,4 +1,5 @@
-// 参照型の union の Value への照合も、union への照合で case の値に当たる pattern はそのまま、他は { Value: p } に包んで同じ値に当たる
+// 参照型の union の Value への照合の union への照合での書き換え
+// case の値に当たる pattern のそのままと他の { Value: p } に包んだ同じ値への当たり
 //@ requires CSharp8
 //@ prints circle|circle|round,square 2|square|other
 //# shared

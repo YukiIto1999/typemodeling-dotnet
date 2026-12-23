@@ -7,15 +7,16 @@ using TypeModeling.Analyzers.Facts;
 namespace TypeModeling.Analyzers.Exhaustiveness;
 
 /// <summary>閉じた型が取りえない値の領域を覆う pattern の生成</summary>
-/// <remarks>閉じた型の全ての派生や member を扱った arm に、この pattern を足すと compiler が網羅と判定する</remarks>
+/// <remarks>閉じた型の全ての派生や member を扱った arm に足すと compiler が網羅と判定する pattern</remarks>
 public static class FillerPatterns
 {
-    /// <summary>位置ごとの、存在しない値の領域を覆う pattern</summary>
+    /// <summary>位置ごとの存在しない値の領域を覆う pattern</summary>
     /// <param name="positions">pattern が型を調べる部分値の位置</param>
     /// <param name="typeText">派生の参照の可否を判定する switch の位置の文脈</param>
     /// <param name="compilation">派生を探す compilation</param>
     /// <param name="opened">外の assembly で NonExhaustive を付けた enum の名前の無い値を覆わないなら true</param>
-    /// <returns>入力全体に当てる、元の arm の前と後に置く pattern の文字列で閉じた class の階層が NestingLimit.Depth より深ければ null</returns>
+    /// <returns>入力全体に当てて元の arm の前と後に置く pattern の文字列
+    /// 閉じた class の階層が NestingLimit.Depth より深いときの null</returns>
     /// <remarks>覆う pattern の一部だけを足した試験は網羅でない値を誤って示すので null の switch は試験の対象外</remarks>
     internal static FillerPlan? For(
         IEnumerable<PatternPosition> positions,
@@ -43,7 +44,7 @@ public static class FillerPatterns
         );
     }
 
-    /// <summary>一つの位置に当てる、存在しない値の領域を覆う pattern の追加</summary>
+    /// <summary>一つの位置に当てる存在しない値の領域を覆う pattern の追加</summary>
     /// <param name="position">pattern が型を調べる部分値の位置</param>
     /// <param name="context">pattern を作る switch の文脈</param>
     /// <param name="leaves">部分値に当てる pattern を足す一覧</param>
@@ -53,16 +54,18 @@ public static class FillerPatterns
             ? UnionLeaves(union, position.MatchesUnion, context, leaves)
             : Leaves(position.Type, context, leaves, 0);
 
-    /// <summary>union 型の位置に当てる、case 型でない値と値を持たない case 型を覆う pattern</summary>
+    /// <summary>union 型の位置に当てる case 型でない値と値を持たない case 型を覆う pattern</summary>
     /// <param name="union">union 型</param>
     /// <param name="matchesUnion">言語が union 型の値への pattern を Value に当てる位置なら true</param>
     /// <param name="context">pattern を作る switch の文脈</param>
     /// <param name="leaves">位置に当てる pattern を足す一覧</param>
     /// <returns>全ての pattern を足したら true で case 型の閉じた class の階層が上限より深ければ false</returns>
     /// <remarks>
-    /// C# 15 の「Union exhaustiveness」と同じく、union 型は case 型で尽くされるとみなす。
-    /// 言語が union の照合を持つなら compiler が既にそうみなすので、case 型でない値を覆う pattern は足さない。
-    /// null は default の union の Value で取りうる値なので覆わず、null の arm を到達できるまま残す
+    /// C# 15 の「Union exhaustiveness」と同じ union 型の case 型での尽くしの扱い
+    /// 言語が union の照合を持つときの case 型でない値を覆う pattern の省略
+    /// 理由: compiler の既にある同じ扱い
+    /// null は default の union の Value で取りうる値
+    /// そのための null の非被覆と null の arm の到達の保持
     /// </remarks>
     private static bool UnionLeaves(INamedTypeSymbol union, bool matchesUnion, Context context, List<Leaf> leaves)
     {
@@ -77,15 +80,17 @@ public static class FillerPatterns
         return true;
     }
 
-    /// <summary>部分値の位置に当てる、存在しない値の領域を覆う pattern の追加</summary>
+    /// <summary>部分値の位置に当てる存在しない値の領域を覆う pattern の追加</summary>
     /// <param name="type">その位置で pattern が受け取る型</param>
     /// <param name="context">pattern を作る switch の文脈</param>
     /// <param name="leaves">部分値に当てる pattern を足す一覧</param>
     /// <param name="depth">位置の型からたどった閉じた class の階層の深さ</param>
     /// <returns>全ての pattern を足したら true で閉じた class の階層が上限より深ければ false</returns>
     /// <remarks>
-    /// NonEmptyList は要素を必ず持つので、list pattern を持つ言語では空の list の pattern で覆う。
-    /// 開いた試験では、外の assembly で NonExhaustive を付けた enum の名前の無い値を後から足す member とみなして残す
+    /// list pattern を持つ言語での空の list の pattern による被覆
+    /// 理由: NonEmptyList の要素の必在
+    /// 開いた試験での外の assembly で NonExhaustive を付けた enum の名前の無い値の保持
+    /// 後から足す member とみなした扱い
     /// </remarks>
     private static bool Leaves(ITypeSymbol? type, Context context, List<Leaf> leaves, int depth)
     {
@@ -124,11 +129,12 @@ public static class FillerPatterns
         return new Leaf($"{typeName} and not ({string.Join(" or ", members)})", AfterArms: false);
     }
 
-    /// <summary>閉じた class の、名前の挙がらない派生を覆う pattern の追加</summary>
+    /// <summary>閉じた class の名前の挙がらない派生を覆う pattern の追加</summary>
     /// <param name="typeName">その位置の型の名前</param>
     /// <param name="closedClass">閉じた class</param>
     /// <param name="context">pattern を作る switch の文脈</param>
-    /// <param name="leaves">この型と閉じた派生の型ごとの pattern と値を持たない派生の pattern を足す一覧で派生を挙げられないか派生を持たなければ足さない</param>
+    /// <param name="leaves">この型と閉じた派生の型ごとの pattern と値を持たない派生の pattern を足す一覧
+    /// 派生を挙げられないか派生を持たないときの追加の省略</param>
     /// <param name="depth">位置の型からたどった閉じた class の階層の深さ</param>
     /// <returns>全ての pattern を足したら true で閉じた class の階層が NestingLimit.Depth より深ければ false</returns>
     /// <remarks>閉じた派生の階層を利用者が宣言した深さで再帰するための深さの上限</remarks>
@@ -156,11 +162,12 @@ public static class FillerPatterns
         return true;
     }
 
-    /// <summary>switch の位置で取りうる、閉じた class の直接の派生</summary>
+    /// <summary>switch の位置で取りうる閉じた class の直接の派生</summary>
     /// <param name="closedClass">閉じた class</param>
     /// <param name="typeText">参照の可否を判定する switch の位置の文脈</param>
     /// <param name="compilation">派生を探す compilation</param>
-    /// <returns>取りうる派生の構築形。全ての派生を名前で挙げられなければ空</returns>
+    /// <returns>取りうる派生の構築形
+    /// 全ての派生を名前で挙げられなければ空</returns>
     public static ImmutableArray<INamedTypeSymbol> PossibleSubtypes(
         INamedTypeSymbol closedClass,
         TypeText typeText,
@@ -194,7 +201,7 @@ public static class FillerPatterns
 
     /// <summary>位置に当てる一つの pattern</summary>
     /// <param name="Pattern">pattern の文字列</param>
-    /// <param name="AfterArms">値を持たない型を覆い、元の arm の後に置くなら true</param>
+    /// <param name="AfterArms">値を持たない型を覆って元の arm の後に置くときの true</param>
     private readonly record struct Leaf(string Pattern, bool AfterArms);
 
     /// <summary>pattern を作る switch の文脈</summary>

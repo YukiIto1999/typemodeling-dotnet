@@ -1,4 +1,5 @@
-// 組の要素の Value への照合は、要素を union にした組への照合で、Value の位置の pattern を union への照合と同じく書き換えると同じ値に当たる
+// 組の要素の Value への照合の要素を union にした組への照合での書き換え
+// Value の位置の pattern を union への照合と同じく書き換えた同じ値への当たり
 //@ requires CSharp9
 //@ prints cat on,dog off,number 3,other Dog,none
 //# shared

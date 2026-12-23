@@ -8,7 +8,7 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Diagnostics.ClosedEnum;
 
-/// <summary>閉じた enum が名前付きの member 以外の値を取らないための、C# 16 の closed enum の規則</summary>
+/// <summary>閉じた enum が名前付きの member 以外の値を取らないための C# 16 の closed enum の規則</summary>
 /// <remarks>csharplang の closed enum の提案の「Enforcement」と同じ三つの制約</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ClosedEnumAnalyzer : DiagnosticAnalyzer
@@ -96,7 +96,7 @@ public sealed class ClosedEnumAnalyzer : DiagnosticAnalyzer
     /// <summary>値が閉じた enum の名前付きの member に当たる定数かの判定</summary>
     /// <param name="operation">判定対象の operation</param>
     /// <param name="closedEnum">閉じた enum</param>
-    /// <returns>定数で、いずれかの member の値に等しい場合に true</returns>
+    /// <returns>定数でいずれかの member の値に等しい場合に true</returns>
     private static bool IsMemberConstant(IOperation operation, INamedTypeSymbol closedEnum) =>
         operation.ConstantValue is { HasValue: true, Value: { } value } &&
         Members(closedEnum).Any(member => Equals(System.Convert.ToDecimal(member.ConstantValue, System.Globalization.CultureInfo.InvariantCulture),

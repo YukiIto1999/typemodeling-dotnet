@@ -1,4 +1,5 @@
-// guard を持つ arm は網羅に数えないので、switch 式の CS8509 を TYPMOD101 は抑止しない(TypeModeling の閉じた class は言語に閉じて見えないので、CS8846 ではなく CS8509 になる)
+// guard を持つ arm を網羅に数えないときの switch 式の CS8509 を TYPMOD101 が抑止しない形
+// CS8846 でなく CS8509 になる理由: 言語に閉じて見えない TypeModeling の閉じた class
 //@ requires CSharp8
 //@ expect CS8509 #switch
 //@ prints big,threw

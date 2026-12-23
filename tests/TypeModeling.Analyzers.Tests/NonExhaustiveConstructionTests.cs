@@ -8,7 +8,7 @@ namespace TypeModeling.Analyzers.Tests;
 /// <summary>外の assembly で NonExhaustive を付けた型の構築と分解の禁止</summary>
 public sealed class NonExhaustiveConstructionTests
 {
-    /// <summary>外の構造体に当たる型の構築、with、位置の pattern、分解、派生の報告</summary>
+    /// <summary>外の構造体に当たる型の構築・with・位置の pattern・分解・派生の報告</summary>
     [Test]
     public async Task Foreign_construction_and_deconstruction_are_reported()
     {

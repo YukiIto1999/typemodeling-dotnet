@@ -1,4 +1,6 @@
-// 値オブジェクトは Parse で作る。宣言の外の new はコンストラクタが private なので compile できず、private に届く入れ子の型の new は 024 が拒む
+// 値オブジェクトの Parse での作成
+// 宣言の外の new の compile できない形(private のコンストラクタ)
+// private に届く入れ子の型の new の 024 による拒否
 //@ expect CS0122 #outside
 //@ expect TYPMOD024 #nested
 //# shared

@@ -1,4 +1,4 @@
-// 閉じた record の直下の partial の record も case になり、位置の引数の record の等価を持つ
+// 閉じた record の直下の partial の record も case で位置の引数の record の等価を持つ形
 //@ requires CSharp9
 //@ prints True;False;circle
 //# shared

@@ -1,4 +1,4 @@
-// 既定で無効の TYPMOD021 は、有効にした後に #pragma で戻しても TYPMOD022 にならない
+// 既定で無効の TYPMOD021 を有効にした後に #pragma で戻しても TYPMOD022 にならない形
 //@ enable TYPMOD021
 //@ prints circle,other
 //# shared

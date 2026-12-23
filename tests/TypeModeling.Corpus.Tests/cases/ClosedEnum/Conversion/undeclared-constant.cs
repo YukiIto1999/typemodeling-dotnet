@@ -1,4 +1,4 @@
-// 名前付きの member に当たらない定数の閉じた enum への変換は、TYPMOD019 が報告する
+// 名前付きの member に当たらない定数の閉じた enum への変換への TYPMOD019 の報告
 //@ expect TYPMOD019 #literal
 //@ expect TYPMOD019 #const
 //# shared

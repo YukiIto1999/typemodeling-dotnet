@@ -4,12 +4,12 @@ using TypeModeling.Testing.Processes;
 
 namespace TypeModeling.Testing.Tests.Closure;
 
-/// <summary>テストが起動する本物の git の解決と、準備と読み取りの git の実行</summary>
+/// <summary>テストが起動する本物の git の解決と準備と読み取りの git の実行</summary>
 /// <remarks>
-/// 製品の実行ファイルの解決には依らず、テストを起動した process の PATH から git を引く。
-/// PATH を差し替えるテストは、差し替えの前にこの型で repository を作る。
-/// 起動と停止と回収は、製品と同じ <see cref="ChildProcess"/> が持つ。
-/// どの終了でも、両方の pipe の読み取りの回収を待ってから終了の状態を解釈する。
+/// 製品の実行ファイルの解決に依らないテストを起動した process の PATH からの git の解決
+/// PATH を差し替えるテストの差し替えの前のこの型での repository の作成
+/// 起動と停止と回収の所有者: 製品と同じ <see cref="ChildProcess"/>
+/// どの終了でも両方の pipe の読み取りの回収を待ってからの終了の状態の解釈
 /// </remarks>
 internal static class GitRepository
 {
@@ -19,8 +19,11 @@ internal static class GitRepository
     /// <summary>呼び出し元の git の変数を外した git init</summary>
     /// <param name="root">repository にする directory</param>
     /// <returns>git init の完了</returns>
-    /// <exception cref="InvalidOperationException">PATH に git が無いか、git init が 0 でない終了 code で終わったか、signal で止められた。終了 code のときは標準エラー出力を持つ</exception>
-    /// <exception cref="TimeoutException">git init が 1 分以内に終わらなかった</exception>
+    /// <exception cref="InvalidOperationException">
+    /// PATH に git が無いか git init の 0 でない終了 code か signal による停止
+    /// 終了 code のときの標準エラー出力の保持
+    /// </exception>
+    /// <exception cref="TimeoutException">1 分以内に終わらない git init</exception>
     internal static async Task InitializeAsync(string root)
     {
         var start = new ProcessStartInfo(GitPath())
@@ -40,8 +43,11 @@ internal static class GitRepository
     /// <summary>git ls-files が列挙する版管理の file</summary>
     /// <param name="root">repository の root</param>
     /// <returns>root からの相対の path</returns>
-    /// <exception cref="InvalidOperationException">PATH に git が無いか、git ls-files が 0 でない終了 code で終わったか、signal で止められた。終了 code のときは標準エラー出力を持つ</exception>
-    /// <exception cref="TimeoutException">git ls-files が 1 分以内に終わらなかった</exception>
+    /// <exception cref="InvalidOperationException">
+    /// PATH に git が無いか git ls-files の 0 でない終了 code か signal による停止
+    /// 終了 code のときの標準エラー出力の保持
+    /// </exception>
+    /// <exception cref="TimeoutException">1 分以内に終わらない git ls-files</exception>
     internal static async Task<string[]> ListFilesAsync(string root)
     {
         var start = new ProcessStartInfo(GitPath(), ["ls-files", "-z"])

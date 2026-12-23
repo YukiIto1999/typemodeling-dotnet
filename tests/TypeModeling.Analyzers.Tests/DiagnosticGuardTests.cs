@@ -10,7 +10,7 @@ namespace TypeModeling.Analyzers.Tests;
 /// <summary>TypeModeling の診断を弱める設定の検出</summary>
 public sealed class DiagnosticGuardTests
 {
-    /// <summary>設定が無い compilation は何も報告しない</summary>
+    /// <summary>設定が無い compilation での報告の不在</summary>
     [Test]
     public async Task A_compilation_without_settings_is_accepted()
     {
@@ -42,7 +42,7 @@ public sealed class DiagnosticGuardTests
             ]);
     }
 
-    /// <summary>重大度を保つか上げる設定と、source に当たらない section の許可</summary>
+    /// <summary>重大度を保つか上げる設定と source に当たらない section の許可</summary>
     [Test]
     public async Task An_editorconfig_that_keeps_the_severity_is_accepted()
     {
@@ -66,7 +66,7 @@ public sealed class DiagnosticGuardTests
         await Assert.That(messages).IsEmpty();
     }
 
-    /// <summary>既定が warning の診断は、warning までは下げたと数えない</summary>
+    /// <summary>既定が warning の診断での warning までの設定の下げたとしない扱い</summary>
     /// <param name="severity">.editorconfig の重大度</param>
     /// <param name="reported">報告を期待する場合に true</param>
     [Test]
@@ -94,7 +94,8 @@ public sealed class DiagnosticGuardTests
         await Assert.That(messages).IsEquivalentTo(expected);
     }
 
-    /// <summary>既定で無効な診断は、利用側が有効にしていないだけなので守らない</summary>
+    /// <summary>既定で無効な診断の守りの対象外
+    /// 理由: 利用側が有効にしていないだけの状態</summary>
     [Test]
     public async Task The_opt_in_diagnostic_is_not_guarded()
     {
@@ -192,7 +193,7 @@ public sealed class DiagnosticGuardTests
             ]);
     }
 
-    /// <summary>TypeModeling に無関係な一括の設定と、診断を隠さない一括の設定の許可</summary>
+    /// <summary>TypeModeling に無関係な一括の設定と診断を隠さない一括の設定の許可</summary>
     /// <param name="line">.editorconfig の行</param>
     [Test]
     [Arguments("dotnet_analyzer_diagnostic.category-Style.severity = none")]

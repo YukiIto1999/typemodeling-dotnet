@@ -1,4 +1,4 @@
-// UnionAttribute と IUnion を書かずに [Union] を使え、実行時は属性を持ち IUnion.Value で中身を読める
+// UnionAttribute と IUnion を書かない [Union] の使用と実行時の属性と IUnion.Value での中身の読み出し
 //@ prints cat,dog,True
 //# shared
 using System.Runtime.CompilerServices;

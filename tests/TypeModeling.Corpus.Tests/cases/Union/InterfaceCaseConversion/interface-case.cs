@@ -1,4 +1,4 @@
-// interface 型の case の値は、C# 15 より前は case のコンストラクタで、C# 15 は union 変換で union にする
+// interface 型の case の値の C# 15 より前の case のコンストラクタと C# 15 の union 変換での union
 //@ prints animal,rock
 //# shared
 using System.Runtime.CompilerServices;

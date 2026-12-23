@@ -11,7 +11,7 @@ namespace TypeModeling.Analyzers.Diagnostics.Guard;
 
 /// <summary>TypeModeling の診断を抑止する SuppressMessage と UnconditionalSuppressMessage の検出</summary>
 /// <remarks>
-/// 型や member に付けた局所の抑止も、Scope と Target で範囲を絞った抑止も、その範囲で約束を黙って外すので報告する
+/// その範囲で約束を黙って外す型や member に付けた局所の抑止と Scope と Target で範囲を絞った抑止の報告
 /// </remarks>
 internal static class SuppressionAttributes
 {
@@ -31,8 +31,8 @@ internal static class SuppressionAttributes
     /// <summary>assembly と module に付けた抑止の取り出し</summary>
     /// <param name="compilation">検査する compilation</param>
     /// <param name="cancellationToken">中止 token</param>
-    /// <returns>抑止している診断の ID、属性の名前、属性の位置</returns>
-    /// <remarks>生成された source に置いた属性も、compilation の属性として数える</remarks>
+    /// <returns>抑止している診断の ID・属性の名前・属性の位置</returns>
+    /// <remarks>生成された source に置いた属性も含む compilation の属性としての数え方</remarks>
     internal static IEnumerable<(string Id, string Name, Location Location)> FindAssemblyWide(
         Compilation compilation,
         CancellationToken cancellationToken
@@ -61,14 +61,15 @@ internal static class SuppressionAttributes
         }
     }
 
-    /// <summary>型、member、引数などに付けた抑止の報告</summary>
+    /// <summary>型・member・引数などに付けた抑止の報告</summary>
     /// <param name="attribute">検査する属性</param>
     /// <param name="model">属性を含む syntax tree の semantic model</param>
     /// <param name="report">位置と message を受け取る処理</param>
     /// <param name="cancellationToken">中止 token</param>
     /// <remarks>
-    /// assembly と module に付けた属性は <see cref="FindAssemblyWide"/> が数える。
-    /// TYPMOD022 自身を挙げる属性はその範囲の報告を全て抑止するので、範囲の外の Location.None に報告する
+    /// assembly と module に付けた属性の <see cref="FindAssemblyWide"/> による数え方
+    /// TYPMOD022 自身を挙げる属性の範囲の外の Location.None への報告
+    /// 理由: その属性によるその範囲の報告の全ての抑止
     /// </remarks>
     internal static void Scan(
         AttributeSyntax attribute,
@@ -128,8 +129,9 @@ internal static class SuppressionAttributes
 
     /// <summary>抑止する診断の ID を渡す引数の取り出し</summary>
     /// <param name="attribute">属性</param>
-    /// <returns>checkId の引数。無ければ null</returns>
-    /// <remarks>名前を付けた引数は名前で、付けない引数は位置で constructor の引数に対応する</remarks>
+    /// <returns>checkId の引数
+    /// 無ければ null</returns>
+    /// <remarks>名前を付けた引数は名前・付けない引数は位置による constructor の引数への対応</remarks>
     private static AttributeArgumentSyntax? CheckIdArgument(AttributeSyntax attribute)
     {
         if (attribute.ArgumentList is not { } list)
@@ -151,7 +153,7 @@ internal static class SuppressionAttributes
             : null;
     }
 
-    /// <summary>checkId の値から診断の ID を取り出す</summary>
+    /// <summary>checkId の値からの診断の ID の取り出し</summary>
     /// <param name="checkId">"ID:説明" の形の値</param>
     /// <returns>診断の ID</returns>
     private static string Id(string checkId) => checkId.Split(':')[0].Trim();

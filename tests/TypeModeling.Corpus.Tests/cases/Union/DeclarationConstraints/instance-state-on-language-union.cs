@@ -1,4 +1,4 @@
-// 言語の union の宣言も instance の field を持たない
+// 言語の union の宣言の instance の field の禁止
 //@ expect CS9373 #state
 //# shared
 public sealed class Cat { }

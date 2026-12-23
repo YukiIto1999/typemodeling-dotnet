@@ -1,4 +1,4 @@
-// 層の内側の単独の case null: は、どの case も null を取らない union なら入れ子の pattern の中で { Value: null } に包んで同じ値に当たる
+// 層の内側の単独の case null: のどの case も null を取らない union での入れ子の pattern の中の { Value: null } に包んだ同じ値への当たり
 //@ prints nobody,number 2,paw,error
 //# shared
 using System.Linq;

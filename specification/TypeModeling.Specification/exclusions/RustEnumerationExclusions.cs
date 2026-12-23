@@ -2,7 +2,7 @@ using static TypeModeling.Specification.ExclusionKind;
 
 namespace TypeModeling.Specification;
 
-/// <summary>Rust の列挙型で、どの能力にも写さない節</summary>
+/// <summary>Rust の列挙型でどの能力にも写さない節</summary>
 public static class RustEnumerationExclusions
 {
     /// <summary>判別の値</summary>

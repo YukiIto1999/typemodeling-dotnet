@@ -1,4 +1,5 @@
-// [Quantity] の値オブジェクトは同じ単位の加減、数との乗除、同じ単位どうしの商を持つ。結果は Parse を通り、通らなければ ArithmeticException、桁あふれは OverflowException になる
+// [Quantity] の値オブジェクトの同じ単位の加減と数との乗除と同じ単位どうしの商
+// 結果の Parse の通過と通らないときの ArithmeticException と桁あふれの OverflowException
 //@ prints 8;4;18;18;3;3;ArithmeticException;OverflowException
 //# shared
 using System;

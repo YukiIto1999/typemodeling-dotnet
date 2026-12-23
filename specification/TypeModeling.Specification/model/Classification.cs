@@ -2,11 +2,13 @@ using TypeModeling.Domain;
 
 namespace TypeModeling.Specification;
 
-/// <summary>能力の群。実装と検査の単位</summary>
+/// <summary>能力の群
+/// 実装と検査の単位</summary>
 [Closed]
 public enum Group
 {
-    /// <summary>網羅と到達の判定の核。全ての閉じた型と union に共通する</summary>
+    /// <summary>網羅と到達の判定の核
+    /// 全ての閉じた型と union に共通する能力</summary>
     Exhaustiveness,
 
     /// <summary>union(C# 15)</summary>
@@ -36,7 +38,7 @@ public enum Group
     /// <summary>捨ててはならない値</summary>
     MustUse,
 
-    /// <summary>代数的データ型の不変性、等価、順序</summary>
+    /// <summary>代数的データ型の不変性・等価・順序</summary>
     DataTypeShape,
 
     /// <summary>直列化</summary>
@@ -56,7 +58,7 @@ public enum Aspect
     /// <summary>型の宣言</summary>
     Declaration,
 
-    /// <summary>宣言の形の制約と、その違反の診断</summary>
+    /// <summary>宣言の形の制約とその違反の診断</summary>
     DeclarationConstraint,
 
     /// <summary>値の構築と型の変換</summary>
@@ -81,22 +83,26 @@ public enum Aspect
     Analysis,
 }
 
-/// <summary>能力を確かめる検査の種類と、それを持つテストの project</summary>
+/// <summary>能力を確かめる検査の種類とそれを持つテストの project</summary>
 [Closed]
 public enum Verification
 {
     /// <summary>
-    /// 帯ごとの corpus を対応する全ての言語の版とコンパイラで build し、C# 15 の実コンパイラの判定と比べる。
-    /// tests/TypeModeling.Corpus.Tests の Roslyn ごとの host が持つ
+    /// 帯ごとの corpus の対応する全ての言語の版とコンパイラでの build
+    /// C# 15 の実コンパイラの判定との比較
+    /// 持ち手: tests/TypeModeling.Corpus.Tests の Roslyn ごとの host
     /// </summary>
     Corpus,
 
-    /// <summary>実行時の法則を生成した入力で確かめる。TypeModeling.Tests が持つ</summary>
+    /// <summary>実行時の法則の生成した入力での確認
+    /// 持つ project: TypeModeling.Tests</summary>
     RuntimeLaws,
 
-    /// <summary>MSBuild の取り込みと設定を実際の build で確かめる。TypeModeling.Analysis.Tests が持つ</summary>
+    /// <summary>MSBuild の取り込みと設定の実際の build での確認
+    /// 持つ project: TypeModeling.Analysis.Tests</summary>
     BuildIntegration,
 
-    /// <summary>アーキテクチャのテストの支援を確かめる。TypeModeling.Testing.Tests が持つ</summary>
+    /// <summary>アーキテクチャのテストの支援の確認
+    /// 持つ project: TypeModeling.Testing.Tests</summary>
     TestingSupport,
 }

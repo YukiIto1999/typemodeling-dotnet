@@ -2,7 +2,7 @@ using static TypeModeling.Specification.ExclusionKind;
 
 namespace TypeModeling.Specification;
 
-/// <summary>Rust の core の Option と Result で、どの能力にも写さない節</summary>
+/// <summary>Rust の core の Option と Result でどの能力にも写さない節</summary>
 public static class RustOptionAndResultExclusions
 {
     private const string Borrowing =
@@ -10,7 +10,7 @@ public static class RustOptionAndResultExclusions
 
     private const string Cloning = "複製と Copy の trait。C# の struct は代入で写し、参照型は参照を共有するので、C# の規則に従う。";
 
-    /// <summary>所有、借用、複製</summary>
+    /// <summary>所有・借用・複製</summary>
     public static readonly IReadOnlyList<Exclusion> Ownership =
     [
         .. Excluding.Sections(
@@ -112,7 +112,7 @@ public static class RustOptionAndResultExclusions
         ),
     ];
 
-    /// <summary>その場で値を入れ、取り出し、置き換える操作</summary>
+    /// <summary>その場で値を入れる・取り出す・置き換える操作</summary>
     public static readonly IReadOnlyList<Exclusion> Mutation =
     [
         .. Excluding.Sections(

@@ -5,7 +5,7 @@ using TUnit.Core;
 
 namespace TypeModeling.Testing.Tests.Closure;
 
-/// <summary>solution 閉包の build 出力が、それを読む process の後に残らないことの実 process 検証</summary>
+/// <summary>solution 閉包の build 出力がそれを読む process の後に残らないことの実 process 検証</summary>
 [NotInParallel]
 public sealed class SolutionClosureOutputCleanupTests
 {
@@ -16,7 +16,7 @@ public sealed class SolutionClosureOutputCleanupTests
     private static readonly TimeSpan ChildTimeout = TimeSpan.FromMinutes(20);
 
     /// <summary>
-    /// loader を呼んだ process の終了後には、その process の出力と、終了した process が残した出力が消え、
+    /// loader を呼んだ process の終了後のその process の出力と終了した process が残した出力の消去
     /// 動いている process の出力だけが残ること
     /// </summary>
     [Test]
@@ -28,7 +28,7 @@ public sealed class SolutionClosureOutputCleanupTests
         Directory.CreateDirectory(tempRoot);
         try
         {
-            // int.MaxValue はどの OS でも動いている process ID にならない
+            // どの OS でも動いている process ID にならない int.MaxValue
             Directory.CreateDirectory(Path.Combine(tempRoot, OutputPrefix + int.MaxValue + "-abandoned"));
             var running = Directory.CreateDirectory(
                 Path.Combine(tempRoot, OutputPrefix + Environment.ProcessId + "-running")).FullName;
@@ -73,7 +73,7 @@ public sealed class SolutionClosureOutputCleanupTests
 
         foreach (var variable in (string[])["TMPDIR", "TMP", "TEMP"])
             start.Environment[variable] = tempRoot;
-        // 差し替えた一時 directory に、process の後まで残る compiler server を立てない
+        // 差し替えた一時 directory での process の後まで残る compiler server の不起動
         start.Environment["UseSharedCompilation"] = "false";
 
         using var process = Process.Start(start)

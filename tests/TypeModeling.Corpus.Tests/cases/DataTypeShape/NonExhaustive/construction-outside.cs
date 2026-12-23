@@ -1,4 +1,4 @@
-// 外の assembly で NonExhaustive を付けた class と record は、member の数に依る構築、with、分解、派生を外で禁じる
+// 外の assembly で NonExhaustive を付けた class と record の member の数に依る構築・with・分解・派生の外での禁止
 //@ requires CSharp9
 //@ expect TYPMOD035 #derive
 //@ expect TYPMOD035 #construct

@@ -15,7 +15,7 @@ public sealed class OptionComparisonLaws
 
     private static Option<int> Make(bool some, int value) => some ? Option.Some(value) : Option.None;
 
-    /// <summary>ともに None か、ともに Some で値が等しいときだけ等しい</summary>
+    /// <summary>ともに None かともに Some で値が等しいときだけの等価</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Equality))]
     public void Options_are_equal_exactly_when_both_are_None_or_both_hold_equal_values()
@@ -33,7 +33,9 @@ public sealed class OptionComparisonLaws
         });
     }
 
-    /// <summary>None を Some より前に置き、Some どうしは値の順序で比べ、演算子は CompareTo と一致する</summary>
+    /// <summary>None の Some より前への配置
+    /// Some どうしの値の順序での比較
+    /// 演算子と CompareTo の一致</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Ordering))]
     public void None_precedes_Some_and_Some_values_are_ordered_by_value()
@@ -59,7 +61,7 @@ public sealed class OptionComparisonLaws
         });
     }
 
-    /// <summary>並べ替えは None を先頭に、Some を値の昇順に並べる</summary>
+    /// <summary>None を先頭に Some を値の昇順に並べる並べ替え</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Ordering))]
     public void Sorting_places_None_first_and_Some_in_ascending_order()
@@ -74,7 +76,7 @@ public sealed class OptionComparisonLaws
         });
     }
 
-    /// <summary>比較できない値どうしの比較は ArgumentException を投げる</summary>
+    /// <summary>比較できない値どうしの比較の ArgumentException</summary>
     /// <returns>確認の完了</returns>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Ordering))]
@@ -87,7 +89,7 @@ public sealed class OptionComparisonLaws
         await Assert.That(left.CompareTo(null) > 0).IsTrue();
     }
 
-    /// <summary>default の Option は None として比べ、null より後に、Some より前に置く</summary>
+    /// <summary>default の Option の None としての比較と null より後で Some より前の配置</summary>
     /// <returns>確認の完了</returns>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Ordering))]

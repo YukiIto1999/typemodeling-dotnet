@@ -7,7 +7,7 @@ namespace TypeModeling.Analyzers.Diagnostics.UnionType;
 internal static class UnionTypeRules
 {
     /// <summary>struct でない union 宣言の形の診断</summary>
-    /// <remarks>C# 15 の union 宣言は struct を宣言する</remarks>
+    /// <remarks>C# 15 の union 宣言による struct の宣言</remarks>
     internal static readonly DiagnosticDescriptor NotStruct = new(
         id: "TYPMOD007",
         title: "struct でない union 宣言",
@@ -17,7 +17,7 @@ internal static class UnionTypeRules
         isEnabledByDefault: true);
 
     /// <summary>union 宣言の形の instance field の診断</summary>
-    /// <remarks>C# 15 の CS9373 に対応する</remarks>
+    /// <remarks>C# 15 の CS9373 への対応</remarks>
     internal static readonly DiagnosticDescriptor InstanceField = new(
         id: "TYPMOD008",
         title: "union 宣言の instance field",
@@ -26,8 +26,8 @@ internal static class UnionTypeRules
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
-    /// <summary>union 宣言の形の、引数一つの公開コンストラクタの診断</summary>
-    /// <remarks>C# 15 の CS9374 に対応する</remarks>
+    /// <summary>union 宣言の形の引数一つの公開コンストラクタの診断</summary>
+    /// <remarks>C# 15 の CS9374 への対応</remarks>
     internal static readonly DiagnosticDescriptor SingleParameterConstructor = new(
         id: "TYPMOD009",
         title: "union 宣言の引数一つの公開コンストラクタ",
@@ -36,8 +36,8 @@ internal static class UnionTypeRules
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
-    /// <summary>union 宣言の形の、this 初期化子のないコンストラクタの診断</summary>
-    /// <remarks>C# 15 の CS9375 に対応する</remarks>
+    /// <summary>union 宣言の形の this 初期化子のないコンストラクタの診断</summary>
+    /// <remarks>C# 15 の CS9375 への対応</remarks>
     internal static readonly DiagnosticDescriptor ConstructorWithoutThis = new(
         id: "TYPMOD010",
         title: "this 初期化子のない union 宣言のコンストラクタ",
@@ -47,7 +47,7 @@ internal static class UnionTypeRules
         isEnabledByDefault: true);
 
     /// <summary>union 宣言の形の union member provider の診断</summary>
-    /// <remarks>C# 15 の CS9387 に対応する</remarks>
+    /// <remarks>C# 15 の CS9387 への対応</remarks>
     internal static readonly DiagnosticDescriptor MemberProvider = new(
         id: "TYPMOD011",
         title: "union 宣言の union member provider",
@@ -57,7 +57,7 @@ internal static class UnionTypeRules
         isEnabledByDefault: true);
 
     /// <summary>union 構築子のない union 型の診断</summary>
-    /// <remarks>C# 15 の CS9385 に対応する</remarks>
+    /// <remarks>C# 15 の CS9385 への対応</remarks>
     internal static readonly DiagnosticDescriptor MissingCaseTypes = new(
         id: "TYPMOD012",
         title: "union 構築子のない union 型",
@@ -67,7 +67,7 @@ internal static class UnionTypeRules
         isEnabledByDefault: true);
 
     /// <summary>Value のない union 型の診断</summary>
-    /// <remarks>C# 15 の CS9386 に対応する</remarks>
+    /// <remarks>C# 15 の CS9386 への対応</remarks>
     internal static readonly DiagnosticDescriptor MissingValueProperty = new(
         id: "TYPMOD013",
         title: "Value のない union 型",

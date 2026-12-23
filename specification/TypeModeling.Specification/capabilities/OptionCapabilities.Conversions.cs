@@ -2,7 +2,7 @@ namespace TypeModeling.Specification;
 
 public static partial class OptionCapabilities
 {
-    /// <summary>値を 0 個か 1 個の列として扱う</summary>
+    /// <summary>値の 0 個か 1 個の列としての扱い</summary>
     public static readonly Capability ToEnumerable = new("Option.ToEnumerable")
     {
         Group = Group.Option,

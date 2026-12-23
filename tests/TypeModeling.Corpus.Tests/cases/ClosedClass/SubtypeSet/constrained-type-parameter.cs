@@ -1,4 +1,4 @@
-// 閉じた class に制約した型引数の照合は、閉じた class と同じ派生の集合で網羅する
+// 閉じた class に制約した型引数の照合での閉じた class と同じ派生の集合の網羅
 //@ requires CSharp8
 //@ expect CS8510 #subsumed
 //# shared

@@ -14,7 +14,8 @@ internal static class AnalyzerFailures
     /// <param name="run">analyzer を当てた診断の取得</param>
     /// <returns>analyzer の例外を含まない診断</returns>
     /// <exception cref="InvalidOperationException">analyzer が例外で止まった場合</exception>
-    /// <remarks>例外は警告の AD0001 になり、止まった analyzer の診断は出ないので、診断が無いことを確かめる test が通ってしまう</remarks>
+    /// <remarks>例外の警告の AD0001 への変換と止まった analyzer の診断の欠落
+    /// そのときに診断が無いことを確かめる test が通ってしまう危険</remarks>
     internal static async Task<ImmutableArray<Diagnostic>> WithoutAnalyzerFailures(
         this Task<ImmutableArray<Diagnostic>> run
     )

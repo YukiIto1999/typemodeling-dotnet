@@ -1,4 +1,4 @@
-// 基底値の型は Parse の引数の型で、generator はその型の Value を作る
+// Parse の引数の型の基底値の型と generator が作るその型の Value
 //@ prints 43;negative
 //# shared
 using TypeModeling.Domain;

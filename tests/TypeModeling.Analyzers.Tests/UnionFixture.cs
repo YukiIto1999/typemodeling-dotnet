@@ -15,7 +15,7 @@ internal static class UnionFixture
     /// <summary>union の generator を通した compilation への analyzer と suppressor の適用</summary>
     /// <param name="source">検査対象の C# source</param>
     /// <param name="languageVersion">検査対象の言語版</param>
-    /// <returns>compiler と analyzer の全ての診断、抑止された診断を含む</returns>
+    /// <returns>compiler と analyzer の全ての診断と抑止された診断</returns>
     internal static async Task<ImmutableArray<Diagnostic>> Run(
         string source,
         LanguageVersion languageVersion = LanguageVersion.CSharp14
@@ -61,7 +61,8 @@ internal static class UnionFixture
             .Select(tree => Path.GetFileName(tree.FilePath));
 
     /// <summary>compiler が UnionAttribute を持つ型を言語の版を問わず union 型として検査するか</summary>
-    /// <remarks>C# 15 を知る Roslyn(5.12 で観測)は CS9385 と CS9386 を出し、analyzer は同じ規則の TYPMOD012 と TYPMOD013 を出さない</remarks>
+    /// <remarks>C# 15 を知る Roslyn(5.12 で観測)の CS9385 と CS9386
+    /// そのときの analyzer の同じ規則の TYPMOD012 と TYPMOD013 の不出力</remarks>
     internal static bool CompilerChecksUnionTypes { get; } = Enum.IsDefined(typeof(LanguageVersion), (LanguageVersion)1500);
 
     /// <summary>union 構築子の欠落を報告する診断の ID</summary>

@@ -14,7 +14,7 @@ public sealed class ValueObjectQuantityLaws
 
     private static readonly Gen<int> Factors = Gen.Int[1, 100];
 
-    /// <summary>同じ単位の和と差、数との積と商、同じ単位どうしの商は基底値の演算と一致する</summary>
+    /// <summary>同じ単位の和と差・数との積と商・同じ単位どうしの商と基底値の演算の一致</summary>
     [Test]
     public void Operators_follow_the_arithmetic_of_the_underlying_values()
     {
@@ -33,7 +33,7 @@ public sealed class ValueObjectQuantityLaws
         });
     }
 
-    /// <summary>Parse を通らない結果は ArithmeticException を、基底値の型を超える結果は OverflowException を投げる</summary>
+    /// <summary>Parse を通らない結果の ArithmeticException と基底値の型を超える結果の OverflowException</summary>
     [Test]
     public void Results_outside_Parse_or_the_underlying_range_throw()
     {

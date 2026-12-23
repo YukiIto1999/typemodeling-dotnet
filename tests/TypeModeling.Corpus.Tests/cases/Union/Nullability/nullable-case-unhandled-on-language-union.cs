@@ -1,4 +1,4 @@
-// 宣言を言語の union に移しても、.Value の照合は null を取りうる case 型の null の扱いを求める(plan.md A5 の 2 つ目)
+// 宣言を言語の union に移しても .Value の照合が求める null を取りうる case 型の null の扱い(plan.md A5 の 2 つ目)
 //@ requires CSharp15
 //@ expect CS8655 #switch
 //@ prints cat,dog

@@ -2,16 +2,20 @@ using System.Text.RegularExpressions;
 
 namespace TypeModeling.Specification;
 
-/// <summary>F# の signature file(.fsi)の module の値を節として取り出す</summary>
+/// <summary>F# の signature file(.fsi)の module の値の節としての取り出し</summary>
 /// <remarks>
-/// 行頭の「module 名前 =」で module を切り替え、字下げした「val」の行を、その module の値として読む。
-/// anchor は「module.値」で、表題は val の宣言。val より深く字下げした次の行からの続きは、一行に繋ぐ
+/// 行頭の「module 名前 =」での module の切り替え
+/// 字下げした「val」の行のその module の値としての読み取り
+/// anchor: 「module.値」
+/// 表題: val の宣言
+/// val より深く字下げした次の行からの続きの一行への連結
 /// </remarks>
 public static partial class FSharpSignatureOutline
 {
-    /// <summary>signature file の節を取り出す</summary>
+    /// <summary>signature file の節の取り出し</summary>
     /// <param name="text">signature file の本文</param>
-    /// <returns>節。file の中の順</returns>
+    /// <returns>節
+    /// file の中の順</returns>
     public static IReadOnlyList<OutlineSection> Read(string text)
     {
         var lines = text.Split('\n').Select(line => line.TrimEnd('\r')).ToArray();
@@ -33,7 +37,7 @@ public static partial class FSharpSignatureOutline
         return sections;
     }
 
-    /// <summary>val の行と、それより深く字下げした続きの行を一行に繋いだ宣言</summary>
+    /// <summary>val の行とそれより深く字下げした続きの行を一行に繋いだ宣言</summary>
     private static string Declaration(string[] lines, int index)
     {
         var depth = Depth(lines[index]);

@@ -1,4 +1,4 @@
-// case の値は union と、struct の union の Nullable へ暗黙に変換され、その case の作成の member を呼ぶ
+// case の値の union と struct の union の Nullable への暗黙の変換とその case の作成の member の呼び出し
 //@ prints cat,dog
 //# shared
 using System.Runtime.CompilerServices;

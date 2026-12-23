@@ -10,7 +10,7 @@ namespace TypeModeling.Tests;
 [Verifies(typeof(ValueObjectCapabilities), nameof(ValueObjectCapabilities.Struct))]
 public sealed class ValueObjectStructLaws
 {
-    /// <summary>Parse を経た値は基底値を持ち、Parse が拒む値は値にならない</summary>
+    /// <summary>Parse を経た値の基底値の保持と Parse が拒む値の拒否</summary>
     [Test]
     public void Parse_makes_a_value_only_from_an_accepted_underlying_value()
     {
@@ -23,7 +23,8 @@ public sealed class ValueObjectStructLaws
         });
     }
 
-    /// <summary>配列の要素の default の値は Value の読み出しで InvalidOperationException を投げ、Parse を経たどの値とも等しくない</summary>
+    /// <summary>配列の要素の default の値の Value の読み出しでの InvalidOperationException
+    /// Parse を経たどの値とも等しくないこと</summary>
     [Test]
     public void A_default_element_has_no_value_and_equals_no_parsed_value()
     {

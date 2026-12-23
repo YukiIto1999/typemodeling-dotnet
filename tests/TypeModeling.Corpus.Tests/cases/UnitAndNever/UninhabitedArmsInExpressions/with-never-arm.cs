@@ -1,4 +1,4 @@
-// Failed<Never> の arm を書いてもよく、到達できない arm として報告しない
+// 書いてよい Failed<Never> の arm と到達できない arm としての報告の無さ
 //@ prints 3
 //# shared
 using TypeModeling.Domain;

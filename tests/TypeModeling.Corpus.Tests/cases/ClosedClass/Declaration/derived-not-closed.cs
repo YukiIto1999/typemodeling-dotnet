@@ -1,4 +1,4 @@
-// 閉じた class から派生した class は閉じていないので、その派生だけの switch 式は網羅でない
+// 閉じた class から派生した閉じていない class の派生だけの switch 式の網羅でない扱い
 //@ requires CSharp8
 //@ expect CS8509 #polygon
 //@ prints circle,square,square

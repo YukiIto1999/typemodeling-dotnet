@@ -1,4 +1,6 @@
-// 同じ case は member の辞書式、異なる case は名前や値でなく宣言の順。union では生成された構築子の順に比べる。string は値オブジェクトと同じく序数で比べる
+// 同じ case の member の辞書式と異なる case の名前や値でなく宣言の順
+// union での生成された構築子の順の比較
+// 値オブジェクトと同じく序数での string の比較
 //@ prints True,True,True,True,True,True,True,True
 //# shared
 using System.Runtime.CompilerServices;

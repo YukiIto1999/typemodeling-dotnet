@@ -7,7 +7,7 @@ using TUnit.Core;
 
 namespace TypeModeling.Tests;
 
-/// <summary>空でない並びが JSON の配列で往復し、空の配列と要素の中の重複した項目名を読まないことの検証</summary>
+/// <summary>空でない並びの JSON の配列での往復と空の配列と要素の中の重複した項目名の拒否の検証</summary>
 [Verifies(typeof(SerializationCapabilities), nameof(SerializationCapabilities.NonEmptyListJson))]
 public sealed class NonEmptyListJsonLaws
 {
@@ -16,7 +16,7 @@ public sealed class NonEmptyListJsonLaws
     private static readonly JsonSerializerOptions CamelCase =
         FrozenJsonOptions.Frozen(new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
 
-    /// <summary>並びは要素を順に並べた JSON の配列で書かれ、読み戻すと等しい並びになる</summary>
+    /// <summary>要素を順に並べた JSON の配列での並びの書き込みと読み戻した等しい並び</summary>
     [Test]
     public void A_list_round_trips_through_a_JSON_array()
     {
@@ -29,7 +29,7 @@ public sealed class NonEmptyListJsonLaws
         });
     }
 
-    /// <summary>要素は与えた設定で読み書きされ、入れ子の並びも往復する</summary>
+    /// <summary>与えた設定での要素の読み書きと入れ子の並びの往復</summary>
     [Test]
     public void Items_follow_the_options_and_nested_lists_round_trip()
     {
@@ -44,8 +44,8 @@ public sealed class NonEmptyListJsonLaws
             throw new InvalidOperationException("入れ子の並びが往復しなかった: " + nestedJson);
     }
 
-    /// <summary>既定の設定でも、要素の中の入れ子までの同じ object の重複した項目名は JsonException になる</summary>
-    /// <remarks>エスケープを戻すと同じになる名前も重複とする</remarks>
+    /// <summary>既定の設定での要素の中の入れ子までの同じ object の重複した項目名の JsonException</summary>
+    /// <remarks>エスケープを戻すと同じになる名前も重複</remarks>
     /// <param name="json">どこかの object に重複した項目名を持つ配列</param>
     [Test]
     [Arguments("""[{"n":1},{"n":1,"\u006e":2}]""")]
@@ -54,7 +54,7 @@ public sealed class NonEmptyListJsonLaws
     public void Duplicate_property_names_at_any_depth_inside_items_throw_JsonException(string json) =>
         _ = Expect.Throws<JsonException>(() => JsonSerializer.Deserialize<NonEmptyList<JsonElement>>(json, Options)!);
 
-    /// <summary>既定の設定でも、要素の型の property への重複した項目名は JsonException になる</summary>
+    /// <summary>既定の設定での要素の型の property への重複した項目名の JsonException</summary>
     [Test]
     public void Duplicate_properties_of_an_item_type_throw_JsonException()
     {
@@ -63,7 +63,7 @@ public sealed class NonEmptyListJsonLaws
             JsonSerializer.Deserialize<NonEmptyList<Dictionary<string, int>>>("""[{"n":1},{"n":1,"\u006e":2}]""", Options)!);
     }
 
-    /// <summary>別の object の同じ項目名は重複でなく、読んだ値は同じ JSON に書き戻る</summary>
+    /// <summary>別の object の同じ項目名の読み取りと同じ JSON への書き戻し</summary>
     [Test]
     public void The_same_name_in_different_objects_is_not_a_duplicate()
     {
@@ -73,7 +73,7 @@ public sealed class NonEmptyListJsonLaws
             throw new InvalidOperationException("別の object の同じ項目名を読めなかった: " + JsonSerializer.Serialize(list, Options));
     }
 
-    /// <summary>空の配列と配列でない値は JsonException になる</summary>
+    /// <summary>空の配列と配列でない値の JsonException</summary>
     [Test]
     public void Reading_an_empty_array_or_a_non_array_throws_JsonException()
     {
@@ -84,7 +84,7 @@ public sealed class NonEmptyListJsonLaws
         _ = Expect.Throws<JsonException>(() => JsonSerializer.Deserialize<NonEmptyList<NonEmptyList<int>>>("[[1],[]]", Options)!);
     }
 
-    /// <summary>source generator の文脈でも同じ配列で往復し、空の配列を読まない</summary>
+    /// <summary>source generator の文脈での同じ配列での往復と空の配列の拒否</summary>
     [Test]
     public void The_source_generated_context_reads_and_writes_the_same_array()
     {
@@ -101,7 +101,8 @@ public sealed class NonEmptyListJsonLaws
     internal sealed record Item(int Count);
 }
 
-/// <summary>空でない並びの source generator の文脈。要素の型の情報も要る</summary>
+/// <summary>空でない並びの source generator の文脈
+/// 要素の型の情報も要る文脈</summary>
 [JsonSerializable(typeof(NonEmptyList<int>))]
 [JsonSerializable(typeof(int))]
 internal sealed partial class NonEmptyListJsonContext : JsonSerializerContext;

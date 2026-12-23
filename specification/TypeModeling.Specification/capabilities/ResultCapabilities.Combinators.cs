@@ -78,7 +78,7 @@ public static partial class ResultCapabilities
         Verifications = [Verification.RuntimeLaws],
     };
 
-    /// <summary>case ごとの関数で一つの値に畳む</summary>
+    /// <summary>case ごとの関数での一つの値への畳み込み</summary>
     public static readonly Capability Match = new("Result.Match")
     {
         Group = Group.Result,
@@ -94,7 +94,7 @@ public static partial class ResultCapabilities
         Verifications = [Verification.RuntimeLaws],
     };
 
-    /// <summary>値を変えずに副作用を挟む</summary>
+    /// <summary>値を変えない副作用の挟み込み</summary>
     public static readonly Capability Tap = new("Result.Tap")
     {
         Group = Group.Result,

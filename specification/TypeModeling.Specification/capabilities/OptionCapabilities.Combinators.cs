@@ -62,7 +62,7 @@ public static partial class OptionCapabilities
         Verifications = [Verification.RuntimeLaws],
     };
 
-    /// <summary>case ごとの関数で一つの値に畳む</summary>
+    /// <summary>case ごとの関数での一つの値への畳み込み</summary>
     public static readonly Capability Match = new("Option.Match")
     {
         Group = Group.Option,
@@ -77,7 +77,7 @@ public static partial class OptionCapabilities
         Verifications = [Verification.RuntimeLaws],
     };
 
-    /// <summary>値を変えずに副作用を挟む</summary>
+    /// <summary>値を変えない副作用の挟み込み</summary>
     public static readonly Capability Tap = new("Option.Tap")
     {
         Group = Group.Option,
@@ -102,7 +102,7 @@ public static partial class OptionCapabilities
         Verifications = [Verification.RuntimeLaws],
     };
 
-    /// <summary>条件を満たさない値を捨てる</summary>
+    /// <summary>条件を満たさない値の破棄</summary>
     public static readonly Capability Filter = new("Option.Filter")
     {
         Group = Group.Option,

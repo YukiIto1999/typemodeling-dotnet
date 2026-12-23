@@ -11,11 +11,12 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace TypeModeling.CodeFixes.Migration;
 
-/// <summary>型の宣言に出た診断から、宣言と solution 全体の利用を書き換える移行の code fix の共通の部分</summary>
+/// <summary>型の宣言に出た診断から宣言と solution 全体の利用を書き換える移行の code fix の共通の部分</summary>
 /// <remarks>
-/// 書き換えは宣言を含む文書と、別の文書と project の利用に及ぶ。既定の BatchFixer は診断ごとの変更を文書の差分として合わせるので、
-/// 宣言の書き換えと、その宣言の中の別の型の利用の書き換えが重なると片方を捨てる。
-/// FixAll は診断の型を一つずつ、前の書き換えを済ませた solution で探し直して順に書き換える
+/// 書き換えの範囲は宣言を含む文書と別の文書と project の利用
+/// 既定の BatchFixer による診断ごとの変更の文書の差分としての合わせ
+/// 宣言の書き換えとその宣言の中の別の型の利用の書き換えが重なるときの片方の破棄
+/// FixAll は診断の型を一つずつ前の書き換えを済ませた solution で探し直す順の書き換え
 /// </remarks>
 public abstract class TypeMigrationFix : CodeFixProvider
 {
@@ -44,16 +45,19 @@ public abstract class TypeMigrationFix : CodeFixProvider
 
     /// <summary>型の宣言と利用の書き換え</summary>
     /// <param name="solution">書き換える solution</param>
-    /// <param name="type">solution の project の compilation の、診断の型</param>
+    /// <param name="type">solution の project の compilation の診断の型</param>
     /// <param name="cancellationToken">取消の token</param>
-    /// <returns>書き換えた solution。書き換えられない形なら null</returns>
+    /// <returns>書き換えた solution
+    /// 書き換えられない形のときの null</returns>
     protected abstract Task<Solution?> MigrateAsync(Solution solution, INamedTypeSymbol type, CancellationToken cancellationToken);
 
     /// <summary>診断の位置の書き換える型</summary>
     /// <param name="document">診断の文書</param>
     /// <param name="span">診断の位置</param>
     /// <param name="cancellationToken">取消の token</param>
-    /// <returns>型。既定は位置の型名を持つ宣言の型。位置が書き換える型を示さなければ null</returns>
+    /// <returns>型
+    /// 既定は位置の型名を持つ宣言の型
+    /// 位置が書き換える型を示さないときの null</returns>
     protected virtual async Task<INamedTypeSymbol?> DiagnosedTypeAsync(Document document, TextSpan span, CancellationToken cancellationToken)
     {
         var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
@@ -64,13 +68,14 @@ public abstract class TypeMigrationFix : CodeFixProvider
         return model?.GetDeclaredSymbol(declaration, cancellationToken) as INamedTypeSymbol;
     }
 
-    /// <summary>範囲の診断の型を、前の書き換えを済ませた solution で探し直して順に書き換える FixAll</summary>
+    /// <summary>範囲の診断の型を前の書き換えを済ませた solution で探し直して順に書き換える FixAll</summary>
     /// <param name="fix">書き換える code fix</param>
     private sealed class SequentialFixAll(TypeMigrationFix fix) : FixAllProvider
     {
         /// <summary>範囲の全ての診断の型を書き換える code action</summary>
         /// <param name="fixAllContext">FixAll の context</param>
-        /// <returns>書き換えの code action。診断が無ければ null</returns>
+        /// <returns>書き換えの code action
+        /// 診断が無いときの null</returns>
         public override async Task<CodeAction?> GetFixAsync(FixAllContext fixAllContext)
         {
             var diagnostics = await DiagnosticsAsync(fixAllContext).ConfigureAwait(false);
@@ -117,9 +122,9 @@ public abstract class TypeMigrationFix : CodeFixProvider
             return solution;
         }
 
-        /// <summary>範囲の、code fix が直す診断</summary>
+        /// <summary>範囲の code fix が直す診断</summary>
         /// <param name="context">FixAll の context</param>
-        /// <returns>文書、project、solution の範囲の診断</returns>
+        /// <returns>文書か project か solution の範囲の診断</returns>
         private static async Task<IEnumerable<Diagnostic>> DiagnosticsAsync(FixAllContext context)
         {
             switch (context.Scope)

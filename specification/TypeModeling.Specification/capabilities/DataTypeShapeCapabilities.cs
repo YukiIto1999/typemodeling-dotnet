@@ -1,6 +1,6 @@
 namespace TypeModeling.Specification;
 
-/// <summary>代数的データ型の不変性、等価、順序の能力</summary>
+/// <summary>代数的データ型の不変性・等価・順序の能力</summary>
 public static partial class DataTypeShapeCapabilities
 {
     /// <summary>case の型の不変</summary>
@@ -46,7 +46,7 @@ public static partial class DataTypeShapeCapabilities
         Verifications = [Verification.Corpus, Verification.RuntimeLaws],
     };
 
-    /// <summary>位置引数の sealed record にすると等価、表示、複製か compile の結果が変わる [Equatable] の class</summary>
+    /// <summary>位置引数の sealed record にすると等価・表示・複製か compile の結果が変わる [Equatable] の class</summary>
     private static MigrationExclusion RecordChangesMeaning =>
         new(
             "ChangesMeaning",

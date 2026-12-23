@@ -1,4 +1,5 @@
-// null を取る case 型を持つ union の Value への null の照合は、単独の case null: のラベルも含め、union への照合でも null の case の値に当たるので書き換えない
+// null を取る case 型を持つ union の Value への null の照合(単独の case null: のラベルを含む)の書き換えない形
+// 理由: union への照合でも null の case の値に当たる照合
 //@ requires CSharp8
 //@ prints none|none|none,text a|text|text,one|one|other
 //# shared

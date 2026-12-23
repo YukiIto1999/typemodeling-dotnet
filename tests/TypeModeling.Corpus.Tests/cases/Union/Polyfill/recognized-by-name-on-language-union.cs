@@ -1,4 +1,4 @@
-// 言語の union の宣言も、UnionAttribute と IUnion を書かずに属性と IUnion を持つ
+// 言語の union の宣言の UnionAttribute と IUnion を書かずに持つ属性と IUnion
 //@ requires CSharp15
 //@ prints cat,dog,True
 //# shared

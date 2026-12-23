@@ -1,4 +1,4 @@
-# 改行の LF への統一（各人の core.autocrlf に任せない）
+# 改行の LF への統一（各人の core.autocrlf への非依存）
 # 追跡するファイルの全てが text で binary の型は無し
 * text=auto eol=lf
 

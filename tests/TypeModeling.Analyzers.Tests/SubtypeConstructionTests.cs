@@ -3,7 +3,7 @@ using static TypeModeling.Analyzers.Tests.ExhaustivenessAssertions;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>閉じた class の構築形で取りうる派生を、C# 15 と同じく基底の型引数から決めること</summary>
+/// <summary>C# 15 と同じく基底の型引数から決める閉じた class の構築形で取りうる派生</summary>
 public sealed class SubtypeConstructionTests
 {
     /// <summary>基底の型引数の並びで取りうる派生が変わる閉じた record の宣言</summary>
@@ -74,7 +74,7 @@ public sealed class SubtypeConstructionTests
         """);
 
     /// <summary>基底の型引数が一致しうる派生を欠いた switch 式の CS8509 の維持</summary>
-    /// <remarks>C# 15 は、型引数次第で存在する派生を型引数で書いた arm で尽くせるとはみなさない</remarks>
+    /// <remarks>型引数次第で存在する派生を型引数で書いた arm で尽くせるとしない C# 15 の扱い</remarks>
     /// <param name="input">switch 式の入力の型</param>
     /// <param name="arms">switch 式の arm</param>
     [Test]
@@ -89,7 +89,7 @@ public sealed class SubtypeConstructionTests
         }
         """);
 
-    /// <summary>名前で挙げられない派生を持つ閉じた型を、他の位置の網羅の妨げにしないこと</summary>
+    /// <summary>名前で挙げられない派生を持つ閉じた型を他の位置の網羅の妨げにしないこと</summary>
     /// <param name="input">tuple の先頭の要素の型</param>
     [Test]
     [Arguments("Outcome<string>")]
@@ -105,7 +105,7 @@ public sealed class SubtypeConstructionTests
         }
         """);
 
-    /// <summary>基底で参照しない型引数を持つ派生を、例外を出さずに網羅の外に置くこと</summary>
+    /// <summary>基底で参照しない型引数を持つ派生の例外を出さない網羅の外への配置</summary>
     [Test]
     public Task Subtypes_with_unbound_type_parameters_keep_the_switch_not_exhaustive() => AssertNotExhaustive("""
         using TypeModeling.Domain;

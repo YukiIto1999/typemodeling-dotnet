@@ -14,7 +14,7 @@ internal static class CorpusCases
     /// <summary>この assembly に埋め込んだ全ての case</summary>
     public static IReadOnlyList<CorpusCase> All { get; } = Load();
 
-    /// <summary>case の本文を読む</summary>
+    /// <summary>case の本文の読み込み</summary>
     /// <param name="resource">resource の名前「cases/{群}/{能力の field}/{名前}.cs」</param>
     /// <param name="text">case の本文</param>
     /// <returns>case</returns>

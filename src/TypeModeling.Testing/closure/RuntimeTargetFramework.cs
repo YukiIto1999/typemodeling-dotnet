@@ -1,15 +1,19 @@
 namespace TypeModeling.Testing.Closure;
 
-/// <summary>複数の target framework を持つ project から、実行中の runtime で読む出力の選択</summary>
+/// <summary>複数の target framework を持つ project からの実行中の runtime で読む出力の選択</summary>
 internal static class RuntimeTargetFramework
 {
     /// <summary>runtime が読める .NET Standard の上限</summary>
     private static readonly Version NetStandardLimit = new(2, 1);
 
-    /// <summary>runtime で読める target framework のうち、runtime に最も近いものの選択</summary>
+    /// <summary>runtime で読める target framework のうち runtime に最も近いものの選択</summary>
     /// <remarks>
-    /// .NET 5 以降と .NET Core は runtime の version 以下を、.NET Standard は 2.1 以下を読めるものとし、.NET Framework は読めないものとする。
-    /// .NET Core 系を .NET Standard より、version の高いものを低いものより、platform の無いものをあるものより先に選ぶ。
+    /// 読める範囲: .NET 5 以降と .NET Core は runtime の version 以下
+    /// 読める範囲: .NET Standard は 2.1 以下
+    /// .NET Framework は読めないものの扱い
+    /// 選ぶ順: .NET Standard より先の .NET Core 系
+    /// 選ぶ順: 低い version より先の高い version
+    /// 選ぶ順: platform のあるものより先の platform の無いもの
     /// </remarks>
     /// <param name="projectPath">solution root からの project 相対パス</param>
     /// <param name="targetFrameworks">MSBuild が評価した TargetFrameworks の値</param>
@@ -44,7 +48,10 @@ internal static class RuntimeTargetFramework
         Version Version,
         bool HasPlatform)
     {
-        /// <summary>target framework の接頭辞と .NET Core 系であることの対。長い接頭辞を先に照合する</summary>
+        /// <summary>
+        /// target framework の接頭辞と .NET Core 系であることの対
+        /// 長い接頭辞から先の照合
+        /// </summary>
         private static readonly (string Prefix, bool IsNetCore)[] Families =
         [
             ("netstandard", false),
@@ -54,7 +61,10 @@ internal static class RuntimeTargetFramework
 
         /// <summary>target framework の読み取り</summary>
         /// <param name="targetFramework">project に書かれた target framework</param>
-        /// <returns>読み取った target framework。.NET Framework と読み取れない記述は null</returns>
+        /// <returns>
+        /// 読み取った target framework
+        /// .NET Framework と読み取れない記述は null
+        /// </returns>
         internal static Candidate? Parse(string targetFramework)
         {
             var separator = targetFramework.IndexOf('-', StringComparison.Ordinal);
@@ -64,7 +74,7 @@ internal static class RuntimeTargetFramework
             {
                 if (!framework.StartsWith(prefix, StringComparison.Ordinal))
                     continue;
-                // .NET Framework の net472 などは点を持たないので、version として読めない
+                // .NET Framework の net472 などは点を持たず version として読めない形
                 return Version.TryParse(framework[prefix.Length..], out var version)
                     ? new Candidate(targetFramework, isNetCore, version, separator >= 0)
                     : null;

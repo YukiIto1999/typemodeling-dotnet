@@ -13,7 +13,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all" />
-    <!-- 型の判定は analyzer の public の部品を使う -->
+    <!-- 型の判定での analyzer の public の部品の利用 -->
     <ProjectReference Include="../TypeModeling.Analyzers/TypeModeling.Analyzers.csproj" />
   </ItemGroup>
 

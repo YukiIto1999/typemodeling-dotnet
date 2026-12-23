@@ -1,4 +1,5 @@
-// Value を case 型へ cast すると他の case で例外になるので、null でないと確かめても cast による取り出しは書けない
+// null でないと確かめても Value の case 型への cast による取り出しを書けない形
+// 理由: 他の case での例外
 //@ expect TYPMOD016 #cast
 //# shared
 using TypeModeling.Domain;

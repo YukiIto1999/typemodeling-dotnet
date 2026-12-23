@@ -1,4 +1,5 @@
-// 閉じた enum の既定値は 0 に当たる member で、最初の member の暗黙の 0 も明示の 0 も同じに扱い、何も報告しない
+// 閉じた enum の既定値の 0 に当たる member
+// 最初の member の暗黙の 0 と明示の 0 の同じ扱いと報告の無さ
 //@ prints Red,Off
 //# shared
 public static class Probe

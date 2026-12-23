@@ -6,13 +6,14 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Diagnostics.ClosedType;
 
-/// <summary>Closed 属性で閉じた class の宣言と派生の、C# 15 の規則の検査</summary>
-/// <remarks>closed で宣言した class は compiler が同じ規則を検査する(CS9382、CS9383 など)ので対象にしない</remarks>
+/// <summary>Closed 属性で閉じた class の宣言と派生の C# 15 の規則の検査</summary>
+/// <remarks>compiler が同じ規則を検査する(CS9382・CS9383 など) closed で宣言した class は対象外</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ClosedTypeDeclarationAnalyzer : DiagnosticAnalyzer
 {
     /// <summary>abstract でない閉じた class の診断</summary>
-    /// <remarks>C# 15 の closed は暗黙に abstract であり、C# 14 以前ではそれを abstract の明示で表す</remarks>
+    /// <remarks>C# 15 の closed の暗黙の abstract
+    /// C# 14 以前での abstract の明示による表現</remarks>
     private static readonly DiagnosticDescriptor NotAbstractRule = new(
         id: "TYPMOD003",
         title: "abstract でない閉じた class",
@@ -22,7 +23,7 @@ public sealed class ClosedTypeDeclarationAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true);
 
     /// <summary>別の assembly の閉じた class からの直接の派生の診断</summary>
-    /// <remarks>C# 15 の CS9382 に対応する</remarks>
+    /// <remarks>C# 15 の CS9382 への対応</remarks>
     private static readonly DiagnosticDescriptor ForeignBaseRule = new(
         id: "TYPMOD004",
         title: "別の assembly の閉じた class からの派生",
@@ -32,7 +33,7 @@ public sealed class ClosedTypeDeclarationAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true);
 
     /// <summary>閉じた基底型で参照しない型引数の診断</summary>
-    /// <remarks>C# 15 の CS9383 に対応する</remarks>
+    /// <remarks>C# 15 の CS9383 への対応</remarks>
     private static readonly DiagnosticDescriptor UnreferencedTypeParameterRule = new(
         id: "TYPMOD005",
         title: "閉じた基底型で参照しない型引数",
@@ -54,7 +55,7 @@ public sealed class ClosedTypeDeclarationAnalyzer : DiagnosticAnalyzer
         context.RegisterSymbolAction(Analyze, SymbolKind.NamedType);
     }
 
-    /// <summary>閉じた class の宣言と、閉じた class を基底にする宣言の検査</summary>
+    /// <summary>閉じた class の宣言と閉じた class を基底にする宣言の検査</summary>
     /// <param name="context">symbol 解析 context</param>
     private static void Analyze(SymbolAnalysisContext context)
     {

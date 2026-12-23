@@ -1,4 +1,5 @@
-// 複数 field の値オブジェクトは field を property に持つ JSON の object で書き、読むときは Parse を通す。property の欠け、重複、未知の名前と Parse が拒む組み合わせは JsonException になる
+// 複数 field の値オブジェクトの field を property に持つ JSON の object での書き出しと Parse を通す読み込み
+// property の欠け・重複・未知の名前と Parse が拒む組み合わせの JsonException
 //@ prints {"Low":1,"High":3};{"low":1,"high":3};True;JsonException;JsonException;JsonException;JsonException
 //# shared
 using System;

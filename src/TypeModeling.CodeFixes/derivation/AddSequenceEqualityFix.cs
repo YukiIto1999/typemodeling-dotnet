@@ -15,11 +15,15 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 
 namespace TypeModeling.CodeFixes.Derivation;
 
-/// <summary>参照で比べる member が列だけの record と [Equatable] の型に、列を要素で比べる Equals と GetHashCode を書く</summary>
+/// <summary>参照で比べる member が列だけの record と [Equatable] の型への列を要素で比べる Equals と GetHashCode の記述</summary>
 /// <remarks>
-/// TYPMOD031 と TYPMOD057 を直す。書く条件と本文は <see cref="SequenceEquality"/>。
-/// member は診断の位置の宣言の最後に、既存の member と同じ字下げで足し、本体の無い宣言には本体を与える。型の名前と this は位置で簡約する
-/// FixAll は型 symbol ごとにまとめ、最初の宣言にだけ一組を足す。partial の宣言ごとに足すと同じ member が重複するため
+/// TYPMOD031 と TYPMOD057 の修正
+/// 書く条件と本文は <see cref="SequenceEquality"/>
+/// 診断の位置の宣言の最後への既存の member と同じ字下げでの member の追加
+/// FixAll での型 symbol ごとの集約と最初の宣言への一組だけの追加
+/// 理由: partial の宣言ごとの追加による同じ member の重複
+/// 本体の無い宣言への本体の付与
+/// 型の名前と this の位置での簡約
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(AddSequenceEqualityFix)), Shared]
 public sealed class AddSequenceEqualityFix : CodeFixProvider
@@ -36,13 +40,14 @@ public sealed class AddSequenceEqualityFix : CodeFixProvider
     /// <summary>直す診断</summary>
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["TYPMOD031", "TYPMOD057"];
 
-    /// <summary>範囲の診断を型ごとに一度だけ直す</summary>
+    /// <summary>範囲の診断の型ごとに一度だけの修正</summary>
     /// <returns>文書と project をまたいで一つの型の診断を一つの書き換えにまとめる FixAll</returns>
     public override FixAllProvider GetFixAllProvider() => SequenceEqualityFixAll.Instance;
 
     /// <summary>診断の位置の型に等価を書く code action の登録</summary>
     /// <param name="context">code fix の context</param>
-    /// <returns>登録の完了。書けない型には登録しない</returns>
+    /// <returns>登録の完了
+    /// 書けない型への登録の省略</returns>
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
         var document = context.Document;
@@ -59,7 +64,7 @@ public sealed class AddSequenceEqualityFix : CodeFixProvider
         }
     }
 
-    /// <summary>診断の位置の型の宣言と、書く等価</summary>
+    /// <summary>診断の位置の型の宣言と書く等価</summary>
     private static (TypeDeclarationSyntax Declaration, SequenceEquality Equality)? Plan(SyntaxNode root, TextSpan span, SemanticModel model, CancellationToken cancellationToken) =>
         Declaration(root, span, model, cancellationToken) is var (declaration, type) &&
         SequenceEquality.Of(type, model, declaration.SpanStart, cancellationToken) is { } equality
@@ -76,7 +81,8 @@ public sealed class AddSequenceEqualityFix : CodeFixProvider
     /// <summary>宣言の最後に Equals と GetHashCode を足した宣言</summary>
     /// <param name="declaration">書く型の宣言</param>
     /// <param name="equality">書く等価</param>
-    /// <returns>既存の member と空行で分けて足した宣言。本体の無い宣言は本体を与える</returns>
+    /// <returns>既存の member と空行で分けて足した宣言
+    /// 本体の無い宣言への本体の付与</returns>
     internal static TypeDeclarationSyntax Insert(TypeDeclarationSyntax declaration, SequenceEquality equality)
     {
         var endOfLine = declaration.DescendantTrivia().FirstOrDefault(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
@@ -109,11 +115,11 @@ public sealed class AddSequenceEqualityFix : CodeFixProvider
         return declaration.WithOpenBraceToken(open).WithMembers(declaration.Members.AddRange(added)).WithCloseBraceToken(close);
     }
 
-    /// <summary>member の無い一行の本体の開き括弧を、宣言の字下げの行に置いた宣言</summary>
+    /// <summary>member の無い一行の本体の開き括弧を宣言の字下げの行に置いた宣言</summary>
     /// <param name="declaration">本体が「{ }」の宣言</param>
     /// <param name="typeIndent">宣言の字下げ</param>
     /// <param name="newLine">改行</param>
-    /// <returns>見出しの行に続く開き括弧は次の行へ移し、開き括弧の後で改行する宣言</returns>
+    /// <returns>見出しの行に続く開き括弧を次の行へ移して開き括弧の後で改行する宣言</returns>
     private static TypeDeclarationSyntax WithOpenBraceLine(TypeDeclarationSyntax declaration, string typeIndent, string newLine)
     {
         var previous = declaration.OpenBraceToken.GetPreviousToken();
@@ -129,7 +135,7 @@ public sealed class AddSequenceEqualityFix : CodeFixProvider
     /// <summary>既存の member と足す member の間の改行</summary>
     /// <param name="members">既存の member</param>
     /// <param name="newLine">改行</param>
-    /// <returns>member が無ければ空、最後の member の行を閉じて一行空ける改行</returns>
+    /// <returns>member が無いときの空か最後の member の行を閉じて一行空ける改行</returns>
     private static string Separator(SyntaxList<MemberDeclarationSyntax> members, string newLine)
     {
         if (members.Count == 0)

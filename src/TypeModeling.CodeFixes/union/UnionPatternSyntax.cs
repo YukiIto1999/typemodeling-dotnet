@@ -12,7 +12,8 @@ internal static class UnionPatternSyntax
 {
     /// <summary>Value に当てる property pattern</summary>
     /// <param name="pattern">Value に当てる pattern</param>
-    /// <returns><c>{ Value: P }</c>。前後の trivia は pattern のもの</returns>
+    /// <returns><c>{ Value: P }</c>
+    /// 前後の trivia は pattern のもの</returns>
     internal static RecursivePatternSyntax Wrap(PatternSyntax pattern) =>
         Property(type: null, UnionTypeSet.ValuePropertyName, pattern.WithoutTrivia(), designation: null).WithTriviaFrom(pattern);
 
@@ -21,7 +22,8 @@ internal static class UnionPatternSyntax
     /// <param name="member">member の名前</param>
     /// <param name="positional">Deconstruct の一つの位置で member を取り出すなら true</param>
     /// <param name="pattern">member に当てる pattern</param>
-    /// <param name="designation">型の値を束縛する変数。束縛しないなら null</param>
+    /// <param name="designation">型の値を束縛する変数
+    /// 束縛しないときの null</param>
     /// <returns><c>T(P) d</c> か <c>T { M: P } d</c></returns>
     internal static RecursivePatternSyntax Nested(TypeSyntax type, string member, bool positional, PatternSyntax pattern, VariableDesignationSyntax? designation) =>
         positional
@@ -37,7 +39,8 @@ internal static class UnionPatternSyntax
 
     /// <summary><c>E.Value</c> から Value を外した式</summary>
     /// <param name="subject">照合の対象の Value</param>
-    /// <returns>E か member provider への cast の対象。前後の trivia は <c>E.Value</c> のもの</returns>
+    /// <returns>E か member provider への cast の対象
+    /// 前後の trivia は <c>E.Value</c> のもの</returns>
     internal static ExpressionSyntax WithoutValue(UnionValueSubject subject) =>
         subject.Operand.WithLeadingTrivia(subject.Access.GetLeadingTrivia()).WithTrailingTrivia(subject.Access.GetTrailingTrivia());
 
@@ -61,12 +64,15 @@ internal static class UnionPatternSyntax
         node.SyntaxTree.GetLineSpan(new Microsoft.CodeAnalysis.Text.TextSpan(position, 0)).StartLinePosition.Character;
 
     /// <summary>型の member に pattern を当てる property pattern</summary>
-    /// <param name="type">型。型を書かないなら null</param>
+    /// <param name="type">型
+    /// 型を書かないときの null</param>
     /// <param name="member">member の名前</param>
     /// <param name="pattern">member に当てる pattern</param>
-    /// <param name="designation">値を束縛する変数。束縛しないなら null</param>
+    /// <param name="designation">値を束縛する変数
+    /// 束縛しないときの null</param>
     /// <returns><c>T { M: P } d</c></returns>
-    /// <remarks>token は elastic でない trivia を持ち、code action の整形が一行の pattern を崩さない</remarks>
+    /// <remarks>token の elastic でない trivia
+    /// code action の整形が一行の pattern を崩さないための形</remarks>
     private static RecursivePatternSyntax Property(TypeSyntax? type, string member, PatternSyntax pattern, VariableDesignationSyntax? designation) =>
         SyntaxFactory.RecursivePattern(
             type,

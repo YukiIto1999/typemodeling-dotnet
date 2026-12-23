@@ -1,4 +1,4 @@
-// 階層が全て sealed か閉じた class は、階層のどの型も実装しない interface へ明示に変換できない
+// 階層が全て sealed か閉じた class のときのどの型も実装しない interface への明示の変換の不可
 //@ expect CS0030 #shape
 //@ expect CS0030 #polygon
 //# shared

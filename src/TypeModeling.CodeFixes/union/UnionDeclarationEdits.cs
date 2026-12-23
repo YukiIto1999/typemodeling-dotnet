@@ -12,11 +12,12 @@ namespace TypeModeling.CodeFixes.Union;
 
 /// <summary>[Union] の partial struct の宣言を union の宣言にする text の変更</summary>
 /// <remarks>
-/// 対応の下限の Roslyn 4.14 は union 宣言の構文を持たないので、構文木でなく text を変え、文書の言語の版(C# 15)で構文解析し直させる
+/// 対応の下限の Roslyn 4.14 が union 宣言の構文を持たないための構文木でなく text の変更
+/// 文書の言語の版(C# 15)での再構文解析
 /// </remarks>
 internal static class UnionDeclarationEdits
 {
-    /// <summary>case 型の書き方が宣言の頭で別の型を指すときの、nullable の注釈を保つ短い書式</summary>
+    /// <summary>case 型の書き方が宣言の頭で別の型を指すときの nullable の注釈を保つ短い書式</summary>
     private static readonly SymbolDisplayFormat CaseTypeFormat = SymbolDisplayFormat.MinimallyQualifiedFormat
         .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
@@ -31,10 +32,11 @@ internal static class UnionDeclarationEdits
     /// <summary>一つの partial の宣言の変更</summary>
     /// <param name="declaration">partial struct の宣言</param>
     /// <param name="cases">宣言が持つ Case の宣言</param>
-    /// <param name="caseList">宣言に置く case 型の並び。他の partial の宣言に置くなら null</param>
+    /// <param name="caseList">宣言に置く case 型の並び
+    /// 他の partial の宣言に置くときの null</param>
     /// <param name="model">宣言の文書の semantic model</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>[Union] を外し、struct を union にし、Case の宣言を消して case 型の並びを置く変更</returns>
+    /// <returns>[Union] を外して struct を union にして Case の宣言を消して case 型の並びを置く変更</returns>
     internal static IEnumerable<TextChange> Changes(
         TypeDeclarationSyntax declaration,
         ImmutableArray<MethodDeclarationSyntax> cases,
@@ -52,7 +54,7 @@ internal static class UnionDeclarationEdits
 
     /// <summary>[Union] の属性を消す変更</summary>
     /// <param name="attribute">[Union] の属性</param>
-    /// <returns>他の属性と並ぶなら区切りごと、一つだけの属性の並びなら並びと、空白だけが続く行の残りを消す変更</returns>
+    /// <returns>他の属性と並ぶときの区切りごとか一つだけの属性の並びのときの並びと空白だけが続く行の残りを消す変更</returns>
     private static TextChange AttributeRemoval(AttributeSyntax attribute)
     {
         var list = (AttributeListSyntax)attribute.Parent!;
@@ -71,12 +73,13 @@ internal static class UnionDeclarationEdits
         return new TextChange(TextSpan.FromBounds(list.Span.Start, end), string.Empty);
     }
 
-    /// <summary>Case の宣言を消し、名前の後に case 型の並びを置く変更</summary>
+    /// <summary>Case の宣言を消して名前の後に case 型の並びを置く変更</summary>
     /// <param name="declaration">partial の宣言</param>
     /// <param name="cases">宣言が持つ Case の宣言</param>
-    /// <param name="caseList">宣言に置く case 型の並び。他の partial の宣言に置くなら null</param>
-    /// <returns>case 型の並びの挿入、Case の宣言の削除、並びを置く宣言の本体が空になるなら本体を ; にする変更</returns>
-    /// <remarks>並びを置かない宣言は本体が空になっても波括弧を保つ</remarks>
+    /// <param name="caseList">宣言に置く case 型の並び
+    /// 他の partial の宣言に置くときの null</param>
+    /// <returns>case 型の並びの挿入・Case の宣言の削除・並びを置く宣言の本体が空になるときの本体の ; への置換の変更</returns>
+    /// <remarks>並びを置かない宣言での本体が空になっても保つ波括弧</remarks>
     private static IEnumerable<TextChange> CaseChanges(TypeDeclarationSyntax declaration, ImmutableArray<MethodDeclarationSyntax> cases, string? caseList)
     {
         var at = declaration.TypeParameterList?.Span.End ?? declaration.Identifier.Span.End;
@@ -93,7 +96,7 @@ internal static class UnionDeclarationEdits
     /// <param name="declaration">Case の宣言を持つ partial の宣言</param>
     /// <param name="at">case 型の並びを置く位置</param>
     /// <param name="caseList">case 型の並び</param>
-    /// <returns>宣言の頭の後から本体の終わり(後に ; があればそれ)までを ; にし、case 型の並びを置く変更</returns>
+    /// <returns>宣言の頭の後から本体の終わり(後に ; があればそれ)までを ; にして case 型の並びを置く変更</returns>
     private static IEnumerable<TextChange> BodyRemoval(TypeDeclarationSyntax declaration, int at, string caseList)
     {
         var head = declaration.OpenBraceToken.GetPreviousToken().Span.End;
@@ -106,23 +109,24 @@ internal static class UnionDeclarationEdits
     /// <summary>member が残らない本体を消さずに保つかの判定</summary>
     /// <param name="declaration">Case の宣言を持つ partial の宣言</param>
     /// <param name="cases">Case の宣言</param>
-    /// <returns>本体の波括弧の内側に comment か、Case の宣言の前に preprocessor の指示があるなら true</returns>
+    /// <returns>本体の波括弧の内側に comment か Case の宣言の前に preprocessor の指示があるときの true</returns>
     private static bool KeepsBody(TypeDeclarationSyntax declaration, ImmutableArray<MethodDeclarationSyntax> cases) =>
         !declaration.OpenBraceToken.TrailingTrivia.Concat(declaration.CloseBraceToken.LeadingTrivia).All(IsLayout) ||
         cases.Any(method => method.GetLeadingTrivia().Any(trivia => trivia.IsDirective));
 
     /// <summary>Case の宣言を消す範囲の始まり</summary>
     /// <param name="method">Case の宣言</param>
-    /// <returns>前の trivia(文書化の comment と空行)の始まり。preprocessor の指示があれば最後の指示の後</returns>
+    /// <returns>前の trivia(文書化の comment と空行)の始まり
+    /// preprocessor の指示があるときの最後の指示の後</returns>
     private static int RemovalStart(MethodDeclarationSyntax method) =>
         method.GetLeadingTrivia().LastOrDefault(trivia => trivia.IsDirective) is { RawKind: not 0 } directive
             ? directive.FullSpan.End
             : method.FullSpan.Start;
 
-    /// <summary>消した Case の宣言の後に本体の先頭に来る member の、前の空行を消す変更</summary>
+    /// <summary>消した Case の宣言の後に本体の先頭に来る member の前の空行を消す変更</summary>
     /// <param name="declaration">Case の宣言を持つ partial の宣言</param>
     /// <param name="kept">残る member</param>
-    /// <returns>先頭の Case の宣言を消して、残る最初の member が本体の先頭になるときの、その前の空行を消す変更</returns>
+    /// <returns>先頭の Case の宣言を消して残る最初の member が本体の先頭になるときのその前の空行を消す変更</returns>
     private static IEnumerable<TextChange> LeadingBlankLines(TypeDeclarationSyntax declaration, MemberDeclarationSyntax[] kept)
     {
         if (kept.Length == 0 || declaration.Members.IndexOf(kept[0]) == 0)
@@ -137,7 +141,8 @@ internal static class UnionDeclarationEdits
     /// <param name="methodModel">Case の宣言の文書の semantic model</param>
     /// <param name="declaration">case 型の並びを置く partial の宣言</param>
     /// <param name="model">並びを置く宣言の文書の semantic model</param>
-    /// <returns>Case の引数の型の書き方。並びを置く宣言の頭(型の member が見えない)で別の型を指すなら、そこで指せる書き方</returns>
+    /// <returns>Case の引数の型の書き方
+    /// 並びを置く宣言の頭(型の member が見えない)で別の型を指すときのそこで指せる書き方</returns>
     private static string CaseType(MethodDeclarationSyntax method, SemanticModel methodModel, TypeDeclarationSyntax declaration, SemanticModel model)
     {
         var syntax = method.ParameterList.Parameters[0].Type!;

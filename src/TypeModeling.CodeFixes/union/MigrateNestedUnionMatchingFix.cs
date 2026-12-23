@@ -12,11 +12,14 @@ using TypeModeling.Analyzers.Diagnostics.Migration;
 
 namespace TypeModeling.CodeFixes.Union;
 
-/// <summary>層になった Value への照合を、C# 15 の一つの入れ子の pattern に書き換える</summary>
+/// <summary>層になった Value への照合の C# 15 の一つの入れ子の pattern への書き換え</summary>
 /// <remarks>
-/// 外側は <see cref="MigrateUnionMatchingFix"/> と同じに直し、<c>T d => d.M.Value switch { Pi when gi => Ei }</c> の層を
-/// 内側の arm ごとの <c>T { M: Pi } [d] when gi => Ei</c> に展開する。T が M を一つの位置で取り出す Deconstruct を持てば <c>T(Pi)</c> と書く。
-/// d は内側の arm が使うときだけ残す。switch 文は層の節を内側の節ごとに展開し、内側の default は展開した節の最後に置く
+/// 外側は <see cref="MigrateUnionMatchingFix"/> と同じ修正
+/// <c>T d => d.M.Value switch { Pi when gi => Ei }</c> の層の
+/// 内側の arm ごとの <c>T { M: Pi } [d] when gi => Ei</c> への展開
+/// T が M を一つの位置で取り出す Deconstruct を持つときの <c>T(Pi)</c> の記述
+/// d は内側の arm が使うときだけの残し
+/// switch 文での層の節の内側の節ごとの展開と内側の default の展開した節の最後への配置
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(MigrateNestedUnionMatchingFix)), Shared]
 public sealed class MigrateNestedUnionMatchingFix : CodeFixProvider
@@ -30,7 +33,7 @@ public sealed class MigrateNestedUnionMatchingFix : CodeFixProvider
     /// <summary>直す診断</summary>
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["TYPMOD306"];
 
-    /// <summary>文書と solution の全ての診断を一度に直す</summary>
+    /// <summary>文書と solution の全ての診断の一度での修正</summary>
     /// <returns>診断ごとの書き換えをまとめる既定の FixAll</returns>
     public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
 
@@ -61,7 +64,7 @@ public sealed class MigrateNestedUnionMatchingFix : CodeFixProvider
     /// <param name="layers">外側の層</param>
     /// <param name="model">元の tree の semantic model</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>.Value を外し、層を展開した照合</returns>
+    /// <returns>.Value を外して層を展開した照合</returns>
     private static SyntaxNode Rewrite(SyntaxNode matching, UnionValueMatch match, ImmutableArray<LayeredUnionMatch> layers, SemanticModel model, CancellationToken cancellationToken)
     {
         var expansion = new NestedUnionExpansion(new UnionPatternMigration(model, match.Union), layers.ToDictionary(layer => layer.Outer), model, cancellationToken);

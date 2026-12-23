@@ -2,7 +2,7 @@ using static TypeModeling.Specification.ExclusionKind;
 
 namespace TypeModeling.Specification;
 
-/// <summary>Rust のパターンで、どの能力にも写さない節</summary>
+/// <summary>Rust のパターンでどの能力にも写さない節</summary>
 public static partial class RustPatternExclusions
 {
     /// <summary>リテラルの pattern</summary>

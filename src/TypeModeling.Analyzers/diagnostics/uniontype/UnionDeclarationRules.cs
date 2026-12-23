@@ -30,9 +30,9 @@ internal static class UnionDeclarationRules
     /// <param name="cancellationToken">取り消しの token</param>
     /// <returns>違反の規則と位置の列</returns>
     /// <remarks>
-    /// 自動実装 property と field キーワードの property は backing field を持つので、instance field として数える。
-    /// generator が足した Value の backing field と Case の形のコンストラクタも生成 source の位置で違反に数える。
-    /// 報告は、生成 code を解析しない設定が生成 source の位置を外す
+    /// backing field を持つ自動実装 property と field キーワードの property の instance field としての数え方
+    /// generator が足した Value の backing field と Case の形のコンストラクタの生成 source の位置での違反としての数え方
+    /// 生成 code を解析しない設定による生成 source の位置の報告からの除外
     /// </remarks>
     internal static IEnumerable<(DiagnosticDescriptor Rule, Location? Location)> Violations(INamedTypeSymbol type, Location? location, CancellationToken cancellationToken)
     {
@@ -55,7 +55,8 @@ internal static class UnionDeclarationRules
     /// <summary>member が反する制約</summary>
     /// <param name="member">検査する member</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>反する規則。反しないなら null</returns>
+    /// <returns>反する規則
+    /// 反しないなら null</returns>
     private static DiagnosticDescriptor? MemberViolation(ISymbol member, CancellationToken cancellationToken) => member switch
     {
         IFieldSymbol { IsStatic: false } => UnionTypeRules.InstanceField,
@@ -69,7 +70,8 @@ internal static class UnionDeclarationRules
     /// <summary>partial でないコンストラクタが反する制約</summary>
     /// <param name="constructor">検査するコンストラクタ</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>反する規則。反しないなら null</returns>
+    /// <returns>反する規則
+    /// 反しないなら null</returns>
     private static DiagnosticDescriptor? ConstructorViolation(IMethodSymbol constructor, CancellationToken cancellationToken)
     {
         if (constructor is { DeclaredAccessibility: Accessibility.Public, Parameters.Length: 1 })

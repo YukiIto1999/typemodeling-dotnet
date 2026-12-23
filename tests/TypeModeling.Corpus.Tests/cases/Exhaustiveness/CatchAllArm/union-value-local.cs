@@ -1,4 +1,4 @@
-// TYPMOD021 は書き込まないローカルに受けた union の Value の照合でも、case を挙げずに残りを受ける節を報告する
+// 書き込まないローカルに受けた union の Value の照合でも case を挙げずに残りを受ける節への TYPMOD021 の報告
 //@ enable TYPMOD021
 //@ expect TYPMOD021 #catch-all
 //@ prints cat,other

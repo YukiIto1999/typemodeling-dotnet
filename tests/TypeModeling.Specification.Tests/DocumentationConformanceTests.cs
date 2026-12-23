@@ -6,16 +6,16 @@ using static TypeModeling.Specification.Tests.DocumentFixture;
 
 namespace TypeModeling.Specification.Tests;
 
-/// <summary>利用者向けの文書の診断と移行の記述が、仕様のカタログと一致することの確認</summary>
+/// <summary>利用者向けの文書の診断と移行の記述が仕様のカタログと一致することの確認</summary>
 /// <remarks>
-/// 文書は test の assembly に埋め込んだ README.md、README.ja.md、CHANGELOG.md を読む。
-/// 失敗の出力に食い違いを全て並べるため、一つの文字列にして比べる
+/// 読む文書: test の assembly に埋め込んだ README.md・README.ja.md・CHANGELOG.md
+/// 失敗の出力に食い違いを全て並べるための一つの文字列での比較
 /// </remarks>
 public sealed partial class DocumentationConformanceTests
 {
     /// <summary>
-    /// README の診断の表は、廃止していない診断をちょうど一行ずつ挙げ、仕様の既定の重大度を書く。
-    /// 仕様が言語の診断の対応を持てばその ID を書き、持たなければ言語の診断の ID を書かない
+    /// README の診断の表での廃止していない診断のちょうど一行ずつの列挙と仕様の既定の重大度の記述
+    /// 仕様が言語の診断の対応を持つときのその ID の記述と持たないときの言語の診断の ID の不記載
     /// </summary>
     /// <returns>確認の完了</returns>
     [Test]
@@ -45,7 +45,7 @@ public sealed partial class DocumentationConformanceTests
         await Assert.That(string.Join("\n", breaches)).IsEmpty();
     }
 
-    /// <summary>日本語の README の診断の表は、各診断の規則を仕様の表題のまま書く</summary>
+    /// <summary>日本語の README の診断の表での各診断の規則の仕様の表題のままの記述</summary>
     /// <returns>確認の完了</returns>
     [Test]
     public async Task The_Japanese_diagnostic_table_states_each_rule_by_its_title()
@@ -64,8 +64,8 @@ public sealed partial class DocumentationConformanceTests
     }
 
     /// <summary>
-    /// README の移行の表は、移行の code fix を持つ診断と撤去した形の診断をちょうど一行ずつ挙げ、
-    /// 書き換えた後の形が要る最も古い言語の版を書く
+    /// README の移行の表での移行の code fix を持つ診断と撤去した形の診断のちょうど一行ずつの列挙
+    /// 書き換えた後の形が要る最も古い言語の版の記述
     /// </summary>
     /// <returns>確認の完了</returns>
     [Test]
@@ -95,8 +95,8 @@ public sealed partial class DocumentationConformanceTests
     }
 
     /// <summary>
-    /// 変更履歴の未出荷の節は、未出荷の全ての診断を挙げる。
-    /// 撤去した形の診断は、撤去した版の節(まだ出荷していなければ未出荷の節)の Removed に、その版とともに書く
+    /// 変更履歴の未出荷の節での未出荷の全ての診断の列挙
+    /// 撤去した形の診断の撤去した版の節(まだ出荷していなければ未出荷の節)の Removed へのその版とともの記述
     /// </summary>
     /// <returns>確認の完了</returns>
     [Test]
@@ -119,7 +119,7 @@ public sealed partial class DocumentationConformanceTests
         await Assert.That(string.Join("\n", breaches)).IsEmpty();
     }
 
-    /// <summary>変更履歴の出荷した各版の節は、その版で出荷した全ての診断を挙げる</summary>
+    /// <summary>変更履歴の出荷した各版の節でのその版で出荷した全ての診断の列挙</summary>
     /// <returns>確認の完了</returns>
     [Test]
     public async Task The_changelog_names_each_diagnostic_in_the_section_of_the_release_that_shipped_it()
@@ -143,7 +143,7 @@ public sealed partial class DocumentationConformanceTests
         await Assert.That(string.Join("\n", breaches)).IsEmpty();
     }
 
-    /// <summary>文書が挙げる診断の ID は全て仕様にあり、README は廃止した診断を挙げない</summary>
+    /// <summary>文書が挙げる診断の ID の全ての仕様への所属と README の廃止した診断の不記載</summary>
     /// <returns>確認の完了</returns>
     [Test]
     public async Task The_documents_name_only_diagnostics_of_the_specification()

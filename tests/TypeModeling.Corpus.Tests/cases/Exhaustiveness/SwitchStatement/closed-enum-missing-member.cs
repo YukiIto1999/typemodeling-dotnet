@@ -1,5 +1,5 @@
-// default 節の無い閉じた enum の値の switch 文が member を残すと、TYPMOD033 が報告する
-//@ no-migration NonUnionValueSubject 閉じた enum の値の switch 文は Value を通さず、前の形と後の形が同じ
+// default 節の無い閉じた enum の値の switch 文が member を残すときの TYPMOD033 の報告
+//@ no-migration NonUnionValueSubject 閉じた enum の値の switch 文は Value を通さず前の形と後の形が同じ
 //@ expect TYPMOD033 #switch
 //# shared
 using TypeModeling.Domain;

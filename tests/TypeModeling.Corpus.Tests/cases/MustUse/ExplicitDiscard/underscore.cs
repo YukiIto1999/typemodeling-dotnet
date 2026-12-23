@@ -1,4 +1,4 @@
-// MustUse の値を _ への代入で受けると、捨てる意図を示したので報告しない
+// MustUse の値を _ への代入で受けたときの報告の無さ(捨てる意図の明示)
 //@ prints placed
 //# shared
 using TypeModeling.Domain;

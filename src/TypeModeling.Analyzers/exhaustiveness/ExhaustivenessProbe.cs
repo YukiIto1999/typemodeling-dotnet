@@ -8,8 +8,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace TypeModeling.Analyzers.Exhaustiveness;
 
-/// <summary>存在しない値を覆う arm を足した switch 式を、同じ位置で compiler に再判定させる試験</summary>
-/// <remarks>pattern の網羅の判定そのものは compiler が行うので、位置、プロパティ、タプル、入れ子、when の扱いが C# と一致する</remarks>
+/// <summary>存在しない値を覆う arm を足した switch 式の同じ位置での compiler の再判定の試験</summary>
+/// <remarks>pattern の網羅の判定そのものは compiler の担当
+/// そのための位置・プロパティ・タプル・入れ子・when の扱いの C# との一致</remarks>
 public static class ExhaustivenessProbe
 {
     /// <summary>試験用の switch 式を探す annotation の種類</summary>
@@ -18,13 +19,14 @@ public static class ExhaustivenessProbe
     /// <summary>tree の switch 式ごとに arm を足した compilation での診断</summary>
     /// <param name="compilation">試験の tree に差し替える元の compilation</param>
     /// <param name="tree">switch 式を含む tree</param>
-    /// <param name="plans">switch 式ごとに足す pattern と、null にだけ当たるものへ書き換える部分 pattern</param>
+    /// <param name="plans">switch 式ごとに足す pattern と null にだけ当たるものへ書き換える部分 pattern</param>
     /// <param name="cancellationToken">解析の cancellation token</param>
     /// <remarks>
-    /// 存在しない値を覆う arm は元の arm より前に置き、網羅の判定と、閉じた型で到達できなくなった元の arm の判定を一度で行う。
-    /// 値を持たない型を覆う arm は元の arm より後に置く
+    /// 存在しない値を覆う arm の元の arm より前の配置
+    /// 網羅の判定と閉じた型で到達できなくなった元の arm の判定の一度での実施
+    /// 値を持たない型を覆う arm の元の arm より後の配置
     /// </remarks>
-    /// <returns>元の switch 式ごとの、試験の switch 式とその範囲の診断</returns>
+    /// <returns>元の switch 式ごとの試験の switch 式とその範囲の診断</returns>
     internal static ImmutableDictionary<SwitchExpressionSyntax, ProbeOutcome> Run(
         ProbeCompilation compilation,
         SyntaxTree tree,
@@ -81,7 +83,7 @@ public static class ExhaustivenessProbe
         if (patterns.IsEmpty)
             return default;
 
-        // arm だけを取り出すので、仮の switch 式の閉じ括弧は書かない
+        // arm だけの取り出しのための仮の switch 式の閉じ括弧の省略
         var parsed = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
             "_ switch { " + string.Join(", ", patterns.Select(pattern => pattern + " => " + body)));
         return SyntaxFactory.List(parsed.Arms);

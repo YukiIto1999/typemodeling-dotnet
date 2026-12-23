@@ -6,11 +6,13 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Diagnostics.UninhabitedValue;
 
-/// <summary>Never と値を持たない struct の値を、null、default、cast、引数なしの構築で作ることの検出</summary>
+/// <summary>Never と値を持たない struct の値の null・default・cast・引数なしの構築による作成の検出</summary>
 /// <remarks>
-/// Never は値を持たない型で、網羅の判定は Never と値を持たない case を起こりえないとみなす。
-/// 参照型の Never は null を、struct は default を値に持てるので、その値を作る式を禁じて網羅の前提を守る。
-/// 完了しない throw 式は値を作らないので許す
+/// 値を持たない型の Never
+/// 網羅の判定での Never と値を持たない case の起こりえない値としての見なし
+/// 参照型の Never の値に持てる null と struct の値に持てる default
+/// その値を作る式の禁止による網羅の前提の保護
+/// 許可: 値を作らない完了しない throw 式
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UninhabitedValueAnalyzer : DiagnosticAnalyzer
@@ -53,8 +55,10 @@ public sealed class UninhabitedValueAnalyzer : DiagnosticAnalyzer
 
     /// <summary>Never への変換が Never の値を作るかの判定</summary>
     /// <param name="conversion">変換</param>
-    /// <returns>Never でない式から Never への変換なら true。throw 式は完了しないので false</returns>
-    /// <remarks>Never は sealed で暗黙に変換できる型を持たないので、null と default の暗黙の変換、cast、as、利用者の変換の演算子がここに当たる</remarks>
+    /// <returns>Never でない式から Never への変換なら true
+    /// 完了しない throw 式は false</returns>
+    /// <remarks>Never の sealed と暗黙に変換できる型の欠如
+    /// 当たるもの: null と default の暗黙の変換・cast・as・利用者の変換の演算子</remarks>
     private static bool CreatesNever(IConversionOperation conversion) =>
         Uninhabited.IsNever(conversion.Type)
         && conversion.Operand is not IThrowOperation
@@ -62,7 +66,7 @@ public sealed class UninhabitedValueAnalyzer : DiagnosticAnalyzer
 
     /// <summary>default が値を持たない型の値になるかの判定</summary>
     /// <param name="type">default の型</param>
-    /// <returns>Never か、値を持たない struct なら true</returns>
+    /// <returns>Never か値を持たない struct なら true</returns>
     private static bool IsNeverOrUninhabitedStruct(ITypeSymbol? type) =>
         Uninhabited.IsNever(type) || (type is { IsValueType: true } && Uninhabited.Is(type));
 }

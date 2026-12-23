@@ -15,7 +15,9 @@ public sealed class ResultComparisonLaws
 
     private static Result<int, int> Make(bool succeeded, int value) => succeeded ? Result.Succeeded(value) : Result.Failed(value);
 
-    /// <summary>Succeeded を Failed より前に置き、同じ case どうしは値の順序で比べ、演算子は CompareTo と一致する</summary>
+    /// <summary>Succeeded の Failed より前への配置
+    /// 同じ case どうしの値の順序での比較
+    /// 演算子と CompareTo の一致</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Ordering))]
     public void Succeeded_precedes_Failed_and_same_cases_are_ordered_by_value()
@@ -41,7 +43,7 @@ public sealed class ResultComparisonLaws
         });
     }
 
-    /// <summary>並べ替えは成功を値の昇順に並べてから、失敗を値の昇順に並べる</summary>
+    /// <summary>成功を値の昇順に並べてから失敗を値の昇順に並べる並べ替え</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Ordering))]
     public void Sorting_places_successes_before_failures_in_ascending_order()
@@ -56,7 +58,8 @@ public sealed class ResultComparisonLaws
         });
     }
 
-    /// <summary>比較できない値どうしの比較は ArgumentException を、未初期化の Result の比較は InvalidOperationException を投げる</summary>
+    /// <summary>比較できない値どうしの比較の ArgumentException
+    /// 未初期化の Result の比較の InvalidOperationException</summary>
     /// <returns>確認の完了</returns>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Ordering))]
@@ -72,7 +75,7 @@ public sealed class ResultComparisonLaws
         _ = Expect.Throws<InvalidOperationException>(() => Make(true, 1).CompareTo(uninitialized));
     }
 
-    /// <summary>未初期化の Result を含む比較は、相手が null や Result 以外でも、どの経路でも InvalidOperationException を投げる</summary>
+    /// <summary>未初期化の Result を含む比較の相手が null や Result 以外でもどの経路でも起きる InvalidOperationException</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Ordering))]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.DefaultState))]

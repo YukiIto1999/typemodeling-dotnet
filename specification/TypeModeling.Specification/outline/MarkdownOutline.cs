@@ -3,19 +3,24 @@ using System.Text.RegularExpressions;
 
 namespace TypeModeling.Specification;
 
-/// <summary>Markdown の見出しを節として取り出す</summary>
+/// <summary>Markdown の見出しの節としての取り出し</summary>
 /// <remarks>
-/// ATX の見出し(# から ######)を読み、code の fence(``` と ~~~)の中は読まない。
-/// 全ての段の見出しを節にする。見出しの節は、次の見出しまでの本文を含む(1 段目の見出しの節は文書の導入を含む)。
-/// anchor は GitHub と mdBook が見出しから作る id と同じで、表題を小文字にし、文字、数字、_、- 以外を消し、空白を - にする。
-/// 同じ id の 2 回目以降は -1、-2 を付ける。末尾の {#id} で id を指定した見出しは、その id を使う。
-/// 参照の link([文][label] と [label])は、文書が label を定義したときだけ link とする
+/// ATX の見出し(# から ######)の読み取り
+/// code の fence(``` と ~~~)の中の読み飛ばし
+/// 全ての段の見出しの節
+/// 見出しの節の範囲: 次の見出しまでの本文(1 段目の見出しの節では文書の導入も含む範囲)
+/// anchor: GitHub と mdBook が見出しから作る id と同じ
+/// id の作り方: 表題を小文字にし文字・数字・_・- 以外を消して空白を - にした形
+/// 同じ id の 2 回目以降への -1 か -2 などの付加
+/// 末尾の {#id} で id を指定した見出しでのその id の使用
+/// 参照の link([文][label] と [label])の扱い: 文書が label を定義したときだけの link
 /// </remarks>
 public static partial class MarkdownOutline
 {
-    /// <summary>文書の節を取り出す</summary>
+    /// <summary>文書の節の取り出し</summary>
     /// <param name="text">Markdown の本文</param>
-    /// <returns>節。文書の中の順</returns>
+    /// <returns>節
+    /// 文書の中の順</returns>
     public static IReadOnlyList<OutlineSection> Read(string text)
     {
         var labels = Prose(text)
@@ -38,10 +43,11 @@ public static partial class MarkdownOutline
         ];
     }
 
-    /// <summary>Markdown の一行から、書式を外した本文を作る</summary>
+    /// <summary>Markdown の一行から書式を外した本文の作成</summary>
     /// <param name="markdown">Markdown の一行</param>
     /// <param name="defined">参照の link の label を文書が定義しているか</param>
-    /// <returns>code span の中身、link の文、escape した文字を残し、強調の記号と HTML の tag を消した本文。定義の無い label の参照は書いたまま残す</returns>
+    /// <returns>code span の中身・link の文・escape した文字を残し強調の記号と HTML の tag を消した本文
+    /// 定義の無い label の参照は書いたままの形</returns>
     public static string Plain(string markdown, Func<string, bool> defined) =>
         Inline()
             .Replace(
@@ -60,7 +66,7 @@ public static partial class MarkdownOutline
             )
             .Trim();
 
-    /// <summary>表題から GitHub と mdBook の id を作る</summary>
+    /// <summary>表題からの GitHub と mdBook の id の作成</summary>
     /// <param name="title">書式を外した表題</param>
     /// <returns>id</returns>
     public static string Slug(string title) =>
@@ -95,10 +101,12 @@ public static partial class MarkdownOutline
         return result;
     }
 
-    /// <summary>label の比較の形。大文字と小文字は Ordinal の無視で比べ、続く空白は一つにする</summary>
+    /// <summary>label の比較の形
+    /// 大文字と小文字の Ordinal の無視での比較と続く空白の一つへの縮約</summary>
     private static string Label(string label) => Whitespace().Replace(label.Trim(), " ");
 
-    /// <summary>code の fence の外で、字下げの code でない行。行頭の字下げは外す</summary>
+    /// <summary>code の fence の外で字下げの code でない行
+    /// 行頭の字下げを外した形</summary>
     private static IEnumerable<string> Prose(string text)
     {
         string? fence = null;
@@ -118,7 +126,9 @@ public static partial class MarkdownOutline
         }
     }
 
-    /// <summary>fence の行を読んだ後の fence。開いていなければ開き、同じ記号で同じ長さ以上の情報の無い行なら閉じる</summary>
+    /// <summary>fence の行を読んだ後の fence
+    /// 開いていないときの開始
+    /// 同じ記号で同じ長さ以上の情報の無い行での終了</summary>
     private static string? Fence(string? open, Match marker) =>
         open switch
         {

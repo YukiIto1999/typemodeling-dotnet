@@ -13,11 +13,13 @@ using TypeModeling.Analyzers.Diagnostics.Migration;
 
 namespace TypeModeling.CodeFixes.Union;
 
-/// <summary>union の Value への照合を、C# 15 の union への照合に書き換える</summary>
+/// <summary>union の Value への照合の C# 15 の union への照合への書き換え</summary>
 /// <remarks>
-/// <c>E.Value switch</c>、<c>switch (E.Value)</c>、<c>E.Value is P</c> と、組の要素の <c>(E.Value, x) switch</c> の .Value を外す。
-/// case の値に当たる型を確かめる pattern はそのまま、他の pattern は <c>{ Value: P }</c> に包んで同じ値に当てる。
-/// 組では Value の位置の pattern を同じく書き換え、要素の名前は外れるので位置の pattern の名前を外す
+/// <c>E.Value switch</c> と <c>switch (E.Value)</c> と <c>E.Value is P</c> と組の要素の <c>(E.Value, x) switch</c> の .Value の除去
+/// case の値に当たる型を確かめる pattern はそのまま
+/// 他の pattern は <c>{ Value: P }</c> に包んだ同じ値への当て
+/// 組での Value の位置の pattern の同じ書き換え
+/// 要素の名前が外れるための位置の pattern の名前の除去
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(MigrateUnionMatchingFix)), Shared]
 public sealed class MigrateUnionMatchingFix : CodeFixProvider
@@ -31,7 +33,7 @@ public sealed class MigrateUnionMatchingFix : CodeFixProvider
     /// <summary>直す診断</summary>
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["TYPMOD302"];
 
-    /// <summary>文書と solution の全ての診断を一度に直す</summary>
+    /// <summary>文書と solution の全ての診断の一度での修正</summary>
     /// <returns>診断ごとの書き換えをまとめる既定の FixAll</returns>
     public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
 
@@ -61,7 +63,7 @@ public sealed class MigrateUnionMatchingFix : CodeFixProvider
     /// <param name="match">照合する Value と union</param>
     /// <param name="model">元の tree の semantic model</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>.Value を外し、pattern を移した照合</returns>
+    /// <returns>.Value を外して pattern を移した照合</returns>
     internal static SyntaxNode Rewrite(SyntaxNode matching, UnionValueMatch match, SemanticModel model, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -94,11 +96,11 @@ public sealed class MigrateUnionMatchingFix : CodeFixProvider
         };
     }
 
-    /// <summary>組の要素の Value への照合と同じ値に当たる、要素を union にした組への照合</summary>
+    /// <summary>組の要素の Value への照合と同じ値に当たる要素を union にした組への照合</summary>
     /// <param name="matching">元の tree の照合の構文</param>
     /// <param name="match">照合する組の要素の Value と union</param>
     /// <param name="model">元の tree の semantic model</param>
-    /// <returns>要素の .Value を外し、Value の位置の pattern を移した照合</returns>
+    /// <returns>要素の .Value を外して Value の位置の pattern を移した照合</returns>
     private static SyntaxNode RewriteTuple(SyntaxNode matching, UnionValueMatch match, SemanticModel model)
     {
         var migrations = match.Subjects.ToDictionary(subject => subject.Position.GetValueOrDefault(), subject => new UnionPatternMigration(model, subject.Union));
@@ -132,10 +134,11 @@ public sealed class MigrateUnionMatchingFix : CodeFixProvider
                 : argument),
             tuple.Arguments.GetSeparators()));
 
-    /// <summary>組への pattern の、Value の位置の pattern を union への pattern に移した pattern</summary>
+    /// <summary>組への pattern の Value の位置の pattern を union への pattern に移した pattern</summary>
     /// <param name="pattern">元の tree の組への pattern</param>
-    /// <param name="migrations">Value の位置と、その union への pattern の書き換え</param>
-    /// <returns>位置で照合する pattern の Value の位置を書き換え、名前を外した pattern。破棄はそのまま</returns>
+    /// <param name="migrations">Value の位置とその union への pattern の書き換え</param>
+    /// <returns>位置で照合する pattern の Value の位置を書き換えて名前を外した pattern
+    /// 破棄はそのまま</returns>
     private static PatternSyntax RewriteElements(PatternSyntax pattern, Dictionary<int, UnionPatternMigration> migrations) =>
         pattern switch
         {

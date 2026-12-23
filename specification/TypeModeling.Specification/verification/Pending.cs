@@ -2,8 +2,9 @@ namespace TypeModeling.Specification;
 
 /// <summary>まだ満たさない検査の台帳の項目</summary>
 /// <param name="Key">
-/// 検査が自分を名乗る名前か、* で任意の文字列に当たる型。受け持ちの先頭(scope)で始まる型と、最初の * より前が受け持ちの先頭の
-/// 前の部分である型(corpus:Roslyn*: は Roslyn ごとの全ての host の受け持ち)を、その受け持ちの検査が照らす
+/// 検査が自分を名乗る名前か * で任意の文字列に当たる型
+/// 受け持ちの先頭(scope)で始まる型と最初の * より前が受け持ちの先頭の
+/// 前の部分である型(corpus:Roslyn*: は Roslyn ごとの全ての host の受け持ち)のその受け持ちの検査による照らし
 /// </param>
 /// <param name="Stage">満たす予定の段階(S3 など)</param>
 /// <param name="Reason">まだ満たさない理由</param>
@@ -11,37 +12,40 @@ public sealed record PendingItem(string Key, string Stage, string Reason);
 
 /// <summary>一つの検査の結果</summary>
 /// <param name="Evaluated">評価した key の全て</param>
-/// <param name="Failures">失敗した key と、失敗の説明</param>
+/// <param name="Failures">失敗した key と失敗の説明</param>
 public sealed record CheckOutcome(IReadOnlyCollection<string> Evaluated, IReadOnlyDictionary<string, string> Failures);
 
 /// <summary>
-/// まだ満たさない検査の台帳(verification/pending/*.tsv)。厳格な期待される失敗で、台帳の key は失敗しなければならない
+/// まだ満たさない検査の台帳(verification/pending/*.tsv)
+/// 厳格な期待される失敗で台帳の key が失敗しなければならない台帳
 /// </summary>
 /// <remarks>
-/// ファイルは検査の受け持ちごとに分け、key は全てのファイルを通して一意にする。
-/// 各行は「key、段階、理由」のタブ区切りで、# で始まる行と空行は読まない。
-/// 台帳は段階が進むほど減るだけで、受入(S6)の条件は台帳が空であること
+/// ファイルの検査の受け持ちごとの分割と全てのファイルを通した key の一意
+/// 各行: 「key・段階・理由」のタブ区切り
+/// # で始まる行と空行の読み飛ばし
+/// 段階が進むほど減るだけの台帳
+/// 受入(S6)の条件: 台帳が空であること
 /// </remarks>
 public static class Pending
 {
     /// <summary>台帳の全ての項目</summary>
     public static IReadOnlyDictionary<string, PendingItem> Items { get; } = Load();
 
-    /// <summary>検査の結果をこの台帳と照らし、食い違いを返す</summary>
+    /// <summary>検査の結果のこの台帳との照合と食い違いの戻り値</summary>
     /// <param name="scope">この検査が受け持つ key の先頭</param>
     /// <param name="outcome">検査の結果</param>
-    /// <returns>台帳に無い失敗、台帳にあるのに通った key、台帳にあるのに評価しなかった key の説明</returns>
+    /// <returns>台帳に無い失敗・台帳にあるのに通った key・台帳にあるのに評価しなかった key の説明</returns>
     public static IReadOnlyList<string> Reconcile(string scope, CheckOutcome outcome) => Reconcile(scope, outcome, Items);
 
-    /// <summary>検査の結果を台帳と照らし、食い違いを返す</summary>
+    /// <summary>検査の結果の台帳との照合と食い違いの戻り値</summary>
     /// <remarks>
-    /// 台帳の型に当たる評価した key は全て失敗しなければならず、受け持ちが照らす型はどれか一つの評価した key に当たらなければならない。
-    /// 複数の受け持ちが照らす型は、それぞれの受け持ちで評価した key に当たる
+    /// 台帳の型に当たる評価した key の全ての失敗と受け持ちが照らす型のどれか一つの評価した key への当たり
+    /// 複数の受け持ちが照らす型のそれぞれの受け持ちで評価した key への当たり
     /// </remarks>
     /// <param name="scope">この検査が受け持つ key の先頭</param>
     /// <param name="outcome">検査の結果</param>
     /// <param name="items">台帳</param>
-    /// <returns>台帳に無い失敗、台帳にあるのに通った key、台帳にあるのに評価しなかった型の説明</returns>
+    /// <returns>台帳に無い失敗・台帳にあるのに通った key・台帳にあるのに評価しなかった型の説明</returns>
     public static IReadOnlyList<string> Reconcile(string scope, CheckOutcome outcome, IReadOnlyDictionary<string, PendingItem> items)
     {
         var unexpected = outcome
@@ -54,14 +58,15 @@ public static class Pending
     /// <summary>受け持ちの検査が台帳の型を照らすか</summary>
     /// <param name="scope">検査が受け持つ key の先頭</param>
     /// <param name="pattern">台帳の型</param>
-    /// <returns>型が受け持ちの先頭で始まるか、最初の * より前が受け持ちの先頭の前の部分なら true</returns>
+    /// <returns>型が受け持ちの先頭で始まるか最初の * より前が受け持ちの先頭の前の部分のときの true</returns>
     public static bool Governs(string scope, string pattern)
     {
         var star = pattern.IndexOf('*', StringComparison.Ordinal);
         return pattern.StartsWith(scope, StringComparison.Ordinal) || (star >= 0 && scope.StartsWith(pattern[..star], StringComparison.Ordinal));
     }
 
-    /// <summary>key が台帳の型に当たるか。型の * は任意の文字列(空を含む)に当たる</summary>
+    /// <summary>key が台帳の型に当たるか
+    /// 型の * は任意の文字列(空を含む)への当たり</summary>
     /// <param name="pattern">台帳の型</param>
     /// <param name="key">検査の key</param>
     /// <returns>当たるなら true</returns>

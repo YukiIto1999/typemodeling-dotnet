@@ -6,10 +6,11 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace TypeModeling.TestNames;
 
-/// <summary>テストメソッドの名前に付いた、識別子の下線の診断の抑止</summary>
+/// <summary>テストメソッドの名前に付いた識別子の下線の診断の抑止</summary>
 /// <remarks>
-/// テストメソッドの名前は検証する仕様を表すスネークケースの文なので、TUnit のテスト属性を付けたメソッドの名前の CA1707 だけを抑止する。
-/// ヘルパーの名前、引数、型の名前の CA1707 は残す
+/// 理由: テストメソッドの名前は検証する仕様を表すスネークケースの文
+/// TUnit のテスト属性を付けたメソッドの名前の CA1707 だけの抑止
+/// ヘルパーの名前・引数・型の名前の CA1707 の残存
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class TestMethodNameSuppressor : DiagnosticSuppressor
@@ -57,10 +58,10 @@ public sealed class TestMethodNameSuppressor : DiagnosticSuppressor
             && symbol.GetAttributes().Any(attribute => DerivesFrom(attribute.AttributeClass, baseTestAttribute));
     }
 
-    /// <summary>型が基底の型そのものか、その派生であるかの判定</summary>
+    /// <summary>型が基底の型そのものかその派生であるかの判定</summary>
     /// <param name="type">属性の型</param>
     /// <param name="baseType">基底の型</param>
-    /// <returns>型か、その基底の連鎖のどれかが基底の型なら true</returns>
+    /// <returns>型かその基底の連鎖のどれかが基底の型のときの true</returns>
     private static bool DerivesFrom(INamedTypeSymbol? type, INamedTypeSymbol baseType)
     {
         for (var current = type; current is not null; current = current.BaseType)

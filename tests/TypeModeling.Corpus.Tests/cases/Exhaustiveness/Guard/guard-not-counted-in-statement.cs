@@ -1,4 +1,4 @@
-// guard を持つ arm は網羅に数えないので、default 節が throw だけの switch 文に TYPMOD025(CS8509 に対応)が残る
+// guard を持つ arm を網羅に数えないときの default 節が throw だけの switch 文の TYPMOD025(CS8509 に対応)の残り
 //@ expect CS8509 #switch
 //@ prints big,threw
 //# shared

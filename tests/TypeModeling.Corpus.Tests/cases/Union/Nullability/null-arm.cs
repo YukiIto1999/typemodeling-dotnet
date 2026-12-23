@@ -1,4 +1,4 @@
-// null を取りうる case 型を持つ union で、全ての case の後の null の arm は null の case の値に当たり、到達できる(plan.md A5 の 1 つ目)
+// null を取りうる case 型を持つ union での全ての case の後の null の arm の null の case の値への当たりと到達(plan.md A5 の 1 つ目)
 //@ prints cat,number,none
 //# shared
 using System;

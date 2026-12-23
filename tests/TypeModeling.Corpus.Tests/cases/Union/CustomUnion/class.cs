@@ -1,4 +1,4 @@
-// UnionAttribute を持つ class も union の型で、in の引数一つの作成の member も case 型を定める
+// UnionAttribute を持つ class の union の型と case 型を定める in の引数一つの作成の member
 //@ prints circle,square
 //# shared
 using System.Runtime.CompilerServices;

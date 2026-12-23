@@ -5,11 +5,11 @@ using TypeModeling.Specification;
 
 namespace TypeModeling.Analysis.Tests;
 
-/// <summary>扱わない値を残す switch が、TreatWarningsAsErrors の無い利用側の build を既定で失敗させること</summary>
+/// <summary>扱わない値を残す switch による TreatWarningsAsErrors の無い利用側の build の既定の失敗</summary>
 [NotInParallel]
 public sealed class MissingCaseErrorTests
 {
-    /// <summary>二つの case を持つ閉じた class と、値を取りこぼす switch 式と switch 文</summary>
+    /// <summary>二つの case を持つ閉じた class と値を取りこぼす switch 式と switch 文</summary>
     private const string MissingCaseSource = """
         namespace TypeModeling.Domain
         {
@@ -76,7 +76,7 @@ public sealed class MissingCaseErrorTests
         }
         """;
 
-    /// <summary>compiler の CS8509、CS8524、CS8846 と TYPMOD025 が error になり、TYPMOD022 にならないこと</summary>
+    /// <summary>compiler の CS8509・CS8524・CS8846 と TYPMOD025 が error になり TYPMOD022 にならないこと</summary>
     /// <param name="id">error になる診断の ID</param>
     /// <returns>確認の完了</returns>
     [Test]
@@ -97,7 +97,7 @@ public sealed class MissingCaseErrorTests
         await Assert.That(result.Reports("TYPMOD022")).IsFalse().Because(result.Describe());
     }
 
-    /// <summary>全ての case を扱う switch 式は、error に上げた CS8509 を suppressor が抑え、build が通ること</summary>
+    /// <summary>全ての case を扱う switch 式での error に上げた CS8509 の suppressor による抑止と build の通過</summary>
     /// <returns>確認の完了</returns>
     [Test]
     [Verifies(typeof(ExhaustivenessCapabilities), nameof(ExhaustivenessCapabilities.SwitchExpression))]

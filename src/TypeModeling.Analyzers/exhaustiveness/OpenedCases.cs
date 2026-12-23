@@ -9,15 +9,19 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Exhaustiveness;
 
-/// <summary>外の assembly で NonExhaustive を付けた型の位置で、case を挙げる部分 pattern の探索と無効化</summary>
+/// <summary>外の assembly で NonExhaustive を付けた型の位置で case を挙げる部分 pattern の探索と無効化</summary>
 /// <remarks>
-/// 後から足す case は、挙げた case のどれにも当たらない値になる。
-/// case を挙げる部分 pattern を null にだけ当たるものへ書き換えると、compiler はその位置に挙げた case の外の値が残るかを判定する。
-/// not の内側は挙げた case の外の値も受け取るので書き換えない。designation は when 節と本体が参照するので残す
+/// 後から足す case は挙げた case のどれにも当たらない値
+/// case を挙げる部分 pattern を null にだけ当たるものへ書き換えたときの compiler の判定
+/// その位置に挙げた case の外の値が残るかの判定
+/// not の内側の書き換えの対象外
+/// 理由: 挙げた case の外の値も受け取る位置
+/// designation の保持
+/// 理由: when 節と本体からの参照
 /// </remarks>
 internal static class OpenedCases
 {
-    /// <summary>switch の arm と case のラベルで、書き換える部分 pattern と、外の非網羅の型の名前</summary>
+    /// <summary>switch の arm と case のラベルでの書き換える部分 pattern と外の非網羅の型の名前</summary>
     /// <param name="operation">switch 式か switch 文</param>
     /// <param name="assembly">解析する compilation の assembly</param>
     /// <returns>書き換える構文と型の名前
@@ -72,9 +76,9 @@ internal static class OpenedCases
             },
             scan.Budget);
 
-    /// <summary>case を挙げる部分 pattern を、null にだけ当たる pattern にした構文</summary>
-    /// <param name="node">pattern か、型を挙げる定数の case のラベル</param>
-    /// <returns>designation を残し、null の pattern と and で結んだ構文</returns>
+    /// <summary>case を挙げる部分 pattern を null にだけ当たる pattern にした構文</summary>
+    /// <param name="node">pattern か型を挙げる定数の case のラベル</param>
+    /// <returns>designation を残し null の pattern と and で結んだ構文</returns>
     internal static SyntaxNode Neutralize(SyntaxNode node) =>
         node switch
         {
@@ -99,14 +103,14 @@ internal static class OpenedCases
 
     /// <summary>書き換える構文</summary>
     /// <param name="pattern">case を挙げる部分 pattern</param>
-    /// <returns>pattern の構文か、定数の case のラベルなら、そのラベル</returns>
+    /// <returns>pattern の構文か定数の case のラベルのときのそのラベル</returns>
     private static SyntaxNode Target(IPatternOperation pattern) =>
         pattern.Syntax is ExpressionSyntax { Parent: CaseSwitchLabelSyntax label } ? label : pattern.Syntax;
 
-    /// <summary>switch の入力と組の要素の位置の、case を持つ型</summary>
+    /// <summary>switch の入力と組の要素の位置の case を持つ型</summary>
     /// <param name="value">switch の入力の式</param>
     /// <param name="unionMatching">言語が union 型の値への pattern を Value に当てるなら true</param>
-    /// <returns>arm が書かれていない位置も含む、case を持つ型</returns>
+    /// <returns>arm が書かれていない位置も含む case を持つ型</returns>
     private static IEnumerable<INamedTypeSymbol> Roots(IOperation value, bool unionMatching)
     {
         if (Root(value.Type, PositionCollector.UnionOfValue(value), unionMatching) is { } root)
@@ -123,21 +127,25 @@ internal static class OpenedCases
     }
 
     /// <summary>位置の case を持つ型</summary>
-    /// <param name="type">位置の型。型のない式なら null</param>
-    /// <param name="valueUnion">位置が union 型の Value の参照なら、その union 型</param>
+    /// <param name="type">位置の型
+    /// 型のない式なら null</param>
+    /// <param name="valueUnion">位置が union 型の Value の参照のときのその union 型</param>
     /// <param name="unionMatching">言語が union 型の値への pattern を Value に当てるなら true</param>
-    /// <returns>閉じた class、閉じた enum、union 型。それ以外は null</returns>
+    /// <returns>閉じた class・閉じた enum・union 型
+    /// それ以外は null</returns>
     private static INamedTypeSymbol? Root(ITypeSymbol? type, INamedTypeSymbol? valueUnion, bool unionMatching) =>
         valueUnion
         ?? PositionCollector.MatchedUnion(type, unionMatching)
         ?? ClosedTypeSet.EffectiveClosedType(TypeLineage.WithoutNullable(type));
 
-    /// <summary>位置に当てた pattern のうち、case を挙げる部分 pattern</summary>
+    /// <summary>位置に当てた pattern のうち case を挙げる部分 pattern</summary>
     /// <param name="pattern">位置に当てた pattern</param>
     /// <param name="root">位置の case を持つ閉じた class か union 型</param>
     /// <param name="depth">位置に当てた pattern からの and と or の入れ子の深さ</param>
-    /// <returns>case を挙げる型の pattern と、それを含む and の pattern。enum の位置と入れ子が NestingLimit.Depth を超える部分では空</returns>
-    /// <remarks>enum は名前の無い値を compiler が既に残すので、足す pattern を省いて開く</remarks>
+    /// <returns>case を挙げる型の pattern とそれを含む and の pattern
+    /// enum の位置と入れ子が NestingLimit.Depth を超える部分では空</returns>
+    /// <remarks>enum での足す pattern の省略による開き
+    /// 理由: 名前の無い値を compiler が既に残す型</remarks>
     private static IEnumerable<IPatternOperation> CaseNames(IPatternOperation pattern, INamedTypeSymbol root, int depth)
     {
         if (root.TypeKind == TypeKind.Enum || depth > NestingLimit.Depth)
@@ -154,8 +162,8 @@ internal static class OpenedCases
         };
     }
 
-    /// <summary>switch の pattern から集める、書き換える部分 pattern と外の非網羅の型</summary>
-    /// <param name="ScrutineeUnion">switch の入力が union 型の Value の参照なら、その union 型</param>
+    /// <summary>switch の pattern から集める書き換える部分 pattern と外の非網羅の型</summary>
+    /// <param name="ScrutineeUnion">switch の入力が union 型の Value の参照のときのその union 型</param>
     /// <param name="UnionMatching">言語が union 型の値への pattern を Value に当てるなら true</param>
     /// <param name="Assembly">解析する compilation の assembly</param>
     /// <param name="Nodes">書き換える構文</param>
@@ -174,7 +182,7 @@ internal static class OpenedCases
     /// <param name="tested">pattern が調べる型</param>
     /// <param name="input">pattern が受け取る型</param>
     /// <param name="root">位置の case を持つ閉じた class か union 型</param>
-    /// <returns>位置の型そのものでなく、閉じた class の派生か union 型の case 型の範囲の型なら true</returns>
+    /// <returns>位置の型そのものでなく閉じた class の派生か union 型の case 型の範囲の型のときの true</returns>
     private static bool NamesCase(ITypeSymbol tested, ITypeSymbol input, INamedTypeSymbol root) =>
         !TypeLineage.Same(tested, input) &&
         (UnionTypeSet.IsUnion(root)

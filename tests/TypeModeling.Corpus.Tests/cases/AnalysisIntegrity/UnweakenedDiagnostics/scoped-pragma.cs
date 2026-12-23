@@ -1,4 +1,6 @@
-// restore で範囲を閉じた #pragma warning disable も、範囲の中の TypeModeling の診断を消すので TYPMOD022 になる。診断を指定しない disable も同じ
+// restore で範囲を閉じた #pragma warning disable も TYPMOD022 になる形
+// 理由: 範囲の中の TypeModeling の診断を消す働き
+// 診断を指定しない disable も同じ扱い
 //@ expect TYPMOD022 #named
 //@ expect TYPMOD022 #bare
 //# shared

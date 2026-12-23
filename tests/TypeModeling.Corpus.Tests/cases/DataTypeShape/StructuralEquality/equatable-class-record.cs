@@ -1,4 +1,4 @@
-// get だけの property をコンストラクタで順に埋める [Equatable] の class と位置の record は、同じ等価、hash、表示を持つ
+// get だけの property をコンストラクタで順に埋める [Equatable] の class と位置の record の同じ等価・hash・表示
 //@ prints True,True,True,True,Line { Code = a, Count = 1 }
 //# shared
 #if NETSTANDARD2_0

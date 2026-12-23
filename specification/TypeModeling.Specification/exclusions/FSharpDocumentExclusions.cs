@@ -2,7 +2,7 @@ using static TypeModeling.Specification.ExclusionKind;
 
 namespace TypeModeling.Specification;
 
-/// <summary>F# の文書と FSharp.Core の module で、どの能力にも写さない節</summary>
+/// <summary>F# の文書と FSharp.Core の module でどの能力にも写さない節</summary>
 public static class FSharpDocumentExclusions
 {
     /// <summary>関連の文書への参照の見出し</summary>

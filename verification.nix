@@ -18,7 +18,7 @@ let
   mutationFramework = "net10.0";
   # 原文の再生が写さずに省く版管理の外の置き場(.gitignore の全て)
   # 宣言の無い無視対象があるときの再生の拒否（変異の判定は無し）
-  # 全ての宣言が可能な理由は試験が版管理の外を読まないこと(repo を辿る閉包の検査も追跡する file だけを読む)
+  # 全ての宣言が可能な理由: 試験が版管理の外を読まないこと(repo を辿る閉包の検査も追跡する file だけが対象)
   mutationOmittedIgnored = ".devenv,.direnv,.mutation-output,work,**/bin,**/obj,**/.vscode,**/.claude,**/.mcp.json,**/CLAUDE.md";
 
   # 一走行の上限(秒)
@@ -489,7 +489,7 @@ let
       fi
     done < <(cut -f1 "$work/tag-shipped" | sed '/^$/d' | sort -u)
 
-    # 二. タグまでに公開した診断 ID(タグの Shipped と Unshipped の New)が今の記録にある
+    # 二. タグまでに公開した診断 ID(タグの Shipped と Unshipped の New)の今の記録での存在
     published=$(cat "$work/tag-shipped" "$work/tag-unshipped" | awk -F '\t' '$2 == "New" { split($3, a, "|"); print a[1] }' | sort -u)
     recorded=$(cat "$work/shipped" "$work/unshipped" | awk -F '\t' '{ split($3, a, "|"); print a[1] }' | sort -u)
     missing=$(comm -23 <(printf '%s\n' "$published") <(printf '%s\n' "$recorded") | paste -sd ' ')
@@ -502,7 +502,7 @@ let
       esac
     done < <(comm -13 <(cut -f2,3 "$work/tag-shipped" "$work/tag-unshipped" | sort -u) <(cut -f2,3 "$work/shipped" "$work/unshipped" | sort -u))
 
-    # build の出力は失敗したときだけ見せる
+    # 失敗したときだけの build の出力の表示
     build() {
       local output
       if ! output=$(dotnet build "$1" -c Release --nologo -v quiet 2>&1); then
@@ -902,7 +902,7 @@ in
       exit "$status"
     fi
 
-    # 変異の生成が 0 件の全量は対象の指定が外れている
+    # 変異の生成が 0 件の全量: 対象の指定の外れ
     generated=$(jq '[.files[].mutants[]] | length' "$report")
     if [ "$generated" -eq 0 ]; then
       echo "mutation-full: 変異の生成が 0 件のため失敗とする" >&2

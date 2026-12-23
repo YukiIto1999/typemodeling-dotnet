@@ -3,7 +3,7 @@ using static TypeModeling.Analyzers.Tests.ExhaustivenessAssertions;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>閉じた enum の網羅を、C# 16 の closed enum と同じく名前付きの member で判定すること</summary>
+/// <summary>C# 16 の closed enum と同じく名前付きの member での閉じた enum の網羅の判定</summary>
 public sealed class ClosedEnumExhaustivenessTests
 {
     /// <summary>三つの名前付き member を持つ閉じた enum の宣言</summary>

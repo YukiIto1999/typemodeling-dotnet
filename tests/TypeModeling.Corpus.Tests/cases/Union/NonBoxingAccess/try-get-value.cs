@@ -1,4 +1,5 @@
-// HasValue は Value が null でないときだけ真、TryGetValue は Value がその case 型の値のときだけ真でその値を渡す
+// Value が null でないときだけ真の HasValue
+// Value がその case 型の値のときだけ真でその値を渡す TryGetValue
 //@ prints circle,square,False
 //# shared
 using System.Runtime.CompilerServices;

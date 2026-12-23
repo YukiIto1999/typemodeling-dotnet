@@ -1,4 +1,5 @@
-// generator が sealed と閉じた型への基底を補えない partial の宣言は case にならず、網羅から黙って漏れるので error にする
+// generator が sealed と閉じた型への基底を補えない partial の宣言の case にならない error
+// 理由: 網羅から黙って漏れる宣言
 //@ expect TYPMOD059 #struct
 //@ expect TYPMOD059 #other-base
 //@ expect TYPMOD059 #abstract

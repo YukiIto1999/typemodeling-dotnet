@@ -1,6 +1,7 @@
 namespace TypeModeling.Specification;
 
-/// <summary>F# の意味の出所。公開中の言語の参照と、最新の安定版の FSharp.Core の signature</summary>
+/// <summary>F# の意味の出所
+/// 公開中の言語の参照と最新の安定版の FSharp.Core の signature</summary>
 public static class FSharpSources
 {
     /// <summary>判別共用体</summary>

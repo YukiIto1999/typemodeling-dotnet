@@ -6,10 +6,10 @@ using static TypeModeling.Analyzers.Tests.ValueObjectGeneratorDiagnosticFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>複数 field の値オブジェクトの、property の名前にならない Parse の引数の生成時診断</summary>
+/// <summary>複数 field の値オブジェクトの property の名前にならない Parse の引数の生成時診断</summary>
 public sealed class Typmod051Tests
 {
-    /// <summary>property の名前にならない引数を指し、生成しない</summary>
+    /// <summary>property の名前にならない引数の指摘と生成の省略</summary>
     /// <param name="parameters">Range の Parse の引数</param>
     /// <param name="parameter">指す引数</param>
     /// <param name="reason">期待する理由</param>

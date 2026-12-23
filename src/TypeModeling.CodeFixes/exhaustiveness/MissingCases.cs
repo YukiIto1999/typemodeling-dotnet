@@ -11,10 +11,11 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.CodeFixes.Exhaustiveness;
 
-/// <summary>switch 文の case のラベルが扱わない、入力の位置の case 型と enum の member</summary>
+/// <summary>switch 文の case のラベルが扱わない入力の位置の case 型と enum の member</summary>
 /// <remarks>
-/// 入力そのものの位置の葉(union の case 型、閉じた class の直接の派生、閉じた enum の member)だけを挙げ、入れ子の位置の葉は挙げない。
-/// 葉ごとの arm をラベルの arm の後に置いた switch 式を compiler に判定させ、到達できない(CS8510)葉を除く
+/// 入力そのものの位置の葉(union の case 型・閉じた class の直接の派生・閉じた enum の member)だけの列挙
+/// 入れ子の位置の葉の除外
+/// 葉ごとの arm をラベルの arm の後に置いた switch 式の compiler による判定と到達できない(CS8510)葉の除外
 /// </remarks>
 internal static class MissingCases
 {
@@ -22,7 +23,8 @@ internal static class MissingCases
     /// <param name="statement">default 節が throw だけの switch 文</param>
     /// <param name="model">switch 文を含む tree の semantic model</param>
     /// <param name="cancellationToken">書き換えの cancellation token</param>
-    /// <returns>ラベルの後に置いても到達でき、compile できる葉。宣言の順</returns>
+    /// <returns>ラベルの後に置いても到達できて compile できる葉
+    /// 宣言の順</returns>
     internal static ImmutableArray<MissingCase> Of(SwitchStatementSyntax statement, SemanticModel model, CancellationToken cancellationToken)
     {
         if (model.GetOperation(statement, cancellationToken) is not ISwitchOperation { Value: var value })
@@ -45,7 +47,8 @@ internal static class MissingCases
     /// <param name="value">switch 文の入力</param>
     /// <param name="typeText">派生の参照の可否を判定する switch の位置の文脈</param>
     /// <param name="compilation">派生を探す compilation</param>
-    /// <returns>値を持つ case 型か派生の型の pattern、閉じた enum なら名前付きの member の定数。入力が閉じた型でも union でもなければ空</returns>
+    /// <returns>値を持つ case 型か派生の型の pattern か閉じた enum での名前付きの member の定数
+    /// 入力が閉じた型でも union でもないときの空</returns>
     private static ImmutableArray<MissingCase> Leaves(IOperation value, TypeText typeText, Compilation compilation)
     {
         var unionMatching = CSharp15.HasUnions(value.Syntax.SyntaxTree);
@@ -74,7 +77,9 @@ internal static class MissingCases
 
     /// <summary>値を持つ型ごとの型の葉</summary>
     /// <param name="types">case 型か派生の型</param>
-    /// <returns>重なりを除いた型の pattern の葉。値を持たない型は扱わなくても網羅なので除く</returns>
+    /// <returns>重なりを除いた型の pattern の葉
+    /// 値を持たない型の除外
+    /// 理由: 扱わなくても網羅であること</returns>
     private static ImmutableArray<MissingCase> Types(IEnumerable<ITypeSymbol> types) =>
         [.. types.Where(type => !Uninhabited.Is(type)).Select(type => new MissingCase(TypeText.Render(type), IsConstant: false)).Distinct()];
 
@@ -84,10 +89,10 @@ internal static class MissingCases
     private static string Identifier(string name) =>
         SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None ? name : "@" + name;
 
-    /// <summary>試験の switch 式で足した arm に到達でき、compile できるかの判定</summary>
+    /// <summary>試験の switch 式で足した arm への到達と compile の可否の判定</summary>
     /// <param name="outcome">試験の switch 式の診断</param>
     /// <param name="armIndex">足した arm の位置</param>
-    /// <returns>到達でき、arm の中にエラーが無いなら true</returns>
+    /// <returns>到達できて arm の中にエラーが無いときの true</returns>
     private static bool IsReachable(ProbeOutcome outcome, int armIndex)
     {
         var span = outcome.Probe.Arms[armIndex].Span;

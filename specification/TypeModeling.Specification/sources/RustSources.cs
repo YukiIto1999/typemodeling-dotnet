@@ -1,6 +1,7 @@
 namespace TypeModeling.Specification;
 
-/// <summary>Rust の意味の出所。最新の安定版の Rust reference と、core の Option と Result</summary>
+/// <summary>Rust の意味の出所
+/// 最新の安定版の Rust reference と core の Option と Result</summary>
 public static class RustSources
 {
     /// <summary>列挙型</summary>
@@ -24,10 +25,10 @@ public static class RustSources
     /// <summary>derive の属性</summary>
     public static readonly Source Derive = Reference("rust-derive", "Rust の derive", "attributes/derive.md");
 
-    /// <summary>文(let-else を含む)</summary>
+    /// <summary>文(let-else を含む範囲)</summary>
     public static readonly Source Statements = Reference("rust-statements", "Rust の文", "statements.md");
 
-    /// <summary>演算子の式(? を含む)</summary>
+    /// <summary>演算子の式(? を含む範囲)</summary>
     public static readonly Source OperatorExpressions = Reference("rust-operator-expr", "Rust の演算子の式", "expressions/operator-expr.md");
 
     /// <summary>core の Option</summary>

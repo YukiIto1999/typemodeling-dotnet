@@ -1,4 +1,4 @@
-// C# 15 の union への default 節の無い switch 文が case を残すと TYPMOD033 が報告する
+// C# 15 の union への default 節の無い switch 文が case を残すときの TYPMOD033 の報告
 //@ requires CSharp15
 //@ expect TYPMOD033 #switch
 //# shared

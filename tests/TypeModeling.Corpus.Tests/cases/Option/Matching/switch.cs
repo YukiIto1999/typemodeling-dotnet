@@ -1,4 +1,4 @@
-// Some と None の二つの arm を書いた照合は網羅である
+// Some と None の二つの arm を書いた照合の網羅
 //@ prints 42;0
 //# shared
 using TypeModeling.Domain;

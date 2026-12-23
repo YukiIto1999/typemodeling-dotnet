@@ -1,4 +1,5 @@
-// with 式は名前を挙げた member だけを変えた複製を作り、元の値と他の member を保ち、閉じた型として受けた値も実行時の case の型で写す
+// with 式の名前を挙げた member だけを変えた複製と元の値と他の member の保持
+// 閉じた型として受けた値の実行時の case の型での写し
 //@ requires CSharp9
 //@ prints 2,a;1,a;Circle,3
 //# shared

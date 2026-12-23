@@ -10,9 +10,10 @@ namespace TypeModeling.Analyzers.Diagnostics.Guard;
 
 /// <summary>TypeModeling の診断を無効にする #pragma warning disable の検出</summary>
 /// <remarks>
-/// restore で範囲を閉じた抑止も、その範囲で約束を黙って外すので報告する。
-/// 有効でない directive、TypeModeling の診断を指定しない directive、既定で無効の診断の directive は許す。
-/// disable も restore も無い directive は compiler が CS1634 を出して無視するので数えない
+/// その範囲で約束を黙って外す restore で範囲を閉じた抑止の報告
+/// 許す directive: 有効でないもの・TypeModeling の診断を指定しないもの・既定で無効の診断のもの
+/// 数えない directive: disable も restore も無いもの
+/// 理由: compiler の CS1634 と無視
 /// </remarks>
 internal static class PragmaGuard
 {
@@ -60,7 +61,8 @@ internal static class PragmaGuard
 
     /// <summary>disable の directive が指定する診断の ID の取り出し</summary>
     /// <param name="pragma">取り出す directive</param>
-    /// <returns>指定された ID。全ての診断が対象なら空</returns>
+    /// <returns>指定された ID
+    /// 全ての診断が対象なら空</returns>
     private static string[] Ids(PragmaWarningDirectiveTriviaSyntax pragma)
     {
         const string keyword = "disable";

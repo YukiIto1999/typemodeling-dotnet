@@ -1,6 +1,6 @@
 namespace TypeModeling.Specification;
 
-/// <summary>代数的データ型の宣言から生成する member、非網羅、入れ子の case の能力</summary>
+/// <summary>代数的データ型の宣言から生成する member・非網羅・入れ子の case の能力</summary>
 public static partial class DataTypeShapeCapabilities
 {
     /// <summary>属性による実装の生成</summary>

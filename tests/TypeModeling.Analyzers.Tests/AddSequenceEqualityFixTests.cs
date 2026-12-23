@@ -15,13 +15,15 @@ using SpecifiedFixes = TypeModeling.Specification.CodeFixes;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>TYPMOD031 と TYPMOD057 の code fix が、参照で比べる member が列だけの型に、列を要素で比べる Equals と GetHashCode を書くこと</summary>
+/// <summary>TYPMOD031 と TYPMOD057 の code fix による列を要素で比べる Equals と GetHashCode
+/// 対象: 参照で比べる member が列だけの型</summary>
 public sealed partial class AddSequenceEqualityFixTests
 {
     private static readonly ImmutableArray<MetadataReference> References =
         [.. CompilationReferences.Platform, MetadataReference.CreateFromFile(typeof(TypeModeling.Domain.EquatableAttribute).Assembly.Location)];
 
-    /// <summary>書いた等価の検査。どれかの比較が期待と違えば、その比較の名前を返す</summary>
+    /// <summary>書いた等価の検査
+    /// 期待と違う比較があるときのその比較の名前の戻り値</summary>
     private const string Check = """
 
         public static class Check
@@ -40,7 +42,7 @@ public sealed partial class AddSequenceEqualityFixTests
         }
         """;
 
-    /// <summary>参照で比べる列でない member、参照で比べる要素の列、利用者の GetHashCode を持つ型には書かない</summary>
+    /// <summary>書かない型: 参照で比べる列でない member・参照で比べる要素の列・利用者の GetHashCode を持つ型</summary>
     /// <param name="declaration">診断が出る record</param>
     /// <returns>照合の完了</returns>
     [Test]
@@ -68,7 +70,7 @@ public sealed partial class AddSequenceEqualityFixTests
         await Assert.That(failure).Contains("に TypeModeling.AddSequenceEquality を提示しない");
     }
 
-    /// <summary>警告を error にした、診断を出す analyzer と generator の設定</summary>
+    /// <summary>警告を error にした診断を出す analyzer と generator の設定</summary>
     private static FixEnvironment Environment(LanguageVersion version) =>
         new(
             new CSharpParseOptions(version),
@@ -91,7 +93,7 @@ public sealed partial class AddSequenceEqualityFixTests
         return migrated!.Source;
     }
 
-    /// <summary>直した source を警告なしで compile して実行し、期待と違った比較の名前</summary>
+    /// <summary>直した source を警告なしで compile して実行したときの期待と違った比較の名前</summary>
     private static string Failures(string source, FixEnvironment environment)
     {
         var errors = FixCompilation.Errors(environment, new FixSources(source, null));

@@ -9,11 +9,12 @@ using TypeModeling.Analyzers.Exhaustiveness;
 
 namespace TypeModeling.Analyzers.Diagnostics.NonExhaustive;
 
-/// <summary>外の assembly で NonExhaustive を付けた型の、残りの arm の無い照合の検出</summary>
+/// <summary>外の assembly で NonExhaustive を付けた型の残りの arm の無い照合の検出</summary>
 /// <remarks>
-/// Rust の non_exhaustive の enum を crate の外で照合するときの、wildcard の arm の要求に当たる。
-/// 知っている case を全て扱う switch を、後から足す case を表すよう開いた試験で compiler に再判定させ、値が残れば報告する。
-/// default の無い switch 文も、全ての case を挙げていれば網羅の意図とみなす
+/// Rust の non_exhaustive の enum を crate の外で照合するときの wildcard の arm の要求に当たる検査
+/// 知っている case を全て扱う switch の後から足す case を表すよう開いた試験での compiler の再判定
+/// 値が残るときの報告
+/// 全ての case を挙げた default の無い switch 文も網羅の意図とする見なし
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class NonExhaustiveMatchAnalyzer : DiagnosticAnalyzer
@@ -64,7 +65,7 @@ public sealed class NonExhaustiveMatchAnalyzer : DiagnosticAnalyzer
             context.ReportDiagnostic(Diagnostic.Create(Rule, location, types));
     }
 
-    /// <summary>知っている case を全て扱い、開いた試験で値を残す switch</summary>
+    /// <summary>知っている case を全て扱い開いた試験で値を残す switch</summary>
     /// <typeparam name="TSwitch">switch 式か switch 文の構文</typeparam>
     /// <param name="switches">判定する switch</param>
     /// <param name="model">switch を含む tree の semantic model</param>

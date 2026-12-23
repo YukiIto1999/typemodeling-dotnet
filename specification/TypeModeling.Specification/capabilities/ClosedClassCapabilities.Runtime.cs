@@ -2,7 +2,7 @@ using static TypeModeling.Specification.LanguageVersion;
 
 namespace TypeModeling.Specification;
 
-/// <summary>閉じた class の変換、metadata、他の言語からの派生の能力</summary>
+/// <summary>閉じた class の変換・metadata・他の言語からの派生の能力</summary>
 public static partial class ClosedClassCapabilities
 {
     /// <summary>閉じた階層が実装しない interface への変換の禁止</summary>

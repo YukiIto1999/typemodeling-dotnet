@@ -1,4 +1,5 @@
-// 定数でない operand の閉じた enum を返す演算は、結果が member に当たるかを決められないので TYPMOD020 が報告する
+// 定数でない operand の閉じた enum を返す演算への TYPMOD020 の報告
+// 理由: 結果が member に当たるかを決められない演算
 //@ expect TYPMOD020 #add
 //@ expect TYPMOD020 #increment
 //@ expect TYPMOD020 #compound

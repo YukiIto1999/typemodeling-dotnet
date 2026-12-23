@@ -1,4 +1,4 @@
-// 外の assembly で NonExhaustive を付けた閉じた class、閉じた enum、union 型は、知っている case を全て挙げても照合に残りの arm を要る
+// 外の assembly で NonExhaustive を付けた閉じた class・閉じた enum・union 型の照合での知っている case を全て挙げても要る残りの arm
 //@ requires CSharp8
 //@ expect TYPMOD034 #class
 //@ expect TYPMOD034 #enum

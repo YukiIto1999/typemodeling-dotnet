@@ -1,4 +1,4 @@
-// default が case を持たない union の struct は、default と引数なしの構築で値を作れない
+// default が case を持たない union の struct の default と引数なしの構築で値を作れない形
 //@ expect TYPMOD015 #default
 //@ expect TYPMOD015 #parameterless
 //# shared

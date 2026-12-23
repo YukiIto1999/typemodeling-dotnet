@@ -35,7 +35,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- code fix の適用は corpus の移行のセルと同じ手順を使う -->
+    <!-- corpus の移行のセルと同じ手順での code fix の適用 -->
     <Compile Include="../TypeModeling.Corpus.Tests/shared/CodeFixApplication.cs" Link="shared/CodeFixApplication.cs" />
   </ItemGroup>
 

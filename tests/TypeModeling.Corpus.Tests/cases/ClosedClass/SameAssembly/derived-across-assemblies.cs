@@ -1,4 +1,4 @@
-// 閉じた class から直接派生する class は、閉じた class と同じ assembly にだけ置ける
+// 閉じた class から直接派生する class を置ける閉じた class と同じ assembly
 //@ expect CS9382 #derive
 //# shared
 public sealed class Triangle : Shape { } // #derive

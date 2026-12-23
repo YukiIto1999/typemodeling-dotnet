@@ -8,11 +8,14 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Diagnostics.Migration;
 
-/// <summary>C# 15 の union 変換に書き換えられる、interface 型の case の値からの new による union の構築の報告</summary>
+/// <summary>C# 15 の union 変換に書き換えられる interface 型の case の値からの new による union の構築の報告</summary>
 /// <remarks>
-/// C# は interface からの利用者定義の変換を許さないので、C# 15 より前は interface 型の case の値を構築子で union にする。
-/// C# 15 の union 変換は interface 型の値も union にするので、文脈が union 型を決める位置の <c>new Pet(animal)</c> は <c>animal</c> と書ける。
-/// 引数の型が構築子の引数の型と同じときだけ報告し、別の case 型を選ぶ変換に意味が変わらないようにする
+/// C# 15 より前の interface 型の case の値の構築子による union 化
+/// 理由: C# が許さない interface からの利用者定義の変換
+/// interface 型の値も union にする C# 15 の union 変換
+/// 文脈が union 型を決める位置の <c>new Pet(animal)</c> の <c>animal</c> への書き換え
+/// 引数の型が構築子の引数の型と同じときだけの報告
+/// 目的: 別の case 型を選ぶ変換への意味の変化の回避
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnionInterfaceConversionAnalyzer : DiagnosticAnalyzer
@@ -38,7 +41,7 @@ public sealed class UnionInterfaceConversionAnalyzer : DiagnosticAnalyzer
         context.RegisterOperationAction(Analyze, OperationKind.ObjectCreation);
     }
 
-    /// <summary>文脈が union 型を決める位置の、interface 型の case の値からの構築の報告</summary>
+    /// <summary>文脈が union 型を決める位置の interface 型の case の値からの構築の報告</summary>
     /// <param name="context">operation 解析 context</param>
     private static void Analyze(OperationAnalysisContext context)
     {
@@ -57,11 +60,11 @@ public sealed class UnionInterfaceConversionAnalyzer : DiagnosticAnalyzer
         context.ReportDiagnostic(Diagnostic.Create(Rule, creation.Syntax.GetLocation(), union.Name));
     }
 
-    /// <summary>構築を値に置き換えても、文脈が値を同じ union 型に変換するかの判定</summary>
+    /// <summary>構築を値に置き換えても文脈が値を同じ union 型に変換するかの判定</summary>
     /// <param name="creation">union の構築</param>
     /// <param name="union">union 型</param>
     /// <param name="containingSymbol">構築を含む member</param>
-    /// <returns>型を書いた変数か field か property の初期化、union 型の代入先、union 型を返す return か式本体なら true</returns>
+    /// <returns>型を書いた変数か field か property の初期化・union 型の代入先・union 型を返す return か式本体なら true</returns>
     private static bool TargetsUnion(IObjectCreationOperation creation, INamedTypeSymbol union, ISymbol containingSymbol) =>
         creation.Parent switch
         {
@@ -75,9 +78,11 @@ public sealed class UnionInterfaceConversionAnalyzer : DiagnosticAnalyzer
         };
 
     /// <summary>return が返す先の関数の戻り値の型</summary>
-    /// <param name="return">return の operation。式本体の暗黙の return も含む</param>
+    /// <param name="return">return の operation
+    /// 式本体の暗黙の return も含む対象</param>
     /// <param name="containingSymbol">構築を含む member</param>
-    /// <returns>局所関数か member の戻り値の型。lambda と async の関数は推論や Task が型を決めるので null</returns>
+    /// <returns>局所関数か member の戻り値の型
+    /// 推論や Task が型を決める lambda と async の関数なら null</returns>
     private static ITypeSymbol? ReturnType(IReturnOperation @return, ISymbol containingSymbol)
     {
         for (var ancestor = @return.Parent; ancestor is not null; ancestor = ancestor.Parent)

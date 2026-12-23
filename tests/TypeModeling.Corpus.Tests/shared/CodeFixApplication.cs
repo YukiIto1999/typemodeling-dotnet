@@ -11,10 +11,13 @@ namespace TypeModeling.Corpus.Tests;
 
 /// <summary>code fix を適用する solution の source</summary>
 /// <param name="Source">主の project「Probe」の source</param>
-/// <param name="Library">主の project が参照する project「Library」の source。null なら参照しない</param>
+/// <param name="Library">
+/// 主の project が参照する project「Library」の source
+/// 参照しないときの null
+/// </param>
 internal sealed record FixSources(string Source, string? Library);
 
-/// <summary>code fix を適用する project の設定と、使う generator、analyzer、code fix</summary>
+/// <summary>code fix を適用する project の設定と使う generator・analyzer・code fix</summary>
 /// <param name="ParseOptions">言語の版と preprocessor の記号</param>
 /// <param name="CompilationOptions">compile の設定</param>
 /// <param name="References">metadata の参照</param>
@@ -30,21 +33,25 @@ internal sealed record FixEnvironment(
     ImmutableArray<CodeFixProvider> Providers
 );
 
-/// <summary>仕様の code fix を、直す診断が尽きるまで一つずつ適用する</summary>
+/// <summary>仕様の code fix の直す診断が尽きるまでの一つずつの適用</summary>
 /// <remarks>
-/// IDE と dotnet format と同じく、workspace の文書に analyzer の診断を求め、code fix が登録した code action のうち
-/// equivalence key が仕様の ID のものを適用する。code action の題は仕様の題と同じでなければならない
+/// IDE と dotnet format と同じ workspace の文書への analyzer の診断の要求
+/// code fix が登録した code action のうち equivalence key が仕様の ID のものの適用
+/// code action の題と仕様の題の一致の要求
 /// </remarks>
 internal static class CodeFixApplication
 {
-    /// <summary>適用の回数の上限。尽きない書き換えを止める</summary>
+    /// <summary>
+    /// 適用の回数の上限
+    /// 尽きない書き換えの停止
+    /// </summary>
     private const int MaximumRounds = 64;
 
     /// <summary>code fix を診断が尽きるまで適用した source</summary>
     /// <param name="sources">直す前の source</param>
     /// <param name="fix">適用する仕様の code fix</param>
     /// <param name="environment">project の設定</param>
-    /// <returns>直した source か、直せない理由</returns>
+    /// <returns>直した source か直せない理由</returns>
     public static async Task<(FixSources? Fixed, string? Failure)> Apply(FixSources sources, CodeFixSpec fix, FixEnvironment environment)
     {
         using var workspace = new AdhocWorkspace();
@@ -79,7 +86,10 @@ internal static class CodeFixApplication
     /// <param name="sources">source</param>
     /// <param name="fix">仕様の code fix</param>
     /// <param name="environment">project の設定</param>
-    /// <returns>診断の本文。参照される側の文書から、文書の中は位置の順</returns>
+    /// <returns>
+    /// 診断の本文
+    /// 参照される側の文書からの順と文書の中の位置の順
+    /// </returns>
     public static async Task<IReadOnlyList<string>> Reported(FixSources sources, CodeFixSpec fix, FixEnvironment environment)
     {
         using var workspace = new AdhocWorkspace();
@@ -166,10 +176,13 @@ internal static class CodeFixApplication
         return new(source.ToString(), library?.ToString());
     }
 
-    /// <summary>主の文書と、参照する project の文書</summary>
+    /// <summary>主の文書と参照する project の文書</summary>
     private sealed record Documents(DocumentId Probe, DocumentId? Library)
     {
-        /// <summary>診断を探す順。参照される側から</summary>
+        /// <summary>
+        /// 診断を探す順
+        /// 参照される側からの順
+        /// </summary>
         public IEnumerable<DocumentId> All => Library is null ? [Probe] : [Library, Probe];
     }
 

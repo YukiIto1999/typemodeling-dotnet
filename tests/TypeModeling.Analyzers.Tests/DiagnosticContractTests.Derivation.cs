@@ -3,7 +3,7 @@ using TypeModeling.Analyzers.Diagnostics.Derivation;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>利用者へ公開する診断と抑止の ID、重大度、題、メッセージの契約</summary>
+/// <summary>利用者へ公開する診断と抑止の ID・重大度・題・メッセージの契約</summary>
 public sealed partial class DiagnosticContractTests
 {
     /// <summary>DerivationAnalyzer が公開する診断</summary>

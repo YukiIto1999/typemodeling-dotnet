@@ -1,4 +1,4 @@
-// Succeeded と Failed の二つの arm を書いた照合は網羅である
+// Succeeded と Failed の二つの arm を書いた照合の網羅
 //@ prints 42;数でない
 //# shared
 using TypeModeling.Domain;

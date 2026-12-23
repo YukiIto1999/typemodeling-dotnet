@@ -9,12 +9,16 @@ using TypeModeling.Analyzers.Generation;
 namespace TypeModeling.Analyzers.Diagnostics.ValueObject;
 
 /// <summary>検証を経ない構築と値の書込の経路を持たない値オブジェクト宣言の形の検査</summary>
-/// <remarks>検査は別の generator の出力を含む最終の compilation の symbol に対して行い、generator が出力する private コンストラクタは署名で、Value と field の property は同名の member が一つだけであることで認める。検査範囲は宣言の外から見える経路であり宣言の内側の member が呼べる生成コンストラクタの利用は対象外</remarks>
+/// <remarks>検査の対象: 別の generator の出力を含む最終の compilation の symbol
+/// generator が出力する private コンストラクタの署名による認定
+/// Value と field の property の同名の member が一つだけであることによる認定
+/// 検査範囲は宣言の外から見える経路であり宣言の内側の member が呼べる生成コンストラクタの利用は対象外</remarks>
 internal static partial class ValueObjectShape
 {
     /// <summary>宣言の形が禁じる経路の列挙</summary>
     /// <param name="type">値オブジェクト型</param>
-    /// <param name="fields">値オブジェクトの基底型か field の型の列。Parse が定まらなければ null</param>
+    /// <param name="fields">値オブジェクトの基底型か field の型の列
+    /// Parse が定まらなければ null</param>
     /// <param name="generated">generator が出力する公開の property の名前</param>
     /// <returns>禁じる経路ごとの理由の連結であり適合する宣言では空文字列</returns>
     internal static string Violations(INamedTypeSymbol type, IReadOnlyList<ITypeSymbol>? fields, IEnumerable<string> generated) =>
@@ -55,7 +59,7 @@ internal static partial class ValueObjectShape
     /// <summary>基底型を持つ宣言の理由</summary>
     /// <param name="type">値オブジェクト型</param>
     /// <returns>基底型に関する理由</returns>
-    /// <remarks>struct が常に持つ System.ValueType は宣言した基底型ではない</remarks>
+    /// <remarks>宣言した基底型の対象外: struct が常に持つ System.ValueType</remarks>
     private static IEnumerable<string> InheritanceViolations(INamedTypeSymbol type)
     {
         if (type.BaseType is { SpecialType: not (SpecialType.System_Object or SpecialType.System_ValueType) } baseType)
@@ -82,10 +86,11 @@ internal static partial class ValueObjectShape
         }
     }
 
-    /// <summary>generator が出力する一つを除く、copy を含む宣言したコンストラクタの理由</summary>
+    /// <summary>generator が出力する一つを除く copy を含む宣言したコンストラクタの理由</summary>
     /// <param name="type">値オブジェクト型</param>
-    /// <param name="fields">値オブジェクトの基底型か field の型の列。Parse が定まらなければ null</param>
-    /// <returns>署名が同じ宣言を一つにまとめた、宣言したコンストラクタごとの理由</returns>
+    /// <param name="fields">値オブジェクトの基底型か field の型の列
+    /// Parse が定まらなければ null</param>
+    /// <returns>署名が同じ宣言を一つにまとめた宣言したコンストラクタごとの理由</returns>
     private static IEnumerable<string> ConstructorViolations(
         INamedTypeSymbol type,
         IReadOnlyList<ITypeSymbol>? fields
@@ -104,8 +109,9 @@ internal static partial class ValueObjectShape
 
     /// <summary>generator が出力するコンストラクタの署名かの判定</summary>
     /// <param name="constructor">宣言したコンストラクタ</param>
-    /// <param name="fields">値オブジェクトの基底型か field の型の列。Parse が定まらなければ null</param>
-    /// <returns>field の型が定まり、その型の列を値で受け取る private コンストラクタなら true</returns>
+    /// <param name="fields">値オブジェクトの基底型か field の型の列
+    /// Parse が定まらなければ null</param>
+    /// <returns>field の型が定まりその型の列を値で受け取る private コンストラクタなら true</returns>
     private static bool IsGenerated(IMethodSymbol constructor, IReadOnlyList<ITypeSymbol>? fields) =>
         fields is not null && ValueObjectContract.IsGeneratedConstructor(constructor, fields);
 

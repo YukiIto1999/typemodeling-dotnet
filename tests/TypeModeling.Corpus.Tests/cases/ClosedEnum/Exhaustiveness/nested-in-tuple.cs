@@ -1,4 +1,4 @@
-// tuple の中の閉じた enum も、全ての member と他の要素の全ての組合せを扱えば網羅で、何も報告しない
+// tuple の中の閉じた enum も全ての member と他の要素の全ての組合せを扱えば網羅で報告の無い形
 //@ requires CSharp9
 //@ prints open,urgent,later
 //# shared

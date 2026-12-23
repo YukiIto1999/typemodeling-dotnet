@@ -1,22 +1,28 @@
 namespace TypeModeling.Domain;
 
-/// <summary>結果の列への変換、平坦化、起きえない case を持つ結果からの取り出し</summary>
+/// <summary>結果の列への変換・平坦化・起きえない case を持つ結果からの取り出し</summary>
 public static class ResultConversion
 {
-    /// <summary>成功なら成功の値だけを、失敗なら何も含まない列</summary>
+    /// <summary>
+    /// 成功なら成功の値だけを含む列
+    /// 失敗なら何も含まない列
+    /// </summary>
     /// <typeparam name="TValue">成功値の型</typeparam>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <param name="result">列にする結果</param>
-    /// <returns>成功の値を一つ持つ列か、空の列</returns>
+    /// <returns>成功の値を一つ持つ列か空の列</returns>
     /// <exception cref="InvalidOperationException">未初期化の結果</exception>
     public static IEnumerable<TValue> ToEnumerable<TValue, TFailure>(this Result<TValue, TFailure> result) =>
         result.IsFailed(out _, out var value) ? Array.Empty<TValue>() : [value];
 
-    /// <summary>成功の値が結果である結果の、内側の結果への一段の平坦化</summary>
+    /// <summary>成功の値が結果である結果の内側の結果への一段の平坦化</summary>
     /// <typeparam name="TValue">内側の成功値の型</typeparam>
     /// <typeparam name="TFailure">想定内の失敗を表す型</typeparam>
     /// <param name="result">入れ子の結果</param>
-    /// <returns>成功なら内側の結果、失敗なら外側の失敗</returns>
+    /// <returns>
+    /// 成功なら内側の結果
+    /// 失敗なら外側の失敗
+    /// </returns>
     /// <exception cref="InvalidOperationException">未初期化の結果</exception>
     public static Result<TValue, TFailure> Flatten<TValue, TFailure>(this Result<Result<TValue, TFailure>, TFailure> result) =>
         result.IsFailed(out var failed, out var inner) ? failed : inner;

@@ -4,15 +4,15 @@ using TypeModeling.Testing.Closure;
 
 namespace TypeModeling.Testing.Tests.Closure;
 
-/// <summary>呼び出し元の process の環境変数に対する、git による repo project の棚卸しの検証</summary>
-/// <remarks>process の環境変数を書き換えるため、他のテストと並行させない</remarks>
+/// <summary>呼び出し元の process の環境変数に対する git による repo project の棚卸しの検証</summary>
+/// <remarks>process の環境変数を書き換えるための他のテストとの並行の禁止</remarks>
 [NotInParallel]
 public sealed class SolutionClosureConformanceGitEnvironmentTests
 {
     /// <summary>棚卸しが終わるまで待つ上限</summary>
     private static readonly TimeSpan InventoryTimeout = TimeSpan.FromSeconds(30);
 
-    /// <summary>呼び出し元の GIT_ で始まる変数が別の repository を指しても、棚卸しは repoRoot の repository を読むこと</summary>
+    /// <summary>呼び出し元の GIT_ で始まる変数が別の repository を指しても棚卸しが repoRoot の repository を読むこと</summary>
     /// <returns>git の変数の検証の完了</returns>
     [Test]
     public async Task Repo_project_paths_ignore_git_variables_of_the_calling_process()
@@ -39,7 +39,7 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
         }
     }
 
-    /// <summary>PATH に git が無いときの棚卸しを、空の一覧でなく失敗にすること</summary>
+    /// <summary>PATH に git が無いときの棚卸しの空の一覧でない失敗</summary>
     /// <returns>git の不在の検証の完了</returns>
     [Test]
     public async Task Repo_project_paths_fail_when_PATH_has_no_git()
@@ -61,7 +61,7 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
         }
     }
 
-    /// <summary>git が標準エラー出力へ pipe の容量を超えて書いてから標準出力を書くときも、棚卸しが期限内に終わること</summary>
+    /// <summary>git が標準エラー出力へ pipe の容量を超えて書いてから標準出力を書くときの棚卸しの期限内の終了</summary>
     /// <returns>出力の読み方の検証の完了</returns>
     [Test]
     [UnsupportedOSPlatform("windows")]
@@ -76,7 +76,8 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
             await File.WriteAllTextAsync(project, "<Project Sdk=\"Microsoft.NET.Sdk\" />");
             var fakeBin = Directory.CreateDirectory(Path.Combine(root, "fake-bin")).FullName;
             var fakeGit = Path.Combine(fakeBin, "git");
-            // 64 byte の行を 16384 行、計 1 MiB を標準エラー出力へ書く。shell の組み込みだけで動き、PATH を引かない
+            // 64 byte の行を 16384 行で計 1 MiB の標準エラー出力への書き込み
+            // shell の組み込みだけで動き PATH を引かない形
             await File.WriteAllTextAsync(
                 fakeGit,
                 """
@@ -96,7 +97,7 @@ public sealed class SolutionClosureConformanceGitEnvironmentTests
             );
             using var path = new EnvironmentVariableOverride("PATH", fakeBin);
 
-            // 時間内に終わらなければ WaitAsync が TimeoutException で失敗させる
+            // 時間内に終わらないときの WaitAsync による TimeoutException の失敗
             var inventory = await SolutionClosureConformance
                 .RepoProjectPathsAsync(root, CancellationToken.None)
                 .WaitAsync(InventoryTimeout);

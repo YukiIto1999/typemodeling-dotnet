@@ -7,11 +7,13 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Diagnostics.CaseShape;
 
-/// <summary>閉じた型と union の case 型の、不変と構造の等価を崩す member の検出</summary>
+/// <summary>閉じた型と union の case 型の不変と構造の等価を崩す member の検出</summary>
 /// <remarks>
-/// F# の record と union の case は作った後に変わらず、構造で比べる。C# では閉じた class とその下の型、union の case 型が case に当たり、
-/// 書き込める member と参照で比べる member はどちらも書けるので、case の型の宣言で警告する。
-/// 閉じた class は自身と、自身を基底に持つ型を、union は source にある case 型の元定義を対象にする
+/// F# の record と union の case の作った後に変わらない値と構造の比較
+/// C# で case に当たる型: 閉じた class とその下の型・union の case 型
+/// 書き込める member と参照で比べる member をどちらも書ける C# での case の型の宣言への警告
+/// 閉じた class での対象: 自身と自身を基底に持つ型
+/// union での対象: source にある case 型の元定義
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class CaseShapeAnalyzer : DiagnosticAnalyzer
@@ -52,7 +54,8 @@ public sealed class CaseShapeAnalyzer : DiagnosticAnalyzer
 
     /// <summary>case 型の宣言の検査</summary>
     /// <param name="context">symbol 解析 context</param>
-    /// <param name="inspected">検査を済ませた case 型。union の case 型と閉じた class の下の型を重ねて検査しない</param>
+    /// <param name="inspected">検査を済ませた case 型
+    /// union の case 型と閉じた class の下の型の重ねた検査の回避</param>
     private static void Analyze(SymbolAnalysisContext context, ConcurrentDictionary<INamedTypeSymbol, byte> inspected)
     {
         var type = (INamedTypeSymbol)context.Symbol;
@@ -70,7 +73,7 @@ public sealed class CaseShapeAnalyzer : DiagnosticAnalyzer
             Inspect(context, definition, inspected);
     }
 
-    /// <summary>閉じた class か、その下の型かの判定</summary>
+    /// <summary>閉じた class かその下の型かの判定</summary>
     /// <param name="type">判定対象の型</param>
     /// <returns>自身か基底型のいずれかが閉じた class なら true</returns>
     private static bool IsUnderClosedClass(INamedTypeSymbol type)
@@ -113,8 +116,9 @@ public sealed class CaseShapeAnalyzer : DiagnosticAnalyzer
 
     /// <summary>作った後に書き込める instance の member かの判定</summary>
     /// <param name="member">判定対象の member</param>
-    /// <returns>readonly でない field か、init でない set を持つ property と indexer なら true</returns>
-    /// <remarks>自動実装の property の暗黙の field は property で判定する。readonly でない record struct の位置引数の property も set を持つ</remarks>
+    /// <returns>readonly でない field か init でない set を持つ property と indexer なら true</returns>
+    /// <remarks>自動実装の property の暗黙の field の判定は property での判定
+    /// readonly でない record struct の位置引数の property も set を持つ対象</remarks>
     private static bool IsWritable(ISymbol member) =>
         member switch
         {

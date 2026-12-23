@@ -2,7 +2,7 @@ using static TypeModeling.Specification.ExclusionKind;
 
 namespace TypeModeling.Specification;
 
-/// <summary>Rust の match 式で、どの能力にも写さない節</summary>
+/// <summary>Rust の match 式でどの能力にも写さない節</summary>
 public static class RustMatchExclusions
 {
     /// <summary>照合する値の型と評価</summary>

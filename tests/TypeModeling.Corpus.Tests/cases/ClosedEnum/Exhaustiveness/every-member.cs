@@ -1,4 +1,4 @@
-// 閉じた enum の全ての member を扱う switch は網羅で、名前の無い値の CS8524 を TYPMOD102 が抑止する
+// 閉じた enum の全ての member を扱う switch の網羅と名前の無い値の CS8524 の TYPMOD102 による抑止
 //@ prints open,closed,pending
 //# shared
 using System;

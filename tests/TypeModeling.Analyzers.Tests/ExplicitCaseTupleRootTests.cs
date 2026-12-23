@@ -5,10 +5,10 @@ using static TypeModeling.Analyzers.Tests.ExplicitCaseFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>組の入力の全体に当てる arm が、組の閉じた要素を書かずに受け取ることの拒否</summary>
+/// <summary>組の入力の全体に当てる arm が組の閉じた要素を書かずに受け取ることの拒否</summary>
 public sealed class ExplicitCaseTupleRootTests
 {
-    /// <summary>派生に中身を持たせる、閉じた record の宣言</summary>
+    /// <summary>派生に中身を持たせる閉じた record の宣言</summary>
     private const string OutcomeDeclaration = """
 
         [Closed]
@@ -20,7 +20,7 @@ public sealed class ExplicitCaseTupleRootTests
         }
         """;
 
-    /// <summary>組の入力の全体に当てる discard と束縛が、組の閉じた要素を隠すときの拒否</summary>
+    /// <summary>組の入力の全体に当てる discard と束縛が組の閉じた要素を隠すときの拒否</summary>
     [Test]
     public async Task A_broad_arm_over_a_tuple_input_is_rejected_where_it_hides_a_protected_element()
     {
@@ -60,7 +60,7 @@ public sealed class ExplicitCaseTupleRootTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>守る値を下に持たない広い arm、guard の arm、守る要素を全て挙げた組の許可</summary>
+    /// <summary>守る値を下に持たない広い arm・guard の arm・守る要素を全て挙げた組の許可</summary>
     [Test]
     public async Task A_broad_arm_is_accepted_where_no_protected_value_lies_beneath_it()
     {
@@ -102,7 +102,8 @@ public sealed class ExplicitCaseTupleRootTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>入れ子の組に当てる discard が隠す、異なる閉じた型を一つずつ、同じ型は重複なく示すこと</summary>
+    /// <summary>入れ子の組に当てる discard が隠す異なる閉じた型の一つずつの提示
+    /// 同じ型の重複の無い提示</summary>
     [Test]
     public async Task A_broad_arm_over_a_nested_tuple_identifies_each_distinct_family_once()
     {

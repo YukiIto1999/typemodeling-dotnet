@@ -11,7 +11,8 @@ using SpecifiedFixes = TypeModeling.Specification.CodeFixes;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>TYPMOD325 の code fix が、[Equatable] の class を位置引数の sealed record にし、生成した With の呼び出しを with 式にすること</summary>
+/// <summary>TYPMOD325 の code fix による [Equatable] の class の位置引数の sealed record への書き換え
+/// 生成した With の呼び出しの with 式への書き換え</summary>
 public sealed class EquatableClassFixTests
 {
     private static readonly FixEnvironment Probe = new(
@@ -143,7 +144,8 @@ public sealed class EquatableClassFixTests
         public sealed partial record Point(int X);
         """;
 
-    /// <summary>属性、文書化の comment、他の member を保って record にし、別の project の With の呼び出しと名前付きの引数を書き換える</summary>
+    /// <summary>属性・文書化の comment・他の member を保つ record への書き換え
+    /// 別の project の With の呼び出しと名前付きの引数の書き換え</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Class_becomes_positional_record_and_with_calls_become_with_expressions()
@@ -156,7 +158,8 @@ public sealed class EquatableClassFixTests
         await Assert.That(FixCompilation.Errors(Probe, migrated)).IsEmpty();
     }
 
-    /// <summary>[Comparable] の生成のために partial を残し、他の member が無ければ本体の無い record にする</summary>
+    /// <summary>[Comparable] の生成のための partial の保持
+    /// 他の member が無いときの本体の無い record</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Comparable_class_keeps_partial_and_loses_empty_body()
@@ -168,7 +171,7 @@ public sealed class EquatableClassFixTests
         await Assert.That(FixCompilation.Errors(Probe, migrated)).IsEmpty();
     }
 
-    /// <summary>With の method を method group で使う class には書き換えを示さない</summary>
+    /// <summary>With の method を method group で使う class への書き換えの不提示</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task With_method_group_blocks_the_fix()

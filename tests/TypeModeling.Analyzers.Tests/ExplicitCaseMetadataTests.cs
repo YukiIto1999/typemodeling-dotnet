@@ -8,16 +8,17 @@ using static TypeModeling.Analyzers.Tests.ExplicitCaseFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>別の assembly の型の Value と派生を、同じ assembly の型と同じく守ること</summary>
+/// <summary>同じ assembly の型と同じ別の assembly の型の Value と派生の保護</summary>
 public sealed class ExplicitCaseMetadataTests
 {
     /// <summary>TypeModeling の assembly の参照</summary>
-    /// <remarks>この test project が union 型や閉じた型を使う project にならないよう、assembly は閉じていない Unit から得る</remarks>
+    /// <remarks>閉じていない Unit から得る assembly
+    /// 理由: この test project を union 型や閉じた型を使う project にしないため</remarks>
     private static readonly MetadataReference Runtime = MetadataReference.CreateFromFile(
         typeof(Unit).Assembly.Location
     );
 
-    /// <summary>別の assembly で宣言した、手書きの union と閉じた class の宣言</summary>
+    /// <summary>別の assembly で宣言した手書きの union と閉じた class の宣言</summary>
     private const string LibrarySource = """
         namespace System.Runtime.CompilerServices
         {
@@ -48,7 +49,7 @@ public sealed class ExplicitCaseMetadataTests
         }
         """;
 
-    /// <summary>TypeModeling の Result の Value を、case を挙げれば許し、catch-all なら拒否すること</summary>
+    /// <summary>TypeModeling の Result の Value の case を挙げたときの許可と catch-all の拒否</summary>
     [Test]
     public async Task The_value_of_a_result_from_the_runtime_assembly_is_protected()
     {
@@ -82,7 +83,7 @@ public sealed class ExplicitCaseMetadataTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>別の assembly の union の Value と閉じた class の catch-all の拒否と、挙げた case の許可</summary>
+    /// <summary>別の assembly の union の Value と閉じた class の catch-all の拒否と挙げた case の許可</summary>
     [Test]
     public async Task Types_from_a_referenced_assembly_are_protected()
     {

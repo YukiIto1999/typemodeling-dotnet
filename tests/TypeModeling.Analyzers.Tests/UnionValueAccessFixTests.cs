@@ -12,7 +12,7 @@ using SpecifiedFixes = TypeModeling.Specification.CodeFixes;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>TYPMOD026 と TYPMOD027 の code fix が、C# 15 より前の版の union への照合を Value への照合に書き換えること</summary>
+/// <summary>TYPMOD026 と TYPMOD027 の code fix による C# 15 より前の版の union への照合の Value への照合への書き換え</summary>
 public sealed partial class UnionValueAccessFixTests
 {
     private const string Declarations = """
@@ -45,7 +45,9 @@ public sealed partial class UnionValueAccessFixTests
         [new AddUnionValueAccessFix(), new UseUnionValueExpressionFix()]
     );
 
-    /// <summary>switch 式の対象に .Value を足し、when、or、not の中の { Value: p } を戻し、二項の p を not の下で括弧に包む</summary>
+    /// <summary>switch 式の対象への .Value の追加
+    /// when・or・not の中の { Value: p } の戻し
+    /// 二項の p の not の下での括弧の包み</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Switch_expression_reads_value_and_unwraps_value_patterns_under_combinators()
@@ -78,7 +80,7 @@ public sealed partial class UnionValueAccessFixTests
         await AssertFixed(source, expected, SpecifiedFixes.AddUnionValueAccess);
     }
 
-    /// <summary>switch 文の型のラベル、when、default と is の型の演算子は、ラベルを変えずに対象へ .Value を足す</summary>
+    /// <summary>switch 文の型のラベル・when・default と is の型の演算子でのラベルを変えない対象への .Value の追加</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Switch_statement_labels_and_is_type_keep_their_types_against_value()
@@ -125,7 +127,7 @@ public sealed partial class UnionValueAccessFixTests
         await AssertFixed(source, expected, SpecifiedFixes.AddUnionValueAccess);
     }
 
-    /// <summary>union の nullable への { Value: p } は、?.Value への p の照合になる</summary>
+    /// <summary>union の nullable への { Value: p } の ?.Value への p の照合への書き換え</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Value_property_pattern_on_nullable_union_reads_value_conditionally()
@@ -146,7 +148,7 @@ public sealed partial class UnionValueAccessFixTests
         await AssertFixed(source, expected, SpecifiedFixes.UseUnionValueExpression);
     }
 
-    /// <summary>union の値そのものに当たる pattern を持つ照合と、入れ子の位置の pattern には code fix を出さない</summary>
+    /// <summary>union の値そのものに当たる pattern を持つ照合と入れ子の位置の pattern への code fix の不提示</summary>
     /// <param name="match">照合の式</param>
     /// <returns>照合の完了</returns>
     [Test]

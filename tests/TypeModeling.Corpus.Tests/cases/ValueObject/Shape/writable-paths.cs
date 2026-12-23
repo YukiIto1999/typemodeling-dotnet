@@ -1,4 +1,5 @@
-// 値オブジェクトは sealed partial class か readonly partial struct で、基底型、宣言したコンストラクタ、書き込める member を持たない。読み取りだけの member は足せる
+// 値オブジェクトの sealed partial class か readonly partial struct の形と基底型・宣言したコンストラクタ・書き込める member の無さ
+// 足せる読み取りだけの member
 //@ expect TYPMOD023 #unsealed
 //@ expect TYPMOD023 #mutable-struct
 //@ expect TYPMOD023 #base

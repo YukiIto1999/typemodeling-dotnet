@@ -2,10 +2,12 @@ using TypeModeling.Domain;
 
 namespace TypeModeling.Specification;
 
-/// <summary>利用者の project が選べる C# の版。値は Roslyn の LanguageVersion の値と同じ</summary>
+/// <summary>利用者の project が選べる C# の版
+/// 値: Roslyn の LanguageVersion の値と同じ</summary>
 public enum LanguageVersion
 {
-    /// <summary>C# 7.3。netstandard2.0 と .NET Framework の既定</summary>
+    /// <summary>C# 7.3
+    /// netstandard2.0 と .NET Framework の既定</summary>
     CSharp73 = 703,
 
     /// <summary>C# 8</summary>
@@ -32,7 +34,8 @@ public enum LanguageVersion
     /// <summary>C# 15</summary>
     CSharp15 = 1500,
 
-    /// <summary>C# 16。提案の段階で、対応の範囲に入らず移行先の予定だけを表す</summary>
+    /// <summary>C# 16
+    /// 提案の段階で対応の範囲に入らない移行先の予定だけの版</summary>
     CSharp16 = 1600,
 }
 
@@ -40,21 +43,25 @@ public enum LanguageVersion
 [Closed]
 public enum Runtime
 {
-    /// <summary>netstandard2.0。.NET Framework と net10.0 より前の .NET が解決する</summary>
+    /// <summary>netstandard2.0
+    /// .NET Framework と net10.0 より前の .NET が解決する実行時</summary>
     NetStandard20,
 
     /// <summary>net10.0</summary>
     Net10,
 
-    /// <summary>net11.0。BCL が union の型を持つ</summary>
+    /// <summary>net11.0
+    /// BCL が union の型を持つ実行時</summary>
     Net11,
 }
 
-/// <summary>利用者の build が使う C# のコンパイラ。analyzer と generator はこの全てで動く</summary>
+/// <summary>利用者の build が使う C# のコンパイラ
+/// analyzer と generator が動く全ての版</summary>
 [Closed]
 public enum Compiler
 {
-    /// <summary>Roslyn 4.14(.NET SDK 9.0.300)。対応の下限</summary>
+    /// <summary>Roslyn 4.14(.NET SDK 9.0.300)
+    /// 対応の下限</summary>
     Roslyn414,
 
     /// <summary>Roslyn 5.0(.NET SDK 10.0.100)</summary>
@@ -64,7 +71,8 @@ public enum Compiler
     Roslyn512,
 }
 
-/// <summary>対応の範囲。能力の帯はこの範囲の全ての組を隙間も重なりもなく覆う</summary>
+/// <summary>対応の範囲
+/// 能力の帯が隙間も重なりもなく覆うこの範囲の全ての組</summary>
 public static class SupportRange
 {
     /// <summary>対応する言語の版の昇順の列</summary>
@@ -87,7 +95,7 @@ public static class SupportRange
     /// <summary>対応するコンパイラ</summary>
     public static IReadOnlyList<Compiler> Compilers { get; } = [Compiler.Roslyn414, Compiler.Roslyn50, Compiler.Roslyn512];
 
-    /// <summary>コンパイラが受け付ける最も新しい言語の版(preview を除く)</summary>
+    /// <summary>コンパイラが受け付ける最も新しい言語の版(preview は対象外)</summary>
     /// <param name="compiler">コンパイラ</param>
     /// <returns>言語の版</returns>
     public static LanguageVersion MaximumLanguageVersion(Compiler compiler) =>

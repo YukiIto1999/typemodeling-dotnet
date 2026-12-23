@@ -5,7 +5,7 @@ using TypeModeling.Specification;
 
 namespace TypeModeling.Tests;
 
-/// <summary>結果の観測と、成功の型が違う結果への失敗の受け渡しの property 検証</summary>
+/// <summary>結果の観測と成功の型が違う結果への失敗の受け渡しの property 検証</summary>
 public sealed class ResultObservationLaws
 {
     /// <summary>IsFailed による失敗の取り出しと成功値の取り出し</summary>
@@ -24,7 +24,7 @@ public sealed class ResultObservationLaws
         });
     }
 
-    /// <summary>失敗の case の、成功の型が違う結果へのそのままの受け渡し</summary>
+    /// <summary>失敗の case の成功の型が違う結果へのそのままの受け渡し</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.EarlyReturn))]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Construction))]

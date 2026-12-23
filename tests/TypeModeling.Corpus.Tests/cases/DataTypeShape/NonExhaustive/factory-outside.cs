@@ -1,4 +1,4 @@
-// 外の assembly で NonExhaustive を付けた class も、定義した assembly が用意した生成の method と property の参照で使える
+// 外の assembly で NonExhaustive を付けた class も定義した assembly が用意した生成の method と property の参照での使用
 //@ prints default,named
 //# shared
 public static class Probe

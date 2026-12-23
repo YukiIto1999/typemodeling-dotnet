@@ -8,21 +8,25 @@ using TypeModeling.Testing.MsBuild;
 
 namespace TypeModeling.Testing.Tests.Closure;
 
-/// <summary>MSBuild の評価の JSON の、問うていない項目と欠けた項目の扱いの検証</summary>
-/// <remarks>DOTNET_HOST_PATH と process の trace の listener を差し替えるため、他のテストと並行させない</remarks>
+/// <summary>MSBuild の評価の JSON の問うていない項目と欠けた項目の扱いの検証</summary>
+/// <remarks>DOTNET_HOST_PATH と process の trace の listener を差し替えるための他のテストとの並行の禁止</remarks>
 [NotInParallel]
 [UnsupportedOSPlatform("windows")]
 public sealed partial class SolutionClosureMsBuildOutputTests
 {
     /// <summary>警告を返すJSONの評価</summary>
-    /// <remarks>TypeModelingProjectPath を空で返すので、loader は未知の項目を読み飛ばしたあと、参照を解決できずに止まる</remarks>
+    /// <remarks>
+    /// TypeModelingProjectPath の空の返却
+    /// loader が未知の項目を読み飛ばした後に参照を解決できずに止まる形
+    /// </remarks>
     private const string EvaluationWithUnknownFields =
         """{"Properties":{"MSBuildProjectName":"Contract.Types","TypeModelingProjectPath":"","Extra":"x"},"Items":{"Unasked":[]},"Diagnostics":[]}""";
 
     /// <summary>読み込みと警告の届きを待つ上限</summary>
     private static readonly TimeSpan StepTimeout = TimeSpan.FromSeconds(30);
 
-    /// <summary>問うていない項目は拒まずに無視し、無視した項目の名前を trace の警告に残すこと</summary>
+    /// <summary>問うていない項目の拒まない無視
+    /// 無視した項目の名前の trace の警告への記録</summary>
     /// <returns>未知の項目の記録の検証の完了</returns>
     [Test]
     public async Task Unknown_fields_of_the_evaluation_are_ignored_and_their_names_are_traced()
@@ -35,7 +39,7 @@ public sealed partial class SolutionClosureMsBuildOutputTests
         try
         {
             await LoadFailsAtTheUnresolvedReference(fixture);
-            // 書き出しは呼び出し元から切り離されているので、届くまで待つ
+            // 呼び出し元から切り離した書き出しの届きの待機
             await Assert
                 .That(await warnings.WaitForAsync(
                     "generated/types/Contract.Types.csprojのMSBuild評価のJSONの未知の項目を無視した: Properties.Extra, Items.Unasked, Diagnostics",
@@ -48,7 +52,10 @@ public sealed partial class SolutionClosureMsBuildOutputTests
         }
     }
 
-    /// <summary>利用側の trace の listener が例外を投げても、読み込みの結果は変わらないこと。書き込みのたびに例外を投げる listener を注入する</summary>
+    /// <summary>
+    /// 例外を投げる利用側の trace の listener の読み込みの結果への不到達
+    /// 故障の注入: 書き込みのたびに例外を投げる listener
+    /// </summary>
     /// <returns>listener の例外の切り離しの検証の完了</returns>
     [Test]
     public async Task A_throwing_trace_listener_does_not_change_the_load_result()
@@ -68,7 +75,10 @@ public sealed partial class SolutionClosureMsBuildOutputTests
         }
     }
 
-    /// <summary>利用側の trace の listener が書き込みで止まっても、読み込みは待たないこと。解放まで書き込みを止める listener を注入する</summary>
+    /// <summary>
+    /// 書き込みで止まる利用側の trace の listener の読み込みの非待機
+    /// 故障の注入: 解放まで書き込みを止める listener
+    /// </summary>
     /// <returns>listener の待機の切り離しの検証の完了</returns>
     [Test]
     public async Task A_blocking_trace_listener_does_not_hold_the_load()
@@ -84,13 +94,16 @@ public sealed partial class SolutionClosureMsBuildOutputTests
         }
         finally
         {
-            // 書き込みは Trace の全体の lock を持つので、解放してから listener を外す
+            // Trace の全体の lock を持つ書き込みの解放の後の listener の除去
             blocking.Release();
             Trace.Listeners.Remove(blocking);
         }
     }
 
-    /// <summary>止まった listener の後ろの待ち行列は上限を超えた警告を捨てて数を後から報告し、依頼する側は待たないこと</summary>
+    /// <summary>
+    /// 止まった listener の後ろの待ち行列の上限での破棄と破棄の数の後の報告
+    /// 依頼する側の非待機
+    /// </summary>
     /// <returns>有界の待ち行列の検証の完了</returns>
     [Test]
     public async Task Warnings_beyond_the_bound_are_dropped_and_counted_while_a_listener_blocks()
@@ -101,7 +114,7 @@ public sealed partial class SolutionClosureMsBuildOutputTests
         Trace.Listeners.Add(warnings);
         try
         {
-            // 上限の 64 を超える依頼も待たずに返る
+            // 上限の 64 を超える依頼の待たない返却
             for (var index = 0; index < 200; index++)
                 TraceWarnings.Post($"止まった listener の後ろの警告 {index}");
             blocking.Release();
@@ -116,7 +129,7 @@ public sealed partial class SolutionClosureMsBuildOutputTests
         }
     }
 
-    /// <summary>未知の項目を読み飛ばしたあと、参照を解決できずに読み込みが失敗することの確認</summary>
+    /// <summary>未知の項目を読み飛ばした後の参照の未解決による読み込みの失敗の確認</summary>
     /// <param name="fixture">走査する fixture</param>
     /// <returns>確認の完了</returns>
     private static async Task LoadFailsAtTheUnresolvedReference(TemporarySolutionFixture fixture) =>
@@ -125,7 +138,7 @@ public sealed partial class SolutionClosureMsBuildOutputTests
             .ThrowsExactly<InvalidOperationException>()
             .WithMessageContaining("inventoryが静的に解決できないProjectReference");
 
-    /// <summary>問うた property の欠けた評価は、読む途中の例外でなく評価の失敗として届くこと</summary>
+    /// <summary>問うた property の欠けた評価の読む途中の例外でない評価の失敗としての到達</summary>
     /// <returns>欠けた項目の検証の完了</returns>
     [Test]
     public async Task An_evaluation_without_an_asked_property_fails_the_load()
@@ -151,7 +164,7 @@ public sealed partial class SolutionClosureMsBuildOutputTests
             "Debug",
             new Dictionary<string, string>(StringComparer.Ordinal));
 
-    /// <summary>DOTNET_HOST_PATH に置く、どの引数にも同じ評価の JSON を返す偽の dotnet host</summary>
+    /// <summary>DOTNET_HOST_PATH に置くどの引数にも同じ評価の JSON を返す偽の dotnet host</summary>
     private sealed class FakeDotnet : IDisposable
     {
         /// <summary>偽の host を置く directory</summary>
@@ -161,7 +174,8 @@ public sealed partial class SolutionClosureMsBuildOutputTests
         private readonly EnvironmentVariableOverride _hostPath;
 
         /// <summary>偽の host の作成と DOTNET_HOST_PATH の差し替え</summary>
-        /// <param name="json">標準出力に書く評価の JSON。MSBuild と同じく、前に警告の行を置く</param>
+        /// <param name="json">標準出力に書く評価の JSON
+        /// MSBuild と同じく前に置く警告の行</param>
         internal FakeDotnet(string json)
         {
             var script = Path.Combine(_directory, "dotnet");

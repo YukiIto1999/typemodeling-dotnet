@@ -1,4 +1,4 @@
-// 宣言だけを言語の union に移し .Value の照合を残しても、全ての case 型を扱う照合は網羅である(plan.md A5 の 3 つ目)
+// 宣言だけを言語の union に移し .Value の照合を残しても全ての case 型を扱う照合の網羅(plan.md A5 の 3 つ目)
 //@ requires CSharp15
 //@ prints cat,dog
 //# shared

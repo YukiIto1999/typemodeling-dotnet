@@ -6,10 +6,11 @@ using static TypeModeling.Analyzers.Tests.ExplicitCaseFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>Deconstruct が property を返すと確かめられない record は、positional と property を混ぜず、一方の書き方で揃えた arm を許可すること</summary>
+/// <summary>Deconstruct が property を返すと確かめられない record の positional と property の不混同
+/// 一方の書き方で揃えた arm の許可</summary>
 public sealed class ExplicitCaseReferencedRecordTests
 {
-    /// <summary>別の assembly で宣言した、閉じた class と、それを持つ record の宣言</summary>
+    /// <summary>別の assembly で宣言した閉じた class とそれを持つ record の宣言</summary>
     private const string LibrarySource = """
         namespace Library
         {
@@ -25,7 +26,7 @@ public sealed class ExplicitCaseReferencedRecordTests
         }
         """;
 
-    /// <summary>別の assembly の record を、positional pattern だけ、または property pattern だけで書く arm の許可</summary>
+    /// <summary>別の assembly の record を positional pattern だけか property pattern だけで書く arm の許可</summary>
     [Test]
     public async Task A_referenced_record_is_accepted_when_one_form_names_every_case()
     {
@@ -56,7 +57,8 @@ public sealed class ExplicitCaseReferencedRecordTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>別の assembly の record の Deconstruct は、compiler が作ったと確かめられないので、property pattern と混ぜた arm の拒否</summary>
+    /// <summary>別の assembly の record の Deconstruct と property pattern を混ぜた arm の拒否
+    /// 理由: compiler が作ったと確かめられないこと</summary>
     [Test]
     public async Task A_referenced_record_deconstruct_is_never_merged_with_its_property()
     {
@@ -83,7 +85,8 @@ public sealed class ExplicitCaseReferencedRecordTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>CompilerGenerated を付けて書いた Deconstruct は、compiler が作った Deconstruct と同じにせず、property と混ぜないこと</summary>
+    /// <summary>CompilerGenerated を付けて書いた Deconstruct の compiler が作った Deconstruct と同じにしない扱い
+    /// property との不混同</summary>
     [Test]
     public async Task A_hand_written_deconstruct_marked_compiler_generated_is_never_merged_with_the_property()
     {

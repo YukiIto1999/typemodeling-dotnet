@@ -10,9 +10,10 @@ using Microsoft.CodeAnalysis.Simplification;
 
 namespace TypeModeling.CodeFixes.Union;
 
-/// <summary>partial コンストラクタの case を持つ型の、利用者が member を書く union の型への書き換え</summary>
+/// <summary>partial コンストラクタの case を持つ型の利用者が member を書く union の型への書き換え</summary>
 /// <remarks>
-/// 生成の止まった型では Case の case 型が失われるので、同じ型の partial void Case の宣言も同時に公開のコンストラクタにする
+/// 同じ型の partial void Case の宣言の公開のコンストラクタへの同時の書き換え
+/// 理由: 生成の止まった型での Case の case 型の喪失
 /// </remarks>
 internal static class UnionCustomForm
 {
@@ -22,13 +23,13 @@ internal static class UnionCustomForm
     /// <summary>union の型が実装する interface</summary>
     private const string UnionInterface = "global::System.Runtime.CompilerServices.IUnion";
 
-    /// <summary>型全体の、利用者が member を書く union の型への書き換え</summary>
+    /// <summary>型全体の利用者が member を書く union の型への書き換え</summary>
     /// <param name="solution">書き換える前の solution</param>
     /// <param name="type">union 型</param>
     /// <param name="constructors">case のコンストラクタの宣言(全ての partial の宣言)</param>
     /// <param name="methods">partial void Case の宣言(全ての partial の宣言)</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>case の宣言を本体のあるコンストラクタにし、最初の case のコンストラクタを持つ宣言に Value と IUnion を足した solution</returns>
+    /// <returns>case の宣言を本体のあるコンストラクタにして最初の case のコンストラクタを持つ宣言に Value と IUnion を足した solution</returns>
     internal static async Task<Solution> RewriteAsync(
         Solution solution,
         INamedTypeSymbol type,
@@ -65,7 +66,7 @@ internal static class UnionCustomForm
     /// <param name="model">宣言の文書の semantic model</param>
     /// <param name="conversions">case 型からの暗黙の変換を書くか(C# 15 より前の版)</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>case のコンストラクタを書き換え、primary なら Value と IUnion を足した宣言</returns>
+    /// <returns>case のコンストラクタを書き換えて primary のときに Value と IUnion を足した宣言</returns>
     private static TypeDeclarationSyntax Rewrite(
         TypeDeclarationSyntax declaration,
         bool primary,

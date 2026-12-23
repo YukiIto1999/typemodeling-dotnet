@@ -1,4 +1,4 @@
-// C# 15 の union 宣言でも case の並びを使う
+// C# 15 の union 宣言でも case の並びの使用
 //@ requires CSharp15
 //@ prints True,True
 //# shared

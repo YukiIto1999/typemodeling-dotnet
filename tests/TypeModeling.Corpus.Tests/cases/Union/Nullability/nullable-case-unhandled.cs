@@ -1,4 +1,4 @@
-// null を取りうる case 型を持つ union で、全ての case を扱っても null を扱わない照合は警告する(plan.md A5 の 2 つ目)
+// null を取りうる case 型を持つ union で全ての case を扱っても null を扱わない照合への警告(plan.md A5 の 2 つ目)
 //@ requires CSharp8
 //@ expect CS8655 #switch
 //@ prints cat,dog

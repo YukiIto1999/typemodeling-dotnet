@@ -2,7 +2,8 @@ using static TypeModeling.Specification.LanguageVersion;
 
 namespace TypeModeling.Specification;
 
-/// <summary>網羅と到達の判定の核。閉じた class、union、閉じた enum に共通する能力</summary>
+/// <summary>網羅と到達の判定の核
+/// 閉じた class・union・閉じた enum に共通する能力</summary>
 public static partial class ExhaustivenessCapabilities
 {
     /// <summary>閉じた型の値の switch 式の網羅</summary>
@@ -73,7 +74,7 @@ public static partial class ExhaustivenessCapabilities
         Verifications = [Verification.Corpus],
     };
 
-    /// <summary>default 節が throw だけの switch 文を網羅の意図として確かめる</summary>
+    /// <summary>default 節が throw だけの switch 文の網羅の意図としての確認</summary>
     public static readonly Capability ThrowingDefaultStatement = new("Exhaustiveness.ThrowingDefaultStatement")
     {
         Group = Group.Exhaustiveness,
@@ -110,7 +111,7 @@ public static partial class ExhaustivenessCapabilities
         Verifications = [Verification.Corpus],
     };
 
-    /// <summary>case を挙げず、後から足す case を受け取る arm の禁止</summary>
+    /// <summary>case を挙げずに後から足す case を受け取る arm の禁止</summary>
     public static readonly Capability CatchAllArm = new("Exhaustiveness.CatchAllArm")
     {
         Group = Group.Exhaustiveness,

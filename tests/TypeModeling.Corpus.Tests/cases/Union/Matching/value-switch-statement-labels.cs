@@ -1,4 +1,6 @@
-// Value への switch 文の case のラベルは、union への switch 文で、case の値に当たる定数と型はそのまま、var は { Value: p } に包む。default はそのまま
+// Value への switch 文の case のラベルの union への switch 文での書き換え
+// case の値に当たる定数と型のそのままと var の { Value: p } への包み
+// default のそのまま
 //@ prints tama,cat,one,n 3,dog
 //# shared
 using System.Linq;

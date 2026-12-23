@@ -7,7 +7,7 @@ namespace TypeModeling.Domain;
 public static class Option
 {
     /// <summary>値を持たない case</summary>
-    /// <remarks>どの値の型の Option にも変換できる</remarks>
+    /// <remarks>どの値の型の Option への変換も可能な値</remarks>
     public static None None => default;
 
     /// <summary>値を持つ case の構築</summary>

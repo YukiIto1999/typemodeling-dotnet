@@ -5,13 +5,14 @@ using TypeModeling.Specification;
 
 namespace TypeModeling.Analysis.Tests;
 
-/// <summary>props の取り込みが届かない project を、solution の build で TYPMOD204 として失敗させること</summary>
-/// <remarks>旧 inventory が検出していた、analyzer の届かない project に当たる。実行時の test には戻さず build の失敗で塞ぐ</remarks>
+/// <summary>props の取り込みが届かない project の solution の build での TYPMOD204 の失敗</summary>
+/// <remarks>旧 inventory が検出していた analyzer の届かない project に当たる部分
+/// 実行時の test に戻さない build の失敗による封じ</remarks>
 [NotInParallel]
 [Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.SolutionCoverage))]
 public sealed class ReachTests
 {
-    /// <summary>SDK の props より前に ImportDirectoryBuildProps を false にして、取り込みを外した project</summary>
+    /// <summary>SDK の props より前に ImportDirectoryBuildProps を false にして取り込みを外した project</summary>
     private const string OptOutProject = """
         <Project>
           <PropertyGroup><ImportDirectoryBuildProps>false</ImportDirectoryBuildProps></PropertyGroup>
@@ -33,7 +34,7 @@ public sealed class ReachTests
         await Assert.That(result.Succeeded).IsTrue().Because(result.Describe());
     }
 
-    /// <summary>取り込みを外した project があれば、solution の build が TYPMOD204 でその project を挙げて失敗すること</summary>
+    /// <summary>取り込みを外した project があるときの solution の build のその project を挙げた TYPMOD204 の失敗</summary>
     [Test]
     public async Task A_project_that_opts_out_of_Directory_Build_props_fails_the_solution_build()
     {
@@ -60,7 +61,7 @@ public sealed class ReachTests
             .IsFalse();
     }
 
-    /// <summary>親を import しない入れ子の Directory.Build.props の下の project があれば、solution の build が TYPMOD204 で失敗すること</summary>
+    /// <summary>親を import しない入れ子の Directory.Build.props の下の project があるときの solution の build の TYPMOD204 の失敗</summary>
     [Test]
     public async Task A_nested_Directory_Build_props_that_does_not_chain_fails_the_solution_build()
     {
@@ -84,7 +85,7 @@ public sealed class ReachTests
             .IsTrue();
     }
 
-    /// <summary>global property で ImportDirectoryBuildProps を false にした build は、全ての project を届かないとして失敗すること</summary>
+    /// <summary>global property で ImportDirectoryBuildProps を false にした build の全ての project を届かないとする失敗</summary>
     [Test]
     public async Task The_global_property_ImportDirectoryBuildProps_false_fails_the_solution_build()
     {

@@ -1,4 +1,4 @@
-// 宣言を言語の union に移しても、case の値は union と union の Nullable へ暗黙に変換される
+// 宣言を言語の union に移しても case の値の union と union の Nullable への暗黙の変換
 //@ requires CSharp15
 //@ prints cat,dog
 //# shared

@@ -4,13 +4,13 @@ namespace TypeModeling.Corpus.Tests;
 
 /// <summary>仕様の形と移行の連鎖と差分の oracle を corpus が覆うことの照合</summary>
 /// <remarks>
-/// key は次の三つ。
-/// 形「corpus-coverage:{能力}/{形}」: corpus の検査を持つ能力の帯が提供する形と、提供できない帯が検出を確かめる試行の形で、どれかの case にその節があれば覆う。
-/// 移行の連鎖「corpus-coverage:{能力}/{出発点の形}&gt;{段の後の形}&gt;…」: 帯が提供する形と撤去した形を出発点に、実行時ごとの C# 15 の形までの移行の道で、
-/// 出発点の形の節を持ち、道のどの移行の除外も名指さない case があれば覆う。
-/// 差分の oracle「corpus-coverage:{能力}/{case}/oracle」: C# 15 と net11.0 で言語が形を提供する能力で、ライブラリが参照の意味と同じ意味で提供する形(ByLibrary)の節を持つ case ごとに、
-/// 言語の形の節を同じ case か、同じ能力の「{case}-on-language-{何か}」の case に持てば覆う。後者は shared の宣言を言語の形(union 宣言など)で書き直した対の case で、
-/// ライブラリの形にだけ出る診断を共通の期待に持つ case が使う。参照と違う意味の代わりの形(ByAlternative)の差は帯の差と理由が説明するので、対応を求めない
+/// key の次の三つ
+/// 形「corpus-coverage:{能力}/{形}」: corpus の検査を持つ能力の帯が提供する形と提供できない帯が検出を確かめる試行の形でのどれかの case にその節があるときの覆い
+/// 移行の連鎖「corpus-coverage:{能力}/{出発点の形}&gt;{段の後の形}&gt;…」: 帯が提供する形と撤去した形を出発点にした実行時ごとの C# 15 の形までの移行の道での出発点の形の節を持ち道のどの移行の除外も名指さない case があるときの覆い
+/// 差分の oracle「corpus-coverage:{能力}/{case}/oracle」: C# 15 と net11.0 で言語が形を提供する能力でのライブラリが参照の意味と同じ意味で提供する形(ByLibrary)の節を持つ case ごとの言語の形の節を同じ case か同じ能力の「{case}-on-language-{何か}」の case に持つときの覆い
+/// 後者: shared の宣言を言語の形(union 宣言など)で書き直した対の case でライブラリの形にだけ出る診断を共通の期待に持つ case が使う case
+/// 参照と違う意味の代わりの形(ByAlternative)の差への対応を求めない扱い
+/// 理由: 帯の差と理由による説明
 /// </remarks>
 internal static class CorpusCoverage
 {
@@ -19,7 +19,7 @@ internal static class CorpusCoverage
 
     /// <summary>case が仕様の形と移行の連鎖と差分の oracle を覆うかの結果</summary>
     /// <param name="cases">case</param>
-    /// <returns>評価した key と、覆わない key</returns>
+    /// <returns>評価した key と覆わない key</returns>
     public static CheckOutcome Outcome(IReadOnlyList<CorpusCase> cases)
     {
         var written = cases

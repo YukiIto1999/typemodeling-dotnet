@@ -5,12 +5,13 @@ using TypeModeling.Specification;
 
 namespace TypeModeling.Specification.Tests;
 
-/// <summary>参照の文書から節を取り出し、節の一覧のファイルに書いて読めることの確認</summary>
+/// <summary>参照の文書からの節の取り出しと節の一覧のファイルへの書き出しと読み取りの確認</summary>
 public sealed class OutlineTests
 {
     /// <summary>
-    /// Markdown の全ての段の見出しは GitHub と mdBook の anchor になり、fence の中と字下げした行は見出しにしない。
-    /// 参照の link は label の定義があるときだけ文にする
+    /// Markdown の全ての段の見出しの GitHub と mdBook の anchor 化
+    /// fence の中と字下げした行の見出しからの除外
+    /// 参照の link の label の定義があるときだけの文への変換
     /// </summary>
     /// <returns>確認の完了</returns>
     [Test]
@@ -57,7 +58,9 @@ public sealed class OutlineTests
             );
     }
 
-    /// <summary>Rust reference の rule は id="r-識別子" の anchor になり、表題は直後の見出しか段落の最初の文で、文の無い rule は識別子</summary>
+    /// <summary>Rust reference の rule の id="r-識別子" の anchor
+    /// 表題: 直後の見出しか段落の最初の文
+    /// 文の無い rule の表題: 識別子</summary>
     /// <returns>確認の完了</returns>
     [Test]
     public async Task Rust_reference_rules_become_anchors_with_their_first_sentence()
@@ -103,7 +106,7 @@ public sealed class OutlineTests
             );
     }
 
-    /// <summary>signature file の値は、それを宣言した module の名前で区別する</summary>
+    /// <summary>signature file の値のそれを宣言した module の名前での区別</summary>
     /// <returns>確認の完了</returns>
     [Test]
     public async Task FSharp_signature_values_are_qualified_by_their_module()
@@ -139,7 +142,7 @@ public sealed class OutlineTests
             );
     }
 
-    /// <summary>rustdoc の page から variant、固有の method、trait の実装を読み、auto trait の実装は読まない</summary>
+    /// <summary>rustdoc の page からの variant・固有の method・trait の実装の読み取りと auto trait の実装の読み飛ばし</summary>
     /// <returns>確認の完了</returns>
     [Test]
     public async Task RustDoc_items_carry_their_impl_and_stability()
@@ -173,7 +176,7 @@ public sealed class OutlineTests
             );
     }
 
-    /// <summary>書いた節の一覧を読むと、取得した場所、版、anchor が戻る</summary>
+    /// <summary>書いた節の一覧の読み取りで戻る取得した場所・版・anchor</summary>
     /// <returns>確認の完了</returns>
     [Test]
     public async Task A_formatted_section_list_reads_back()

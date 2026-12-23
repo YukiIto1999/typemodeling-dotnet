@@ -11,7 +11,7 @@ namespace TypeModeling.Tests;
 /// <summary>無人の型が reflection からも構築できないことの確認</summary>
 public sealed class NeverLaws
 {
-    /// <summary>非公開の constructor の呼び出しの、構築できない理由を付けた拒否</summary>
+    /// <summary>非公開の constructor の呼び出しの構築できない理由を付けた拒否</summary>
     /// <returns>構築の拒否の検証の完了</returns>
     [Test]
     [Verifies(typeof(UnitAndNeverCapabilities), nameof(UnitAndNeverCapabilities.Never))]
@@ -25,7 +25,8 @@ public sealed class NeverLaws
         await Assert.That(invocation.InnerException!.Message).IsEqualTo("Never は構築できない。");
     }
 
-    /// <summary>Absurd は Never の失敗の側を任意の型に合わせ、構築を経ない値で呼ぶと例外を投げる</summary>
+    /// <summary>Absurd による Never の失敗の側の任意の型への合わせ
+    /// 構築を経ない値で呼んだときの例外</summary>
     /// <returns>変換の検証の完了</returns>
     [Test]
     [Verifies(typeof(UnitAndNeverCapabilities), nameof(UnitAndNeverCapabilities.Absurd))]

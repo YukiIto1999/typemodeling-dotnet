@@ -6,7 +6,7 @@ using static TypeModeling.Analyzers.Tests.ValueObjectSources;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>値オブジェクトの構築のうち、Parse と他の型の new が許されることの確認</summary>
+/// <summary>値オブジェクトの構築のうち Parse と他の型の new が許されることの確認</summary>
 public sealed class ValueObjectCreateTests
 {
     /// <summary>Parse の呼び出しと他の型の new を許す確認</summary>
@@ -37,7 +37,7 @@ public sealed class ValueObjectCreateTests
         await AssertCompiles(analysis);
     }
 
-    /// <summary>別の generator が通常の出力で足した、構築も書込も足さない member を許す確認</summary>
+    /// <summary>別の generator が通常の出力で足した構築も書込も足さない member を許す確認</summary>
     [Test]
     public async Task Members_that_another_generator_adds_without_a_path_are_not_rejected()
     {

@@ -1,4 +1,4 @@
-// 派生の型引数の制約は網羅に数える派生を絞らない
+// 網羅に数える派生を絞らない派生の型引数の制約
 //@ requires CSharp8
 //@ expect CS8509 #constrained
 //@ prints one,one

@@ -3,10 +3,16 @@ namespace TypeModeling.Corpus.Tests;
 /// <summary>移行の連鎖のセルの判定</summary>
 internal static class MigrationEvaluation
 {
-    /// <summary>節の source に段ごとの code fix をその段の版で適用して次の段へ渡し、最後の段の版で compile した結果を最後の形の期待と比べる</summary>
-    /// <param name="cell">移行の連鎖のセル。節は出発点の節</param>
+    /// <summary>節の source への段ごとの code fix のその段の版での適用と次の段への受け渡しと最後の段の版で compile した結果の最後の形の期待との比較</summary>
+    /// <param name="cell">
+    /// 移行の連鎖のセル
+    /// 節の出発点の節
+    /// </param>
     /// <param name="chain">移行の段と最後の形の期待</param>
-    /// <returns>失敗の説明。合格なら null</returns>
+    /// <returns>
+    /// 失敗の説明
+    /// 合格のときの null
+    /// </returns>
     public static async Task<string?> Failure(Cell cell, CellExpectation.Chain chain)
     {
         var (references, missing) = CorpusHost.References(cell.Runtime);

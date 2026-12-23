@@ -1,4 +1,5 @@
-// Value に当てた pattern は、union への照合で case の値に当たるものはそのまま、他は { Value: p } に包んで同じ値に当たる
+// Value に当てた pattern の union への照合での書き換え
+// case の値に当たるもののそのままと他の { Value: p } に包んだ同じ値への当たり
 //@ requires CSharp9
 //@ prints tama,long Kuro,cat,big,small 2,other 5,rest Dog
 //# shared

@@ -1,4 +1,6 @@
-// 値オブジェクトは基底値の JSON で書き、読むときは Parse を通す。Parse が拒む値と struct への null は JsonException になり、class への null は null になる
+// 値オブジェクトの基底値の JSON での書き出しと Parse を通す読み込み
+// Parse が拒む値と struct への null の JsonException
+// class への null の null
 //@ prints 42;[1,2];42;JsonException;JsonException;True
 //# shared
 using System;

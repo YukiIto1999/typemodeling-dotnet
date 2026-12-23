@@ -8,12 +8,12 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 
 namespace TypeModeling.CodeFixes.Derivation;
 
-/// <summary>[Equatable] の class の宣言を位置引数の sealed record にする書き換えの、書き換える前の構文木から決めた部分</summary>
-/// <param name="Removed">消す property とコンストラクタの、member の並びの位置</param>
-/// <param name="Equatable">外す [Equatable] の、属性の並びの位置と並びの中の位置</param>
+/// <summary>[Equatable] の class の宣言を位置引数の sealed record にする書き換えのうち書き換える前の構文木から決めた部分</summary>
+/// <param name="Removed">消す property とコンストラクタの member の並びの位置</param>
+/// <param name="Equatable">外す [Equatable] の属性の並びの位置と並びの中の位置</param>
 /// <param name="KeepPartial">[Comparable] の生成のために partial を残すなら true</param>
 /// <param name="Parameters">位置引数の並び</param>
-/// <param name="Documentation">型の文書化の comment に足す、位置引数の名前と説明</param>
+/// <param name="Documentation">型の文書化の comment に足す位置引数の名前と説明</param>
 internal sealed record EquatableRecordParts(
     ImmutableArray<int> Removed,
     ImmutableArray<(int List, int Attribute)> Equatable,
@@ -21,9 +21,10 @@ internal sealed record EquatableRecordParts(
     ParameterListSyntax Parameters,
     ImmutableArray<(string Name, string Text)> Documentation)
 {
-    /// <summary>class の宣言と同じ属性、修飾子、他の member の record の宣言</summary>
-    /// <param name="declaration">member の中の利用を書き換えた class の宣言。member の数と順は書き換える前と同じ</param>
-    /// <returns>[Equatable]、property、コンストラクタを除き、位置引数を持つ record の宣言</returns>
+    /// <summary>class の宣言と同じ属性・修飾子・他の member の record の宣言</summary>
+    /// <param name="declaration">member の中の利用を書き換えた class の宣言
+    /// member の数と順は書き換える前と同じ</param>
+    /// <returns>[Equatable] と property とコンストラクタを除いて位置引数を持つ record の宣言</returns>
     internal RecordDeclarationSyntax Record(ClassDeclarationSyntax declaration)
     {
         var endOfLine = MigrationSyntax.EndOfLine(declaration);
@@ -63,7 +64,7 @@ internal sealed record EquatableRecordParts(
     /// <summary>型の文書化の comment への位置引数の説明の追加</summary>
     /// <param name="leading">型の宣言の前の trivia</param>
     /// <param name="endOfLine">改行</param>
-    /// <returns>文書化の comment の後か、comment が無ければ宣言の直前に param の要素を足した trivia</returns>
+    /// <returns>文書化の comment の後か comment が無いときの宣言の直前に param の要素を足した trivia</returns>
     private SyntaxTriviaList Documented(SyntaxTriviaList leading, string endOfLine)
     {
         if (Documentation.IsEmpty)

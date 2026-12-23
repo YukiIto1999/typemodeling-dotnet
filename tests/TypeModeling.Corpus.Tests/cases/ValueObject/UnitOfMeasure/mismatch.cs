@@ -1,4 +1,5 @@
-// 単位の違う値の演算は型が合わず compile できない。数でない基底値の型と [ValueObject] の無い型の [Quantity] は演算子を生まないので拒む
+// 単位の違う値の演算の型が合わず compile できない形
+// 数でない基底値の型と [ValueObject] の無い型の [Quantity] の拒否(演算子を生まない宣言)
 //@ expect CS0019 #mixed
 //@ expect TYPMOD056 #text
 //@ expect TYPMOD056 #plain

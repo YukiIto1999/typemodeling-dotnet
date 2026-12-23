@@ -20,7 +20,7 @@ internal sealed class NestedUnionExpansion(
     SemanticModel model,
     CancellationToken cancellationToken)
 {
-    /// <summary>層の arm を展開し、他の arm の pattern を移した switch 式</summary>
+    /// <summary>層の arm を展開して他の arm の pattern を移した switch 式</summary>
     /// <param name="switchExpression">元の tree の外側の switch 式</param>
     /// <returns>arm を書き換えた switch 式</returns>
     internal SwitchExpressionSyntax Arms(SwitchExpressionSyntax switchExpression)
@@ -39,9 +39,10 @@ internal sealed class NestedUnionExpansion(
         return switchExpression.WithArms(SyntaxFactory.SeparatedList<SwitchExpressionArmSyntax>(arms));
     }
 
-    /// <summary>層の arm の、内側の arm ごとの arm の追加</summary>
+    /// <summary>層の arm の内側の arm ごとの arm の追加</summary>
     /// <param name="arm">元の tree の層の arm</param>
-    /// <param name="separator">層の arm の後ろの comma。無ければ既定値</param>
+    /// <param name="separator">層の arm の後ろの comma
+    /// 無いときの既定値</param>
     /// <param name="layer">arm の層</param>
     /// <param name="arms">外側の arm と comma の並び</param>
     private void ExpandArm(SwitchExpressionArmSyntax arm, SyntaxToken separator, LayeredUnionMatch layer, List<SyntaxNodeOrToken> arms)
@@ -68,14 +69,16 @@ internal sealed class NestedUnionExpansion(
     /// <summary>arm の後ろの comma</summary>
     /// <param name="arms">arm の並び</param>
     /// <param name="index">arm の位置</param>
-    /// <returns>comma。無ければ既定値</returns>
+    /// <returns>comma
+    /// 無いときの既定値</returns>
     private static SyntaxToken Separator(SeparatedSyntaxList<SwitchExpressionArmSyntax> arms, int index) =>
         index < arms.SeparatorCount ? arms.GetSeparator(index) : default;
 
     /// <summary>展開した最後の arm の後ろの comma</summary>
     /// <param name="separator">層の arm の後ろの comma</param>
     /// <param name="innerSeparator">内側の最後の arm の後ろの comma</param>
-    /// <returns>外側の comma に内側の comma の後ろの trivia を付けたもの。片方だけならそれ</returns>
+    /// <returns>外側の comma に内側の comma の後ろの trivia を付けたもの
+    /// 片方だけのときのその comma</returns>
     private static SyntaxToken Closing(SyntaxToken separator, SyntaxToken innerSeparator)
     {
         if (separator.IsKind(SyntaxKind.None))
@@ -87,7 +90,8 @@ internal sealed class NestedUnionExpansion(
     /// <summary>arm と後ろの comma の追加</summary>
     /// <param name="arms">arm と comma の並び</param>
     /// <param name="arm">arm</param>
-    /// <param name="separator">comma。無ければ既定値</param>
+    /// <param name="separator">comma
+    /// 無いときの既定値</param>
     private static void Add(List<SyntaxNodeOrToken> arms, SwitchExpressionArmSyntax arm, SyntaxToken separator)
     {
         arms.Add(arm);
@@ -95,7 +99,7 @@ internal sealed class NestedUnionExpansion(
             arms.Add(separator);
     }
 
-    /// <summary>層の節を展開し、他の節のラベルを移した switch 文</summary>
+    /// <summary>層の節を展開して他の節のラベルを移した switch 文</summary>
     /// <param name="switchStatement">元の tree の外側の switch 文</param>
     /// <returns>節を書き換えた switch 文</returns>
     internal SwitchStatementSyntax Sections(SwitchStatementSyntax switchStatement) =>
@@ -104,10 +108,11 @@ internal sealed class NestedUnionExpansion(
                 ? ExpandSection(section, layer)
                 : [section.WithLabels(SyntaxFactory.List(section.Labels.Select(outer.Rewrite)))])));
 
-    /// <summary>層の節の、内側の節ごとの節</summary>
+    /// <summary>層の節の内側の節ごとの節</summary>
     /// <param name="section">元の tree の層の節</param>
     /// <param name="layer">節の層</param>
-    /// <returns>内側の節の文を持つ節。内側の default の節は最後</returns>
+    /// <returns>内側の節の文を持つ節
+    /// 内側の default の節は最後</returns>
     private List<SwitchSectionSyntax> ExpandSection(SwitchSectionSyntax section, LayeredUnionMatch layer)
     {
         var inner = (SwitchStatementSyntax)layer.Inner;
@@ -133,7 +138,8 @@ internal sealed class NestedUnionExpansion(
     /// <param name="layer">ラベルの層</param>
     /// <param name="migration">内側の union の pattern の移し方</param>
     /// <param name="used">節が外側の case の変数を使うなら true</param>
-    /// <returns><c>case T { M: P } [d]:</c>。default は <c>case T [d]:</c></returns>
+    /// <returns><c>case T { M: P } [d]:</c>
+    /// default での <c>case T [d]:</c></returns>
     private CasePatternSwitchLabelSyntax Label(SwitchLabelSyntax label, LayeredUnionMatch layer, UnionPatternMigration migration, bool used)
     {
         var pattern = label switch
@@ -160,17 +166,18 @@ internal sealed class NestedUnionExpansion(
     /// <summary>外側の union の値に当たる pattern</summary>
     /// <param name="layer">層</param>
     /// <param name="pattern">外側の case 型を確かめる pattern</param>
-    /// <returns>case 型が union の case と互換ならそのもの、他は <c>{ Value: P }</c></returns>
+    /// <returns>case 型が union の case と互換のときのそのものか他の <c>{ Value: P }</c></returns>
     private PatternSyntax Outer(LayeredUnionMatch layer, PatternSyntax pattern) =>
         outer.Compatible(layer.Pattern.Type) ? pattern : UnionPatternSyntax.Wrap(pattern);
 
     /// <summary>外側の case 型が member を一つの位置で取り出すかの判定</summary>
     /// <param name="layer">層</param>
     /// <returns>
-    /// case 型の引数一つの Deconstruct が一つだけで、その out の引数が member と同じ名前と型で、
-    /// Deconstruct が record の合成したものか、本体が member を out の引数に代入するだけなら true
+    /// true の条件: case 型の引数一つの Deconstruct が一つだけでその out の引数が member と同じ名前と型
+    /// かつ Deconstruct が record の合成したものか本体が member を out の引数に代入するだけのとき
     /// </returns>
-    /// <remarks>他の本体の Deconstruct は member と違う値を返しうるので、位置の pattern にすると照合する値が変わる</remarks>
+    /// <remarks>他の本体の Deconstruct は member と違う値を返しうる形
+    /// 位置の pattern にしたときの照合する値の変化</remarks>
     private bool Positional(LayeredUnionMatch layer)
     {
         var candidates = (model.GetTypeInfo(layer.Pattern.Type, cancellationToken).Type?.GetMembers("Deconstruct") ?? [])
@@ -213,8 +220,9 @@ internal sealed class NestedUnionExpansion(
 
     /// <summary>外側の switch に移す内側の節の文</summary>
     /// <param name="statements">字下げを直した内側の節の文</param>
-    /// <returns>節の局所変数か局所関数を宣言すれば block に包んだ文、他はそのもの</returns>
-    /// <remarks>switch の節の局所は switch の全ての節に見える。外側の他の節と名前がぶつからないよう包む</remarks>
+    /// <returns>節の局所変数か局所関数を宣言するときの block に包んだ文か他のそのもの</returns>
+    /// <remarks>switch の節の局所は switch の全ての節に見える範囲
+    /// 外側の他の節との名前の衝突を避ける包み</remarks>
     private static SyntaxList<StatementSyntax> Statements(SyntaxList<StatementSyntax> statements) =>
         statements.Any(statement => statement is LocalDeclarationStatementSyntax or LocalFunctionStatementSyntax)
             ? SyntaxFactory.SingletonList<StatementSyntax>(SyntaxFactory.Block(statements).WithAdditionalAnnotations(Formatter.Annotation))

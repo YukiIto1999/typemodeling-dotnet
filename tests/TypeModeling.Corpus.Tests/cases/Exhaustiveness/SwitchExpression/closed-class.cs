@@ -1,4 +1,4 @@
-// 閉じた class の全ての派生を扱う switch 式は網羅で、CS8509 を TYPMOD101 が抑止する
+// 閉じた class の全ての派生を扱う switch 式の網羅と CS8509 の TYPMOD101 による抑止
 //@ prints circle 2,square 3
 //# shared
 using System;

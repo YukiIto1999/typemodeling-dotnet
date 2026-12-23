@@ -1,4 +1,4 @@
-// Some と None の値は Option へ暗黙に変換できる
+// Some と None の値の Option への暗黙の変換
 //@ prints True;True;False
 //# shared
 using TypeModeling.Domain;

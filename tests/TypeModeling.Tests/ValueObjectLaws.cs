@@ -66,7 +66,7 @@ public sealed class ValueObjectLaws
             )
         );
 
-    /// <summary>零または負の整数による数量の構築失敗</summary>
+    /// <summary>零か負の整数による数量の構築失敗</summary>
     [Test]
     public void A_sample_quantity_fails_with_the_rejected_non_positive_int() =>
         ValueObjectGenerators.InvalidQuantity.Sample(raw =>

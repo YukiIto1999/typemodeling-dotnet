@@ -1,4 +1,5 @@
-// readonly でない record struct の位置引数は set を持つ property になるので、union の case 型では警告し、readonly record struct は通る
+// readonly でない record struct の位置引数の set を持つ property への union の case 型での警告
+// readonly record struct の通過
 //@ requires CSharp10
 //@ expect TYPMOD030 #mutable-positional
 //# shared

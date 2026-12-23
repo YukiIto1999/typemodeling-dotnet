@@ -1,4 +1,5 @@
-// union の Value の switch 文が default 節も無く case を残すと TYPMOD033 が報告し、C# 15 の union への switch 文でも同じ
+// union の Value の switch 文が default 節も無く case を残すときの TYPMOD033 の報告
+// C# 15 の union への switch 文でも同じ報告
 //@ expect TYPMOD033 #switch
 //# shared
 using System.Runtime.CompilerServices;

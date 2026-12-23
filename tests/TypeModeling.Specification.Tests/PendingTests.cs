@@ -17,7 +17,7 @@ public sealed class PendingTests
         new PendingItem("b:other", "S4", "別の検査"),
     }.ToDictionary(item => item.Key);
 
-    /// <summary>台帳の key と型に当たる key が全て失敗し、台帳に無い key が通るなら、食い違いは無い</summary>
+    /// <summary>台帳の key と型に当たる key が全て失敗し台帳に無い key が通るときの食い違いの無さ</summary>
     /// <returns>確認の完了</returns>
     [Test]
     public async Task Failures_listed_in_the_ledger_and_other_passes_agree() =>
@@ -35,8 +35,8 @@ public sealed class PendingTests
             .IsEmpty();
 
     /// <summary>
-    /// 台帳に無い失敗、台帳にあるのに通った key、型に当たるのに通った key、台帳にあるのに評価しなかった key を全て報告し、
-    /// 他の受け持ちの key は見ない
+    /// 台帳に無い失敗・台帳にあるのに通った key・型に当たるのに通った key・台帳にあるのに評価しなかった key の全ての報告
+    /// 他の受け持ちの key の対象外
     /// </summary>
     /// <returns>確認の完了</returns>
     [Test]
@@ -51,7 +51,7 @@ public sealed class PendingTests
         await Assert.That(mismatches.Select(mismatch => mismatch.Split(": ")[0])).IsEquivalentTo(["a:cell/y@ns2.0", "a:gone", "a:new", "a:passing"]);
     }
 
-    /// <summary>型の * は空を含む任意の文字列に当たり、型の他の部分は文字どおりに当たる</summary>
+    /// <summary>型の * の空を含む任意の文字列への当たりと型の他の部分の文字どおりの当たり</summary>
     /// <param name="pattern">台帳の型</param>
     /// <param name="key">検査の key</param>
     /// <param name="expected">当たるか</param>
@@ -66,7 +66,7 @@ public sealed class PendingTests
     public async Task Patterns_match_any_text_at_stars_only(string pattern, string key, bool expected) =>
         await Assert.That(Pending.Matches(pattern, key)).IsEqualTo(expected);
 
-    /// <summary>* より前が受け持ちの先頭の前の部分である型は、その全ての受け持ちで当たる key の失敗を求める</summary>
+    /// <summary>* より前が受け持ちの先頭の前の部分である型でのその全ての受け持ちで当たる key の失敗の要求</summary>
     /// <returns>確認の完了</returns>
     [Test]
     public async Task A_pattern_shared_by_several_scopes_is_reconciled_in_each_scope()

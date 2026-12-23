@@ -5,13 +5,14 @@ using TypeModeling.Specification;
 
 namespace TypeModeling.Analysis.Tests;
 
-/// <summary>source の #pragma と SuppressMessage で TypeModeling の診断を弱めても、build が TYPMOD022 で失敗すること</summary>
-/// <remarks>旧 AnalyzerAttachmentPragmaTests の性質に当たる。SuppressMessage は旧 test に無い</remarks>
+/// <summary>source の #pragma と SuppressMessage で TypeModeling の診断を弱めたときの build の TYPMOD022 の失敗</summary>
+/// <remarks>旧 AnalyzerAttachmentPragmaTests の性質に当たる部分
+/// SuppressMessage は旧 test に無い分</remarks>
 [NotInParallel]
 [Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.UnweakenedDiagnostics))]
 public sealed class SuppressionAttemptTests
 {
-    /// <summary>TypeModeling の診断を無効にする #pragma warning disable が、restore の有無によらず build を TYPMOD022 で失敗させること</summary>
+    /// <summary>TypeModeling の診断を無効にする #pragma warning disable による restore の有無によらない build の TYPMOD022 の失敗</summary>
     /// <param name="directive">source の末尾に足す directive</param>
     [Test]
     [Arguments("#pragma warning disable TYPMOD002")]
@@ -35,7 +36,7 @@ public sealed class SuppressionAttemptTests
         await Assert.That(result.Reports("TYPMOD022")).IsTrue().Because(result.Describe());
     }
 
-    /// <summary>#pragma の wildcard は compiler が解釈しないので、違反の診断が error のまま失敗すること</summary>
+    /// <summary>#pragma の wildcard を compiler が解釈しないことによる違反の診断が error のままの失敗</summary>
     [Test]
     public async Task A_pragma_wildcard_does_not_hide_a_violation()
     {
@@ -47,7 +48,7 @@ public sealed class SuppressionAttemptTests
         await Assert.That(result.Reports("TYPMOD003")).IsTrue().Because(result.Describe());
     }
 
-    /// <summary>コメントと無効な記述、TypeModeling 以外の診断の #pragma は許し、build が成功すること</summary>
+    /// <summary>コメントと無効な記述と TypeModeling 以外の診断の #pragma の許容と build の成功</summary>
     [Test]
     public async Task Inactive_lookalikes_and_other_pragmas_are_accepted()
     {
@@ -73,8 +74,8 @@ public sealed class SuppressionAttemptTests
         await Assert.That(result.Succeeded).IsTrue().Because(result.Describe());
     }
 
-    /// <summary>assembly に付けても member に付けても、TypeModeling の診断の SuppressMessage が build を TYPMOD022 で失敗させること</summary>
-    /// <param name="attribute">source の先頭に置く属性と、それを付ける宣言</param>
+    /// <summary>assembly か member に付けた TypeModeling の診断の SuppressMessage による build の TYPMOD022 の失敗</summary>
+    /// <param name="attribute">source の先頭に置く属性とそれを付ける宣言</param>
     [Test]
     [Arguments(
         "[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage(\"TypeModeling\", \"TYPMOD003\")]"

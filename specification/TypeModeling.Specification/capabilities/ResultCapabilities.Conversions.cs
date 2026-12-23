@@ -2,7 +2,7 @@ namespace TypeModeling.Specification;
 
 public static partial class ResultCapabilities
 {
-    /// <summary>成功の値を 0 個か 1 個の列として扱う</summary>
+    /// <summary>成功の値の 0 個か 1 個の列としての扱い</summary>
     public static readonly Capability ToEnumerable = new("Result.ToEnumerable")
     {
         Group = Group.Result,

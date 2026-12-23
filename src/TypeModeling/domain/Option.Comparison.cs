@@ -1,9 +1,9 @@
 namespace TypeModeling.Domain;
 
-/// <summary>Option の等価、順序、文字列表現</summary>
+/// <summary>Option の等価・順序・文字列表現</summary>
 public readonly partial struct Option<T>
 {
-    /// <summary>ともに None か、ともに Some で値が等しいかの判定</summary>
+    /// <summary>ともに None かともに Some で値が等しいかの判定</summary>
     /// <param name="other">比較する相手</param>
     /// <returns>同じ case で値が等しければ true</returns>
     public bool Equals(Option<T> other) =>
@@ -15,16 +15,29 @@ public readonly partial struct Option<T>
     public override bool Equals(object? obj) => obj is Option<T> other && Equals(other);
 
     /// <summary>case と値のハッシュ値</summary>
-    /// <returns>None なら 0、Some なら値から求めたハッシュ値</returns>
+    /// <returns>
+    /// None なら 0
+    /// Some なら値から求めたハッシュ値
+    /// </returns>
     public override int GetHashCode() => _isSome ? HashCode.Combine(_isSome, _value) : 0;
 
     /// <summary>持つ case の文字列表現</summary>
-    /// <returns>Some なら case と値、None なら case の名前</returns>
+    /// <returns>
+    /// Some なら case と値
+    /// None なら case の名前
+    /// </returns>
     public override string ToString() => _isSome ? new Some<T>(_value).ToString() : default(None).ToString();
 
-    /// <summary>None を Some より前に置き、Some どうしは値の順序で比べる比較</summary>
+    /// <summary>
+    /// None を Some より前に置く比較
+    /// Some どうしは値の順序
+    /// </summary>
     /// <param name="other">比較する相手</param>
-    /// <returns>この Option が前なら負、同じなら 0、後なら正</returns>
+    /// <returns>
+    /// この Option が前なら負
+    /// 同じなら 0
+    /// 後なら正
+    /// </returns>
     /// <exception cref="ArgumentException">比較できない値どうしの比較</exception>
     public int CompareTo(Option<T> other)
     {
@@ -35,9 +48,16 @@ public readonly partial struct Option<T>
     }
 
     /// <summary>Option 以外と混ざる並びのための比較</summary>
-    /// <param name="obj">比較する相手。null はどの Option よりも前</param>
-    /// <returns>この Option が前なら負、同じなら 0、後なら正</returns>
-    /// <exception cref="ArgumentException">Option 以外との比較か、比較できない値どうしの比較</exception>
+    /// <param name="obj">
+    /// 比較する相手
+    /// null はどの Option よりも前
+    /// </param>
+    /// <returns>
+    /// この Option が前なら負
+    /// 同じなら 0
+    /// 後なら正
+    /// </returns>
+    /// <exception cref="ArgumentException">Option 以外との比較か比較できない値どうしの比較</exception>
     public int CompareTo(object? obj) => obj switch
     {
         null => 1,

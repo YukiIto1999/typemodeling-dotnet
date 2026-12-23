@@ -1,4 +1,6 @@
-// 層の節は内側の節ごとの一つの入れ子の pattern の節になり、内側の default は層の最後、外側の変数を使う節だけが変数を束縛し、節の局所変数は block に入る
+// 層の節の内側の節ごとの一つの入れ子の pattern の節への書き換え
+// 層の最後の内側の default と外側の変数を使う節だけの変数の束縛
+// block に入る節の局所変数
 //@ prints cat Tama by Bob,dog of Ann,other of Bob,fostered cat,fostered dog,error
 //# shared
 using System.Linq;

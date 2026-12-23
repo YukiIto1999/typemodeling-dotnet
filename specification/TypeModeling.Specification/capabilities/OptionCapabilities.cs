@@ -2,8 +2,9 @@ namespace TypeModeling.Specification;
 
 /// <summary>Option と組み合わせ子の能力</summary>
 /// <remarks>
-/// Option は case 型 Some と None を持つ struct の union で、Result と同じ形と名前の約束を持つ。
-/// struct なので F# の option と voption の両方に当たり、既定値は None である
+/// Option: case 型 Some と None を持つ struct の union で Result と同じ形と名前の約束を持つ型
+/// struct のための F# の option と voption の両方への当たり
+/// 既定値: None
 /// </remarks>
 public static partial class OptionCapabilities
 {

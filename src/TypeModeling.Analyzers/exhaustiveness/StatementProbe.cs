@@ -9,22 +9,24 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace TypeModeling.Analyzers.Exhaustiveness;
 
-/// <summary>switch 文の case のラベルを arm に写した switch 式を、同じ位置で compiler に判定させる試験</summary>
+/// <summary>switch 文の case のラベルを arm に写した switch 式の同じ位置での compiler の判定の試験</summary>
 /// <remarks>
-/// C# は switch 文の網羅を判定しないので、ラベルを arm にした switch 式を文の直前に置き、switch 式と同じ網羅と到達の判定を得る。
-/// default のラベルは arm にしない。元の文は残すので、入れ子の switch 文も一度の compile で判定する
+/// ラベルを arm にした switch 式の文の直前への配置による switch 式と同じ網羅と到達の判定
+/// 理由: C# の switch 文の網羅の判定の欠如
+/// default のラベルの arm からの除外
+/// 元の文の保持による入れ子の switch 文の一度の compile での判定
 /// </remarks>
 public static class StatementProbe
 {
     /// <summary>試験用の switch 式を探す annotation の種類</summary>
     private const string ProbeAnnotationKind = "TypeModeling.StatementProbe";
 
-    /// <summary>tree の switch 文ごとに、ラベルを写して arm を足した switch 式での診断</summary>
+    /// <summary>tree の switch 文ごとのラベルを写して arm を足した switch 式での診断</summary>
     /// <param name="compilation">試験の tree に差し替える元の compilation</param>
     /// <param name="tree">switch 文を含む tree</param>
-    /// <param name="plans">switch 文ごとに足す pattern と、null にだけ当たるものへ書き換える部分 pattern</param>
+    /// <param name="plans">switch 文ごとに足す pattern と null にだけ当たるものへ書き換える部分 pattern</param>
     /// <param name="cancellationToken">解析の cancellation token</param>
-    /// <returns>元の switch 文ごとの、試験の switch 式とその範囲の診断</returns>
+    /// <returns>元の switch 文ごとの試験の switch 式とその範囲の診断</returns>
     public static ImmutableDictionary<SwitchStatementSyntax, ProbeOutcome> Run(
         ProbeCompilation compilation,
         SyntaxTree tree,
@@ -68,13 +70,15 @@ public static class StatementProbe
 
     /// <summary>arm に写すラベル</summary>
     /// <param name="statement">switch 文</param>
-    /// <returns>default を除いた case のラベル。文の中の順に並べ、試験の switch 式の足した arm の後の arm と同じ順になる</returns>
+    /// <returns>default を除いた case のラベル
+    /// 文の中の順の並び
+    /// 試験の switch 式の足した arm の後の arm と同じ順</returns>
     public static IEnumerable<SwitchLabelSyntax> Labels(SwitchStatementSyntax statement) =>
         statement.Sections.SelectMany(section => section.Labels).Where(label => label is not DefaultSwitchLabelSyntax);
 
     /// <summary>ラベルが値に当てる構文</summary>
     /// <param name="label">default でない case のラベル</param>
-    /// <returns>pattern のラベルなら pattern、定数のラベルなら定数の式</returns>
+    /// <returns>pattern のラベルなら pattern・定数のラベルなら定数の式</returns>
     internal static SyntaxNode Matcher(SwitchLabelSyntax label) =>
         label switch
         {
@@ -83,7 +87,7 @@ public static class StatementProbe
             _ => throw new ArgumentException("default のラベルは値に当てる構文を持たない", nameof(label)),
         };
 
-    /// <summary>ラベルを写した arm を、足す pattern の arm で挟んで並べた switch 式</summary>
+    /// <summary>ラベルを写した arm を足す pattern の arm で挟んで並べた switch 式</summary>
     /// <param name="statement">switch 文</param>
     /// <param name="plan">足す pattern</param>
     /// <returns>全ての arm が 0 を返す switch 式</returns>
@@ -101,7 +105,7 @@ public static class StatementProbe
 
     /// <summary>ラベルを写した arm</summary>
     /// <param name="label">default でない case のラベル</param>
-    /// <returns>ラベルの pattern と when 節を持ち、0 を返す arm</returns>
+    /// <returns>ラベルの pattern と when 節を持ち 0 を返す arm</returns>
     private static SwitchExpressionArmSyntax Arm(SwitchLabelSyntax label)
     {
         var zero = SyntaxFactory.LiteralExpression(SyntaxKind.NumericLiteralExpression, SyntaxFactory.Literal(0));

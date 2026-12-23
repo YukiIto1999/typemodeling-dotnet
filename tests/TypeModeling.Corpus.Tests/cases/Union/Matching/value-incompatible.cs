@@ -1,6 +1,7 @@
-// どの case 型とも互換でない型を確かめる pattern は、C# 15 の union への照合では { Value: p } に包んでも誤りなので、Value への照合のまま残る
+// どの case 型とも互換でない型を確かめる pattern の Value への照合のままの残り
+// 理由: C# 15 の union への照合では { Value: p } に包んでも誤りの pattern
 //@ prints other,other
-//@ no-migration IncompatibleTypePattern 互換でない型の pattern を持つ照合は Value への照合のまま、前の形と後の形が同じ
+//@ no-migration IncompatibleTypePattern 互換でない型の pattern を持つ照合は Value への照合のまま前の形と後の形が同じ
 //# shared
 using System.Linq;
 using System.Runtime.CompilerServices;

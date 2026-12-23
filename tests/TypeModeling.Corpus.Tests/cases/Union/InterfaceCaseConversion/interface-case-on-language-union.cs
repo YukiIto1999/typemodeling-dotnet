@@ -1,4 +1,4 @@
-// 言語の union でも、interface 型の case の値は C# 15 の union 変換で union になる
+// 言語の union でも interface 型の case の値の C# 15 の union 変換での union
 //@ requires CSharp15
 //@ prints animal,rock
 //# shared

@@ -12,7 +12,7 @@ using SpecifiedFixes = TypeModeling.Specification.CodeFixes;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>TYPMOD028 の code fix が、null を扱わない Value の switch 式の最後に null の arm を足すこと</summary>
+/// <summary>TYPMOD028 の code fix による null を扱わない Value の switch 式の最後への null の arm の追加</summary>
 public sealed class AddNullArmFixTests
 {
     private const string Declarations = """
@@ -39,7 +39,7 @@ public sealed class AddNullArmFixTests
         [new AddNullArmFix()]
     );
 
-    /// <summary>arm の後ろの comma の有無と行の分け方を保って、最後に null の arm を足す</summary>
+    /// <summary>arm の後ろの comma の有無と行の分け方を保つ最後への null の arm の追加</summary>
     /// <param name="arms">元の arm</param>
     /// <param name="fixedArms">null の arm を足した arm</param>
     /// <returns>照合の完了</returns>

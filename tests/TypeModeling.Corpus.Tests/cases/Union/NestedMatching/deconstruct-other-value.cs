@@ -1,4 +1,4 @@
-// 外側の case 型の Deconstruct が member と違う値を返すなら、層は位置の pattern でなく member の property pattern になり、同じ値に当たる
+// 外側の case 型の Deconstruct が member と違う値を返すときの層の位置の pattern でなく member の property pattern への書き換えと同じ値への当たり
 //@ requires CSharp8
 //@ prints cat,dog,error
 //# shared

@@ -7,10 +7,11 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Diagnostics.Migration;
 
-/// <summary>撤去した、[ValueObject&lt;T&gt;] を付けた record の値オブジェクトの形の報告</summary>
+/// <summary>撤去した [ValueObject&lt;T&gt;] を付けた record の値オブジェクトの形の報告</summary>
 /// <remarks>
-/// 同じ意味の [ValueObject] の sealed partial class は C# 7.3 から書け、Parse が自身の型を返し、generator が等価と JSON の変換を足す。
-/// 0.6.0 で形の生成を撤去し、残った宣言を error にして code fix で移す
+/// C# 7.3 から書ける同じ意味の [ValueObject] の sealed partial class
+/// 自身の型を返す Parse と generator が足す等価と JSON の変換
+/// 0.6.0 での形の生成の撤去と残った宣言の error と code fix による移行
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ValueObjectRecordFormAnalyzer : DiagnosticAnalyzer
@@ -40,7 +41,7 @@ public sealed class ValueObjectRecordFormAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    /// <summary>[ValueObject&lt;T&gt;] を付けた record の、属性を付けた宣言の型名への報告</summary>
+    /// <summary>[ValueObject&lt;T&gt;] を付けた record の属性を付けた宣言の型名への報告</summary>
     /// <param name="context">symbol 解析 context</param>
     /// <param name="recordForm">旧形の ValueObject 属性の定義</param>
     private static void Analyze(SymbolAnalysisContext context, INamedTypeSymbol recordForm)

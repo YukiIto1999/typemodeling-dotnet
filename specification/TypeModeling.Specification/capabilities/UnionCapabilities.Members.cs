@@ -2,7 +2,7 @@ using static TypeModeling.Specification.LanguageVersion;
 
 namespace TypeModeling.Specification;
 
-/// <summary>union の型の member と、union を認識する型の能力</summary>
+/// <summary>union の型の member と union を認識する型の能力</summary>
 public static partial class UnionCapabilities
 {
     /// <summary>利用者が member を書く union の型</summary>
@@ -73,7 +73,7 @@ public static partial class UnionCapabilities
         Verifications = [Verification.Corpus],
     };
 
-    /// <summary>非 boxing の access(HasValue、TryGetValue)</summary>
+    /// <summary>非 boxing の access(HasValue・TryGetValue)</summary>
     public static readonly Capability NonBoxingAccess = new("Union.NonBoxingAccess")
     {
         Group = Group.Union,
@@ -121,9 +121,9 @@ public static partial class UnionCapabilities
         Verifications = [Verification.Corpus, Verification.RuntimeLaws],
     };
 
-    /// <summary>既定の実装の無い実行時(netstandard2.0)の C# 8〜14 で member provider を書けない、版ごとの帯</summary>
+    /// <summary>既定の実装の無い実行時(netstandard2.0)の C# 8〜14 で member provider を書けない版ごとの帯</summary>
     /// <returns>版ごとの帯</returns>
-    /// <remarks>Roslyn 4.14 と 5.0 は CS8701 を、5.12 はその版で使えない機能の error を出して LangVersion 15 を求める</remarks>
+    /// <remarks>Roslyn 4.14 と 5.0 の CS8701 と 5.12 のその版で使えない機能の error による LangVersion 15 の要求</remarks>
     private static IEnumerable<Band> ProviderWithoutDefaultImplementation() =>
         SupportRange
             .LanguageVersions.Where(version => CSharp8 <= version && version <= CSharp14)

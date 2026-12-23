@@ -1,5 +1,5 @@
-// 一部の case だけを扱う意図を default 節で書いた switch 文は、扱わない派生を残しても報告しない(Rust の _ => {} に当たる)
-//@ no-migration NonUnionValueSubject 閉じた class の値の switch 文は Value を通さず、前の形と後の形が同じ
+// 一部の case だけを扱う意図を default 節で書いた switch 文の扱わない派生を残しても報告の無い形(Rust の _ => {} に当たる形)
+//@ no-migration NonUnionValueSubject 閉じた class の値の switch 文は Value を通さず前の形と後の形が同じ
 //@ prints circle 2,other
 //# shared
 using TypeModeling.Domain;

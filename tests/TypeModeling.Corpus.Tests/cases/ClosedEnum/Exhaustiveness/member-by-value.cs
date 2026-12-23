@@ -1,4 +1,5 @@
-// member は値で数え、member の名前、同じ値の const、cast した定数のどれで書いた pattern も同じ member を扱う
+// 値で数える member
+// member の名前か同じ値の const か cast した定数で書いた pattern の同じ member の扱い
 //@ prints open,closed,pending
 //# shared
 using System;

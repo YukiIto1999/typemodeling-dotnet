@@ -5,13 +5,13 @@ using TUnit.Core;
 
 namespace TypeModeling.Tests;
 
-/// <summary>query 式と、結果の並びの束ねの property 検証</summary>
+/// <summary>query 式と結果の並びの束ねの property 検証</summary>
 public sealed class ResultAggregationLaws
 {
     private static Result<int, string> Parse(int value) =>
         value >= 0 ? Result.Succeeded(value) : Result.Failed($"negative {value}");
 
-    /// <summary>query 式の成功の連結と、最初の失敗の伝播</summary>
+    /// <summary>query 式の成功の連結と最初の失敗の伝播</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.EarlyReturn))]
     public void Query_expressions_combine_successes_and_stop_at_the_first_failure()
@@ -28,7 +28,7 @@ public sealed class ResultAggregationLaws
         });
     }
 
-    /// <summary>Sequence の全ての成功の保持と、最初の失敗での停止</summary>
+    /// <summary>Sequence の全ての成功の保持と最初の失敗での停止</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Sequence))]
     public void Sequence_keeps_every_success_or_returns_the_first_failure()
@@ -43,7 +43,7 @@ public sealed class ResultAggregationLaws
         });
     }
 
-    /// <summary>Traverse と Sequence は要素を Sequence と同じく束ね、最初の失敗の後の要素を評価しない</summary>
+    /// <summary>Traverse と Sequence の要素の Sequence と同じ束ねと最初の失敗の後の要素の評価の省略</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Sequence))]
     public void Traverse_and_Sequence_do_not_evaluate_after_the_first_failure()
@@ -79,7 +79,7 @@ public sealed class ResultAggregationLaws
         });
     }
 
-    /// <summary>Zip の成功値の組合せと、両方の失敗の収集</summary>
+    /// <summary>Zip の成功値の組合せと両方の失敗の収集</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Accumulate))]
     public void Zip_combines_successes_and_collects_both_failures()
@@ -94,7 +94,7 @@ public sealed class ResultAggregationLaws
         });
     }
 
-    /// <summary>selector の Accumulate による全ての要素の評価と、起きた順の全ての失敗の収集</summary>
+    /// <summary>selector の Accumulate による全ての要素の評価と起きた順の全ての失敗の収集</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Accumulate))]
     public void Accumulate_with_a_selector_evaluates_every_element_and_collects_every_failure_in_order()
@@ -111,7 +111,7 @@ public sealed class ResultAggregationLaws
         });
     }
 
-    /// <summary>三つから八つの Zip の成功値の組合せと、引数の順の全ての失敗の収集</summary>
+    /// <summary>三つから八つの Zip の成功値の組合せと引数の順の全ての失敗の収集</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Accumulate))]
     public void Zip_of_three_to_eight_results_collects_every_failure_in_argument_order()
@@ -132,7 +132,7 @@ public sealed class ResultAggregationLaws
         });
     }
 
-    /// <summary>Sequence、Traverse、Accumulate が返す成功値の並びは、書き換えられる collection の型へ cast しても書き換えられない</summary>
+    /// <summary>Sequence・Traverse・Accumulate が返す成功値の並びの書き換えられる collection の型への cast での書き換えの拒否</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Sequence))]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Accumulate))]

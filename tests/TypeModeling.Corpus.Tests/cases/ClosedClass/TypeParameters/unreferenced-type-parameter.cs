@@ -1,4 +1,4 @@
-// 閉じた class から直接派生する generic の class は、全ての型引数を基底型の指定に使う
+// 閉じた class から直接派生する generic の class での全ての型引数の基底型の指定への使用
 //@ expect CS9383 #unreferenced
 //# shared
 using System.Collections.Generic;

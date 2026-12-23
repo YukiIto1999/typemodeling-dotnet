@@ -4,8 +4,10 @@ namespace TypeModeling.Analysis.Tests;
 
 /// <summary>利用側を模した build で起動する dotnet host の解決</summary>
 /// <remarks>
-/// テストを動かしている host を使い、build が選ぶ SDK をテストの実行と揃える。
-/// 環境変数は読まず、製品の実行ファイルの解決にも依らない。
+/// テストを動かしている host の使用
+/// build が選ぶ SDK とテストの実行との一致
+/// 環境変数を読まない解決
+/// 製品の実行ファイルの解決に依らない解決
 /// </remarks>
 internal static class DotnetHost
 {
@@ -13,12 +15,14 @@ internal static class DotnetHost
     private static readonly string ExecutableName = OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet";
 
     /// <summary>dotnet host の実行パスの解決</summary>
-    /// <returns>テストを起動した dotnet host、無ければ実行中の runtime の横の host、それも無ければ PATH で引く名前</returns>
+    /// <returns>テストを起動した dotnet host か実行中の runtime の横の host か PATH で引く名前の順の候補の最初にある値</returns>
     /// <remarks>
-    /// <c>dotnet</c> に assembly を渡して動かすテストでは、process 自身が host であり、その install の SDK を全て見る。
-    /// runtime の directory は symlink をたどった先の、その runtime を持つ install にあり、
-    /// 複数の SDK を束ねた install では一部の SDK しか持たないことがあるので、process が host でないときだけ使う。
-    /// runtime は dotnet root の shared/Microsoft.NETCore.App/版 にあり、host はその root に置かれる。
+    /// <c>dotnet</c> に assembly を渡して動かすテストでの process 自身の host とその install の全ての SDK
+    /// runtime の directory の位置: symlink をたどった先のその runtime を持つ install
+    /// 理由: 複数の SDK を束ねた install で一部の SDK しか持たない場合
+    /// process が host でないときだけの使用
+    /// runtime の位置: dotnet root の shared/Microsoft.NETCore.App/版
+    /// host の位置: その root
     /// </remarks>
     internal static string Path()
     {

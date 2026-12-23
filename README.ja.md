@@ -35,7 +35,8 @@ TypeModeling は、C# 15 の型機能、C# 16 で予定されている閉じた 
 
 TypeModeling が提供するのは F# と Rust の型機能の一部である。
 仕様(`specification/TypeModeling.Specification`)は、C# 15 と閉じた enum の提案、F#、Rust から採った各機能を、言語の版ごとに、言語が与える、ライブラリが与える、違いを明示した代替の形が与える、不可能、の四つに分ける。
-次の表は、対応するいずれかの言語の版か実行時で代替か不可能になる機能を全て挙げる。型引数からの単位の推論、active pattern、`?` 演算子、never 型などがこれに当たり、仕様が各機能の違いと理由を書く。
+次の表は、対応するいずれかの言語の版か実行時で代替か不可能になる機能を全て挙げる。
+型引数からの単位の推論、active pattern、`?` 演算子、never 型などがこれに当たり、仕様が各機能の違いと理由を書く。
 仕様は、所有、借用、move とそれに頼る affine な typestate、unsafe、pointer、数値の変換のような型のモデル化でないものと、case を確かめずに値を取り出す `unwrap` や `Option.get` のような意図して与えないものも、それぞれの理由とともに除く。
 
 | 能力 | 由来 | 提供 |
@@ -112,7 +113,10 @@ analysis が欠けるか弱められると、build は error で失敗する。
 | TYPMOD204 | solution の C# project か、solution の project が参照する C# project が props を取り込んでいない(下の説明) |
 | TYPMOD205 | compiler が analyzer と generator を読み込めない Roslyn 4.14(Visual Studio 17.14、.NET SDK 9.0.300)より古い |
 
-build は、build する構成だけを判定する。`Release` だけにある欠陥は、`Release` を build した時に見つかる。いずれの project の `Release` の build も、`Release` で analyzer が attach され、止められず、弱められていない場合にだけ通る。出荷する構成は、それぞれ build する。
+build は、build する構成だけを判定する。
+`Release` だけにある欠陥は、`Release` を build した時に見つかる。
+いずれの project の `Release` の build も、`Release` で analyzer が attach され、止められず、弱められていない場合にだけ通る。
+出荷する構成は、それぞれ build する。
 
 `Directory.Build.props` を取り込まない project(SDK の props より前か global property で `ImportDirectoryBuildProps` を `false` にしたもの)や、最も近い `Directory.Build.props` が親を import しない project には、この import が届かず、その project 自身は検出できない。
 solution の build で検出するには、solution の隣に `Directory.Solution.targets` を置いて、solution の検査を import する。
@@ -515,7 +519,7 @@ compiler が解釈しないので効かない設定、たとえば `dotnet_diagn
 この診断は `NotConfigurable` なので、`NoWarn`、`.editorconfig`、ruleset、`#pragma` では抑止できない。
 次の設定を報告する。
 
-- `.editorconfig` や global config の `dotnet_diagnostic.<id>.severity` が診断を下げる設定。たとえば error の診断を `none`、`silent`、`suggestion`、`warning` にする。
+- error の診断を `none`、`silent`、`suggestion`、`warning` にするような、`.editorconfig` や global config の `dotnet_diagnostic.<id>.severity` が診断を下げる設定。
 - `dotnet_analyzer_diagnostic.severity` と `dotnet_analyzer_diagnostic.category-TypeModeling.severity` を `none`、`silent`、`suggestion` にする設定。
 - 診断を抑止するか下げる `NoWarn` などの compiler の設定。
 - TypeModeling の診断の `#pragma warning disable` と、診断を指定しない `#pragma warning disable`。
@@ -598,7 +602,7 @@ Error の診断は、0.6.0 が取り除いた 0.5 の形を報告し、その書
 - `int`、`int?`、`class` 制約の無い型引数のような値型の case を持つ `[Union]` の struct は、union 宣言が全ての case を一つの `object` に box するので、C# 15 でも custom union のまま残し、TYPMOD301 は報告しない。
 - private の field、手書きの `Equals`、基底の class、引数を代入するだけでないコンストラクタを持つ class のように、record にすると等価、表示、複製が変わる `[Equatable]` の class には TYPMOD325 を報告しない。
 - `abstract` でない `[Closed]` の class(TYPMOD003)や instance の field を持つ `[Union]` の struct(TYPMOD008)のように、すでに error のある宣言は書き換えない。
-- どの case 型とも互換でない型の pattern、`var pair` のように `Value` の組全体を束縛する pattern、合わない値が外側の switch の後の節に進むことになる内側の `switch` 文のように、union の pattern にすると意味が変わる照合は `Value` への照合のまま残す。位置で照合する組は、`(pet.Value, light.Value) switch { (Cat c, On) => ... }` を `(pet, light) switch { (Cat c, On) => ... }` に書き換える。
+- どの case 型とも互換でない型の pattern、`var pair` のように `Value` の組全体を束縛する pattern、合わない値が外側の switch の後の節に進むことになる内側の `switch` 文のように、union の pattern にすると意味が変わる照合は `Value` への照合のまま残し、位置で照合する組は、`(pet.Value, light.Value) switch { (Cat c, On) => ... }` を `(pet, light) switch { (Cat c, On) => ... }` に書き換える。
 
 `dotnet format` は、診断の全ての fix を solution 全体に適用する。
 TYPMOD306 は単独で先に実行する。
@@ -707,9 +711,9 @@ TypeModeling は自分のプロセスを持たず、利用側のプロセスと�
 TypeModeling は自分のデータと秘密を持たない。
 守るものは次である。
 
-- 利用側のプログラムの正しさ。生成コードと、不正な値、扱わない case、弱めた検査を build から締め出す診断である。
-- 利用側の build とテストの機械。compiler、IDE、テストの process が届く file、資格情報、ネットワークである。
-- 公開した source。`main` の各 `vX.Y.Z` タグが指す commit である。
+- 生成コードと、不正な値、扱わない case、弱めた検査を build から締め出す診断が守る、利用側のプログラムの正しさ。
+- compiler、IDE、テストの process が届く file、資格情報、ネットワークからなる、利用側の build とテストの機械。
+- `main` の各 `vX.Y.Z` タグが指す commit である、公開した source。
 
 想定する攻撃者は、このリポジトリへ push できる者かタグを動かせる者、本体が依存する NuGet の package を侵害した者、build と build が呼ぶサービスの間のネットワークの攻撃者、利用者が書いていない source file と JSON の入力（IDE で開いた他人のリポジトリ、要求の本文）である。
 
@@ -725,9 +729,9 @@ TypeModeling は自分のデータと秘密を持たない。
 
 次は範囲外とし、配布の仕方か上のシステムの性質が変わるときに見直す。
 
-- 利用側の機械、SDK、compiler を既に握った攻撃者。どれも TypeModeling 自体を差し替えられるからである。
-- 取り込んだ props か checkout を書き換えて解析を外す利用者。検査は誤りを防ぐもので、build の所有者を防ぐものでないからである。設定でできる弱め方は TYPMOD201〜205 と TYPMOD022 がそれぞれ報告する。
-- 署名したタグと再現できる build。source を binary でなく checkout で使うからである。
+- 利用側の機械、SDK、compiler を既に握った攻撃者(どれも TypeModeling 自体を差し替えられる)。
+- 取り込んだ props か checkout を書き換えて解析を外す利用者(検査は誤りを防ぐもので build の所有者を防ぐものでなく、設定でできる弱め方は TYPMOD201〜205 と TYPMOD022 がそれぞれ報告する)。
+- 署名したタグと再現できる build(source を binary でなく checkout で使う)。
 
 ## ライセンス
 

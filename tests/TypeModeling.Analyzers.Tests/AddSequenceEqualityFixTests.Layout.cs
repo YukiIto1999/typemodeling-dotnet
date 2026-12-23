@@ -8,7 +8,8 @@ namespace TypeModeling.Analyzers.Tests;
 /// <summary>C# 9 より前の [Equatable] の class</summary>
 public sealed partial class AddSequenceEqualityFixTests
 {
-    /// <summary>C# 8 の [Equatable] の class は not の pattern を使わずに Equals と GetHashCode を書き、生成は Equals(object) と演算子だけを足す</summary>
+    /// <summary>C# 8 の [Equatable] の class への not の pattern を使わない Equals と GetHashCode
+    /// 生成が足す Equals(object) と演算子だけの形</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Equatable_class_before_CSharp9_uses_negated_null_pattern()

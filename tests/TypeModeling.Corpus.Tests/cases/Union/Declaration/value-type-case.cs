@@ -1,6 +1,6 @@
-// 値型の case を持つ形は C# 15 でも生成の形のまま使い、union の宣言は同じ値を object 一つに boxing して持つ
+// 値型の case を持つ形の C# 15 でも生成の形のままの使用と union の宣言の同じ値の object 一つへの boxing の保持
 //@ prints count:3,paw
-//@ no-migration ValueTypeCase 生成の形は値型の case を boxing せずに持つので、TYPMOD301 は値型の case を持つ型を報告しない
+//@ no-migration ValueTypeCase 値型の case を持つ型への TYPMOD301 の報告の対象外(値型の case を boxing せずに持つ生成の形)
 //# shared
 using System.Runtime.CompilerServices;
 

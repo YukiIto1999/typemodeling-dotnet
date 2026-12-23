@@ -1,4 +1,4 @@
-// 値型の case を持つ生成 union は case 別に保持し、HasValue と TryGetValue で読む限り boxing しない
+// 値型の case を持つ生成 union の case 別の保持と HasValue と TryGetValue で読む限りの boxing の無さ
 //@ prints 42,True,False,text,0,4200
 //# shared
 using System;

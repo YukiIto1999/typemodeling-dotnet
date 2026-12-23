@@ -10,7 +10,7 @@ namespace TypeModeling.Analyzers.Generation.Derivation;
 [Generator]
 public sealed class DerivationGenerator : IIncrementalGenerator
 {
-    /// <summary>二つの属性が別の宣言にあっても、両方があれば Comparable の側で一度だけ生成する</summary>
+    /// <summary>二つの属性が別の宣言にあっても両方があるときの Comparable の側での一度だけの生成</summary>
     /// <param name="context">incremental generator の初期化 context</param>
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -29,7 +29,7 @@ public sealed class DerivationGenerator : IIncrementalGenerator
             static (production, source) => production.AddSource(source!.HintName, source.Text));
     }
 
-    /// <summary>値オブジェクトと、具体的な値を持たない abstract の型の等価は作らない</summary>
+    /// <summary>値オブジェクトと具体的な値を持たない abstract の型での等価の生成の省略</summary>
     private static GeneratedSource? Build(GeneratorAttributeSyntaxContext context, string attribute)
     {
         if (context.TargetSymbol is not INamedTypeSymbol type || type.IsStatic || Facts.Derivation.IsValueObject(type)

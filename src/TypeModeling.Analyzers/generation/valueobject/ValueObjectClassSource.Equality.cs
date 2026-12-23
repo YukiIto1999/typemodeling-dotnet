@@ -6,10 +6,12 @@ namespace TypeModeling.Analyzers.Generation.ValueObject;
 /// <summary>値オブジェクトの等価と文字列の表現の source</summary>
 internal static partial class ValueObjectClassSource
 {
-    /// <summary>IEquatable の実装、object の Equals と GetHashCode、等価の演算子、ToString の追記</summary>
+    /// <summary>IEquatable の実装・object の Equals と GetHashCode・等価の演算子・ToString の追記</summary>
     /// <param name="builder">source の書き込み先</param>
     /// <param name="target">値オブジェクトの型と field</param>
-    /// <remarks>field は EqualityComparer の既定で比べる。struct は parse 済みの印も比べるので、default の値は Parse を経た値と等しくない</remarks>
+    /// <remarks>field の EqualityComparer の既定での比較
+    /// struct での parse 済みの印の比較
+    /// そのための default の値と Parse を経た値の非等価</remarks>
     private static void AppendEquality(StringBuilder builder, ValueObjectTarget target)
     {
         var self = target.Self;
@@ -55,7 +57,8 @@ internal static partial class ValueObjectClassSource
     /// <summary>Equals と揃う GetHashCode の追記</summary>
     /// <param name="builder">source の書き込み先</param>
     /// <param name="target">値オブジェクトの型と field</param>
-    /// <remarks>複数 field は field の hash を 17 と 31 で畳む。struct の default の値は 0</remarks>
+    /// <remarks>複数 field での field の hash の 17 と 31 による畳み込み
+    /// struct の default の値は 0</remarks>
     private static void AppendHashCode(StringBuilder builder, ValueObjectTarget target)
     {
         builder.AppendLine();
@@ -122,7 +125,9 @@ internal static partial class ValueObjectClassSource
     /// <summary>field の文字列の表現を返す ToString の追記</summary>
     /// <param name="builder">source の書き込み先</param>
     /// <param name="target">値オブジェクトの型と field</param>
-    /// <remarks>利用者が引数なしの ToString を宣言していれば呼ばれない。基底値一つの形は基底値の ToString、複数 field の形は record と同じ Range { Low = 1, High = 2 } の形。null の field は空文字列、struct の default の値は空文字列</remarks>
+    /// <remarks>利用者が引数なしの ToString を宣言したときの不使用
+    /// 基底値一つの形は基底値の ToString・複数 field の形は record と同じ Range { Low = 1, High = 2 } の形
+    /// null の field は空文字列・struct の default の値は空文字列</remarks>
     private static void AppendToString(StringBuilder builder, ValueObjectTarget target)
     {
         string Text(ValueObjectField field)

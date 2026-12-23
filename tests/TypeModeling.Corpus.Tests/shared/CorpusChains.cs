@@ -4,8 +4,10 @@ namespace TypeModeling.Corpus.Tests;
 
 /// <summary>移行の連鎖のセルの作り方</summary>
 /// <remarks>
-/// 各節と実行時について、節を前方互換で最初に確かめる版から、同じ実行時の C# 15 の形まで移行を辿り、段ごとに後の形を提供する最初の版で code fix を適用する。
-/// case が名指す除外の移行に着いたら、その段で連鎖を終える。版はコンパイラが受け付けるものに限り、受け付けない版の段は連鎖から外す
+/// 各節と実行時についての節を前方互換で最初に確かめる版から同じ実行時の C# 15 の形までの移行の辿り
+/// 段ごとの後の形を提供する最初の版での code fix の適用
+/// case が名指す除外の移行に着いた段での連鎖の終わり
+/// コンパイラが受け付けるものに限る版と受け付けない版の段の連鎖からの除外
 /// </remarks>
 internal static class CorpusChains
 {
@@ -30,11 +32,15 @@ internal static class CorpusChains
             .Select(chain => Cell(compiler, capability, @case, chain));
     }
 
-    /// <summary>形から、実行時の C# 15 の形への移行の道</summary>
+    /// <summary>形から実行時の C# 15 の形への移行の道</summary>
     /// <param name="capability">能力</param>
     /// <param name="formId">出発点の形</param>
     /// <param name="runtime">実行時</param>
-    /// <returns>実行時に現れる形だけを通る最も短い移行の列。出発点が C# 15 の形か、C# 15 の形が無ければ空、移行で着かなければ null</returns>
+    /// <returns>
+    /// 実行時に現れる形だけを通る最も短い移行の列
+    /// 出発点が C# 15 の形か C# 15 の形が無いときの空
+    /// 移行で着かないときの null
+    /// </returns>
     public static IReadOnlyList<Migration>? Path(Capability capability, string formId, Runtime runtime)
     {
         if (Specification.Cells.FormAt(capability, new(SupportRange.LanguageVersions[^1], runtime)) is not { } newest || newest.Id == formId)
@@ -74,7 +80,10 @@ internal static class CorpusChains
     /// <summary>case の no-migration が名指す移行の除外</summary>
     /// <param name="capability">能力</param>
     /// <param name="case">case</param>
-    /// <returns>除外を宣言した移行。case が名指さないか、名指す除外が無ければ null</returns>
+    /// <returns>
+    /// 除外を宣言した移行
+    /// case が名指さないか名指す除外が無いときの null
+    /// </returns>
     public static Migration? ExcludedMigration(Capability capability, CorpusCase @case) =>
         @case.Exclusion is { } id ? CorpusCells.Migrations(capability).FirstOrDefault(migration => migration.Exclusions.Any(exclusion => exclusion.Id == id)) : null;
 

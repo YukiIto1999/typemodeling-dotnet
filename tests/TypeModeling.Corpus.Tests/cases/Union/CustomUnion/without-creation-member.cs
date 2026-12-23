@@ -1,4 +1,5 @@
-// union の型は作成の member を一つ以上持つ。TYPMOD012 は C# 15 の CS9385 に当たる
+// union の型の一つ以上の作成の member
+// C# 15 の CS9385 に当たる TYPMOD012
 //@ expect CS9385 #shape
 //# shared
 using System.Runtime.CompilerServices;

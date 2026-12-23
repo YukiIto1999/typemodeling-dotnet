@@ -5,7 +5,7 @@ using static TypeModeling.Analyzers.Tests.ExplicitCaseFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>組の要素を、位置と要素名と ItemN のどの書き方でも同じ位置として守ること</summary>
+/// <summary>位置と要素名と ItemN のどの書き方でも同じ位置としての組の要素の保護</summary>
 public sealed class ExplicitCaseTupleAliasTests
 {
     /// <summary>組を property に持つ record の宣言</summary>
@@ -14,7 +14,7 @@ public sealed class ExplicitCaseTupleAliasTests
         internal sealed record Holder((PaymentState State, int Count) Pair);
         """;
 
-    /// <summary>入力の組の要素を、位置と要素名と ItemN で書き分ける arm は、守る要素を全て書けば許可すること</summary>
+    /// <summary>入力の組の要素を位置と要素名と ItemN で書き分ける arm の守る要素を全て書いたときの許可</summary>
     [Test]
     public async Task A_tuple_input_element_written_by_position_name_or_item_is_one_position()
     {
@@ -55,7 +55,7 @@ public sealed class ExplicitCaseTupleAliasTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>property が持つ組の要素を、位置と要素名と ItemN で書き分ける arm の許可</summary>
+    /// <summary>property が持つ組の要素を位置と要素名と ItemN で書き分ける arm の許可</summary>
     [Test]
     public async Task A_tuple_element_reached_through_a_property_is_one_position_in_every_form()
     {
@@ -85,7 +85,7 @@ public sealed class ExplicitCaseTupleAliasTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>同じ要素への別の書き方の catch-all は、書いた位置で拒否すること</summary>
+    /// <summary>同じ要素への別の書き方の catch-all の書いた位置での拒否</summary>
     [Test]
     public async Task A_catch_all_through_a_tuple_element_alias_is_rejected_where_it_is_written()
     {

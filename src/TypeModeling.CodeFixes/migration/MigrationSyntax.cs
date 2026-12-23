@@ -6,13 +6,14 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace TypeModeling.CodeFixes.Migration;
 
-/// <summary>移行の書き換えが共有する、文書と構文の部品</summary>
+/// <summary>移行の書き換えが共有する文書と構文の部品</summary>
 internal static class MigrationSyntax
 {
     /// <summary>利用者が書いた文書の取得</summary>
     /// <param name="solution">solution</param>
     /// <param name="tree">構文木</param>
-    /// <returns>文書。generator の出力の構文木なら null</returns>
+    /// <returns>文書
+    /// generator の出力の構文木のときの null</returns>
     internal static Document? UserDocument(Solution solution, SyntaxTree? tree) =>
         solution.GetDocument(tree) is { } document and not SourceGeneratedDocument ? document : null;
 
@@ -20,14 +21,14 @@ internal static class MigrationSyntax
     /// <typeparam name="T">構文の種類</typeparam>
     /// <param name="root">構文木の根</param>
     /// <param name="span">構文の範囲</param>
-    /// <returns>範囲がちょうど一致する、最も外側の構文</returns>
+    /// <returns>範囲がちょうど一致する最も外側の構文</returns>
     internal static T Find<T>(SyntaxNode root, TextSpan span)
         where T : SyntaxNode =>
         root.FindNode(span).DescendantNodesAndSelf().OfType<T>().First(node => node.Span == span);
 
-    /// <summary>member の前の空行と、それに続く字下げと comment への分割</summary>
+    /// <summary>member の前の空行とそれに続く字下げと comment への分割</summary>
     /// <param name="trivia">member の前の trivia</param>
-    /// <returns>空行の trivia と、残りの trivia（Remainder）</returns>
+    /// <returns>空行の trivia と残りの trivia（Remainder）</returns>
     internal static (SyntaxTriviaList Blank, SyntaxTriviaList Remainder) SplitBlankLines(SyntaxTriviaList trivia)
     {
         var end = 0;
@@ -42,17 +43,19 @@ internal static class MigrationSyntax
 
     /// <summary>宣言が使う改行の文字列</summary>
     /// <param name="node">宣言</param>
-    /// <returns>宣言の最初の改行。改行が無ければ LF</returns>
+    /// <returns>宣言の最初の改行
+    /// 改行が無いときの LF</returns>
     internal static string EndOfLine(SyntaxNode node) =>
         node.DescendantTrivia().FirstOrDefault(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia)) is { RawKind: not 0 } found ? found.ToString() : "\n";
 
     /// <summary>token の直前の字下げ</summary>
     /// <param name="trivia">token の前の trivia</param>
-    /// <returns>最後の空白の trivia の文字列。無ければ空</returns>
+    /// <returns>最後の空白の trivia の文字列
+    /// 無いときの空</returns>
     internal static string Indent(SyntaxTriviaList trivia) =>
         trivia.LastOrDefault(item => item.IsKind(SyntaxKind.WhitespaceTrivia)).ToString();
 
-    /// <summary>別の compilation から見た型を含む、同じ型かの判定</summary>
+    /// <summary>別の compilation から見た型を含む同じ型かの判定</summary>
     /// <param name="left">型</param>
     /// <param name="right">型</param>
     /// <returns>同じ assembly の同じ名前の型なら true</returns>
@@ -62,7 +65,7 @@ internal static class MigrationSyntax
          (left.OriginalDefinition.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) == right.OriginalDefinition.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) &&
           left.ContainingAssembly?.Name == right.ContainingAssembly?.Name));
 
-    /// <summary>型を宣言した project と、その project を参照する project の文書</summary>
+    /// <summary>型を宣言した project とその project を参照する project の文書</summary>
     /// <param name="solution">solution</param>
     /// <param name="project">型を宣言した project</param>
     /// <returns>利用者が書いた文書</returns>

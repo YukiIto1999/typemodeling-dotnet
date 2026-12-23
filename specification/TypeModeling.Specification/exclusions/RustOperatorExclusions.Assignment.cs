@@ -4,7 +4,7 @@ namespace TypeModeling.Specification;
 
 public static partial class RustOperatorExclusions
 {
-    /// <summary>代入、分解の代入、複合代入</summary>
+    /// <summary>代入・分解の代入・複合代入</summary>
     public static readonly IReadOnlyList<Exclusion> Assignment =
     [
         .. Excluding.Sections(

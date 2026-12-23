@@ -1,4 +1,6 @@
-// 名前付きの member を残す switch は網羅でなく、switch 式は compiler の CS8509 が、default 節が throw だけの switch 文は TYPMOD025 が報告する
+// 名前付きの member を残す switch の網羅でない扱い
+// switch 式への compiler の CS8509 の報告
+// default 節が throw だけの switch 文への TYPMOD025 の報告
 //@ expect CS8509 #switch
 //@ prints open,closed
 //# shared

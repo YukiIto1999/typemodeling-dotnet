@@ -9,10 +9,12 @@ using TypeModeling.Specification;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>仕様の catalog の code fix と、TypeModeling.CodeFixes の provider の一致</summary>
+/// <summary>仕様の catalog の code fix と TypeModeling.CodeFixes の provider の一致</summary>
 /// <remarks>
-/// key は「codefix:{code fix の ID}」。ID「TypeModeling.X」の code fix は provider の class「XFix」が受け持つ。
-/// 未実装の code fix は保留の台帳(verification/pending/codefix.tsv)に載せる。題と equivalence key は corpus の移行の検査が照らす
+/// key は「codefix:{code fix の ID}」
+/// ID「TypeModeling.X」の code fix の受け持ちは provider の class「XFix」
+/// 未実装の code fix の載せ先は保留の台帳(verification/pending/codefix.tsv)
+/// 題と equivalence key の照合は corpus の移行の検査
 /// </remarks>
 public sealed class CodeFixContractTests
 {
@@ -22,7 +24,8 @@ public sealed class CodeFixContractTests
 
     private const string ClassSuffix = "Fix";
 
-    /// <summary>catalog の全ての code fix に、その診断を直す provider が一つあり、全ての provider が catalog にある</summary>
+    /// <summary>catalog の全ての code fix ごとのその診断を直す一つの provider
+    /// 全ての provider の catalog での存在</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Every_code_fix_agrees_across_catalog_and_providers()

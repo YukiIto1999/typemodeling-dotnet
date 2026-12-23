@@ -5,10 +5,11 @@ using static TypeModeling.Analyzers.Tests.ExplicitCaseFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>基底の型が持つ member を、重なる型で書く pattern は一つの位置とし、重ならない派生の型で書く pattern は混ぜないこと</summary>
+/// <summary>基底の型が持つ member を重なる型で書く pattern の一つの位置
+/// 重ならない派生の型で書く pattern の不混同</summary>
 public sealed class ExplicitCaseSharedMemberTests
 {
-    /// <summary>決済の状態を共有の property に持つ閉じていない基底 record と、重ならない二つの派生の宣言</summary>
+    /// <summary>決済の状態を共有の property に持つ閉じていない基底 record と重ならない二つの派生の宣言</summary>
     private const string Declarations = """
 
         internal abstract record Document
@@ -21,7 +22,7 @@ public sealed class ExplicitCaseSharedMemberTests
         internal sealed record Crate : Document;
         """;
 
-    /// <summary>派生の型と基底の型で同じ property を書く arm は、守る case を全て挙げれば書く順によらず許可すること</summary>
+    /// <summary>派生の型と基底の型で同じ property を書く arm の守る case を全て挙げたときの書く順によらない許可</summary>
     [Test]
     public async Task A_member_written_through_a_derived_and_a_base_type_is_one_position_in_either_order()
     {
@@ -53,7 +54,7 @@ public sealed class ExplicitCaseSharedMemberTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>派生の型が case を挙げた member を、基底の型で書く catch-all の arm が受け取るときの、書いた位置での拒否と guard の免除</summary>
+    /// <summary>派生の型が case を挙げた member を基底の型で書く catch-all の arm が受け取るときの書いた位置での拒否と guard の免除</summary>
     [Test]
     public async Task A_catch_all_through_a_base_type_is_rejected_where_a_derived_type_names_the_cases()
     {
@@ -85,7 +86,7 @@ public sealed class ExplicitCaseSharedMemberTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>重ならない派生の型で書く同じ member は、別の位置として守る範囲を混ぜないこと</summary>
+    /// <summary>重ならない派生の型で書く同じ member の別の位置としての守る範囲の不混同</summary>
     [Test]
     public async Task A_member_written_through_unrelated_derived_types_stays_two_positions()
     {

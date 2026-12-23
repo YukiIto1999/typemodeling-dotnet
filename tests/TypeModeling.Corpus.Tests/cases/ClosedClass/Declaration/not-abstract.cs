@@ -1,6 +1,6 @@
-// [Closed] の class は abstract で宣言する(言語の closed は暗黙に abstract で、abstract を書けない)
+// [Closed] の class の abstract の宣言(言語の closed は暗黙に abstract で abstract を書けない形)
 //@ expect TYPMOD003 #declaration
-//@ no-migration InvalidDeclaration abstract でない [Closed] は前の形で error になる
+//@ no-migration InvalidDeclaration abstract でない [Closed] の前の形での error
 //# shared
 public sealed class Circle : Shape { }
 //# form ClosedAttribute

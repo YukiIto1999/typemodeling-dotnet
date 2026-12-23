@@ -38,7 +38,7 @@ public sealed class ValueObjectConstructionTests
         await Assert.That(flagged).IsEquivalentTo(["new(System.Guid.Empty)"]);
     }
 
-    /// <summary>値オブジェクト自身の初期化子、property、method、その中の lambda の new の受理</summary>
+    /// <summary>値オブジェクト自身の初期化子・property・method・その中の lambda の new の受理</summary>
     [Test]
     public async Task Constructions_inside_the_value_object_own_members_are_accepted()
     {
@@ -59,7 +59,7 @@ public sealed class ValueObjectConstructionTests
         await Assert.That(analysis.Diagnostics.Select(diagnostic => diagnostic.Id)).IsEmpty();
     }
 
-    /// <summary>入れ子の class と record、その中の lambda の new の検出</summary>
+    /// <summary>入れ子の class と record とその中の lambda の new の検出</summary>
     [Test]
     public async Task Constructions_inside_nested_types_are_rejected()
     {

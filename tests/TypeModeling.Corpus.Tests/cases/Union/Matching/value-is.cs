@@ -1,4 +1,5 @@
-// Value への is の型の演算子と pattern は、union への is で、case の値に当たるものはそのまま、他は { Value: p } に包んで同じ値に当たる
+// Value への is の型の演算子と pattern の union への is への書き換え
+// case の値に当たるもののそのままと他の { Value: p } に包んだ同じ値への当たり
 //@ requires CSharp9
 //@ prints cat Tama!,dog!,big!
 //# shared

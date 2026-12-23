@@ -11,10 +11,12 @@ namespace TypeModeling.Analyzers.Diagnostics.ExhaustiveStatement;
 
 /// <summary>閉じた型を判別する switch 文の網羅と到達の判定</summary>
 /// <remarks>
-/// C# は switch 文の網羅を判定しないので、case のラベルを arm に写した switch 式の判定を使う。
-/// default 節の無い文と default 節が throw だけの文を網羅の意図とみなして扱わない値を報告し、throw でない default 節は一部の case だけを扱う意図として報告しない。
-/// 到達できないラベルは switch 式の arm と同じ規則で報告する。
-/// 入れ子か部分 pattern の数の上限を超えて判定できない閉じた型の値の文は、扱わない値を残すものとして扱う。既定で error の網羅の判定を、判定できない文が素通りしないようにするため
+/// C# が判定しない switch 文の網羅の case のラベルを arm に写した switch 式による判定
+/// default 節の無い文と default 節が throw だけの文を網羅の意図とみなした扱わない値の報告
+/// throw でない default 節を一部の case だけを扱う意図とみなした報告の省略
+/// switch 式の arm と同じ規則による到達できないラベルの報告
+/// 入れ子か部分 pattern の数の上限を超えて判定できない閉じた型の値の文の扱わない値を残す扱い
+/// 理由: 既定で error の網羅の判定の未判定での素通りの防止
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ExhaustiveStatementAnalyzer : DiagnosticAnalyzer
@@ -56,7 +58,7 @@ public sealed class ExhaustiveStatementAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    /// <summary>tree の switch 文の、扱わない値と到達できないラベルの報告</summary>
+    /// <summary>tree の switch 文の扱わない値と到達できないラベルの報告</summary>
     /// <param name="context">semantic model 解析 context</param>
     /// <param name="probeCompilation">試験の tree に差し替える元の compilation</param>
     private static void Analyze(SemanticModelAnalysisContext context, ProbeCompilation probeCompilation)
@@ -103,7 +105,9 @@ public sealed class ExhaustiveStatementAnalyzer : DiagnosticAnalyzer
     /// <param name="statement">case のラベルが値を残す switch 文</param>
     /// <param name="model">元の semantic model</param>
     /// <param name="cancellationToken">解析の cancellation token</param>
-    /// <returns>default 節が throw だけなら TYPMOD025、default 節が無く入力が閉じた型か union の値なら TYPMOD033、それ以外は null</returns>
+    /// <returns>default 節が throw だけなら TYPMOD025
+    /// default 節が無く入力が閉じた型か union の値なら TYPMOD033
+    /// それ以外は null</returns>
     private static DiagnosticDescriptor? MissedCaseRule(SwitchStatementSyntax statement, SemanticModel model, CancellationToken cancellationToken)
     {
         var fallback = statement.Sections.FirstOrDefault(section => section.Labels.Any(label => label is DefaultSwitchLabelSyntax));
@@ -115,7 +119,7 @@ public sealed class ExhaustiveStatementAnalyzer : DiagnosticAnalyzer
 
     /// <summary>throw の文一つかの判定</summary>
     /// <param name="statement">default の節の唯一の文</param>
-    /// <returns>throw の文か、throw の文一つだけの block なら true</returns>
+    /// <returns>throw の文か throw の文一つだけの block なら true</returns>
     private static bool IsSingleThrow(StatementSyntax statement) =>
         statement switch
         {

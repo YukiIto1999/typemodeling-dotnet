@@ -1,4 +1,4 @@
-// 別の assembly の partial の宣言に分けた閉じた class も、その assembly の派生の集合で網羅する
+// 別の assembly の partial の宣言に分けた閉じた class もその assembly の派生の集合での網羅
 //@ requires CSharp8
 //@ prints circle,square
 //# shared

@@ -1,4 +1,4 @@
-// member を持たない union の宣言は本体を持たずに ; で閉じられる
+// member を持たない union の宣言の本体の無い ; での閉じ
 //@ prints cat,dog
 //# shared
 using System.Runtime.CompilerServices;

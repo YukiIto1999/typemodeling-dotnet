@@ -1,4 +1,4 @@
-// 補った case だけを並べた switch 式は網羅で、static の partial の class は case にならない
+// 補った case だけを並べた switch 式の網羅と case にならない static の partial の class
 //@ requires CSharp8
 //@ prints circle,square
 //# shared

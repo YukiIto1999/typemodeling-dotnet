@@ -32,7 +32,7 @@ internal static class ValueObjectGenerators
         Padding,
         (prefix, value, suffix) => prefix + new string(value) + suffix);
 
-    /// <summary>空文字または空白だけで構成されたテスト専用の名前</summary>
+    /// <summary>空文字か空白だけで構成されたテスト専用の名前</summary>
     public static readonly Gen<string> InvalidName = Gen.OneOf(
         Gen.Const(string.Empty),
         Gen.Const(" "),
@@ -43,7 +43,7 @@ internal static class ValueObjectGenerators
     /// <summary>正のテスト専用の数量</summary>
     public static readonly Gen<int> ValidQuantity = Gen.Int.Where(value => value > 0);
 
-    /// <summary>零または負のテスト専用の数量</summary>
+    /// <summary>零か負のテスト専用の数量</summary>
     public static readonly Gen<int> InvalidQuantity = Gen.Int.Where(value => value <= 0);
 
     /// <summary>加算しても正の範囲に収まるテスト専用の数量</summary>

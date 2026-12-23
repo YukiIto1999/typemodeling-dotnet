@@ -4,8 +4,10 @@ namespace TypeModeling.Testing.Host;
 
 /// <summary>TypeModeling.Testing が子の process として起動する実行ファイルの解決</summary>
 /// <remarks>
-/// TypeModeling.Testing の環境変数の読み取りはこの型だけが行い、この project の BannedSymbols.txt だけが許す。
-/// 読むのは実行ファイルを探す host の慣習の変数(PATH、DOTNET_HOST_PATH)だけで、設定の値は読まない。
+/// TypeModeling.Testing の環境変数の読み取りを担うこの型だけ
+/// この project の BannedSymbols.txt だけが許す読み取り
+/// 読む対象は実行ファイルを探す host の慣習の変数(PATH・DOTNET_HOST_PATH)だけ
+/// 設定の値は読まない対象
 /// </remarks>
 internal static class HostExecutables
 {
@@ -21,7 +23,11 @@ internal static class HostExecutables
         ?? throw new InvalidOperationException("PATH から git を見つけられない");
 
     /// <summary>dotnet host 実行パスの解決</summary>
-    /// <returns>DOTNET_HOST_PATH の host、無ければ実行中の runtime の横の host、それも無ければ PATH で引く名前</returns>
+    /// <returns>
+    /// DOTNET_HOST_PATH の host
+    /// 無ければ実行中の runtime の横の host
+    /// それも無ければ PATH で引く名前
+    /// </returns>
     internal static string Dotnet()
     {
         var configuredPath = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");

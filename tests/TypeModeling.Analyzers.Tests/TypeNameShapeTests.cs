@@ -42,7 +42,7 @@ public sealed class TypeNameShapeTests
         }
         """);
 
-    /// <summary>派生を持たない閉じた派生を、型 pattern で扱う switch 式の網羅</summary>
+    /// <summary>派生を持たない閉じた派生を型 pattern で扱う switch 式の網羅</summary>
     [Test]
     public Task A_closed_subtype_without_subtypes_is_covered_by_its_type_pattern() => AssertExhaustive("""
         using TypeModeling.Domain;
@@ -72,7 +72,7 @@ public sealed class TypeNameShapeTests
         }
         """);
 
-    /// <summary>System を using しない位置での、組み込み型を case 型に持つ union の網羅</summary>
+    /// <summary>System を using しない位置での組み込み型を case 型に持つ union の網羅</summary>
     [Test]
     public async Task Unions_of_built_in_types_are_exhaustive_without_using_system()
     {

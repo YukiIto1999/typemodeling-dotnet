@@ -1,4 +1,4 @@
-// 参照型の union の層も、内側の arm ごとの一つの入れ子の pattern の arm になり、同じ値に当たる
+// 参照型の union の層も内側の arm ごとの一つの入れ子の pattern の arm への書き換えと同じ値への当たり
 //@ requires CSharp8
 //@ prints circle of Bob,square,error
 //# shared

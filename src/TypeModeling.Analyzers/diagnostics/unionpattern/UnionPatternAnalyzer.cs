@@ -7,11 +7,12 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Diagnostics.UnionPattern;
 
-/// <summary>C# 15 より前の版で、C# 15 の union の照合と意味か可否の変わる pattern の検出</summary>
+/// <summary>C# 15 より前の版での C# 15 の union の照合と意味か可否の変わる pattern の検出</summary>
 /// <remarks>
-/// C# 15 は、union の値への型を確かめる pattern と is の型の演算子を Value に当てる。
-/// それより前の版では同じ書き方が union の値そのものを調べ、常に偽か compile error になるので、版を上げると意味が変わる(TYPMOD026)。
-/// union への Value の property pattern は Roslyn 4.14 と 5.0 が通し、Roslyn 5.12 が C# 15 より前の版で error にする(TYPMOD027)
+/// C# 15 での union の値への型を確かめる pattern と is の型の演算子の Value への適用
+/// それより前の版での同じ書き方による union の値そのものの検査と常に偽か compile error の結果
+/// 版を上げたときの意味の変化(TYPMOD026)
+/// Roslyn 4.14 と 5.0 が通し Roslyn 5.12 が C# 15 より前の版で error にする union への Value の property pattern(TYPMOD027)
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnionPatternAnalyzer : DiagnosticAnalyzer
@@ -75,7 +76,7 @@ public sealed class UnionPatternAnalyzer : DiagnosticAnalyzer
 
     /// <summary>union への Value の property pattern の報告</summary>
     /// <param name="context">operation 解析 context</param>
-    /// <remarks>拡張の property pattern の各段も、compiler が入れ子の property pattern として表すので、段ごとに届く</remarks>
+    /// <remarks>compiler が入れ子の property pattern として表す拡張の property pattern の各段への段ごとの到達</remarks>
     private static void AnalyzeSubpattern(OperationAnalysisContext context)
     {
         var subpattern = (IPropertySubpatternOperation)context.Operation;
@@ -92,10 +93,12 @@ public sealed class UnionPatternAnalyzer : DiagnosticAnalyzer
 
     /// <summary>property pattern が Value を参照する union 型</summary>
     /// <param name="subpattern">property pattern の一つの member の pattern</param>
-    /// <returns>union 型の Value を参照するなら、その union 型。それ以外は null</returns>
+    /// <returns>union 型の Value を参照するならその union 型
+    /// それ以外は null</returns>
     /// <remarks>
-    /// Roslyn 4.14 と 5.0 は Value を union 型の property として束縛する。
-    /// Roslyn 5.9 以降は C# 15 より前の版でも union を unwrap して束縛し、object に Value が無いので member を不正な operation にする
+    /// Roslyn 4.14 と 5.0 での union 型の property としての Value の束縛
+    /// Roslyn 5.9 以降の C# 15 より前の版でも union を unwrap した束縛
+    /// object に Value が無いことによる member の不正な operation
     /// </remarks>
     private static INamedTypeSymbol? AccessedUnion(IPropertySubpatternOperation subpattern) =>
         subpattern.Member switch
@@ -119,8 +122,10 @@ public sealed class UnionPatternAnalyzer : DiagnosticAnalyzer
 
     /// <summary>型を確かめる pattern か is の型の演算子が調べる union の値</summary>
     /// <param name="operation">pattern か is の型の演算子</param>
-    /// <returns>入力が union 型か union 型の nullable で、union 型そのもの以外の型を調べるなら、その union 型。var、型を書かない property と positional の pattern は null</returns>
-    /// <remarks>union 型そのものを調べる pattern は C# 15 で error になり、意味を変えずに残らない。Pet { Value: … } は TYPMOD027 が扱う</remarks>
+    /// <returns>入力が union 型か union 型の nullable で union 型そのもの以外の型を調べるならその union 型
+    /// var と型を書かない property と positional の pattern は null</returns>
+    /// <remarks>union 型そのものを調べる pattern の C# 15 での error と意味を変えずに残らないこと
+    /// Pet { Value: … } の TYPMOD027 による扱い</remarks>
     private static INamedTypeSymbol? TestedUnion(IOperation operation) =>
         operation switch
         {
@@ -139,14 +144,16 @@ public sealed class UnionPatternAnalyzer : DiagnosticAnalyzer
 
     /// <summary>型が表す union 型</summary>
     /// <param name="type">判定する型</param>
-    /// <returns>union 型なら、その型。それ以外は null</returns>
+    /// <returns>union 型ならその型
+    /// それ以外は null</returns>
     private static INamedTypeSymbol? UnionOf(ITypeSymbol? type) =>
         type is INamedTypeSymbol named && UnionTypeSet.IsUnion(named) ? named : null;
 
     /// <summary>pattern の入力の型が表す union 型</summary>
     /// <param name="input">pattern の入力の型</param>
     /// <param name="matched">pattern が調べる型</param>
-    /// <returns>入力が union 型か union 型の nullable で、調べる型が union 型そのものでなければ、その union 型。それ以外は null</returns>
+    /// <returns>入力が union 型か union 型の nullable で調べる型が union 型そのものでなければその union 型
+    /// それ以外は null</returns>
     private static INamedTypeSymbol? UnionOf(ITypeSymbol? input, ITypeSymbol? matched) =>
         TypeLineage.WithoutNullable(input) is INamedTypeSymbol named
         && UnionTypeSet.IsUnion(named)

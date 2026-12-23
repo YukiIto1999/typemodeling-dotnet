@@ -1,4 +1,4 @@
-// UnionAttribute を持つ struct は、引数一つの公開のコンストラクタが case 型を定め、Value が case の値を返す union の型である
+// 引数一つの公開のコンストラクタが case 型を定め Value が case の値を返す UnionAttribute を持つ struct の union の型
 //@ prints circle,square
 //# shared
 using System.Runtime.CompilerServices;

@@ -1,6 +1,7 @@
-// union の宣言の明示のコンストラクタは this(...) で生成のコンストラクタへ委ねる。TYPMOD010 は C# 15 の CS9375 に当たる
+// union の宣言の明示のコンストラクタの this(...) での生成のコンストラクタへの委譲
+// C# 15 の CS9375 に当たる TYPMOD010
 //@ expect CS9375 #constructor
-//@ no-migration InvalidDeclaration this(...) に委ねないコンストラクタは union 宣言でも error なので、TYPMOD301 は報告しない
+//@ no-migration InvalidDeclaration union 宣言でも error の this(...) に委ねないコンストラクタへの TYPMOD301 の報告の対象外
 //# shared
 using System.Runtime.CompilerServices;
 

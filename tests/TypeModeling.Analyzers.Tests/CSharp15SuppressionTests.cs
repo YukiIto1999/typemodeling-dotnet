@@ -7,7 +7,7 @@ using static TypeModeling.Analyzers.Tests.ClosedTypeDiagnosticFixture;
 namespace TypeModeling.Analyzers.Tests;
 
 /// <summary>C# 15 の compiler が属性で閉じた型に出す網羅の診断を抑止する suppressor の抑止規則</summary>
-/// <remarks>C# 15 の compiler は TypeModeling の [Closed] を閉じた型と見ないので、言語の closed と同じ網羅は suppressor の抑止で成り立つ</remarks>
+/// <remarks>C# 15 の compiler が TypeModeling の [Closed] を閉じた型と見ないことによる suppressor の抑止での言語の closed と同じ網羅</remarks>
 public sealed class CSharp15SuppressionTests
 {
     /// <summary>C# 15 の言語の版</summary>

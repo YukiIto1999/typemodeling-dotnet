@@ -12,7 +12,7 @@ public sealed class ValueObjectEqualityLaws
 {
     private static readonly Gen<string> Labels = Gen.Int[0, 3].Select(index => "label" + index);
 
-    /// <summary>class の値は基底値が等しいときに等しく、hash と == と != は Equals と一致する</summary>
+    /// <summary>class の値の基底値が等しいときの等価と hash と == と != の Equals との一致</summary>
     [Test]
     public void Class_values_are_equal_exactly_when_their_underlying_values_are_equal()
     {
@@ -29,7 +29,7 @@ public sealed class ValueObjectEqualityLaws
         });
     }
 
-    /// <summary>struct の値は基底値が等しいときに等しく、hash と == と != は Equals と一致する</summary>
+    /// <summary>struct の値の基底値が等しいときの等価と hash と == と != の Equals との一致</summary>
     [Test]
     public void Struct_values_are_equal_exactly_when_their_underlying_values_are_equal()
     {
@@ -46,7 +46,7 @@ public sealed class ValueObjectEqualityLaws
         });
     }
 
-    /// <summary>class の値は null とも、基底値が同じ別の型の値とも等しくない</summary>
+    /// <summary>class の値の null とも基底値が同じ別の型の値とも等しくないこと</summary>
     [Test]
     public void A_class_value_equals_neither_null_nor_its_raw_underlying_value()
     {

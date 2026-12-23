@@ -12,12 +12,13 @@ using TypeModeling.Analyzers.Diagnostics.Migration;
 
 namespace TypeModeling.CodeFixes.Union;
 
-/// <summary>[Union] と partial void Case の宣言を、C# 15 の union 宣言に書き換える</summary>
+/// <summary>[Union] と partial void Case の宣言の C# 15 の union 宣言への書き換え</summary>
 /// <remarks>
 /// <c>[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }</c> を
-/// <c>public partial union Pet(Cat, Dog);</c> にする。修飾子、他の属性、文書化の comment、他の member を保ち、
-/// 他の partial の宣言も union の宣言にする(struct と union の partial の宣言は混ぜられない)。
-/// Case を複数の partial の宣言(別の文書を含む)に分けた型は、最初の Case を持つ宣言に全ての case 型を順に並べ、他の宣言の Case を消す
+/// <c>public partial union Pet(Cat, Dog);</c> への書き換え
+/// 修飾子・他の属性・文書化の comment・他の member の保持
+/// 他の partial の宣言の union の宣言への書き換え(理由: struct と union の partial の宣言の混在の不可)
+/// Case を複数の partial の宣言(別の文書を含む)に分けた型での最初の Case を持つ宣言への全ての case 型の順の並べと他の宣言の Case の削除
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(MigrateUnionDeclarationFix)), Shared]
 public sealed class MigrateUnionDeclarationFix : CodeFixProvider
@@ -31,9 +32,9 @@ public sealed class MigrateUnionDeclarationFix : CodeFixProvider
     /// <summary>直す診断</summary>
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["TYPMOD301"];
 
-    /// <summary>文書と solution の全ての診断を一度に直す</summary>
+    /// <summary>文書と solution の全ての診断の一度での修正</summary>
     /// <returns>診断ごとの書き換えをまとめる既定の FixAll</returns>
-    /// <remarks>診断は型ごとに一つで、型ごとの書き換えは他の型の宣言に触れないので、書き換えを合わせられる</remarks>
+    /// <remarks>書き換えを合わせられる理由: 診断が型ごとに一つで型ごとの書き換えが他の型の宣言に触れないこと</remarks>
     public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
 
     /// <summary>診断の位置の型を書き換える code action の登録</summary>
@@ -60,7 +61,8 @@ public sealed class MigrateUnionDeclarationFix : CodeFixProvider
     /// <param name="cases">全ての partial の宣言の Case の宣言</param>
     /// <param name="cancellationToken">取り消しの token</param>
     /// <returns>書き換えた solution</returns>
-    /// <remarks>generator の生成した宣言は文書を持たず、[Union] を外すと生成されなくなるので書き換えない</remarks>
+    /// <remarks>generator の生成した宣言の書き換えの省略
+    /// 理由: 文書を持たず [Union] を外すと生成されなくなること</remarks>
     private static async Task<Solution> Migrate(
         Solution solution,
         INamedTypeSymbol type,

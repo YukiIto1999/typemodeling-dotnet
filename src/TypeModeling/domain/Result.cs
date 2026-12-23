@@ -5,7 +5,8 @@ namespace TypeModeling.Domain;
 
 /// <summary>純粋な計算の成功と想定内の失敗を表す C# 15 の union 型</summary>
 /// <remarks>
-/// case 型は <see cref="Succeeded{TValue}"/> と <see cref="Failed{TFailure}"/> で、内部の tag は 0 を未初期化、1 を成功、2 を失敗に固定する。
+/// case 型は <see cref="Succeeded{TValue}"/> と <see cref="Failed{TFailure}"/>
+/// 内部の tag の固定: 0 は未初期化・1 は成功・2 は失敗
 /// <see cref="HasValue"/> だけが許す未初期化状態の問い合わせ
 /// それ以外の未初期化の観測に対する <see cref="InvalidOperationException"/> の送出
 /// </remarks>
@@ -47,10 +48,16 @@ public readonly partial struct Result<TValue, TFailure>
     public Result(Failed<TFailure> value)
         : this(FailedTag, default!, value.Failure) { }
 
-    /// <summary>tag と、tag が示す case の値による構築</summary>
+    /// <summary>tag と tag が示す case の値による構築</summary>
     /// <param name="tag">持つ case の tag</param>
-    /// <param name="value">成功の値。失敗なら既定値</param>
-    /// <param name="failure">失敗の値。成功なら既定値</param>
+    /// <param name="value">
+    /// 成功の値
+    /// 失敗なら既定値
+    /// </param>
+    /// <param name="failure">
+    /// 失敗の値
+    /// 成功なら既定値
+    /// </param>
     private Result(byte tag, TValue value, TFailure failure)
     {
         _tag = tag;
@@ -96,11 +103,15 @@ public readonly partial struct Result<TValue, TFailure>
         return _tag == FailedTag;
     }
 
-    /// <summary>失敗なら失敗の case を、成功なら成功の値を取り出す判定</summary>
+    /// <summary>
+    /// 取り出しの判定
+    /// 失敗なら失敗の case
+    /// 成功なら成功の値
+    /// </summary>
     /// <param name="failed">失敗のときの失敗の case</param>
     /// <param name="value">成功のときの成功の値</param>
     /// <returns>失敗なら true</returns>
-    /// <remarks>失敗を呼び出し元の Result へそのまま返す早期 return に使う</remarks>
+    /// <remarks>用途: 失敗を呼び出し元の Result へそのまま返す早期 return</remarks>
     /// <exception cref="InvalidOperationException">未初期化の結果</exception>
     public bool IsFailed(out Failed<TFailure> failed, [MaybeNullWhen(true)] out TValue value)
     {

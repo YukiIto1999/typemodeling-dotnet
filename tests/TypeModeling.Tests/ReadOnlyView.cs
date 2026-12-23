@@ -1,9 +1,9 @@
 namespace TypeModeling.Tests;
 
-/// <summary>読み取り専用として返した並びの、書き換えられる collection の型への cast による書き換えの拒否の確認</summary>
+/// <summary>読み取り専用として返した並びの書き換えられる collection の型への cast による書き換えの拒否の確認</summary>
 internal static class ReadOnlyView
 {
-    /// <summary>ICollection と IList へ cast しても、要素の追加と置き換えが NotSupportedException になることの確認</summary>
+    /// <summary>ICollection と IList へ cast したときの要素の追加と置き換えの NotSupportedException の確認</summary>
     /// <param name="values">読み取り専用として返された並び</param>
     /// <returns>確認の完了を表す true</returns>
     /// <exception cref="InvalidOperationException">cast した型を通して書き換えられた場合</exception>

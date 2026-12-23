@@ -10,18 +10,21 @@ using TypeModeling.Analyzers.Generation.Union;
 
 namespace TypeModeling.Analyzers.Diagnostics.Migration;
 
-/// <summary>C# 15 の union 宣言に書き換えられる、[Union] と partial void Case の宣言の形</summary>
+/// <summary>C# 15 の union 宣言に書き換えられる [Union] と partial void Case の宣言の形</summary>
 /// <remarks>
-/// union 宣言は record でも ref でもない struct を作り、union 宣言の member の制約(TYPMOD007 から TYPMOD011、TYPMOD014)を持つ。
-/// partial コンストラクタの case を持つ型は TYPMOD304 の書き換えを先に済ませるので扱わない。
-/// 値型の case を持つ型は扱わない。生成の形は値型の case を boxing せずに持ち、union 宣言は object 一つに boxing するので、C# 15 でも生成の形が最終形
+/// record でも ref でもない struct を作り union 宣言の member の制約(TYPMOD007 から TYPMOD011・TYPMOD014)を持つ union 宣言
+/// 扱わない型: TYPMOD304 の書き換えを先に済ませる partial コンストラクタの case を持つ型
+/// 扱わない型: 値型の case を持つ型
+/// 理由: 値型の case を boxing せずに持つ生成の形と object 一つに boxing する union 宣言
+/// C# 15 でも最終形の生成の形
 /// </remarks>
 public static class UnionDeclarationMigration
 {
-    /// <summary>union 宣言に書き換えられる型の、case 型の並びを置く partial の宣言と Case の宣言</summary>
+    /// <summary>union 宣言に書き換えられる型の case 型の並びを置く partial の宣言と Case の宣言</summary>
     /// <param name="type">判定する型</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>最初の Case の宣言を持つ型の宣言と、全ての partial の宣言の Case の宣言(case 型の順)。書き換えられないなら null</returns>
+    /// <returns>最初の Case の宣言を持つ型の宣言と全ての partial の宣言の Case の宣言(case 型の順)
+    /// 書き換えられないなら null</returns>
     public static (TypeDeclarationSyntax Declaration, ImmutableArray<MethodDeclarationSyntax> Cases)? Migratable(INamedTypeSymbol type, CancellationToken cancellationToken)
     {
         if (type is not { TypeKind: TypeKind.Struct, IsRecord: false, IsRefLikeType: false } ||
@@ -46,8 +49,9 @@ public static class UnionDeclarationMigration
     /// <summary>位置が generator や道具の生成した source にあるかの判定</summary>
     /// <param name="location">判定する位置</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>file の名前か先頭の comment が生成 code を示すなら true。型の全体に掛かる位置(null)は false</returns>
-    /// <remarks>analyzer の driver が生成 code とみなす規則(.g.cs などの名前と auto-generated の comment)に合わせる</remarks>
+    /// <returns>file の名前か先頭の comment が生成 code を示すなら true
+    /// 型の全体に掛かる位置(null)は false</returns>
+    /// <remarks>analyzer の driver が生成 code とみなす規則(.g.cs などの名前と auto-generated の comment)への準拠</remarks>
     private static bool IsGenerated(Location? location, CancellationToken cancellationToken) =>
         location?.SourceTree is { } tree &&
         (tree.FilePath.EndsWith(".g.cs", System.StringComparison.OrdinalIgnoreCase) ||

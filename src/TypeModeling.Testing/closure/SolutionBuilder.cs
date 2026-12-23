@@ -7,9 +7,10 @@ internal static class SolutionBuilder
 {
     /// <summary>restore と build の各プロセスの上限(30 分)</summary>
     /// <remarks>
-    /// build の時間は solution の大きさと機の負荷で変わる。
-    /// この上限は止まった build を止める守りであり、性能の予算ではない。
-    /// 実際の期限は呼び出し側の CancellationToken が持つ。
+    /// build の時間は solution の大きさと機の負荷で変わる量
+    /// この上限は止まった build を止める守り
+    /// 性能の予算ではない上限
+    /// 実際の期限の持ち手は呼び出し側の CancellationToken
     /// </remarks>
     private const int SolutionBuildTimeoutMilliseconds = 1_800_000;
 

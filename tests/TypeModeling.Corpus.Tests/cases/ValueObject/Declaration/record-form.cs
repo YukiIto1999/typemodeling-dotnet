@@ -1,4 +1,4 @@
-// 撤去した [ValueObject<T>] の record を [ValueObject] の class に移しても、同じ入力が同じ値か同じ失敗になり、複製は元の値と等しい
+// 撤去した [ValueObject<T>] の record を [ValueObject] の class に移しても同じ入力の同じ値か同じ失敗と元の値と等しい複製
 //@ prints a@example.com,True;empty
 //# shared
 using TypeModeling.Domain;

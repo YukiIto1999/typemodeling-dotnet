@@ -1,4 +1,4 @@
-// default、default(T)、引数なしの new は Parse を経ない struct の値オブジェクトを作る
+// Parse を経ない struct の値オブジェクトを作る default と default(T) と引数なしの new
 //@ expect TYPMOD032 #default-expression
 //@ expect TYPMOD032 #default-literal
 //@ expect TYPMOD032 #parameterless

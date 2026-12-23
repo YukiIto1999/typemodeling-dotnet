@@ -1,4 +1,4 @@
-// 全ての派生の後の基底型の arm は到達できず、TYPMOD006(CS8510 に対応)が報告する
+// 全ての派生の後の基底型の到達できない arm への TYPMOD006(CS8510 に対応)の報告
 //@ expect CS8510 #unreachable
 //# shared
 using System;

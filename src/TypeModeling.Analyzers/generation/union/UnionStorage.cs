@@ -6,13 +6,15 @@ using Microsoft.CodeAnalysis;
 
 namespace TypeModeling.Analyzers.Generation.Union;
 
-/// <summary>値型の case を boxing せずに保持する union の field、Value、HasValue、TryGetValue、コンストラクタの source</summary>
+/// <summary>値型の case を boxing せずに保持する union の field・Value・HasValue・TryGetValue・コンストラクタの source</summary>
 /// <remarks>
 /// C# 15 の custom union の非 boxing の access pattern(HasValue と case 型ごとの TryGetValue)
-/// 判別子: 0 は値なし(default と null の case の値)、1 は参照型の case、2 以降は値型の case の field
-/// 判別子の型は、最大の判別子が入る最小の符号なしの整数型(byte、ushort、int)
-/// 値型の case の保持: Nullable を外した型ごとの field。boxing は object の Value の読み出しと、値型の case の値を参照型として取り出すときだけ
-/// 出力の量は case 型の数と型の入れ子の大きさに線形。コンストラクタは一つの field だけを代入し、field 間の照合は generic な helper にまとめる
+/// 判別子: 0 は値なし(default と null の case の値)・1 は参照型の case・2 以降は値型の case の field
+/// 判別子の型: 最大の判別子が入る最小の符号なしの整数型(byte・ushort・int)
+/// 値型の case の保持: Nullable を外した型ごとの field
+/// boxing: object の Value の読み出しと値型の case の値の参照型としての取り出しだけ
+/// 出力の量: case 型の数と型の入れ子の大きさに線形
+/// 理由: コンストラクタごとの一つの field の代入と field 間の照合の generic な helper への集約
 /// </remarks>
 internal sealed partial class UnionStorage
 {
@@ -57,7 +59,7 @@ internal sealed partial class UnionStorage
         _tagType = TagTypeFor(SlotTag(_slots.Length - 1));
     }
 
-    /// <summary>field、Value、HasValue、コンストラクタ、TryGetValue の追記</summary>
+    /// <summary>field・Value・HasValue・コンストラクタ・TryGetValue の追記</summary>
     /// <param name="builder">source の書き込み先</param>
     /// <param name="type">union 型</param>
     /// <param name="declarations">case 型を宣言する partial void Case</param>

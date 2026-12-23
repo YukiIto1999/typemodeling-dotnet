@@ -55,20 +55,20 @@ internal sealed partial class DerivationSource(INamedTypeSymbol type, Compilatio
         return new GeneratedSource(HintName(type, ".Derivation.g.cs"), _source.ToString());
     }
 
-    /// <summary>生成した member に生成物の印を付ける</summary>
+    /// <summary>生成した member への生成物の印の付与</summary>
     private void Member(string declaration) => _source.AppendLine($"    {GeneratedCode.Attribute}").AppendLine($"    {declaration}");
 
     /// <summary>nullable の注釈を使える版でだけ付ける型名</summary>
     private string Display(ITypeSymbol symbol) => symbol.ToDisplayString(annotations ? Annotated : SymbolDisplayFormat.FullyQualifiedFormat);
 
-    /// <summary>自動実装の property は暗黙の field の代わりに property 名で読む</summary>
+    /// <summary>自動実装の property の暗黙の field の代わりの property 名での読み</summary>
     private static string FieldName(IFieldSymbol field) => Escape((field.AssociatedSymbol ?? field).Name);
 
     /// <summary>利用者が同じ引数の演算子を宣言済みかの判定</summary>
     private bool HasOperator(string name) => type.GetMembers(name).OfType<IMethodSymbol>().Any(method =>
         method.Parameters.Length == 2 && method.Parameters.All(parameter => SymbolEqualityComparer.Default.Equals(parameter.Type, type)));
 
-    /// <summary>等価の二つの入口と、等価と同じ field に基づく hash と演算子</summary>
+    /// <summary>等価の二つの入口と等価と同じ field に基づく hash と演算子</summary>
     private void AppendEquality(IReadOnlyList<IFieldSymbol> fields)
     {
         if (!Implements(type, "Equals", type))

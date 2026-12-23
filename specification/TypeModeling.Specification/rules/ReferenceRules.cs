@@ -1,9 +1,11 @@
 namespace TypeModeling.Specification;
 
-/// <summary>診断、code fix、参照の節が一覧と一致し、余りも欠けも無いことの規則</summary>
+/// <summary>診断・code fix・参照の節が一覧と一致し余りも欠けも無いことの規則</summary>
 public static class ReferenceRules
 {
-    /// <summary>能力が使う診断は一覧にあり、一覧の廃止していない診断は能力が使い、廃止した診断は使わない</summary>
+    /// <summary>能力が使う診断が一覧にあること
+    /// 一覧の廃止していない診断を能力が使うこと
+    /// 廃止した診断を使わないこと</summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
     public static IEnumerable<Violation> DiagnosticsAreKnownAndUsed(SpecificationModel model)
@@ -29,7 +31,9 @@ public static class ReferenceRules
         }
     }
 
-    /// <summary>能力が使う code fix は一覧にあり、一覧の code fix は能力が使い、どれも一覧の診断を一つ以上直す</summary>
+    /// <summary>能力が使う code fix が一覧にあること
+    /// 一覧の code fix を能力が使うこと
+    /// どれも一覧の診断を一つ以上直すこと</summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
     public static IEnumerable<Violation> CodeFixesAreKnownAndUsed(SpecificationModel model)
@@ -53,7 +57,7 @@ public static class ReferenceRules
         }
     }
 
-    /// <summary>能力と除外が挙げる節は、一覧にある文書の節の一覧にある</summary>
+    /// <summary>能力と除外が挙げる節の一覧にある文書の節の一覧への所属</summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
     public static IEnumerable<Violation> SectionReferencesResolve(SpecificationModel model)
@@ -71,8 +75,9 @@ public static class ReferenceRules
     }
 
     /// <summary>
-    /// 文書ごとに、取得した場所と版を添えた、anchor の重ならない空でない節の一覧があり、
-    /// 全ての節は能力に写るか理由を付けて除外し、両方にはしない。除外は重ならない
+    /// 文書ごとの取得した場所と版を添えた anchor の重ならない空でない節の一覧
+    /// 全ての節の能力への写しか理由付きの除外のどちらか一方
+    /// 除外の重ならないこと
     /// </summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>

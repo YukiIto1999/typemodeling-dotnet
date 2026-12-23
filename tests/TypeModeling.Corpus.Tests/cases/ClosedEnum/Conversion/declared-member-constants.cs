@@ -1,4 +1,4 @@
-// 閉じた enum へは、名前付きの member に当たる定数、同じ値の const、0 を変換でき、何も報告しない
+// 閉じた enum への名前付きの member に当たる定数・同じ値の const・0 の変換と報告の無さ
 //@ prints Red,Green,Blue,Blue
 //# shared
 public static class Probe

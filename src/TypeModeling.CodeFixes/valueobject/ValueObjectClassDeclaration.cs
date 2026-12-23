@@ -13,18 +13,19 @@ namespace TypeModeling.CodeFixes.ValueObject;
 /// <param name="Underlying">基底値の型名</param>
 /// <param name="Self">自身の型名</param>
 /// <param name="Validate">旧い Parse の新しい名前</param>
-/// <param name="QualifiedMap">Map を拡張 method として呼べず、ResultMapping を修飾して呼ぶなら true</param>
+/// <param name="QualifiedMap">Map を拡張 method として呼べずに ResultMapping を修飾して呼ぶときの true</param>
 internal sealed record ParseNames(string Result, string Underlying, string Self, string Validate, bool QualifiedMap);
 
-/// <summary>[ValueObject&lt;T&gt;] の record の宣言を、[ValueObject] の sealed partial class の宣言にする構文の書き換え</summary>
+/// <summary>[ValueObject&lt;T&gt;] の record の宣言を [ValueObject] の sealed partial class の宣言にする構文の書き換え</summary>
 internal static class ValueObjectClassDeclaration
 {
     /// <summary>record の宣言と同じ member の class の宣言</summary>
     /// <param name="record">partial の record の宣言の一つ</param>
     /// <param name="attributes">非 generic の名前にする [ValueObject&lt;T&gt;] の属性</param>
-    /// <param name="validate">旧い Parse の宣言。この宣言に無ければ null</param>
-    /// <param name="parse">旧い Parse の前に置く、新しい Parse の宣言</param>
-    /// <returns>属性、修飾子、member、trivia を保った class の宣言</returns>
+    /// <param name="validate">旧い Parse の宣言
+    /// この宣言に無いときの null</param>
+    /// <param name="parse">旧い Parse の前に置く新しい Parse の宣言</param>
+    /// <returns>属性・修飾子・member・trivia を保った class の宣言</returns>
     internal static ClassDeclarationSyntax Class(RecordDeclarationSyntax record, ICollection<SyntaxNode> attributes, MethodDeclarationSyntax? validate, MemberDeclarationSyntax parse)
     {
         var members = record.Members;
@@ -59,13 +60,14 @@ internal static class ValueObjectClassDeclaration
         return declaration;
     }
 
-    /// <summary>旧い Parse の検証の結果を自身の型に包む、新しい Parse の宣言</summary>
+    /// <summary>旧い Parse の検証の結果を自身の型に包む新しい Parse の宣言</summary>
     /// <param name="names">宣言に書く名前</param>
     /// <param name="indent">member の字下げ</param>
     /// <param name="endOfLine">改行</param>
     /// <param name="documented">旧い Parse が文書化の comment を持つなら true</param>
-    /// <returns>字下げと文書化の comment を前に、改行を後に持つ宣言</returns>
-    /// <remarks>引数の名前は生成した旧い Create と同じ raw とし、名前付きの引数で Create を呼ぶ呼び出しも Parse への書き換えで通す</remarks>
+    /// <returns>字下げと文書化の comment を前に改行を後に持つ宣言</returns>
+    /// <remarks>引数の名前は生成した旧い Create と同じ raw
+    /// 名前付きの引数で Create を呼ぶ呼び出しの Parse への書き換えでの通過</remarks>
     internal static MemberDeclarationSyntax Parse(ParseNames names, string indent, string endOfLine, bool documented)
     {
         var map = $"validated => new {names.Self}(validated)";
@@ -83,7 +85,7 @@ internal static class ValueObjectClassDeclaration
 
     /// <summary>型引数を除いた属性の名前</summary>
     /// <param name="name">[ValueObject&lt;T&gt;] の属性の名前</param>
-    /// <returns>修飾と trivia を保った、型引数の無い名前</returns>
+    /// <returns>修飾と trivia を保った型引数の無い名前</returns>
     private static NameSyntax NonGeneric(NameSyntax name) => name switch
     {
         GenericNameSyntax generic => IdentifierName(generic.Identifier).WithTriviaFrom(generic),

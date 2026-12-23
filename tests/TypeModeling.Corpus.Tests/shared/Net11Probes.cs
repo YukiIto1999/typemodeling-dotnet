@@ -6,11 +6,13 @@ using TUnit.Core;
 
 namespace TypeModeling.Corpus.Tests;
 
-/// <summary>net11.0 で compile した probe の Probe.Run() を、net11.0 の実行時の子 process で実行する</summary>
+/// <summary>net11.0 で compile した probe の Probe.Run() の net11.0 の実行時の子 process での実行</summary>
 /// <remarks>
-/// host は net10.0 で動き、net11.0 の framework を参照する assembly を読み込めないので、
-/// net11.0 の framework で動く実行役を一つ起こし、probe を一つずつ渡して戻り値を受け取る。実行役は probe ごとに使い捨ての load context を作る。
-/// 実行役は <see cref="Gate"/> を持つ呼び出しが所有し、答えない実行役と終わった実行役は止めて回収し、次の probe で起こし直す
+/// net11.0 の framework で動く一つの実行役への probe の一つずつの受け渡しと戻り値の受け取り
+/// 理由: net10.0 で動き net11.0 の framework を参照する assembly を読み込めない host
+/// 実行役の probe ごとの使い捨ての load context
+/// 実行役の所有者: <see cref="Gate"/> を持つ呼び出し
+/// 答えない実行役と終わった実行役の停止と回収と次の probe での起こし直し
 /// </remarks>
 internal static partial class Net11Probes
 {
@@ -33,22 +35,31 @@ internal static partial class Net11Probes
     /// <summary>probe の file の名前の通し番号</summary>
     private static int _sequence;
 
-    /// <summary>probe を net11.0 の実行時で実行する</summary>
+    /// <summary>probe の net11.0 の実行時での実行</summary>
     /// <param name="probe">probe の image</param>
-    /// <param name="library">probe が参照する assembly「Library」の image。参照しなければ null</param>
-    /// <param name="typeModelingDirectory">TypeModeling の net11.0 の build の置き場。参照しなければ null</param>
-    /// <returns>Probe.Run() の戻り値か、実行できない理由</returns>
+    /// <param name="library">
+    /// probe が参照する assembly「Library」の image
+    /// 参照しないときの null
+    /// </param>
+    /// <param name="typeModelingDirectory">
+    /// TypeModeling の net11.0 の build の置き場
+    /// 参照しないときの null
+    /// </param>
+    /// <returns>Probe.Run() の戻り値か実行できない理由</returns>
     public static Task<string> Run(byte[] probe, byte[]? library, string? typeModelingDirectory) =>
         Run(probe, library, typeModelingDirectory, ProbeLimit);
 
-    /// <summary>上限を与えた、probe の net11.0 の実行時での実行</summary>
+    /// <summary>上限を与えた probe の net11.0 の実行時での実行</summary>
     /// <param name="probe">probe の image</param>
     /// <param name="library">probe が参照する assembly「Library」の image か null</param>
     /// <param name="typeModelingDirectory">TypeModeling の net11.0 の build の置き場か null</param>
     /// <param name="limit">受け渡しから戻り値までの上限</param>
-    /// <returns>Probe.Run() の戻り値か、実行できない理由</returns>
-    /// <exception cref="AggregateException">probe の file の削除と元の処理の両方が失敗した</exception>
-    /// <remarks>上限を超えたときと実行役が終わったときは、実行役を止めて回収する。理由の文言には実行役の標準エラー出力の末尾を残す</remarks>
+    /// <returns>Probe.Run() の戻り値か実行できない理由</returns>
+    /// <exception cref="AggregateException">probe の file の削除の失敗と元の失敗の両方</exception>
+    /// <remarks>
+    /// 上限の超過と実行役の終了での実行役の停止と回収
+    /// 理由の文言への実行役の標準エラー出力の末尾の保持
+    /// </remarks>
     internal static async Task<string> Run(byte[] probe, byte[]? library, string? typeModelingDirectory, TimeSpan limit)
     {
         if (Runner.Value is not (Directory: { } directory, _))
@@ -257,8 +268,10 @@ internal static partial class Net11Probes
     }
 
     /// <summary>
-    /// host を動かす dotnet の muxer。「dotnet host.dll」で動けば host の process そのもの。
-    /// apphost で動けば host の実行時の置き場の 3 つ上を使う(nix の combinePackages では実行時の置き場が個々の SDK を指し、そこからは 11 の実行時が見えないので、muxer の process を先に見る)
+    /// host を動かす dotnet の muxer
+    /// 「dotnet host.dll」で動くときの host の process そのもの
+    /// apphost で動くときの host の実行時の置き場の 3 つ上
+    /// muxer の process を先に見る理由: nix の combinePackages での個々の SDK を指す実行時の置き場とそこから見えない 11 の実行時
     /// </summary>
     private static string DotnetPath()
     {

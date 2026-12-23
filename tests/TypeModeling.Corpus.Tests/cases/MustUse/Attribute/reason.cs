@@ -1,4 +1,5 @@
-// MustUse は型と method に理由の文を添えて付き、理由を省いても書ける。理由は Reason で読める
+// MustUse の型と method への理由の文を添えた付与と理由を省いた付与
+// Reason での理由の読み出し
 //@ prints 失敗を捨てると検証が抜ける,none,控えが残らない
 //# shared
 using System.Linq;

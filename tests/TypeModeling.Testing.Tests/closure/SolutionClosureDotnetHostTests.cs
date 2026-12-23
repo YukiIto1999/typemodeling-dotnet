@@ -8,8 +8,8 @@ using TypeModeling.Testing.Closure;
 
 namespace TypeModeling.Testing.Tests.Closure;
 
-/// <summary>loader が起動する dotnet host の選び方と、その process の止め方の実 process 検証</summary>
-/// <remarks>process の環境変数を書き換えるため、他のテストと並行させない</remarks>
+/// <summary>loader が起動する dotnet host の選び方とその process の止め方の実 process 検証</summary>
+/// <remarks>process の環境変数を書き換えるための他のテストとの並行の禁止</remarks>
 [NotInParallel]
 public sealed class SolutionClosureDotnetHostTests
 {
@@ -19,7 +19,7 @@ public sealed class SolutionClosureDotnetHostTests
     /// <summary>kill した process が消えるまで待つ上限</summary>
     private static readonly TimeSpan ExitTimeout = TimeSpan.FromSeconds(10);
 
-    /// <summary>DOTNET_HOST_PATH も PATH も host を示さないとき、実行中の runtime の横にある host を使うこと</summary>
+    /// <summary>DOTNET_HOST_PATH も PATH も host を示さないときの実行中の runtime の横にある host の使用</summary>
     /// <returns>host の解決の検証の完了</returns>
     [Test]
     public async Task The_host_beside_the_running_runtime_is_used_when_no_variable_names_one()
@@ -37,7 +37,7 @@ public sealed class SolutionClosureDotnetHostTests
             .WithMessageContaining("MSB4019");
     }
 
-    /// <summary>呼び出し元の取り消しは、DOTNET_HOST_PATH の host とその子を止め、取り消しとして届くこと</summary>
+    /// <summary>呼び出し元の取り消しでの DOTNET_HOST_PATH の host とその子の停止と取り消しとしての到達</summary>
     /// <returns>取り消しの検証の完了</returns>
     [Test]
     [UnsupportedOSPlatform("windows")]
@@ -58,7 +58,7 @@ public sealed class SolutionClosureDotnetHostTests
         await Assert.That(await ExitedAsync(childId)).IsTrue();
     }
 
-    /// <summary>時間内に終わらない MSBuild の評価は、host を止めて時間切れとして届くこと</summary>
+    /// <summary>時間内に終わらない MSBuild の評価での host の停止と時間切れとしての到達</summary>
     /// <returns>時間切れの検証の完了</returns>
     [Test]
     [UnsupportedOSPlatform("windows")]
@@ -84,7 +84,7 @@ public sealed class SolutionClosureDotnetHostTests
         await Assert.That(await ExitedAsync(hostId)).IsTrue();
     }
 
-    /// <summary>process の消滅、または親に回収されるのを待つ zombie 化の待機</summary>
+    /// <summary>process の消滅か親に回収されるのを待つ zombie 化の待機</summary>
     /// <param name="processId">待つ process の ID</param>
     /// <returns>上限までに消えた場合に true</returns>
     private static async Task<bool> ExitedAsync(int processId)
@@ -127,7 +127,7 @@ public sealed class SolutionClosureDotnetHostTests
             new Dictionary<string, string>(StringComparer.Ordinal)
         );
 
-    /// <summary>DOTNET_HOST_PATH に置く、子を 1 つ起こして待ち続ける偽の dotnet host</summary>
+    /// <summary>DOTNET_HOST_PATH に置く子を 1 つ起こして待ち続ける偽の dotnet host</summary>
     [UnsupportedOSPlatform("windows")]
     private sealed class FakeHost : IDisposable
     {
@@ -193,7 +193,7 @@ public sealed class SolutionClosureDotnetHostTests
             return (hostId, _childId.Value);
         }
 
-        /// <summary>DOTNET_HOST_PATH の復元と、残った子と script の削除</summary>
+        /// <summary>DOTNET_HOST_PATH の復元と残った子と script の削除</summary>
         public void Dispose()
         {
             _hostPath?.Dispose();
@@ -206,11 +206,11 @@ public sealed class SolutionClosureDotnetHostTests
                 }
                 catch (ArgumentException)
                 {
-                    // 子はすでに終わっている
+                    // すでに終わった子
                 }
                 catch (InvalidOperationException)
                 {
-                    // 子はすでに終わっている
+                    // すでに終わった子
                 }
             }
 

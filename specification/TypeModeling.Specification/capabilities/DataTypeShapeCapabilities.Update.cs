@@ -1,6 +1,6 @@
 namespace TypeModeling.Specification;
 
-/// <summary>代数的データ型の値の複製と更新、再帰する宣言の能力</summary>
+/// <summary>代数的データ型の値の複製と更新・再帰する宣言の能力</summary>
 public static partial class DataTypeShapeCapabilities
 {
     /// <summary>一部の member だけを変えた複製</summary>

@@ -5,7 +5,7 @@ using TUnit.Core;
 
 namespace TypeModeling.Tests;
 
-/// <summary>Option と Result、null を取りうる値、入れ子の Option の間の変換の property 検証</summary>
+/// <summary>Option と Result と null を取りうる値と入れ子の Option の間の変換の property 検証</summary>
 public sealed class OptionConversionLaws
 {
     private static readonly Gen<Result<int, string>> Results =
@@ -14,7 +14,8 @@ public sealed class OptionConversionLaws
     private static Result<int, string> Make(bool succeeded, int value) =>
         succeeded ? Result.Succeeded(value) : Result.Failed("failure " + value);
 
-    /// <summary>ToResult は Some を成功に、None を与えた失敗に写し、失敗を作る関数は None のときだけ呼ぶ</summary>
+    /// <summary>ToResult の Some の成功への写しと None の与えた失敗への写し
+    /// None のときだけの失敗を作る関数の呼び出し</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.ToResult))]
     public void ToResult_maps_Some_to_success_and_None_to_the_given_failure()
@@ -28,7 +29,7 @@ public sealed class OptionConversionLaws
         });
     }
 
-    /// <summary>参照型の null は None に、他の値は Some に写り、ToNullable で元に戻る</summary>
+    /// <summary>参照型の null の None への写しと他の値の Some への写しと ToNullable での復元</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.NullInterop))]
     public void Reference_null_maps_to_None_and_round_trips()
@@ -42,7 +43,7 @@ public sealed class OptionConversionLaws
         });
     }
 
-    /// <summary>値型の null は None に、他の値は Some に写り、ToNullable で元に戻る</summary>
+    /// <summary>値型の null の None への写しと他の値の Some への写しと ToNullable での復元</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.NullInterop))]
     public void Value_null_maps_to_None_and_round_trips()
@@ -56,7 +57,7 @@ public sealed class OptionConversionLaws
         });
     }
 
-    /// <summary>Flatten は外側と内側がともに Some のときだけ Some を返す</summary>
+    /// <summary>Flatten の外側と内側がともに Some のときだけの Some の返却</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Flatten))]
     public void Flatten_is_Some_only_when_both_layers_are_Some()
@@ -69,7 +70,10 @@ public sealed class OptionConversionLaws
         });
     }
 
-    /// <summary>Option の Transpose は None を Succeeded(None) に、Some(Succeeded(x)) を Succeeded(Some(x)) に、Some(Failed(e)) を Failed(e) に写す</summary>
+    /// <summary>Option の Transpose の写し
+    /// None から Succeeded(None)
+    /// Some(Succeeded(x)) から Succeeded(Some(x))
+    /// Some(Failed(e)) から Failed(e)</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Transpose))]
     public void Option_Transpose_swaps_the_layers()
@@ -84,7 +88,7 @@ public sealed class OptionConversionLaws
         });
     }
 
-    /// <summary>ToOption は成功の値を Some に、ToFailureOption は失敗の値を Some に写す</summary>
+    /// <summary>ToOption の成功の値の Some への写しと ToFailureOption の失敗の値の Some への写し</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.ToOption))]
     public void ToOption_and_ToFailureOption_keep_one_side()
@@ -97,7 +101,10 @@ public sealed class OptionConversionLaws
         });
     }
 
-    /// <summary>Result の Transpose は Succeeded(None) を None に、Succeeded(Some(x)) を Some(Succeeded(x)) に、Failed(e) を Some(Failed(e)) に写す</summary>
+    /// <summary>Result の Transpose の写し
+    /// Succeeded(None) から None
+    /// Succeeded(Some(x)) から Some(Succeeded(x))
+    /// Failed(e) から Some(Failed(e))</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Transpose))]
     public void Result_Transpose_swaps_the_layers()

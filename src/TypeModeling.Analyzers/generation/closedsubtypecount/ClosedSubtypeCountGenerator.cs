@@ -31,10 +31,13 @@ public sealed class ClosedSubtypeCountGenerator : IIncrementalGenerator
 
     /// <summary>compilation の閉じた class ごとの派生の数の属性</summary>
     /// <param name="compilation">数える compilation</param>
-    /// <returns>assembly 属性の source。TypeModeling の実行時ライブラリを参照しない compilation では属性を書かない</returns>
+    /// <returns>assembly 属性の source
+    /// TypeModeling の実行時ライブラリを参照しない compilation での属性の省略</returns>
     /// <remarks>
-    /// analyzer は実行時ライブラリを参照しない project にも渡るので、属性の型がある compilation だけで書く。
-    /// closed で宣言した class も数え、それより前の版で利用する assembly の網羅に使う
+    /// 属性の型がある compilation だけでの出力
+    /// 理由: 実行時ライブラリを参照しない project にも渡る analyzer
+    /// closed で宣言した class も数える対象
+    /// それより前の版で利用する assembly の網羅への使用
     /// </remarks>
     private static string Source(Compilation compilation)
     {
@@ -63,7 +66,8 @@ public sealed class ClosedSubtypeCountGenerator : IIncrementalGenerator
     /// <param name="closed">閉じた class</param>
     /// <param name="compilation">数える compilation</param>
     /// <returns>直接の派生の数</returns>
-    /// <remarks>generator は他の generator の出力の前の compilation を見るので、入れ子の case の generator が基底を補う宣言を足して数える</remarks>
+    /// <remarks>入れ子の case の generator が基底を補う宣言の追加込みの数え上げ
+    /// 理由: 他の generator の出力の前の compilation を見る generator</remarks>
     private static int DirectSubtypeCount(INamedTypeSymbol closed, Compilation compilation)
     {
         _ = ClosedSubtypes.TryGetDirectSubtypeDefinitions(closed, compilation, out var subtypes);
@@ -73,10 +77,12 @@ public sealed class ClosedSubtypeCountGenerator : IIncrementalGenerator
 
     /// <summary>assembly 属性の typeof に書ける型かの判定</summary>
     /// <param name="type">判定する型</param>
-    /// <returns>型と外側の型が全て assembly の中から参照でき、file に閉じない場合に true</returns>
+    /// <returns>型と外側の型が全て assembly の中から参照でき file に閉じない場合に true</returns>
     /// <remarks>
-    /// internal な閉じた class も記録するので、InternalsVisibleTo で見える friend の assembly でも網羅を判定できる。
-    /// private や protected の入れ子の型と file に閉じた型は assembly 属性の typeof に書けないので記録せず、別の assembly では網羅にならない。
+    /// internal な閉じた class も記録の対象
+    /// InternalsVisibleTo で見える friend の assembly でも網羅の判定の可能
+    /// private や protected の入れ子の型と file に閉じた型の記録の省略と別の assembly での非網羅
+    /// 理由: assembly 属性の typeof に書けない型
     /// </remarks>
     private static bool IsNamedFromAssembly(INamedTypeSymbol type)
     {

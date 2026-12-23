@@ -8,13 +8,14 @@ using static TypeModeling.Analyzers.Tests.DiagnosticGuardFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>SuppressMessage と UnconditionalSuppressMessage による、TypeModeling の診断を弱める記述の検出</summary>
+/// <summary>SuppressMessage と UnconditionalSuppressMessage による TypeModeling の診断を弱める記述の検出</summary>
 public sealed class DiagnosticGuardSuppressMessageTests
 {
     /// <summary>assembly と module に付けた SuppressMessage の検出</summary>
     /// <param name="attribute">assembly に付ける属性</param>
     /// <param name="expected">期待する message</param>
-    /// <remarks>Scope と Target で範囲を絞っても、その範囲で診断が消えるので報告する</remarks>
+    /// <remarks>Scope と Target で範囲を絞った属性の報告
+    /// 理由: その範囲で診断が消えること</remarks>
     [Test]
     [Arguments(
         "SuppressMessage(\"TypeModeling\", \"TYPMOD003\")",
@@ -55,7 +56,7 @@ public sealed class DiagnosticGuardSuppressMessageTests
         await Assert.That(messages).IsEquivalentTo([expected]);
     }
 
-    /// <summary>module を対象にする SuppressMessage の検出と、その属性の位置への報告</summary>
+    /// <summary>module を対象にする SuppressMessage の検出とその属性の位置への報告</summary>
     [Test]
     public async Task A_module_SuppressMessage_is_reported_at_the_attribute()
     {
@@ -77,8 +78,8 @@ public sealed class DiagnosticGuardSuppressMessageTests
             .IsEqualTo("SuppressMessage(\"TypeModeling\", \"TYPMOD003\")");
     }
 
-    /// <summary>型、member、引数に付けた SuppressMessage と UnconditionalSuppressMessage の検出</summary>
-    /// <remarks>checkId は位置でも名前でも渡せる</remarks>
+    /// <summary>型・member・引数に付けた SuppressMessage と UnconditionalSuppressMessage の検出</summary>
+    /// <remarks>位置でも名前でも渡せる checkId</remarks>
     [Test]
     public async Task A_member_SuppressMessage_is_reported_at_the_attribute()
     {
@@ -112,8 +113,8 @@ public sealed class DiagnosticGuardSuppressMessageTests
             .IsEqualTo("SuppressMessage(\"TypeModeling\", \"TYPMOD004\")");
     }
 
-    /// <summary>TYPMOD022 自身を挙げる member の SuppressMessage の、その範囲の外への報告</summary>
-    /// <remarks>範囲の中に報告すると、その属性が自分の報告と隣の抑止の報告を消してしまう</remarks>
+    /// <summary>TYPMOD022 自身を挙げる member の SuppressMessage のその範囲の外への報告</summary>
+    /// <remarks>理由: 範囲の中への報告ではその属性が自分の報告と隣の抑止の報告を消す結果</remarks>
     [Test]
     public async Task A_member_SuppressMessage_of_the_guard_is_reported_outside_its_scope()
     {

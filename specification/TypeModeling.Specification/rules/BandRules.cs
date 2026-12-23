@@ -1,9 +1,10 @@
 namespace TypeModeling.Specification;
 
-/// <summary>帯が対応の範囲を覆い、形が範囲の中で書けて、版を上げても壊れないことの規則</summary>
+/// <summary>帯が対応の範囲を覆い形が範囲の中で書けて版を上げても壊れないことの規則</summary>
 public static class BandRules
 {
-    /// <summary>帯の端は対応する言語の版で From ≦ To、実行時は対応する実行時を重ねずに一つ以上挙げる</summary>
+    /// <summary>帯の端の対応する言語の版での From ≦ To
+    /// 実行時の対応する実行時を重ねない一つ以上の列挙</summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
     public static IEnumerable<Violation> BandsLieInsideTheSupportRange(SpecificationModel model) =>
@@ -18,7 +19,7 @@ public static class BandRules
             || band.Runtimes.Except(SupportRange.Runtimes).Any()
         select new Violation(nameof(BandsLieInsideTheSupportRange), capability.Id, $"帯 {band.From}〜{band.To} が対応の範囲の外にある");
 
-    /// <summary>言語の版と実行時の全ての組を、ちょうど一つの帯が覆う</summary>
+    /// <summary>言語の版と実行時の全ての組をちょうど一つの帯が覆うこと</summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
     public static IEnumerable<Violation> BandsPartitionTheSupportRange(SpecificationModel model) =>
@@ -28,7 +29,7 @@ public static class BandRules
         where count != 1
         select new Violation(nameof(BandsPartitionTheSupportRange), capability.Id, $"{cell} を覆う帯が {count} 個ある");
 
-    /// <summary>帯の形は、帯の最初の言語の版で書ける</summary>
+    /// <summary>帯の形が帯の最初の言語の版で書けること</summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
     public static IEnumerable<Violation> FormsAreWritableWhereTheirBandStarts(SpecificationModel model) =>
@@ -42,8 +43,8 @@ public static class BandRules
             $"形 {form.Id} は {form.Requires} から書けるが、帯は {band.From} から始まる"
         );
 
-    /// <summary>形のある組から言語の版か実行時を一つ上げた組は、提供できない帯にならない</summary>
-    /// <remarks>上げた組の形が違うときの移行は <see cref="MigrationRules.FormChangesHaveMigrations"/> が求める</remarks>
+    /// <summary>形のある組から言語の版か実行時を一つ上げた組が提供できない帯にならないこと</summary>
+    /// <remarks>上げた組の形が違うときの移行の要求元: <see cref="MigrationRules.FormChangesHaveMigrations"/></remarks>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
     public static IEnumerable<Violation> FormsStayValidAtLaterVersions(SpecificationModel model) =>
@@ -72,7 +73,7 @@ public readonly record struct Cell(LanguageVersion Version, Runtime Runtime)
 /// <param name="After">上げた後の組</param>
 public readonly record struct Upgrade(Cell Before, Cell After);
 
-/// <summary>対応の範囲の組と、能力の組ごとの提供</summary>
+/// <summary>対応の範囲の組と能力の組ごとの提供</summary>
 public static class Cells
 {
     /// <summary>対応の範囲の全ての組</summary>
@@ -83,7 +84,7 @@ public static class Cells
         select new Cell(version, runtime),
     ];
 
-    /// <summary>言語の版か実行時の一方を、範囲の中で一つ上げる全ての段差</summary>
+    /// <summary>言語の版か実行時の一方を範囲の中で一つ上げる全ての段差</summary>
     public static IReadOnlyList<Upgrade> Upgrades { get; } =
     [
         .. from cell in All
@@ -91,7 +92,8 @@ public static class Cells
         select new Upgrade(cell, after),
     ];
 
-    /// <summary>組を覆う帯の提供。覆う帯がちょうど一つでなければ null</summary>
+    /// <summary>組を覆う帯の提供
+    /// 覆う帯がちょうど一つでないときの null</summary>
     /// <param name="capability">能力</param>
     /// <param name="cell">組</param>
     /// <returns>提供の仕方</returns>
@@ -101,7 +103,8 @@ public static class Cells
         return bands.Length == 1 ? bands[0].Provision : null;
     }
 
-    /// <summary>組で利用者が書く形。提供できないか、覆う帯がちょうど一つでなければ null</summary>
+    /// <summary>組で利用者が書く形
+    /// 提供できないときか覆う帯がちょうど一つでないときの null</summary>
     /// <param name="capability">能力</param>
     /// <param name="cell">組</param>
     /// <returns>形</returns>

@@ -3,11 +3,12 @@ using System.Reflection;
 namespace TypeModeling.Specification;
 
 /// <summary>仕様の全体</summary>
-/// <param name="Capabilities">能力と、それを置く field</param>
-/// <param name="Diagnostics">診断と、それを置く field</param>
-/// <param name="CodeFixes">code fix と、それを置く field</param>
-/// <param name="Sources">参照の文書と、それを置く field</param>
-/// <param name="Sections">参照の文書ごとの節の一覧。resource が無ければ null</param>
+/// <param name="Capabilities">能力とその置き場の field</param>
+/// <param name="Diagnostics">診断とその置き場の field</param>
+/// <param name="CodeFixes">code fix とその置き場の field</param>
+/// <param name="Sources">参照の文書とその置き場の field</param>
+/// <param name="Sections">参照の文書ごとの節の一覧
+/// resource が無いときの null</param>
 /// <param name="Exclusions">どの能力にも写さない節</param>
 public sealed record SpecificationModel(
     IReadOnlyList<Entry<Capability>> Capabilities,
@@ -18,7 +19,7 @@ public sealed record SpecificationModel(
     IReadOnlyList<Exclusion> Exclusions
 );
 
-/// <summary>仕様の要素と、それを置く field</summary>
+/// <summary>仕様の要素とその置き場の field</summary>
 /// <typeparam name="T">要素の型</typeparam>
 /// <param name="Holder">field を宣言する static class の名前</param>
 /// <param name="Field">field の名前</param>
@@ -27,9 +28,9 @@ public sealed record Entry<T>(string Holder, string Field, T Value);
 
 /// <summary>この assembly に書いた仕様</summary>
 /// <remarks>
-/// 要素は、この assembly の static class の public static readonly field に置く。
-/// 一覧は field を全て集めるので、置き場の class を一覧へ登録し忘れることはない。
-/// 節の一覧は references/{Source.Id}.sections を埋め込んだ resource から読む
+/// 要素の置き場: この assembly の static class の public static readonly field
+/// 一覧が field を全て集めるので置き場の class の一覧への登録漏れの無い形
+/// 節の一覧の読み取り元: references/{Source.Id}.sections を埋め込んだ resource
 /// </remarks>
 public static class Catalog
 {

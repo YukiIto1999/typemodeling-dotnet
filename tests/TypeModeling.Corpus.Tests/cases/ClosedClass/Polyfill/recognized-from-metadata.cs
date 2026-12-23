@@ -1,4 +1,4 @@
-// 別の assembly の [Closed] の class も、その assembly の派生の集合で網羅する
+// 別の assembly の [Closed] の class もその assembly の派生の集合での網羅
 //@ requires CSharp8
 //@ prints circle,square
 //# shared

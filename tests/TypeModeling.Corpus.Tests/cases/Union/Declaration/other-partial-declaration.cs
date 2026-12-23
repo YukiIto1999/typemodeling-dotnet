@@ -1,4 +1,4 @@
-// union の宣言の他の partial の宣言も union で宣言する
+// union の宣言の他の partial の宣言の union での宣言
 //@ prints cat,dog
 //# shared
 using System.Runtime.CompilerServices;

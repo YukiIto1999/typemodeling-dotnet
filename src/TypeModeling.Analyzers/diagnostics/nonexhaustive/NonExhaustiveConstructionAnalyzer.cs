@@ -8,10 +8,11 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Diagnostics.NonExhaustive;
 
-/// <summary>外の assembly で NonExhaustive を付けた構造体に当たる型の、member の数に依る構築と分解の検出</summary>
+/// <summary>外の assembly で NonExhaustive を付けた構造体に当たる型の member の数に依る構築と分解の検出</summary>
 /// <remarks>
-/// Rust の non_exhaustive の struct を crate の外で構築できず、field を全て挙げて分解できないことに当たる。
-/// 構築、with、Deconstruct による位置の pattern と分解、派生を報告し、定義した assembly が用意した生成の method と property の参照は許す
+/// Rust の non_exhaustive の struct の crate の外での構築と field を全て挙げた分解の不可に当たる検査
+/// 報告: 構築・with・Deconstruct による位置の pattern と分解・派生
+/// 許可: 定義した assembly が用意した生成の method と property の参照
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class NonExhaustiveConstructionAnalyzer : DiagnosticAnalyzer
@@ -28,7 +29,7 @@ public sealed class NonExhaustiveConstructionAnalyzer : DiagnosticAnalyzer
     /// <summary>対応する診断規則</summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
 
-    /// <summary>構築、with、分解、派生の解析の登録</summary>
+    /// <summary>構築・with・分解・派生の解析の登録</summary>
     /// <param name="context">解析登録 context</param>
     public override void Initialize(AnalysisContext context)
     {
@@ -95,7 +96,8 @@ public sealed class NonExhaustiveConstructionAnalyzer : DiagnosticAnalyzer
 
     /// <summary>構造体に当たる外の型への操作の報告</summary>
     /// <param name="context">operation 解析 context</param>
-    /// <param name="type">操作する型。型が無ければ null</param>
+    /// <param name="type">操作する型
+    /// 型が無ければ null</param>
     /// <param name="location">報告する位置</param>
     /// <param name="action">禁じる操作の名前</param>
     private static void Report(OperationAnalysisContext context, ITypeSymbol? type, Location location, string action)

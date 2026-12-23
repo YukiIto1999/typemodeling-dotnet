@@ -1,4 +1,5 @@
-// [Comparable] の値オブジェクトは基底値の順序で並び、string は序数で比べ、null は前に並び、比較の演算子は CompareTo と一致する
+// [Comparable] の値オブジェクトの基底値の順序での並び
+// 序数での string の比較と前に並ぶ null と CompareTo と一致する比較の演算子
 //@ prints 1,2,10;B,a;True;True;True;-1
 //# shared
 using System;

@@ -3,7 +3,7 @@ using static TypeModeling.Analyzers.Tests.ExhaustivenessAssertions;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>閉じた class の網羅を、C# 15 と同じく pattern の形を問わず判定すること</summary>
+/// <summary>C# 15 と同じく pattern の形を問わない閉じた class の網羅の判定</summary>
 public sealed class ClosedClassPatternShapeTests
 {
     /// <summary>入れ子の派生を持つ閉じた record の宣言</summary>
@@ -86,7 +86,7 @@ public sealed class ClosedClassPatternShapeTests
         }
         """);
 
-    /// <summary>when 付きの arm だけが扱う派生の CS8846 の維持と、when のない arm を足した網羅</summary>
+    /// <summary>when 付きの arm だけが扱う派生の CS8846 の維持と when のない arm を足した網羅</summary>
     [Test]
     public async Task When_clauses_count_only_when_an_unguarded_arm_covers_the_rest()
     {

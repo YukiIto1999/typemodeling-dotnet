@@ -5,10 +5,10 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace TypeModeling.Analyzers.Generation.Union;
 
-/// <summary>C# 15 の union 宣言に当たる、case 型を並べた [Union] の partial struct の形</summary>
+/// <summary>C# 15 の union 宣言に当たる case 型を並べた [Union] の partial struct の形</summary>
 /// <remarks>
-/// <c>union Pet(Cat, Dog);</c> は <c>[Union] partial struct Pet</c> に <c>partial void Case(Cat value);</c> を並べた形(C# 7.3 から)に対応する。
-/// partial コンストラクタ <c>public partial Pet(Cat value);</c> を並べた形は 0.6.0 で撤去し、生成しない
+/// <c>union Pet(Cat, Dog);</c> に対応する <c>[Union] partial struct Pet</c> に <c>partial void Case(Cat value);</c> を並べた形(C# 7.3 から)
+/// partial コンストラクタ <c>public partial Pet(Cat value);</c> を並べた形の 0.6.0 での撤去と生成の廃止
 /// </remarks>
 internal static class UnionDeclarationShape
 {
@@ -33,7 +33,7 @@ internal static class UnionDeclarationShape
     /// <param name="type">union 型</param>
     /// <returns>case 型のどれかが値型で具体化されうるなら true</returns>
     /// <remarks>
-    /// 値型の case を持つ union: case 別の保持と HasValue、TryGetValue を生成、C# 15 でも custom union の形が最終形
+    /// 値型の case を持つ union: case 別の保持と HasValue・TryGetValue を生成・C# 15 でも custom union の形が最終形
     /// 参照型の case だけの union: C# 15 の union 宣言の lowering と同じ形
     /// </remarks>
     internal static bool HasValueTypeCase(INamedTypeSymbol type) =>
@@ -41,7 +41,7 @@ internal static class UnionDeclarationShape
 
     /// <summary>値型の case 型かの判定</summary>
     /// <param name="caseType">case 型</param>
-    /// <returns>値型、Nullable、参照型の制約の無い型引数なら true</returns>
+    /// <returns>値型・Nullable・参照型の制約の無い型引数なら true</returns>
     internal static bool IsValueTypeCase(ITypeSymbol caseType) => !caseType.IsReferenceType;
 
     /// <summary>nullable の注釈を書ける版かの判定</summary>
@@ -52,8 +52,8 @@ internal static class UnionDeclarationShape
 
     /// <summary>case 型を宣言する partial method かの判定</summary>
     /// <param name="method">判定対象の method</param>
-    /// <returns>利用者が実装を書かない、引数一つの partial void の宣言なら true</returns>
-    /// <remarks>generator は空の実装を足すので、generator の出力を含む compilation では実装が生成 source にある宣言も case の宣言</remarks>
+    /// <returns>利用者が実装を書かない引数一つの partial void の宣言のときの true</returns>
+    /// <remarks>generator は空の実装を足すので generator の出力を含む compilation では実装が生成 source にある宣言も case の宣言</remarks>
     private static bool IsCaseMethod(IMethodSymbol method) =>
         method is { IsStatic: false, ReturnsVoid: true, Parameters.Length: 1, IsPartialDefinition: true } &&
         method.Parameters[0].RefKind is RefKind.None or RefKind.In &&

@@ -8,10 +8,12 @@ public static class ReferenceEquality
 {
     /// <summary>Equals が参照で比べる型かの判定</summary>
     /// <param name="type">field の型</param>
-    /// <returns>配列か、System.Object の Equals を上書きせず IEquatable&lt;自身&gt; も実装しない、値を持ちうる class なら true</returns>
+    /// <returns>配列か System.Object の Equals を上書きせず IEquatable&lt;自身&gt; も実装しない値を持ちうる class のときの true</returns>
     /// <remarks>
-    /// object、string、delegate、record、型引数、interface、struct は値で比べるか、比べ方が分からないので報告しない。
-    /// Never のような値を持たない class の member は null しか持てず、参照で比べても同じ内容の値が等しくなるので報告しない
+    /// object・string・delegate・record・型引数・interface・struct は報告の対象外
+    /// 理由: 値での比較か比べ方の不明
+    /// Never のような値を持たない class の member は報告の対象外
+    /// 理由: null しか持てず参照で比べても同じ内容の値が等しくなる member
     /// </remarks>
     public static bool ComparesByReference(ITypeSymbol type) =>
         type switch

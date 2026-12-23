@@ -11,7 +11,10 @@ internal static class ClosureMsBuildQuery
     /// <param name="projectPath">repository root からの project 相対パス</param>
     /// <param name="configuration">build configuration</param>
     /// <param name="outputRoot">隔離した build output root</param>
-    /// <param name="targetFramework">評価する target framework。null は project の既定の評価</param>
+    /// <param name="targetFramework">
+    /// 評価する target framework
+    /// null は project の既定の評価
+    /// </param>
     /// <param name="cancellationToken">処理中止 token</param>
     /// <returns>MSBuild 評価 JSON の非同期取得</returns>
     internal static Task<JsonDocument> EvaluateAsync(
@@ -47,7 +50,10 @@ internal static class ClosureMsBuildQuery
     /// <param name="configuration">build configuration</param>
     /// <param name="propertyNames">値を求める property 名</param>
     /// <param name="cancellationToken">処理中止 token</param>
-    /// <returns>property 名と値の対の非同期取得。未定義の property は空の値</returns>
+    /// <returns>
+    /// property 名と値の対の非同期取得
+    /// 未定義の property は空の値
+    /// </returns>
     internal static async Task<IReadOnlyDictionary<string, string>> PropertiesAsync(
         string repoRoot,
         string projectPath,
@@ -55,7 +61,8 @@ internal static class ClosureMsBuildQuery
         IReadOnlyList<string> propertyNames,
         CancellationToken cancellationToken)
     {
-        // property を 1 つだけ問うと、MSBuild は JSON でなく値だけを出力する。project 名を足して JSON に揃える
+        // property を 1 つだけ問うときの MSBuild の出力は JSON でなく値だけ
+        // project 名を足して JSON に揃える問い
         using var evaluation = await QueryAsync(
                 repoRoot,
                 projectPath,
@@ -79,7 +86,10 @@ internal static class ClosureMsBuildQuery
     internal static string Property(JsonDocument evaluation, string propertyName) =>
         MsBuildJson.Property(evaluation, propertyName);
 
-    /// <summary>評価済み ProjectReference の取得。analyzer だけを届ける参照は runtime の閉包に入れない</summary>
+    /// <summary>
+    /// 評価済み ProjectReference の取得
+    /// analyzer だけを届ける参照は runtime の閉包の外
+    /// </summary>
     /// <param name="evaluation">MSBuild 評価 JSON</param>
     /// <returns>ProjectReference の絶対パス</returns>
     internal static IEnumerable<string> ProjectReferences(JsonDocument evaluation) =>
@@ -90,10 +100,10 @@ internal static class ClosureMsBuildQuery
     /// <summary>project に対する MSBuild の query の実行</summary>
     /// <param name="repoRoot">repository root の絶対パス</param>
     /// <param name="projectPath">repository root からの project 相対パス</param>
-    /// <param name="queryArguments">評価の条件と、問う property や item の引数</param>
+    /// <param name="queryArguments">評価の条件と問う property や item の引数</param>
     /// <param name="cancellationToken">処理中止 token</param>
     /// <returns>MSBuild 評価 JSON の非同期取得</returns>
-    /// <exception cref="InvalidOperationException">評価の失敗か、問うた property の欠けた出力</exception>
+    /// <exception cref="InvalidOperationException">評価の失敗か問うた property の欠けた出力</exception>
     private static async Task<JsonDocument> QueryAsync(
         string repoRoot,
         string projectPath,
@@ -124,10 +134,10 @@ internal static class ClosureMsBuildQuery
             AskedNames(queryArguments, "-getItem:"));
     }
 
-    /// <summary>query の引数からの、問うた名前の取り出し</summary>
-    /// <param name="queryArguments">評価の条件と、問う property や item の引数</param>
+    /// <summary>query の引数からの問うた名前の取り出し</summary>
+    /// <param name="queryArguments">評価の条件と問う property や item の引数</param>
     /// <param name="prefix">問いの種類を表す引数の接頭辞</param>
-    /// <returns>接頭辞を持つ引数の、接頭辞より後ろの名前</returns>
+    /// <returns>接頭辞を持つ引数の接頭辞より後ろの名前</returns>
     private static string[] AskedNames(IReadOnlyList<string> queryArguments, string prefix) =>
         queryArguments
             .Where(argument => argument.StartsWith(prefix, StringComparison.Ordinal))

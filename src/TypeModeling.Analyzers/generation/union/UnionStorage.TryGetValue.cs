@@ -6,9 +6,10 @@ namespace TypeModeling.Analyzers.Generation.Union;
 /// <summary>値型の case を持つ union の TryGetValue の source</summary>
 /// <remarks>
 /// 調べる場所: 取り出す型の値を持ちうる保持の場所だけ
-/// 取り出す型の field は判別子で比べ、参照型の case の値は型の pattern で照合する(どちらも boxing なし)。
-/// 他の値型の field は、全ての field を一度だけ並べる generic な helper で調べる。
-/// 値型の case の値を参照型として取り出すときは、取り出す値そのものを boxing する
+/// 取り出す型の field: 判別子の比較(boxing なし)
+/// 参照型の case の値: 型の pattern(boxing なし)
+/// 他の値型の field: 全ての field を一度だけ並べる generic な helper の呼び出し
+/// 値型の case の値の参照型としての取り出し: 取り出す値そのものの boxing
 /// </remarks>
 internal sealed partial class UnionStorage
 {
@@ -52,7 +53,8 @@ internal sealed partial class UnionStorage
     /// <summary>判別子と参照型の case の値で見つからなかったときの文の追記</summary>
     /// <param name="builder">source の書き込み先</param>
     /// <param name="searchesHeld">他の値型の field を helper で調べるか</param>
-    /// <param name="isDynamic">取り出す型が dynamic か。dynamic の out 引数で呼ぶと動的に束縛されるので避ける</param>
+    /// <param name="isDynamic">取り出す型が dynamic か
+    /// 理由: dynamic の out 引数での呼び出しの動的な束縛の回避</param>
     private void AppendRest(StringBuilder builder, bool searchesHeld, bool isDynamic)
     {
         if (!searchesHeld)
@@ -89,8 +91,9 @@ internal sealed partial class UnionStorage
     /// <summary>全ての値型の field を調べる helper の追記</summary>
     /// <param name="builder">source の書き込み先</param>
     /// <remarks>
-    /// 型引数を含む型どうしの照合と、値型の case の値を参照型として取り出す照合に使う。
-    /// 型の決まった値型どうしの具体化では JIT が boxing を除き、値型の値が取り出す型にならない組は boxing の前に判定して除く
+    /// 型引数を含む型どうしと値型の値の参照型としての取り出しの照合
+    /// 型の決まった値型どうしの具体化での JIT による boxing の除去
+    /// 値型の値が取り出す型にならない組の boxing の前の判定による除外
     /// </remarks>
     private void AppendHeldSearch(StringBuilder builder)
     {

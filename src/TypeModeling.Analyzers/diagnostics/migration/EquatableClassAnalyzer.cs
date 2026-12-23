@@ -6,8 +6,9 @@ namespace TypeModeling.Analyzers.Diagnostics.Migration;
 
 /// <summary>C# 9 の位置引数の sealed record に書き換えられる [Equatable] の class の報告</summary>
 /// <remarks>
-/// record は [Equatable] の generator と同じ構造の等価、同じ順の表示、with 式による複製を言語で持つ。
-/// 生成した With の method は with 式に、get だけの property とそれを代入するだけのコンストラクタは位置引数に当たる
+/// [Equatable] の generator と同じ構造の等価・同じ順の表示・with 式による複製を言語で持つ record
+/// 生成した With の method に当たる with 式
+/// get だけの property とそれを代入するだけのコンストラクタに当たる位置引数
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EquatableClassAnalyzer : DiagnosticAnalyzer
@@ -33,7 +34,7 @@ public sealed class EquatableClassAnalyzer : DiagnosticAnalyzer
         context.RegisterSymbolAction(Analyze, SymbolKind.NamedType);
     }
 
-    /// <summary>書き換えられる class の、利用者が書いた宣言の型名への報告</summary>
+    /// <summary>書き換えられる class の利用者が書いた宣言の型名への報告</summary>
     /// <param name="context">symbol 解析 context</param>
     private static void Analyze(SymbolAnalysisContext context)
     {

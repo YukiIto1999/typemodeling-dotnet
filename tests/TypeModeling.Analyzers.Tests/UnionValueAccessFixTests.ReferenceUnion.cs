@@ -25,7 +25,7 @@ public sealed partial class UnionValueAccessFixTests
 
         """;
 
-    /// <summary>参照型の union への型の照合は、null を取りうる対象から Value を ?.Value で読む</summary>
+    /// <summary>参照型の union への型の照合での null を取りうる対象からの ?.Value での Value の読み取り</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Type_patterns_on_reference_union_read_value_conditionally()
@@ -62,7 +62,7 @@ public sealed partial class UnionValueAccessFixTests
         await AssertFixed(source, expected, SpecifiedFixes.AddUnionValueAccess);
     }
 
-    /// <summary>参照型の union への { Value: p } は、?.Value への p の照合になる</summary>
+    /// <summary>参照型の union への { Value: p } の ?.Value への p の照合への書き換え</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Value_property_pattern_on_reference_union_reads_value_conditionally()

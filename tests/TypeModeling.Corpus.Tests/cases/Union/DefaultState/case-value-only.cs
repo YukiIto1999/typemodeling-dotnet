@@ -1,4 +1,4 @@
-// union の値は case の値から作り、どれかの case を持つ
+// case の値から作りどれかの case を持つ union の値
 //@ prints cat,dog
 //# shared
 using System.Runtime.CompilerServices;

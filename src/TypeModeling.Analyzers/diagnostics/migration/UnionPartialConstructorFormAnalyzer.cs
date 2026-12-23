@@ -7,10 +7,11 @@ using TypeModeling.Analyzers.Generation.Union;
 
 namespace TypeModeling.Analyzers.Diagnostics.Migration;
 
-/// <summary>撤去した、partial コンストラクタで case 型を並べる union 宣言の形の報告</summary>
+/// <summary>撤去した partial コンストラクタで case 型を並べる union 宣言の形の報告</summary>
 /// <remarks>
-/// partial コンストラクタは C# 14 だけで書け、同じ意味の <c>partial void Case(T value);</c> は C# 7.3 から書ける。
-/// 0.6.0 で形の生成を撤去し、残った宣言を error にして code fix で移す
+/// partial コンストラクタを書ける版: C# 14 だけ
+/// 同じ意味の <c>partial void Case(T value);</c> を書ける版: C# 7.3 から
+/// 0.6.0 での形の生成の撤去と残った宣言の error と code fix による移行
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnionPartialConstructorFormAnalyzer : DiagnosticAnalyzer
@@ -48,7 +49,7 @@ public sealed class UnionPartialConstructorFormAnalyzer : DiagnosticAnalyzer
             context.ReportDiagnostic(Diagnostic.Create(Rule, constructor.Locations[0], constructor.Parameters[0].Type.ToDisplayString()));
     }
 
-    /// <summary>case 型を宣言する、撤去した形の partial コンストラクタ</summary>
+    /// <summary>case 型を宣言する撤去した形の partial コンストラクタ</summary>
     /// <param name="type">union 型</param>
     /// <returns>引数を一つだけ持つ partial コンストラクタの宣言</returns>
     public static ImmutableArray<IMethodSymbol> CaseConstructors(INamedTypeSymbol type) =>

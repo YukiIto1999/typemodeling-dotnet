@@ -8,8 +8,10 @@ namespace TypeModeling.Analyzers.Exhaustiveness;
 
 /// <summary>試験の tree に差し替える元の compilation</summary>
 /// <remarks>
-/// 試験の switch 式は C# 9 の pattern(and、not)を使い、C# 7.3 の switch 文の試験は switch 式そのものを使う。
-/// compilation の tree は全て同じ版でなければならないので、C# 9 より古い版の compilation では全ての tree の版を上げた写しを一度だけ作り、試験はその写しで行う
+/// 試験の switch 式での C# 9 の pattern(and・not)の使用
+/// C# 7.3 の switch 文の試験での switch 式そのものの使用
+/// C# 9 より古い版の compilation での全ての tree の版を上げた写しの一度だけの作成とその写しでの試験
+/// 理由: compilation の tree の版の一致の要求
 /// </remarks>
 public sealed class ProbeCompilation
 {
@@ -19,7 +21,8 @@ public sealed class ProbeCompilation
     /// <summary>元の compilation</summary>
     private readonly Compilation compilation;
 
-    /// <summary>版を上げた写しと、元の tree から写しの tree への対応。版を上げなくてよい compilation では作らない</summary>
+    /// <summary>版を上げた写しと元の tree から写しの tree への対応
+    /// 版を上げなくてよい compilation での作成の省略</summary>
     private readonly Lazy<(Compilation Compilation, ImmutableDictionary<SyntaxTree, SyntaxTree> Trees)> raised;
 
     /// <summary>元の compilation からの作成</summary>
@@ -30,7 +33,7 @@ public sealed class ProbeCompilation
         raised = new Lazy<(Compilation, ImmutableDictionary<SyntaxTree, SyntaxTree>)>(Raise);
     }
 
-    /// <summary>元の tree を、書き換えた root の試験の tree に差し替えた semantic model</summary>
+    /// <summary>元の tree を書き換えた root の試験の tree に差し替えた semantic model</summary>
     /// <param name="tree">元の compilation の tree</param>
     /// <param name="root">元の tree の root を書き換えた root</param>
     /// <returns>試験の tree の semantic model</returns>
@@ -55,8 +58,9 @@ public sealed class ProbeCompilation
         options is CSharpParseOptions { LanguageVersion: < ProbeVersion };
 
     /// <summary>全ての tree の版を上げた compilation の写し</summary>
-    /// <returns>写しと、元の tree から写しの tree への対応</returns>
-    /// <remarks>tree は既に parse 済みなので root を取り直さず、設定だけを替える</remarks>
+    /// <returns>写しと元の tree から写しの tree への対応</returns>
+    /// <remarks>root を取り直さない設定だけの差し替え
+    /// 理由: 既に parse 済みの tree</remarks>
     private (Compilation, ImmutableDictionary<SyntaxTree, SyntaxTree>) Raise()
     {
         var trees = compilation.SyntaxTrees.ToImmutableDictionary(

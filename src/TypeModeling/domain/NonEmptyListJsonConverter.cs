@@ -4,7 +4,10 @@ using System.Text.Json.Serialization;
 namespace TypeModeling.Domain;
 
 /// <summary>空でない並びを JSON の配列で読み書きする converter の factory</summary>
-/// <remarks>NonEmptyList が属性で指す。System.Text.Json の source generator が生成 code から構築できるよう公開する</remarks>
+/// <remarks>
+/// NonEmptyList が属性で指す型
+/// 公開の理由: System.Text.Json の source generator の生成 code からの構築
+/// </remarks>
 public sealed class NonEmptyListJsonConverterFactory : JsonConverterFactory
 {
     /// <summary>空でない並びの型かの判定</summary>
@@ -23,7 +26,11 @@ public sealed class NonEmptyListJsonConverterFactory : JsonConverterFactory
 }
 
 /// <summary>空でない並びを JSON の配列で読み書きする converter</summary>
-/// <remarks>要素は要素の型の設定で読み書きし、空の配列と配列でない値、要素の中の入れ子までの同じ object の重複した項目名は JsonException にする</remarks>
+/// <remarks>
+/// 要素の型の設定での要素の読み書き
+/// 空の配列と配列でない値は JsonException
+/// 要素の中の入れ子までの同じ object の重複した項目名も JsonException
+/// </remarks>
 /// <typeparam name="T">要素の型</typeparam>
 internal sealed class NonEmptyListJsonConverter<T> : JsonConverter<NonEmptyList<T>>
 {

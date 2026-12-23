@@ -9,8 +9,9 @@ internal static class ValueObjectParseProblem
 {
     /// <summary>Parse の署名が定まらない理由の文</summary>
     /// <param name="type">値オブジェクトの型</param>
-    /// <param name="result">Result の定義。compilation が解決できなければ null</param>
-    /// <returns>候補が無い、署名に当たるものが複数ある、最初の候補が署名に当たらない、のいずれかの理由</returns>
+    /// <param name="result">Result の定義
+    /// compilation が解決できなければ null</param>
+    /// <returns>候補の欠如か署名に当たるものの複数か最初の候補の署名への不一致の理由</returns>
     internal static string Reason(INamedTypeSymbol type, INamedTypeSymbol? result)
     {
         var candidates = type.GetMembers(ValueObjectContract.ParseName)

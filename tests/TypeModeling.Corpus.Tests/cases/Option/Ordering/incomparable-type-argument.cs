@@ -1,4 +1,6 @@
-// 比較できない型引数の Option を比べると実行時に例外になるので、順序を比べる式は build の時に止まり、比べ方を渡す式と比較できる型引数の式は通る
+// 比較できない型引数の Option の順序を比べる式の build の時の停止
+// 理由: 実行時の例外
+// 比べ方を渡す式と比較できる型引数の式の通過
 //@ expect TYPMOD050 #operator
 //@ expect TYPMOD050 #nullable-operator
 //@ expect TYPMOD050 #min

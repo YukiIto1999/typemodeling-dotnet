@@ -1,4 +1,4 @@
-// Result は成功の Succeeded か想定内の失敗の Failed のどちらか一方を持つ
+// 成功の Succeeded か想定内の失敗の Failed のどちらか一方を持つ Result
 //@ prints succeeded 42;failed 数でない
 //# shared
 using TypeModeling.Domain;

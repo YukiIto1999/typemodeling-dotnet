@@ -1,4 +1,4 @@
-// 並べた case のラベル(9 から or pattern)は選択肢の和を扱い、網羅に数える
+// 並べた case のラベル(9 から or pattern)の選択肢の和の扱いと網羅への算入
 //@ prints round,angular,angular
 //# shared
 using System;

@@ -1,4 +1,4 @@
-// 扱わない分類を残すと、switch 文の TYPMOD025 と switch 式の CS8509 が残る
+// 扱わない分類を残すときの switch 文の TYPMOD025 と switch 式の CS8509 の残り
 //@ expect CS8509 #switch
 //@ prints even,threw
 //# shared

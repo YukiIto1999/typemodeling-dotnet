@@ -8,7 +8,7 @@ using TypeModeling.Analyzers.Suppression.Exhaustiveness;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>閉じた型の case を挙げる要求の診断の実行基盤と、検査対象の source</summary>
+/// <summary>閉じた型の case を挙げる要求の診断の実行基盤と検査対象の source</summary>
 internal static class ExplicitCaseFixture
 {
     /// <summary>診断の ID</summary>
@@ -53,7 +53,8 @@ internal static class ExplicitCaseFixture
             .Select(diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture));
 
     /// <summary>診断が case を持つ型として挙げるはずの message</summary>
-    /// <param name="diagnostics">検査結果の診断。一つ以上の診断を含む</param>
+    /// <param name="diagnostics">検査結果の診断
+    /// 一つ以上の診断を含む集まり</param>
     /// <param name="families">診断が挙げる case を持つ型の名前</param>
     /// <returns>診断の書式に型の名前を当てた message</returns>
     internal static IEnumerable<string> MessagesFor(
@@ -69,7 +70,7 @@ internal static class ExplicitCaseFixture
         );
     }
 
-    /// <summary>この診断以外の、エラーの重大度の診断</summary>
+    /// <summary>この診断以外のエラーの重大度の診断</summary>
     /// <param name="diagnostics">検査結果の診断</param>
     /// <returns>compiler と他の analyzer のエラー</returns>
     internal static IEnumerable<Diagnostic> CompilerErrors(
@@ -79,7 +80,7 @@ internal static class ExplicitCaseFixture
             diagnostic.Severity == DiagnosticSeverity.Error && diagnostic.Id != Id
         );
 
-    /// <summary>compiler が出す、抑止されていない case の欠落の診断</summary>
+    /// <summary>compiler が出す抑止されていない case の欠落の診断</summary>
     /// <param name="diagnostics">検査結果の診断</param>
     /// <returns>case の欠落を報せる診断</returns>
     internal static IEnumerable<Diagnostic> MissingCases(ImmutableArray<Diagnostic> diagnostics) =>
@@ -87,7 +88,7 @@ internal static class ExplicitCaseFixture
             MissingCaseIds.Contains(diagnostic.Id) && !diagnostic.IsSuppressed
         );
 
-    /// <summary>三つの派生と、派生を足せる位置を持つ閉じた record の宣言</summary>
+    /// <summary>三つの派生と派生を足せる位置を持つ閉じた record の宣言</summary>
     /// <param name="extraVariants">足す派生の宣言</param>
     /// <returns>file 全体の C# source の前半</returns>
     internal static string Payment(string extraVariants = "") =>
@@ -148,7 +149,7 @@ internal static class ExplicitCaseFixture
             }
             """;
 
-    /// <summary>診断を有効にした設定と、既定のままの設定での analyzer の適用</summary>
+    /// <summary>診断を有効にした設定と既定のままの設定での analyzer の適用</summary>
     /// <param name="compilation">検査対象の compilation</param>
     /// <param name="enabled">診断を compilation の設定で有効にする場合に true</param>
     /// <returns>抑止された診断を含む全ての診断</returns>

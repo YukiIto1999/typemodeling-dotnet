@@ -1,4 +1,5 @@
-// 外の assembly で NonExhaustive を付けた型の照合は残りの arm で網羅になり、名前の無い値と後から足す case は残りの arm が受け取る
+// 外の assembly で NonExhaustive を付けた型の照合の残りの arm での網羅
+// 名前の無い値と後から足す case を受け取る残りの arm
 //@ prints started,stopped,unknown,low
 //# shared
 public static class Probe

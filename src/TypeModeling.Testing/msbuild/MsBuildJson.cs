@@ -6,19 +6,26 @@ namespace TypeModeling.Testing.MsBuild;
 /// <summary>MSBuild 標準出力 JSON の解析機</summary>
 internal static class MsBuildJson
 {
-    /// <summary>MSBuild 標準出力に含まれる JSON の解析と、問うた項目の検査</summary>
+    /// <summary>MSBuild 標準出力に含まれる JSON の解析と問うた項目の検査</summary>
     /// <param name="standardOutput">-getProperty と -getItem を合わせて 2 つ以上問うた MSBuild の標準出力</param>
     /// <param name="source">記録と message に載せる送り手(評価した project)</param>
     /// <param name="propertyNames">-getProperty で問うた property 名</param>
     /// <param name="itemNames">-getItem で問うた item 名</param>
     /// <returns>問うた全ての property を持つ MSBuild 評価 JSON</returns>
-    /// <exception cref="InvalidOperationException">JSON でない出力か、問うた property の欠けた JSON</exception>
+    /// <exception cref="InvalidOperationException">JSON でない出力か問うた property の欠けた JSON</exception>
     /// <remarks>
-    /// 評価の警告は JSON より前の行に出るので、行頭の <c>{</c> から読む。
-    /// JSON の入れ子は字下げされ、行頭に <c>{</c> を持つのは根だけである。
-    /// MSBuild は別に配布されるので、問うていない項目は拒まずに無視し、無視した項目の名前だけを
-    /// <see cref="Trace"/> の警告として書く。利用側は <see cref="Trace.Listeners"/> の listener で受ける。値は書かない。
-    /// 書き出しは <see cref="TraceWarnings"/> を通すので、listener が待っても例外を投げても解析の結果は変わらない。
+    /// 行頭の <c>{</c> からの読み取り
+    /// 理由: JSON より前の行に出る評価の警告
+    /// JSON の入れ子の字下げ
+    /// 行頭に <c>{</c> を持つ根だけ
+    /// 問うていない項目は拒まずに無視
+    /// 理由: 別に配布される MSBuild
+    /// 無視した項目の名前だけの書き出し先:
+    /// <see cref="Trace"/> の警告
+    /// 利用側の受け手は <see cref="Trace.Listeners"/> の listener
+    /// 書かない値
+    /// 書き出しの経路: <see cref="TraceWarnings"/>
+    /// listener の待機と例外による解析の結果の不変
     /// </remarks>
     internal static JsonDocument Parse(
         string standardOutput,
@@ -119,8 +126,11 @@ internal static class MsBuildJson
     /// <param name="root">MSBuild 評価 JSON の根</param>
     /// <param name="propertyNames">問うた property 名</param>
     /// <param name="itemNames">問うた item 名</param>
-    /// <returns>根の未知の項目と、Properties と Items の問うていない名前を、所在の接頭辞つきで</returns>
-    /// <remarks>item の metadata は MSBuild が任意の名前で付けるものなので、未知の項目に数えない</remarks>
+    /// <returns>根の未知の項目と Properties と Items の問うていない名前の所在の接頭辞つきの並び</returns>
+    /// <remarks>
+    /// 未知の項目に数えない item の metadata
+    /// 理由: MSBuild が任意の名前で付けるもの
+    /// </remarks>
     private static string[] IgnoredNames(
         JsonElement root,
         IReadOnlyCollection<string> propertyNames,
@@ -134,10 +144,10 @@ internal static class MsBuildJson
             })
             .ToArray();
 
-    /// <summary>Properties か Items の中の、問うていない名前の列挙</summary>
+    /// <summary>Properties か Items の中の問うていない名前の列挙</summary>
     /// <param name="section">Properties か Items の項目</param>
     /// <param name="askedNames">問うた名前</param>
-    /// <returns>所在の接頭辞つきの、問うていない名前</returns>
+    /// <returns>所在の接頭辞つきの問うていない名前</returns>
     private static IEnumerable<string> UnaskedNames(JsonProperty section, IReadOnlyCollection<string> askedNames) =>
         section.Value.ValueKind == JsonValueKind.Object
             ? section.Value.EnumerateObject()

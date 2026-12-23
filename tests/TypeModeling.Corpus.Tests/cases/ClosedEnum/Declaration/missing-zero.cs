@@ -1,4 +1,5 @@
-// 0 に当たる member の無い閉じた enum は既定値が名前の無い値になるので、TYPMOD018 が報告する
+// 0 に当たる member の無い閉じた enum への TYPMOD018 の報告
+// 理由: 既定値が名前の無い値になる宣言
 //@ expect TYPMOD018 #declaration
 //# shared
 //# form ClosedEnumAttribute

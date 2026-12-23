@@ -1,4 +1,4 @@
-// 失敗の型が Never の Result は IntoValue で、成功の型が Never の Result は IntoFailure で例外なしに値を取り出せる
+// 失敗の型が Never の Result の IntoValue と成功の型が Never の Result の IntoFailure での例外なしの値の取り出し
 //@ prints 42;数でない
 //# shared
 using TypeModeling.Domain;

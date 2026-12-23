@@ -1,4 +1,4 @@
-// 成分の pattern で分けた arm も網羅に入り、閉じた class の全ての値を扱えば CS8509 を抑止する
+// 成分の pattern で分けた arm も入る網羅と閉じた class の全ての値を扱うときの CS8509 の抑止
 //@ prints circle 2,empty,rectangle 3x4
 //# shared
 using System;

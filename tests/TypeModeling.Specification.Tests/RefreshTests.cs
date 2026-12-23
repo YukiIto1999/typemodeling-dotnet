@@ -7,14 +7,16 @@ using TypeModeling.Specification;
 
 namespace TypeModeling.Specification.Tests;
 
-/// <summary>参照の文書を取得する script が、取得先の取り決めを守り、外部の応答を検めて読むことの確認</summary>
+/// <summary>参照の文書を取得する script が取得先の取り決めを守り外部の応答を検めて読むことの確認</summary>
 public sealed class RefreshTests
 {
     private const string Token = "typemodeling-dotnet-refresh-references";
 
     /// <summary>
-    /// product token の group があればそれだけに従い、* の group は読まない。path は最も長く一致する規則に従い、
-    /// 同じ長さなら allow に従う。* は任意の並び、末尾の $ は path の終わりに合う
+    /// product token の group があるときのそれだけへの従いと * の group の読み飛ばし
+    /// path の最も長く一致する規則への従い
+    /// 同じ長さのときの allow への従い
+    /// * は任意の並び・末尾の $ は path の終わりへの合い
     /// </summary>
     /// <returns>確認の完了</returns>
     [Test]
@@ -41,7 +43,7 @@ public sealed class RefreshTests
             .IsEqualTo("/stable/std/option/enum.Option.html,/1.,/private/a.htmlx,/private/open,/robots.txt");
     }
 
-    /// <summary>product token の group が無ければ * の group に従い、どちらも無ければ全て許す</summary>
+    /// <summary>product token の group が無いときの * の group への従いとどちらも無いときの全ての許可</summary>
     /// <returns>確認の完了</returns>
     [Test]
     public async Task Robots_fall_back_to_the_star_group_and_then_allow_everything()
@@ -53,7 +55,7 @@ public sealed class RefreshTests
         await Assert.That(Allowed(none, "/search", "/docs")).IsEqualTo("/search,/docs");
     }
 
-    /// <summary>RFC 9309 §2.2 の EOL の CR と LF と CRLF は、全て行末として扱う</summary>
+    /// <summary>RFC 9309 §2.2 の EOL の CR と LF と CRLF の全ての行末としての扱い</summary>
     /// <returns>確認の完了</returns>
     [Test]
     public async Task Robots_end_lines_at_cr_lf_and_crlf()
@@ -65,7 +67,7 @@ public sealed class RefreshTests
         await Assert.That(Allowed(mixed, "/a", "/b", "/c", "/d")).IsEqualTo("/d");
     }
 
-    /// <summary>ループバック、プライベート、リンクローカル、予約済み、文書用の address は拒み、公開の address は許す</summary>
+    /// <summary>ループバックとプライベートとリンクローカルと予約済みと文書用の address の拒否と公開の address の許可</summary>
     /// <returns>確認の完了</returns>
     [Test]
     public async Task Only_public_addresses_are_allowed_after_resolution()
@@ -82,7 +84,7 @@ public sealed class RefreshTests
         await Assert.That(allowed.Where(address => !PublicAddress.Is(address))).IsEmpty();
     }
 
-    /// <summary>外部から読んだ commit と版と repository は、形が外れれば拒む</summary>
+    /// <summary>外部から読んだ commit と版と repository の形の外れの拒否</summary>
     /// <returns>確認の完了</returns>
     [Test]
     public async Task Malformed_external_values_are_refused_before_entering_a_location()
@@ -102,7 +104,7 @@ public sealed class RefreshTests
         await Assert.That(() => RefreshLocations.RepositoryOf(Web(Uri.UriSchemeHttp, "github.com", "dotnet/fsharp"))).Throws<FormatException>();
     }
 
-    /// <summary>URL は path の節ごとと query の値ごとに符号化し、構造を保つ</summary>
+    /// <summary>path の節ごとと query の値ごとの符号化による URL の構造の保持</summary>
     /// <returns>確認の完了</returns>
     [Test]
     public async Task Location_segments_and_query_values_are_encoded_one_by_one()
@@ -120,7 +122,7 @@ public sealed class RefreshTests
         await Assert.That(() => RefreshLocations.Raw("dotnet/docs", commit, "docs/../secret")).Throws<FormatException>();
     }
 
-    /// <summary>同じ名前の項目を持つ JSON は、入れ子の object でも、値を選ばずに拒む</summary>
+    /// <summary>同じ名前の項目を持つ JSON の入れ子の object でも値を選ばない拒否</summary>
     /// <returns>確認の完了</returns>
     [Test]
     public async Task External_json_rejects_duplicate_members()
@@ -131,7 +133,7 @@ public sealed class RefreshTests
         await Assert.That(() => ExternalJson.Read("""{"author":{"login":"a","login":"b"}}""", known)).Throws<JsonException>();
     }
 
-    /// <summary>知らない最上位の項目は本文の順に名前だけを返し、知っている項目の値は読める</summary>
+    /// <summary>知らない最上位の項目の本文の順の名前だけの戻り値と知っている項目の値の読める形</summary>
     /// <returns>確認の完了</returns>
     [Test]
     public async Task External_json_names_the_unknown_members()
@@ -142,7 +144,7 @@ public sealed class RefreshTests
         await Assert.That(string.Join(",", unknown)).IsEqualTo("zeta,alpha");
     }
 
-    /// <summary>Deprecation と Sunset のヘッダーと、rel に deprecation か sunset を含む Link だけを告知にする</summary>
+    /// <summary>Deprecation と Sunset のヘッダーと rel に deprecation か sunset を含む Link だけの告知としての扱い</summary>
     /// <returns>確認の完了</returns>
     [Test]
     public async Task Retirement_notices_come_from_deprecation_sunset_and_their_links()
@@ -163,7 +165,7 @@ public sealed class RefreshTests
             .IsNull();
     }
 
-    /// <summary>rustdoc の page の channel は rustdoc-vars の data-channel から読み、無ければ null</summary>
+    /// <summary>rustdoc の page の channel の rustdoc-vars の data-channel からの読み取りと無いときの null</summary>
     /// <returns>確認の完了</returns>
     [Test]
     public async Task RustDoc_channel_comes_from_the_rustdoc_vars()

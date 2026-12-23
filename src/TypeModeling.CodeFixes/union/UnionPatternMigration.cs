@@ -5,10 +5,11 @@ using TypeModeling.Analyzers.Diagnostics.Migration;
 
 namespace TypeModeling.CodeFixes.Union;
 
-/// <summary>union の Value に当てた pattern を、同じ値に当たる C# 15 の union への pattern に移す規則</summary>
+/// <summary>union の Value に当てた pattern を同じ値に当たる C# 15 の union への pattern に移す規則</summary>
 /// <remarks>
-/// case の値にそのまま当たる pattern は変えず、他の pattern は <c>{ Value: P }</c> に包んで Value に当て続ける。
-/// 判定は元の tree の構文だけに当てる
+/// case の値にそのまま当たる pattern はそのまま
+/// 他の pattern は <c>{ Value: P }</c> に包んだ Value への当て
+/// 判定の対象は元の tree の構文だけ
 /// </remarks>
 internal sealed class UnionPatternMigration
 {
@@ -23,19 +24,20 @@ internal sealed class UnionPatternMigration
 
     /// <summary>Value に当てた pattern と同じ値に当たる union への pattern</summary>
     /// <param name="pattern">元の tree の pattern</param>
-    /// <returns>捨てる pattern と case の値に当たる pattern はそのもの、他は <c>{ Value: P }</c></returns>
+    /// <returns>捨てる pattern と case の値に当たる pattern でのそのものか他の <c>{ Value: P }</c></returns>
     internal PatternSyntax Rewrite(PatternSyntax pattern) =>
         pattern is DiscardPatternSyntax || patterns.Keeps(pattern) ? pattern : UnionPatternSyntax.Wrap(pattern);
 
     /// <summary>switch 文の case の定数か型のラベルの値と同じ値に当たる union への pattern</summary>
     /// <param name="value">元の tree の <c>case X:</c> の X</param>
-    /// <returns>case の値に当たるなら X の定数の pattern、他は <c>{ Value: X }</c></returns>
+    /// <returns>case の値に当たるときの X の定数の pattern か他の <c>{ Value: X }</c></returns>
     internal PatternSyntax Rewrite(ExpressionSyntax value) =>
         patterns.KeepsConstant(value) ? SyntaxFactory.ConstantPattern(value) : UnionPatternSyntax.Wrap(SyntaxFactory.ConstantPattern(value));
 
     /// <summary>Value に当てた switch 文のラベルと同じ値に当たる union へのラベル</summary>
     /// <param name="label">元の tree のラベル</param>
-    /// <returns>書き換えたラベル。default はそのもの</returns>
+    /// <returns>書き換えたラベル
+    /// default はそのもの</returns>
     internal SwitchLabelSyntax Rewrite(SwitchLabelSyntax label) =>
         label switch
         {

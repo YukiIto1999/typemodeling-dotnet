@@ -28,15 +28,18 @@ public sealed record ProbeOutcome(
     private const string NullUnhandledId = "CS8655";
 
     /// <summary>試験の switch 式が網羅しているかの判定</summary>
-    /// <remarks>足した arm が compile できない場合、compiler は網羅を判定しないことがあるので網羅とみなさない</remarks>
+    /// <remarks>足した arm が compile できないときの網羅とみなさない扱い
+    /// 理由: そのときの compiler の網羅の判定の省略の可能性</remarks>
     internal bool IsExhaustive => !Diagnostics.Any(diagnostic => IsNotExhaustive(diagnostic) || IsFillerError(diagnostic));
 
-    /// <summary>足した arm が compile でき、それでも compiler が網羅でないと判定したか</summary>
-    /// <remarks>足した arm が compile できない試験は網羅を判定しないので、値を残すとはみなさない</remarks>
+    /// <summary>足した arm が compile できてもなお compiler が網羅でないと判定したかの真偽</summary>
+    /// <remarks>足した arm が compile できない試験での値を残すとみなさない扱い
+    /// 理由: 網羅の判定の欠如</remarks>
     internal bool MissesValues => Diagnostics.Any(IsNotExhaustive) && !Diagnostics.Any(IsFillerError);
 
-    /// <summary>足した arm が compile でき、null の他の値を扱い、null だけを残したか</summary>
-    /// <remarks>nullable の警告を出さない文脈では compiler が null の扱いを調べないので、残したとはみなさない</remarks>
+    /// <summary>足した arm が compile でき null の他の値を扱い null だけを残したか</summary>
+    /// <remarks>nullable の警告を出さない文脈での残したとみなさない扱い
+    /// 理由: その文脈での compiler の null の扱いの未検査</remarks>
     internal bool LeavesNull =>
         Diagnostics.Any(diagnostic => diagnostic.Id == NullUnhandledId && diagnostic.Location.SourceSpan.Start == Probe.SwitchKeyword.SpanStart) &&
         !Diagnostics.Any(IsFillerError);
@@ -69,7 +72,8 @@ public sealed record ProbeOutcome(
     /// <summary>続けて並ぶ arm の範囲</summary>
     /// <param name="start">最初の arm の位置</param>
     /// <param name="count">arm の数</param>
-    /// <returns>arm の範囲。arm が無ければ null</returns>
+    /// <returns>arm の範囲
+    /// arm が無ければ null</returns>
     private TextSpan? ArmsSpan(int start, int count) =>
         count == 0 ? null : TextSpan.FromBounds(Probe.Arms[start].SpanStart, Probe.Arms[start + count - 1].Span.End);
 }

@@ -13,15 +13,20 @@ using TypeModeling.CodeFixes.Migration;
 
 namespace TypeModeling.CodeFixes.Union;
 
-/// <summary>撤去した partial コンストラクタの case の宣言を、同じ union になる形に書き換える</summary>
+/// <summary>撤去した partial コンストラクタの case の宣言の同じ union になる形への書き換え</summary>
 /// <remarks>
-/// 型ごとに全ての case の宣言を一度に書き換える。
-/// <c>public partial Pet(Cat value);</c> を <c>partial void Case(Cat value);</c> にする。属性と前後の trivia は保つ。
-/// method に付けられない属性(<c>JsonConstructor</c> など)を持つ case のコンストラクタがある型は、属性をコンストラクタに保つため、
-/// 型全体を利用者が member を書く union の型(Union.CustomUnion の形)にする。
-/// case のコンストラクタは partial を外して Value に代入する本体を持ち、同じ型の partial void Case の宣言は属性を保った公開のコンストラクタになり、
-/// 型は Value と IUnion の実装を持ち、C# 15 より前の版では生成の形と同じ case 型からの暗黙の変換を持つ。
-/// コンストラクタに付けられない属性を持つ partial void Case の宣言がある型は、属性を保てないので書き換えない
+/// 型ごとの全ての case の宣言の一度での書き換え
+/// <c>public partial Pet(Cat value);</c> から <c>partial void Case(Cat value);</c> への書き換え
+/// 属性と前後の trivia の保持
+/// method に付けられない属性(<c>JsonConstructor</c> など)を持つ case のコンストラクタがある型の扱い
+/// 理由: 属性のコンストラクタへの保持
+/// 型全体の利用者が member を書く union の型(Union.CustomUnion の形)への書き換え
+/// case のコンストラクタは partial を外して Value に代入する本体を持つ形
+/// 同じ型の partial void Case の宣言は属性を保った公開のコンストラクタ
+/// 型は Value と IUnion の実装を持つ形
+/// C# 15 より前の版での生成の形と同じ case 型からの暗黙の変換
+/// コンストラクタに付けられない属性を持つ partial void Case の宣言がある型の書き換えの省略
+/// 理由: 属性の保持の不能
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(MigrateUnionPartialConstructorFormFix)), Shared]
 public sealed class MigrateUnionPartialConstructorFormFix : TypeMigrationFix
@@ -112,7 +117,7 @@ public sealed class MigrateUnionPartialConstructorFormFix : TypeMigrationFix
 
     /// <summary>書き換えられる case のコンストラクタかの判定</summary>
     /// <param name="constructor">コンストラクタの宣言</param>
-    /// <returns>引数一つが値渡しか in で、本体の無い宣言なら true</returns>
+    /// <returns>引数一つが値渡しか in で本体の無い宣言のときの true</returns>
     private static bool IsCaseConstructor(ConstructorDeclarationSyntax constructor) =>
         constructor is { ParameterList.Parameters.Count: 1, Body: null, ExpressionBody: null } &&
         constructor.ParameterList.Parameters[0].Modifiers.All(modifier => modifier.IsKind(SyntaxKind.InKeyword));
@@ -135,9 +140,10 @@ public sealed class MigrateUnionPartialConstructorFormFix : TypeMigrationFix
     }
 
     /// <summary>属性を対象に付けられるかの判定</summary>
-    /// <param name="attribute">属性の型。解決できなければ null</param>
+    /// <param name="attribute">属性の型
+    /// 解決できないときの null</param>
     /// <param name="target">属性の対象</param>
-    /// <returns>AttributeUsage の対象(無ければ基底の型のもの、どれにも無ければ全て)が対象を含むなら true</returns>
+    /// <returns>AttributeUsage の対象(無ければ基底の型のもの・どれにも無ければ全て)が対象を含むときの true</returns>
     private static bool AppliesTo(INamedTypeSymbol? attribute, System.AttributeTargets target)
     {
         if (attribute is null)

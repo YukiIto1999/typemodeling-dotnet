@@ -8,7 +8,7 @@ using static TypeModeling.Analyzers.Facts.ValueObjectContract;
 
 namespace TypeModeling.Analyzers.Diagnostics.Derivation;
 
-/// <summary>生成後の compilation で、構造の順序と等価を導けない member を調べる</summary>
+/// <summary>生成後の compilation での構造の順序と等価を導けない member の検査</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DerivationAnalyzer : DiagnosticAnalyzer
 {
@@ -40,7 +40,7 @@ public sealed class DerivationAnalyzer : DiagnosticAnalyzer
         context.RegisterSymbolAction(Analyze, SymbolKind.NamedType);
     }
 
-    /// <summary>等価を手書きした型は TYPMOD031 と同じく参照の警告から外す</summary>
+    /// <summary>TYPMOD031 と同じ等価を手書きした型の参照の警告からの除外</summary>
     private static void Analyze(SymbolAnalysisContext context)
     {
         var type = (INamedTypeSymbol)context.Symbol;
@@ -72,7 +72,7 @@ public sealed class DerivationAnalyzer : DiagnosticAnalyzer
             method.Parameters.Length == 1 && SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type, type)
             && !method.GetAttributes().Any(data => Comparability.FullName(data.AttributeClass) == "System.CodeDom.Compiler.GeneratedCodeAttribute"));
 
-    /// <summary>Parse が受け取る型を引数の順に比べる</summary>
+    /// <summary>Parse が受け取る型の引数の順の比較</summary>
     private static void CheckValueObject(SymbolAnalysisContext context, INamedTypeSymbol type)
     {
         var parse = Parse(type, context.Compilation.GetTypeByMetadataName(ResultMetadataName));
@@ -86,7 +86,7 @@ public sealed class DerivationAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    /// <summary>根の状態と、順序の宣言を持つべき型の検査</summary>
+    /// <summary>根の状態と順序の宣言を持つべき型の検査</summary>
     private static void CheckOrder(SymbolAnalysisContext context, INamedTypeSymbol type)
     {
         if (UnionTypeSet.IsUnion(type))
@@ -111,8 +111,9 @@ public sealed class DerivationAnalyzer : DiagnosticAnalyzer
         CheckFields(context, type, type);
     }
 
-    /// <summary>生成で基底を補った case も含む、直接の派生の宣言場所と比較方法の検査</summary>
-    /// <remarks>sealed でない具象の case は、その派生が足した member を比べずに等しいと並べるので拒む</remarks>
+    /// <summary>生成で基底を補った case も含む直接の派生の宣言場所と比較方法の検査</summary>
+    /// <remarks>sealed でない具象の case の拒否
+    /// 理由: その派生が足した member を比べずに等しいと並べる比較</remarks>
     private static void CheckCases(SymbolAnalysisContext context, INamedTypeSymbol root)
     {
         ClosedSubtypes.TryGetDirectSubtypeDefinitions(root, context.Compilation, out var cases);
@@ -135,7 +136,7 @@ public sealed class DerivationAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    /// <summary>根自身の private な状態は読めるが、case の状態は根から見える必要がある</summary>
+    /// <summary>根自身の private な状態は読める一方で case の状態に要る根からの可視性</summary>
     private static void CheckFields(SymbolAnalysisContext context, INamedTypeSymbol root, INamedTypeSymbol type)
     {
         foreach (var field in Fields(type))

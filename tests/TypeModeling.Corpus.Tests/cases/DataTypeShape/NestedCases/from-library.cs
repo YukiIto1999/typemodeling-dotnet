@@ -1,4 +1,4 @@
-// 別の assembly の入れ子の case も、その assembly が記録した派生の数と照らして網羅する
+// 別の assembly の入れ子の case もその assembly が記録した派生の数と照らした網羅
 //@ requires CSharp8
 //@ prints circle,square
 //# shared

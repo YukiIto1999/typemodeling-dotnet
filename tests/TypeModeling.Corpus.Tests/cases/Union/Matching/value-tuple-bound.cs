@@ -1,6 +1,7 @@
-// 組全体を束縛する pattern を持つ、組の要素の Value への照合は、要素を union にすると束縛した組の型が変わるので、Value への照合のまま残る
+// 組全体を束縛する pattern を持つ組の要素の Value への照合の Value への照合のままの残り
+// 理由: 要素を union にすると変わる束縛した組の型
 //@ requires CSharp8
-//@ no-migration TupleNotMatchedByPosition 組を束縛する pattern を持つ照合は Value への照合のまま、前の形と後の形が同じ
+//@ no-migration TupleNotMatchedByPosition 組を束縛する pattern を持つ照合は Value への照合のまま前の形と後の形が同じ
 //@ prints cat,Dog
 //# shared
 using System.Runtime.CompilerServices;

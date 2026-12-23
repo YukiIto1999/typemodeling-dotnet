@@ -1,4 +1,4 @@
-// get だけの property と readonly の field の case は作った後に変わらず、別の値は新しく作る
+// get だけの property と readonly の field の case の作った後の不変と別の値の新しい作成
 //@ prints 1;2;3
 //# shared
 using System.Runtime.CompilerServices;

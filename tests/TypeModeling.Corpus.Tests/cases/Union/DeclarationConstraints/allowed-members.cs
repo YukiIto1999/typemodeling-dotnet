@@ -1,4 +1,4 @@
-// union の宣言は static の field、複数の引数のコンストラクタ(this(...) で生成のコンストラクタへ委ねる)、method を持てる
+// union の宣言の static の field・複数の引数のコンストラクタ(this(...) で生成のコンストラクタへの委譲)・method
 //@ prints cat,dog
 //# shared
 using System.Runtime.CompilerServices;

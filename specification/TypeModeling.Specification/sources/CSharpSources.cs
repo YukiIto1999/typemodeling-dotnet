@@ -1,9 +1,11 @@
 namespace TypeModeling.Specification;
 
-/// <summary>C# の意味の出所。C# 15 の仕様と、C# 16 で予定される提案</summary>
+/// <summary>C# の意味の出所
+/// C# 15 の仕様と C# 16 で予定される提案</summary>
 /// <remarks>
-/// csharplang の main の提案を正本にする。C# 15 に入っていない union の提案(case 型の属性、case 型を通る型推論、
-/// discriminated-unions の下の構想)は、言語に入った版で加える
+/// 正本: csharplang の main の提案
+/// C# 15 に入っていない union の提案(case 型の属性・case 型を通る型推論・
+/// discriminated-unions の下の構想)の言語に入った版での追加
 /// </remarks>
 public static class CSharpSources
 {

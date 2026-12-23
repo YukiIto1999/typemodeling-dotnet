@@ -1,4 +1,4 @@
-// 二つ以上の要素の場合を欠く NonEmptyList の照合は網羅でない
+// 二つ以上の要素の場合を欠く NonEmptyList の照合の網羅でない扱い
 //@ expect CS8509 #switch
 //@ prints only 1
 //# shared

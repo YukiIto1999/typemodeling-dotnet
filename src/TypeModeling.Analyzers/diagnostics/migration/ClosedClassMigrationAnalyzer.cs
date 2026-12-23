@@ -8,10 +8,10 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Diagnostics.Migration;
 
-/// <summary>C# 15 の closed に書き換えられる、[Closed] abstract の class と record の報告</summary>
+/// <summary>C# 15 の closed に書き換えられる [Closed] abstract の class と record の報告</summary>
 /// <remarks>
-/// 言語の closed は暗黙に abstract で、[Closed] と同じ派生の集合で網羅する。
-/// abstract を書かない [Closed] の class は TYPMOD003 の誤りなので報告しない
+/// 言語の closed の暗黙の abstract と [Closed] と同じ派生の集合による網羅
+/// 報告の対象外: TYPMOD003 の誤りの abstract を書かない [Closed] の class
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ClosedClassMigrationAnalyzer : DiagnosticAnalyzer
@@ -37,7 +37,7 @@ public sealed class ClosedClassMigrationAnalyzer : DiagnosticAnalyzer
         context.RegisterSymbolAction(Analyze, SymbolKind.NamedType);
     }
 
-    /// <summary>C# 15 の版で宣言した [Closed] abstract の class の、Closed 属性の位置への報告</summary>
+    /// <summary>C# 15 の版で宣言した [Closed] abstract の class の Closed 属性の位置への報告</summary>
     /// <param name="context">symbol 解析 context</param>
     private static void Analyze(SymbolAnalysisContext context)
     {

@@ -1,4 +1,5 @@
-// Result は Succeeded を Failed より前に置き、同じ case どうしは値の順序で比べ、比較の演算子は CompareTo と一致する
+// Result の Succeeded を Failed より前に置く順序と同じ case どうしの値の順序での比較
+// CompareTo と一致する比較の演算子
 //@ prints True;True;True;-1;True
 //# shared
 using System;

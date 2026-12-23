@@ -7,11 +7,11 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Diagnostics.ExplicitCase;
 
-/// <summary>switch の一つの位置で、arm が挙げた case と、後から足す case を受け取ってはならない集まり</summary>
+/// <summary>switch の一つの位置での arm が挙げた case と後から足す case を受け取ってはならない集まり</summary>
 /// <remarks>
-/// switch の入力と組の要素の位置は、どの arm も case を挙げなくても守る。
-/// case の中身の位置は、どれかの arm がその位置の case を挙げて分岐するときだけ守る。
-/// 外の assembly で NonExhaustive を付けた型は、後から足す case を残りの arm で受けるべきなので守らない
+/// どの arm も case を挙げなくても守る位置: switch の入力と組の要素
+/// どれかの arm がその位置の case を挙げて分岐するときだけ守る位置: case の中身
+/// 守らない型: 後から足す case を残りの arm で受けるべき外の assembly で NonExhaustive を付けた型
 /// </remarks>
 internal sealed class CasePosition
 {
@@ -24,7 +24,8 @@ internal sealed class CasePosition
     /// <summary>位置の case が union 型の case 型か</summary>
     private readonly bool _isUnion;
 
-    /// <summary>case と同じ型の範囲。閉じた型なら閉じた型そのもの、union 型なら case 型</summary>
+    /// <summary>case と同じ型の範囲
+    /// 閉じた型なら閉じた型そのもの・union 型なら case 型</summary>
     private readonly ImmutableArray<ITypeSymbol> _bounds;
 
     /// <summary>arm が型 pattern で調べた型</summary>
@@ -72,14 +73,15 @@ internal sealed class CasePosition
     /// <value>いずれかの arm がこの位置の case を挙げていれば true</value>
     private bool NamesCase => _namesMember || _tested.Any(IsCaseName);
 
-    /// <summary>位置の型が閉じた case を持つなら、その位置</summary>
-    /// <param name="inputType">pattern が当たる位置の型。型のない式なら null</param>
-    /// <param name="union">位置が union 型の Value なら、その union 型</param>
+    /// <summary>位置の型が閉じた case を持つときのその位置</summary>
+    /// <param name="inputType">pattern が当たる位置の型
+    /// 型のない式なら null</param>
+    /// <param name="union">位置が union 型の Value のときのその union 型</param>
     /// <param name="isScrutinee">switch の入力か組の要素の位置なら true</param>
     /// <param name="assembly">解析する compilation の assembly</param>
     /// <returns>
-    /// 閉じた class、閉じた enum、それらに制約された型引数、union 型の Value の位置。
-    /// それ以外と、外の assembly で NonExhaustive を付けた型の位置は null
+    /// 閉じた class・閉じた enum・それらに制約された型引数・union 型の Value の位置
+    /// それ以外と外の assembly で NonExhaustive を付けた型の位置は null
     /// </returns>
     internal static CasePosition? At(
         ITypeSymbol? inputType,
@@ -88,7 +90,7 @@ internal sealed class CasePosition
         IAssemblySymbol assembly
     )
     {
-        // union 型の Value を参照する式は型を持つ
+        // 型を持つ union 型の Value を参照する式
         var root = union ?? ClosedTypeSet.EffectiveClosedType(TypeLineage.WithoutNullable(inputType));
         if (root is null || NonExhaustiveTypes.IsForeign(root, assembly))
             return null;
@@ -98,7 +100,7 @@ internal sealed class CasePosition
 
     /// <summary>位置に当てた pattern が挙げた case の記録</summary>
     /// <param name="pattern">位置に当てた pattern</param>
-    /// <remarks>not の内側と and と or の枝も、同じ位置の case を挙げるので辿る</remarks>
+    /// <remarks>同じ位置の case を挙げる not の内側と and と or の枝の走査</remarks>
     internal void Note(IPatternOperation pattern)
     {
         switch (pattern)
@@ -153,7 +155,7 @@ internal sealed class CasePosition
 
     /// <summary>型が位置の case を挙げる型かの判定</summary>
     /// <param name="tested">arm が調べた型</param>
-    /// <returns>位置の型そのものでなく、case の範囲の内側の型なら true</returns>
+    /// <returns>位置の型そのものでなく case の範囲の内側の型なら true</returns>
     private bool IsCaseName(ITypeSymbol tested) =>
         Within(tested)
         && !TypeLineage.Same(tested, _inputType)
@@ -161,13 +163,13 @@ internal sealed class CasePosition
 
     /// <summary>型が case の範囲の内側かの判定</summary>
     /// <param name="type">判定する型</param>
-    /// <returns>case と同じ型か、その派生なら true</returns>
+    /// <returns>case と同じ型かその派生なら true</returns>
     private bool Within(ITypeSymbol type) =>
         _bounds.Any(bound => TypeLineage.IsAtOrBelow(type, bound));
 
-    /// <summary>case の範囲の内側にある、型の閉じた基底 class</summary>
+    /// <summary>case の範囲の内側にある型の閉じた基底 class</summary>
     /// <param name="tested">arm が挙げた case の型</param>
-    /// <returns>型から範囲の端まで辿った、閉じた基底 class</returns>
+    /// <returns>型から範囲の端まで辿った閉じた基底 class</returns>
     private IEnumerable<INamedTypeSymbol> ClosedAncestors(ITypeSymbol tested)
     {
         for (

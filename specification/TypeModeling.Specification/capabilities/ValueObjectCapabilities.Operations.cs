@@ -1,6 +1,6 @@
 namespace TypeModeling.Specification;
 
-/// <summary>値オブジェクトの等価、順序、単位の能力</summary>
+/// <summary>値オブジェクトの等価・順序・単位の能力</summary>
 public static partial class ValueObjectCapabilities
 {
     /// <summary>基底値による等価</summary>

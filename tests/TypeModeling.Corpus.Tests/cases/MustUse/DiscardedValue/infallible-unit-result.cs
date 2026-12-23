@@ -1,4 +1,5 @@
-// 失敗の型が値を持たない Result<Unit, E> は捨てても失敗を見落とさないので報告しない。成功の値を持つ Result<T, Never> と、失敗し得る Result<Unit, E> は報告する
+// 失敗の型が値を持たない Result<Unit, E> の捨てても報告の無い形(失敗を見落とさない値)
+// 成功の値を持つ Result<T, Never> と失敗し得る Result<Unit, E> の報告
 //@ expect TYPMOD017 #value
 //@ expect TYPMOD017 #fallible
 //# shared

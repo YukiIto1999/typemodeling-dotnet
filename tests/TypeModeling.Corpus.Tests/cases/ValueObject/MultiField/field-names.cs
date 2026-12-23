@@ -1,4 +1,5 @@
-// 複数 field の property の名前は Parse の引数の名前の先頭を大文字にした名前なので、型の名前、生成する member と object の member、他の引数と同じ名前になる引数を拒む
+// 型の名前・生成する member と object の member・他の引数と同じ名前になる引数の拒否
+// 理由: Parse の引数の名前の先頭を大文字にした複数 field の property の名前
 //@ expect TYPMOD051 #type-name
 //@ expect TYPMOD051 #generated
 //@ expect TYPMOD051 #duplicate

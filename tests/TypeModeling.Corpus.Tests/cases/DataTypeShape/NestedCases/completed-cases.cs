@@ -1,4 +1,5 @@
-// 閉じた型の直下の partial の class は、generator が sealed と閉じた型への基底を補って case になり、型の名前で修飾して参照する
+// 閉じた型の直下の partial の class への generator による sealed と閉じた型への基底の補完での case
+// 型の名前での修飾の参照
 //@ prints circle 2,square 3,True
 //# shared
 public static class Probe

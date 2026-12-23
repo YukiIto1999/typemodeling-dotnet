@@ -6,10 +6,11 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Generation.ClosedClass;
 
-/// <summary>C# 15 の closed の宣言に compiler が要る属性を、実行時ライブラリに無い target へ足す generator</summary>
+/// <summary>C# 15 の closed の宣言に compiler が要る属性を実行時ライブラリに無い target へ足す generator</summary>
 /// <remarks>
-/// compiler は closed の class に IsClosedType 属性を付け、そのコンストラクタに CompilerFeatureRequired 属性を付ける。
-/// .NET 10 は IsClosedType 属性を持たず、netstandard2.0 は両方を持たないので、closed の宣言がある compilation で足りない定義だけを足す
+/// compiler による closed の class への IsClosedType 属性とそのコンストラクタへの CompilerFeatureRequired 属性の付与
+/// closed の宣言がある compilation での足りない定義だけの追加
+/// 理由: .NET 10 での IsClosedType 属性の欠如と netstandard2.0 での両方の欠如
 /// </remarks>
 [Generator]
 public sealed class ClosedClassPolyfillGenerator : IIncrementalGenerator
@@ -58,7 +59,8 @@ public sealed class ClosedClassPolyfillGenerator : IIncrementalGenerator
     /// <summary>closed の修飾子を持つ class か record class の宣言かの判定</summary>
     /// <param name="node">判定する構文</param>
     /// <returns>closed の修飾子を持つ class か record class の宣言なら true</returns>
-    /// <remarks>closed を知らない Roslyn は修飾子として解析しないので、C# 15 を扱う Roslyn でだけ見つかる</remarks>
+    /// <remarks>C# 15 を扱う Roslyn でだけの発見
+    /// 理由: closed を知らない Roslyn での修飾子としての非解析</remarks>
     private static bool IsClosedDeclaration(SyntaxNode node) =>
         node is ClassDeclarationSyntax or RecordDeclarationSyntax { ClassOrStructKeyword.ValueText: not "struct" }
         && ((TypeDeclarationSyntax)node).Modifiers.Any(modifier => modifier.ValueText == "closed");
@@ -66,7 +68,7 @@ public sealed class ClosedClassPolyfillGenerator : IIncrementalGenerator
     /// <summary>compilation の assembly から使える型の定義があるかの判定</summary>
     /// <param name="compilation">判定する compilation</param>
     /// <param name="metadataName">型の metadata 名</param>
-    /// <returns>参照先か compilation に、compilation の assembly から使える定義がある場合に true</returns>
+    /// <returns>参照先か compilation に compilation の assembly から使える定義がある場合に true</returns>
     private static bool HasAccessible(Compilation compilation, string metadataName) =>
         compilation
             .GetTypesByMetadataName(metadataName)
@@ -122,7 +124,7 @@ public sealed class ClosedClassPolyfillGenerator : IIncrementalGenerator
     }
 
     /// <summary>compilation に足りない定義</summary>
-    /// <param name="IsClosedType">IsClosedType 属性が足りない</param>
-    /// <param name="CompilerFeatureRequired">CompilerFeatureRequired 属性が足りない</param>
+    /// <param name="IsClosedType">IsClosedType 属性の不足</param>
+    /// <param name="CompilerFeatureRequired">CompilerFeatureRequired 属性の不足</param>
     private readonly record struct Missing(bool IsClosedType, bool CompilerFeatureRequired);
 }

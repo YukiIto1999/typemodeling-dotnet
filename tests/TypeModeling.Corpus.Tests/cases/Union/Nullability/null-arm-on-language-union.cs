@@ -1,4 +1,4 @@
-// 宣言を言語の union に移しても、全ての case の後の null の arm は null の case の値に当たり、到達できる(plan.md A5 の 1 つ目)
+// 宣言を言語の union に移しても全ての case の後の null の arm の null の case の値への当たりと到達(plan.md A5 の 1 つ目)
 //@ requires CSharp15
 //@ prints cat,number,none
 //# shared

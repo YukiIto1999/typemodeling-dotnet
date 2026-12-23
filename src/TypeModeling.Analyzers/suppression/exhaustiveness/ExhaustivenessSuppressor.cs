@@ -9,7 +9,7 @@ using RoslynSuppression = Microsoft.CodeAnalysis.Diagnostics.Suppression;
 namespace TypeModeling.Analyzers.Suppression.Exhaustiveness;
 
 /// <summary>閉じた型を C# と同じく網羅として扱う switch 式の診断の抑止</summary>
-/// <remarks>存在しない値を覆う arm を足した switch 式を compiler が網羅と判定した場合だけ、元の診断を抑止する</remarks>
+/// <remarks>存在しない値を覆う arm を足した switch 式を compiler が網羅と判定したときだけの元の診断の抑止</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ExhaustivenessSuppressor : DiagnosticSuppressor
 {
@@ -69,7 +69,8 @@ public sealed class ExhaustivenessSuppressor : DiagnosticSuppressor
     /// <summary>診断が switch keyword に付いた switch 式</summary>
     /// <param name="root">診断のある tree の root</param>
     /// <param name="diagnostic">網羅に関する compiler の診断</param>
-    /// <returns>診断の付いた switch 式。switch 文の診断なら null</returns>
+    /// <returns>診断の付いた switch 式
+    /// switch 文の診断なら null</returns>
     private static SwitchExpressionSyntax? SwitchAt(SyntaxNode root, Diagnostic diagnostic) =>
         root.FindToken(diagnostic.Location.SourceSpan.Start).Parent as SwitchExpressionSyntax;
 }

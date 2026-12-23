@@ -5,12 +5,14 @@ using TUnit.Core;
 
 namespace TypeModeling.Tests;
 
-/// <summary>Option の並びの束ね、組み合わせ、列としての扱いの property 検証</summary>
+/// <summary>Option の並びの束ね・組み合わせ・列としての扱いの property 検証</summary>
 public sealed class OptionCollectionLaws
 {
     private static Option<int> Parse(int value) => value < 0 ? Option.None : Option.Some(value);
 
-    /// <summary>Sequence は全て Some なら値の並びを、そうでなければ None を返し、最初の None の後を評価しない</summary>
+    /// <summary>Sequence の全て Some のときの値の並びの返却
+    /// そうでないときの None の返却
+    /// 最初の None の後の評価の省略</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Sequence))]
     public void Sequence_collects_all_values_and_stops_at_the_first_None()
@@ -28,7 +30,8 @@ public sealed class OptionCollectionLaws
         });
     }
 
-    /// <summary>Traverse は要素を Option に写してから Sequence と同じく束ね、和は束ねた後の Map で求まる</summary>
+    /// <summary>Traverse の要素を Option に写してからの Sequence と同じ束ね
+    /// 束ねた後の Map で求まる和</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Sequence))]
     public void Traverse_equals_Select_then_Sequence()
@@ -42,7 +45,7 @@ public sealed class OptionCollectionLaws
         });
     }
 
-    /// <summary>Sequence と Traverse が返す値の並びは、書き換えられる collection の型へ cast しても書き換えられない</summary>
+    /// <summary>Sequence と Traverse が返す値の並びの書き換えられる collection の型への cast での書き換えの拒否</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Sequence))]
     public void Collected_values_cannot_be_written_through_a_cast()
@@ -64,7 +67,7 @@ public sealed class OptionCollectionLaws
         }
     }
 
-    /// <summary>Zip は両方が Some のときだけ値の組か組み合わせた値を返す</summary>
+    /// <summary>Zip の両方が Some のときだけの値の組か組み合わせた値の返却</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Zip))]
     public void Zip_pairs_values_only_when_both_are_Some()
@@ -80,7 +83,7 @@ public sealed class OptionCollectionLaws
         });
     }
 
-    /// <summary>多引数の Zip は全てが Some のときだけ Some を返す</summary>
+    /// <summary>多引数の Zip の全てが Some のときだけの Some の返却</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Zip))]
     public void Zip_of_many_options_is_Some_only_when_all_are_Some()
@@ -97,7 +100,7 @@ public sealed class OptionCollectionLaws
         });
     }
 
-    /// <summary>Unzip は組の Option を Option の組に分ける</summary>
+    /// <summary>Unzip による組の Option の Option の組への分割</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Zip))]
     public void Unzip_splits_a_pair_option_into_a_pair_of_options()
@@ -112,7 +115,7 @@ public sealed class OptionCollectionLaws
         });
     }
 
-    /// <summary>Reduce は両方が Some なら組み合わせ、一方だけが Some ならその Some を返す</summary>
+    /// <summary>Reduce の両方が Some のときの組み合わせと一方だけが Some のときのその Some の返却</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Zip))]
     public void Reduce_combines_both_values_or_keeps_the_only_Some()
@@ -130,7 +133,7 @@ public sealed class OptionCollectionLaws
         });
     }
 
-    /// <summary>ToEnumerable は Some なら値だけを、None なら何も含まない列を返す</summary>
+    /// <summary>ToEnumerable の Some のときの値だけの列と None のときの空の列</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.ToEnumerable))]
     public void ToEnumerable_yields_the_value_of_Some_and_nothing_for_None()

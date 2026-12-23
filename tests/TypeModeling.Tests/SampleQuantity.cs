@@ -9,7 +9,7 @@ public sealed partial class SampleQuantity
 {
     /// <summary>外部表現が正であることの検証</summary>
     /// <param name="raw">検証していない外部表現</param>
-    /// <returns>正の数量または正でない値を持つ失敗</returns>
+    /// <returns>正の数量か正でない値を持つ失敗</returns>
     public static Result<SampleQuantity, SampleQuantityFailure> Parse(int raw) =>
         raw <= 0
             ? Result.Failed<SampleQuantityFailure>(new SampleQuantityFailure.NotPositive(raw))

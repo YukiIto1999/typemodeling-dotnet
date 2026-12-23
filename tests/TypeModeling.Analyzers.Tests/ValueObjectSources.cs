@@ -1,6 +1,6 @@
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>generator と analyzer の検証に使う、基底値が int の Positive を一つ宣言する source の構築</summary>
+/// <summary>generator と analyzer の検証に使う基底値が int の Positive を一つ宣言する source の構築</summary>
 internal static class ValueObjectSources
 {
     /// <summary>適合する型宣言の頭</summary>

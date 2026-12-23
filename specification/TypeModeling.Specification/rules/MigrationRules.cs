@@ -1,9 +1,9 @@
 namespace TypeModeling.Specification;
 
-/// <summary>形が変わる所に移行があり、どの形からも C# 15 の形へ移れることの規則</summary>
+/// <summary>形が変わる所に移行がありどの形からも C# 15 の形へ移れることの規則</summary>
 public static class MigrationRules
 {
-    /// <summary>言語の版か実行時を一つ上げて形が変わる所には、前の形から後の形への移行がある</summary>
+    /// <summary>言語の版か実行時を一つ上げて形が変わる所の前の形から後の形への移行</summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
     public static IEnumerable<Violation> FormChangesHaveMigrations(SpecificationModel model) =>
@@ -19,7 +19,7 @@ public static class MigrationRules
             $"{upgrade.Before} の形 {before.Id} から {upgrade.After} の形 {after.Id} への移行が無い"
         );
 
-    /// <summary>帯の形と撤去した形は、移行を辿って、同じ実行時の C# 15 の形に着く</summary>
+    /// <summary>帯の形と撤去した形の移行を辿った同じ実行時の C# 15 の形への到着</summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
     public static IEnumerable<Violation> FormsReachTheNewestForm(SpecificationModel model) =>
@@ -36,15 +36,17 @@ public static class MigrationRules
         );
 
     /// <summary>
-    /// 移行は帯の形か撤去した形を結び、自分自身へ移らず、重ならず、
-    /// 撤去した形は帯に現れず、その診断は既定で Error で、その移行の code fix はその診断を直す
+    /// 移行が帯の形か撤去した形を結び自分自身へ移らず重ならないこと
+    /// 撤去した形が帯に現れないこと
+    /// その診断の既定の Error
+    /// その移行の code fix がその診断を直すこと
     /// </summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
     public static IEnumerable<Violation> MigrationsConnectKnownForms(SpecificationModel model) =>
         model.Capabilities.Select(entry => entry.Value).SelectMany(BrokenMigrations);
 
-    /// <summary>移行の除外は、能力の中で一意の空白を含まない名前と、書き換えない理由を持つ</summary>
+    /// <summary>移行の除外の能力の中で一意の空白を含まない名前と書き換えない理由</summary>
     /// <param name="model">仕様</param>
     /// <returns>違反</returns>
     public static IEnumerable<Violation> ExclusionsExplainThemselves(SpecificationModel model) =>

@@ -1,4 +1,4 @@
-// TryGetValue は持つ case のときだけ真でその値を渡し、HasValue は初期化した Result で真
+// 持つ case のときだけ真でその値を渡す TryGetValue と初期化した Result で真の HasValue
 //@ prints 42;-;数でない;True
 //# shared
 using TypeModeling.Domain;

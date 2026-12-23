@@ -1,4 +1,4 @@
-// [Comparable] の値オブジェクトは、IComparable<T> も IComparable も持たない基底値では並べる順序が無いので拒む
+// IComparable<T> も IComparable も持たない基底値の [Comparable] の値オブジェクトの拒否(並べる順序の無さ)
 //@ expect TYPMOD055 #token
 //# shared
 using TypeModeling.Domain;

@@ -9,16 +9,18 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Diagnostics.UnionNull;
 
-/// <summary>null を取りうる case 型を持つ union の Value の照合で、null を扱わない switch 式の検出</summary>
+/// <summary>null を取りうる case 型を持つ union の Value の照合での null を扱わない switch 式の検出</summary>
 /// <remarks>
-/// C# 15 が union の照合に出す CS8655 と同じ判定。Value の型は object なので、compiler は CS8509 を出し、網羅の抑止がそれを消す。
-/// 抑止の後にも null の扱いの抜けを残すため、存在しない値を覆う arm を足した試験の switch 式に compiler が CS8655 を出すかで判定する。
+/// C# 15 が union の照合に出す CS8655 と同じ判定
+/// object の Value の型による compiler の CS8509 と網羅の抑止によるその消去
+/// 抑止の後にも null の扱いの抜けを残すための判定
+/// 判定の方法: 存在しない値を覆う arm を足した試験の switch 式への compiler の CS8655 の有無
 /// switch の入力そのものと組の式の要素にある Value の網羅の判定と同じ位置ごとの null の扱いの判定
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnionNullAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>扱わない null の値に当たる、入力全体への pattern を持つ診断の property の名前</summary>
+    /// <summary>扱わない null の値に当たる入力全体への pattern を持つ診断の property の名前</summary>
     public const string NullPatternProperty = "NullPattern";
 
     /// <summary>null を扱わない union の Value の照合の診断</summary>
@@ -46,12 +48,13 @@ public sealed class UnionNullAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    /// <summary>tree の、null を扱わない union の Value の switch 式の報告</summary>
+    /// <summary>tree の null を扱わない union の Value の switch 式の報告</summary>
     /// <param name="context">semantic model 解析 context</param>
     /// <param name="probeCompilation">試験の tree に差し替える元の compilation</param>
     /// <remarks>
-    /// 足す arm だけの試験で null の他の値を扱い null だけを残した switch 式を選ぶ。
-    /// 残した null の位置は Value の位置ごとに、その位置が null でない値を全て扱う arm を後に足した試験で CS8655 が残るかで決める
+    /// 足す arm だけの試験で null の他の値を扱い null だけを残した switch 式の選択
+    /// 残した null の位置の Value の位置ごとの決定
+    /// 決め方: その位置が null でない値を全て扱う arm を後に足した試験での CS8655 の残り
     /// </remarks>
     private static void Analyze(SemanticModelAnalysisContext context, ProbeCompilation probeCompilation)
     {
@@ -94,7 +97,8 @@ public sealed class UnionNullAnalyzer : DiagnosticAnalyzer
     /// <summary>null を取りうる case 型を持つ union の Value を照合する switch 式</summary>
     /// <param name="model">tree の semantic model</param>
     /// <param name="cancellationToken">解析の cancellation token</param>
-    /// <returns>switch 式ごとの足す arm と Value の位置。入れ子が上限を超える switch 式は含めない</returns>
+    /// <returns>switch 式ごとの足す arm と Value の位置
+    /// 入れ子が上限を超える switch 式は含めない対象</returns>
     private static ImmutableDictionary<SwitchExpressionSyntax, Target> Targets(
         SemanticModel model,
         System.Threading.CancellationToken cancellationToken)
@@ -127,7 +131,8 @@ public sealed class UnionNullAnalyzer : DiagnosticAnalyzer
         /// <summary>一つの Value の位置が null の値だけを残す arm の pattern</summary>
         /// <param name="index">調べる Value の位置の番号</param>
         /// <returns>その位置が null でない値を全て扱う arm を元の arm の後に足した pattern</returns>
-        /// <remarks>元の arm の後に置くので元の arm の到達の判定を変えず、残る値はその位置が null の値だけ</remarks>
+        /// <remarks>元の arm の到達の判定を変えない元の arm の後の配置
+        /// 残る値: その位置が null の値だけ</remarks>
         internal FillerPlan Isolating(int index) =>
             Plan with { Trailing = Plan.Trailing.Add(Positions[index].Path.Wrap("not null")) };
     }

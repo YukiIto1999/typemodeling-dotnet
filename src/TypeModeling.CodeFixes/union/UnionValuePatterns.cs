@@ -8,10 +8,12 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.CodeFixes.Union;
 
-/// <summary>union の値への pattern を、Value への同じ意味の pattern に戻す規則</summary>
+/// <summary>union の値への pattern を Value への同じ意味の pattern に戻す規則</summary>
 /// <remarks>
-/// <c>{ Value: P }</c> は P に戻し、union 型以外の型を確かめる pattern と捨てる pattern はそのまま Value に当てる。
-/// 他の pattern(var、定数、関係、型なしの property と positional)は union の値そのものに当たり、Value への同じ意味の pattern が無い
+/// <c>{ Value: P }</c> の P への戻し
+/// union 型以外の型を確かめる pattern と捨てる pattern のそのままの Value への当て
+/// 他の pattern(var・定数・関係・型なしの property と positional)は union の値そのものに当たる pattern
+/// Value への同じ意味の pattern の不在
 /// </remarks>
 internal sealed class UnionValuePatterns
 {
@@ -37,8 +39,10 @@ internal sealed class UnionValuePatterns
 
     /// <summary>union の値への pattern と同じ値に当たる Value への pattern</summary>
     /// <param name="pattern">元の tree の pattern</param>
-    /// <param name="operand">not、and、or の operand なら true。戻した二項の pattern を括弧に包む</param>
-    /// <returns>戻した pattern。戻せなければ null</returns>
+    /// <param name="operand">not か and か or の operand のときの true
+    /// 戻した二項の pattern の括弧での包み</param>
+    /// <returns>戻した pattern
+    /// 戻せないときの null</returns>
     internal PatternSyntax? Unwrap(PatternSyntax pattern, bool operand) =>
         pattern switch
         {
@@ -54,7 +58,8 @@ internal sealed class UnionValuePatterns
 
     /// <summary>switch 式の arm の pattern を戻した arm</summary>
     /// <param name="arms">元の tree の arm</param>
-    /// <returns>pattern を戻した arm。どれかを戻せなければ null</returns>
+    /// <returns>pattern を戻した arm
+    /// どれかを戻せないときの null</returns>
     internal SeparatedSyntaxList<SwitchExpressionArmSyntax>? Unwrap(SeparatedSyntaxList<SwitchExpressionArmSyntax> arms) =>
         Every(arms, arm => Unwrap(arm.Pattern, operand: false) is { } pattern ? arm.WithPattern(pattern) : null) is { } unwrapped
             ? SyntaxFactory.SeparatedList(unwrapped, arms.GetSeparators())
@@ -62,23 +67,26 @@ internal sealed class UnionValuePatterns
 
     /// <summary>switch 文の節のラベルを戻した節</summary>
     /// <param name="sections">元の tree の節</param>
-    /// <returns>ラベルを戻した節。どれかを戻せなければ null</returns>
+    /// <returns>ラベルを戻した節
+    /// どれかを戻せないときの null</returns>
     internal SyntaxList<SwitchSectionSyntax>? Unwrap(SyntaxList<SwitchSectionSyntax> sections) =>
         Every(sections, section => Unwrap(section.Labels) is { } labels ? section.WithLabels(labels) : null) is { } unwrapped
             ? SyntaxFactory.List(unwrapped)
             : null;
 
-    /// <summary>型か型の名前の式が、union 型以外の型を確かめるかの判定</summary>
+    /// <summary>型か型の名前の式が union 型以外の型を確かめるかの判定</summary>
     /// <param name="type">元の tree の型か型の名前の式</param>
-    /// <returns>型を表し、union 型と union 型の nullable でなければ true</returns>
+    /// <returns>型を表して union 型と union 型の nullable でないときの true</returns>
     internal bool TestsCase(ExpressionSyntax type) =>
         model.GetSymbolInfo(type, cancellationToken).Symbol is ITypeSymbol tested &&
         !SymbolEqualityComparer.Default.Equals(TypeLineage.WithoutNullable(tested), union);
 
     /// <summary>全ての要素を写した列</summary>
     /// <param name="sources">写す要素</param>
-    /// <param name="map">要素の写し方。写せなければ null</param>
-    /// <returns>写した列。どれかを写せなければ null</returns>
+    /// <param name="map">要素の写し方
+    /// 写せないときの null</param>
+    /// <returns>写した列
+    /// どれかを写せないときの null</returns>
     private static List<TNode>? Every<TSource, TNode>(IEnumerable<TSource> sources, Func<TSource, TNode?> map)
         where TNode : class
     {
@@ -95,7 +103,8 @@ internal sealed class UnionValuePatterns
 
     /// <summary>switch 文の節のラベルと同じ値に当たる Value へのラベル</summary>
     /// <param name="labels">元の tree の節のラベル</param>
-    /// <returns>戻したラベル。どれかを戻せなければ null</returns>
+    /// <returns>戻したラベル
+    /// どれかを戻せないときの null</returns>
     private SyntaxList<SwitchLabelSyntax>? Unwrap(SyntaxList<SwitchLabelSyntax> labels) =>
         Every(labels, label => label switch
         {
@@ -106,9 +115,10 @@ internal sealed class UnionValuePatterns
             ? SyntaxFactory.List(unwrapped)
             : null;
 
-    /// <summary>not、and、or と <c>{ Value: P }</c> 以外の pattern と同じ値に当たる Value への pattern</summary>
+    /// <summary>not・and・or と <c>{ Value: P }</c> 以外の pattern と同じ値に当たる Value への pattern</summary>
     /// <param name="pattern">元の tree の pattern</param>
-    /// <returns>捨てる pattern と union 型以外の型を確かめる pattern はそのもの。他は null</returns>
+    /// <returns>捨てる pattern と union 型以外の型を確かめる pattern でのそのもの
+    /// 他の pattern での null</returns>
     private PatternSyntax? Leaf(PatternSyntax pattern) =>
         pattern switch
         {
@@ -122,7 +132,8 @@ internal sealed class UnionValuePatterns
 
     /// <summary><c>{ Value: P }</c> の P</summary>
     /// <param name="recursive">元の tree の property pattern</param>
-    /// <returns>型、位置、変数を持たず、Value の一つの member だけを持つなら P。それ以外は null</returns>
+    /// <returns>型と位置と変数を持たずに Value の一つの member だけを持つときの P
+    /// それ以外での null</returns>
     private static PatternSyntax? ValueOf(RecursivePatternSyntax recursive) =>
         recursive is { Type: null, PositionalPatternClause: null, Designation: null, PropertyPatternClause.Subpatterns: { Count: 1 } subpatterns } &&
         subpatterns[0] is { ExpressionColon: NameColonSyntax { Name.Identifier.ValueText: UnionTypeSet.ValuePropertyName } } subpattern

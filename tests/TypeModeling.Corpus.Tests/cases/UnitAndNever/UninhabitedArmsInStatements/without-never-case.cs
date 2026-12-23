@@ -1,4 +1,4 @@
-// default 節が throw だけの switch 文は Failed<Never> の節を求めない
+// default 節が throw だけの switch 文での Failed<Never> の節の不要
 //@ prints 3
 //# shared
 using System;

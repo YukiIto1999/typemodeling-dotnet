@@ -6,8 +6,9 @@ using TypeModeling.Analyzers.Generation.NestedCase;
 
 namespace TypeModeling.Analyzers.Diagnostics.NestedCase;
 
-/// <summary>閉じた型の直下の partial の宣言のうち、generator が case にできないものの検査</summary>
-/// <remarks>補えない宣言は閉じた型の派生にならず、網羅の照合から黙って漏れるので error にする</remarks>
+/// <summary>閉じた型の直下の partial の宣言のうち generator が case にできないものの検査</summary>
+/// <remarks>補えない宣言の error
+/// 理由: 閉じた型の派生にならない宣言の網羅の照合からの黙った漏れ</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class NestedCaseAnalyzer : DiagnosticAnalyzer
 {

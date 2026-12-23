@@ -11,8 +11,10 @@ internal static class DocumentationText
     /// <summary>宣言の文書化の comment の要素の本文</summary>
     /// <param name="declaration">宣言</param>
     /// <param name="element">要素の名前</param>
-    /// <param name="name">name 属性の値。属性で選ばなければ null</param>
-    /// <returns>行の先頭の /// と前後の空白を除き、行を空白で繋いだ本文。要素が無いか本文が空なら null</returns>
+    /// <param name="name">name 属性の値
+    /// 属性で選ばないときの null</param>
+    /// <returns>行の先頭の /// と前後の空白を除いて行を空白で繋いだ本文
+    /// 要素が無いか本文が空のときの null</returns>
     internal static string? Element(SyntaxNode declaration, string element, string? name)
     {
         var found = declaration.GetLeadingTrivia()

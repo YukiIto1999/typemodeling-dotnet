@@ -1,4 +1,5 @@
-// 利用者定義の暗黙の変換は union 変換より優先する。生成はその case 型の演算子を足さない
+// union 変換より優先する利用者定義の暗黙の変換
+// その case 型の演算子を足さない生成
 //@ prints dog,dog
 //# shared
 using System.Runtime.CompilerServices;

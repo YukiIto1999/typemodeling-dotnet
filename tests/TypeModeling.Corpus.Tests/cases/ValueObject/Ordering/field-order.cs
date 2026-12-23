@@ -1,4 +1,4 @@
-// 複数 field の [Comparable] の値オブジェクトは、Parse の引数の順の辞書式の順序で並ぶ
+// 複数 field の [Comparable] の値オブジェクトの Parse の引数の順の辞書式の順序での並び
 //@ prints 1/z,2/a,2/b;True;True
 //# shared
 using System;

@@ -1,4 +1,4 @@
-// どの case も null を取らない union の Value への null の照合は、単独の case null: のラベルも含め、union への照合で { Value: null } に包んで同じ値に当たる
+// どの case も null を取らない union の Value への null の照合(単独の case null: のラベルを含む)の union への照合での { Value: null } に包んだ同じ値への当たり
 //@ requires CSharp8
 //@ prints none,none,none,one,one,one,paw,paw,paw
 //# shared

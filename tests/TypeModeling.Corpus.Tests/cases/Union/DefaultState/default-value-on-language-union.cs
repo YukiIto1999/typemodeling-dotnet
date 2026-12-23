@@ -1,4 +1,4 @@
-// 言語の union の宣言でも、default と引数なしの構築で case を持たない値を作れない
+// 言語の union の宣言でも default と引数なしの構築で case を持たない値を作れない形
 //@ requires CSharp15
 //@ expect TYPMOD015 #default
 //@ expect TYPMOD015 #parameterless

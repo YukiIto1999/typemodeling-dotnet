@@ -2,7 +2,7 @@ using TypeModeling.Specification;
 
 namespace TypeModeling.Specification.Tests;
 
-/// <summary>規則を一つも破らない最小の仕様と、その部品</summary>
+/// <summary>規則を一つも破らない最小の仕様とその部品</summary>
 internal static class Sample
 {
     /// <summary>参照の文書</summary>
@@ -73,7 +73,7 @@ internal static class Sample
         [new(Excluded, ExclusionKind.NotNormative, "対象外")]
     );
 
-    /// <summary>能力を、群と ID が示す置き場に置く</summary>
+    /// <summary>能力の群と ID が示す置き場への配置</summary>
     /// <param name="capability">能力</param>
     /// <returns>置き場と能力</returns>
     public static Entry<Capability> Place(Capability capability) =>
@@ -85,7 +85,7 @@ internal static class Sample
     public static SpecificationModel WithCapability(Func<Capability, Capability> change) =>
         Model with { Capabilities = [Place(change(Declaration))] };
 
-    /// <summary>移行と、移行だけが使う code fix と診断を除き、能力を変えた仕様</summary>
+    /// <summary>移行と移行だけが使う code fix と診断を除き能力を変えた仕様</summary>
     /// <param name="change">移行を除いた能力の変え方</param>
     /// <returns>仕様</returns>
     public static SpecificationModel WithoutMigration(Func<Capability, Capability> change) =>

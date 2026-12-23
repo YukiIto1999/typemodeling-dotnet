@@ -1,4 +1,4 @@
-// union の型が直接含み実装する IUnionMembers は member provider で、作成の member は provider の static の Create である
+// union の型が直接含み実装する IUnionMembers の member provider と provider の static の Create の作成の member
 //@ prints 1,error
 //# shared
 using System;

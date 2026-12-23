@@ -1,4 +1,4 @@
-// 全ての member の後の閉じた enum の型の arm には到達できず、TYPMOD006(CS8510 に対応)が報告する
+// 全ての member の後の閉じた enum の型の到達できない arm への TYPMOD006(CS8510 に対応)の報告
 //@ expect CS8510 #unreachable
 //# shared
 [TypeModeling.Domain.Closed]

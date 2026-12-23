@@ -14,7 +14,7 @@ using TypeModeling.CodeFixes.Union;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>TYPMOD301 の報告の範囲と、Case を複数の文書の partial の宣言に分けた型の書き換え</summary>
+/// <summary>TYPMOD301 の報告の範囲と Case を複数の文書の partial の宣言に分けた型の書き換え</summary>
 public sealed class UnionDeclarationMigrationFixTests
 {
     private static readonly CSharpParseOptions Preview = new(LanguageVersion.Preview);
@@ -26,7 +26,8 @@ public sealed class UnionDeclarationMigrationFixTests
         public sealed class Dog { }
         """;
 
-    /// <summary>別の文書の Case の型を、case 型の並びを置く文書で指せる書き方で並べ、他の文書の Case を消して member を保つ</summary>
+    /// <summary>別の文書の Case の型の case 型の並びを置く文書で指せる書き方での並び
+    /// 他の文書の Case の削除と member の保持</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Cases_split_across_documents_become_one_case_list_in_the_first_declaration()
@@ -93,7 +94,8 @@ public sealed class UnionDeclarationMigrationFixTests
         await Assert.That(await Reported(migrated)).IsEmpty();
     }
 
-    /// <summary>値型の case を持つ型は、生成の形が値型を boxing せずに持つので報告しない</summary>
+    /// <summary>値型の case を持つ型の不報告
+    /// 理由: 生成の形が値型を boxing せずに持つこと</summary>
     /// <param name="caseType">値型の case の型</param>
     /// <returns>照合の完了</returns>
     [Test]
@@ -121,7 +123,9 @@ public sealed class UnionDeclarationMigrationFixTests
         await Assert.That(await Reported(solution)).IsEmpty();
     }
 
-    /// <summary>class 制約の無い型引数の case は値型になりうるので報告せず、class 制約の型引数の case は報告する</summary>
+    /// <summary>class 制約の無い型引数の case の不報告
+    /// 理由: 値型になりうること
+    /// class 制約の型引数の case の報告</summary>
     /// <param name="constraint">型引数の制約</param>
     /// <param name="reported">報告するか</param>
     /// <returns>照合の完了</returns>

@@ -1,4 +1,4 @@
-// 値オブジェクトは型と基底値が等しいときに等しく、hash は等価と一致し、== と != は Equals と一致する
+// 値オブジェクトの型と基底値が等しいときの等しさと等価と一致する hash と Equals と一致する == と !=
 //@ prints True;True;True;False;True;False;False;True
 //# shared
 using System;

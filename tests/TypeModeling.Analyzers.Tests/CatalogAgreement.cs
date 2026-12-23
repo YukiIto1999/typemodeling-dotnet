@@ -3,16 +3,18 @@ using TypeModeling.Specification;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>仕様の catalog の一つの診断と、実装と AnalyzerReleases の表の食い違い</summary>
+/// <summary>仕様の catalog の一つの診断と実装と AnalyzerReleases の表の食い違い</summary>
 internal static class CatalogAgreement
 {
     private const string Category = "TypeModeling";
 
     /// <summary>一つの ID の食い違い</summary>
     /// <param name="id">診断の ID</param>
-    /// <param name="spec">catalog の診断。catalog に無ければ null</param>
+    /// <param name="spec">catalog の診断
+    /// catalog に無いときの null</param>
     /// <param name="implemented">実装の診断</param>
-    /// <returns>食い違いの説明。一致すれば空</returns>
+    /// <returns>食い違いの説明
+    /// 一致するときの空</returns>
     public static IReadOnlyList<string> Problems(
         string id,
         DiagnosticSpec? spec,

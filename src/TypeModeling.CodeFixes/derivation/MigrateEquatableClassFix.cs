@@ -17,12 +17,13 @@ using DerivationFacts = TypeModeling.Analyzers.Facts.Derivation;
 
 namespace TypeModeling.CodeFixes.Derivation;
 
-/// <summary>[Equatable] の class を、get だけの property を位置引数にした sealed record に書き換える</summary>
+/// <summary>[Equatable] の class の get だけの property を位置引数にした sealed record への書き換え</summary>
 /// <remarks>
-/// 生成した With の method は record に無いので、solution の呼び出しを with 式に、cref を property にする。
-/// 位置引数の名前は property の名前なので、コンストラクタの名前付きの引数も property の名前にする。
-/// With の method を呼び出し以外で使う箇所（method group、nameof）があれば書き換えない。
-/// FixAll は基底の順に書き換える FixAll。二つの型が互いの With とコンストラクタを使うと書き換えが重なるため
+/// 生成した With の method が record に無いための solution の呼び出しの with 式への書き換えと cref の property への書き換え
+/// 位置引数の名前が property の名前であるためのコンストラクタの名前付きの引数の property の名前への書き換え
+/// With の method を呼び出し以外で使う箇所（method group か nameof）があるときの書き換えの省略
+/// FixAll は基底の順に書き換える FixAll
+/// 理由: 二つの型が互いの With とコンストラクタを使うときの書き換えの重なり
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(MigrateEquatableClassFix)), Shared]
 public sealed class MigrateEquatableClassFix : TypeMigrationFix
@@ -36,11 +37,12 @@ public sealed class MigrateEquatableClassFix : TypeMigrationFix
     /// <summary>書き換えの equivalence key</summary>
     protected override string EquivalenceKey => "TypeModeling.MigrateEquatableClass";
 
-    /// <summary>class の宣言、With の method の利用、コンストラクタの名前付きの引数の書き換え</summary>
+    /// <summary>class の宣言と With の method の利用とコンストラクタの名前付きの引数の書き換え</summary>
     /// <param name="solution">書き換える solution</param>
     /// <param name="type">[Equatable] の class</param>
     /// <param name="cancellationToken">取消の token</param>
-    /// <returns>書き換えた solution。record にできない形か、With の method を呼び出し以外で使うなら null</returns>
+    /// <returns>書き換えた solution
+    /// record にできない形か With の method を呼び出し以外で使うときの null</returns>
     protected override async Task<Solution?> MigrateAsync(Solution solution, INamedTypeSymbol type, CancellationToken cancellationToken)
     {
         if (type.DeclaringSyntaxReferences.Select(reference => MigrationSyntax.UserDocument(solution, reference.SyntaxTree)).FirstOrDefault(found => found is not null) is not { } document)
@@ -73,12 +75,12 @@ public sealed class MigrateEquatableClassFix : TypeMigrationFix
         return solution;
     }
 
-    /// <summary>書き換える前の構文木から決める、record の宣言の部分</summary>
+    /// <summary>書き換える前の構文木から決める record の宣言の部分</summary>
     /// <param name="candidate">書き換えられる宣言</param>
     /// <param name="type">[Equatable] の class</param>
     /// <param name="compilation">型の compilation</param>
     /// <param name="cancellationToken">取消の token</param>
-    /// <returns>消す member、外す属性、位置引数、位置引数の説明</returns>
+    /// <returns>消す member・外す属性・位置引数・位置引数の説明</returns>
     private static EquatableRecordParts Parts(EquatableRecordCandidate candidate, INamedTypeSymbol type, Compilation compilation, CancellationToken cancellationToken)
     {
         var declaration = candidate.Declaration;
@@ -106,7 +108,7 @@ public sealed class MigrateEquatableClassFix : TypeMigrationFix
     /// <summary>コンストラクタの引数と property から作る位置引数</summary>
     /// <param name="parameter">コンストラクタの引数</param>
     /// <param name="property">引数を代入する property</param>
-    /// <returns>引数の属性、型、既定値と、property の名前、property を対象にした property の属性を持つ位置引数</returns>
+    /// <returns>引数の属性・型・既定値と property の名前と property を対象にした property の属性を持つ位置引数</returns>
     private static ParameterSyntax Positional(ParameterSyntax parameter, PropertyDeclarationSyntax property)
     {
         var targeted = property.AttributeLists.Select(list => (list.Target is null
@@ -151,7 +153,7 @@ public sealed class MigrateEquatableClassFix : TypeMigrationFix
         return true;
     }
 
-    /// <summary>コンストラクタの名前付きの引数の名前を、位置引数の名前にする書き換えの登録</summary>
+    /// <summary>コンストラクタの名前付きの引数の名前を位置引数の名前にする書き換えの登録</summary>
     /// <param name="solution">solution</param>
     /// <param name="constructor">消すコンストラクタ</param>
     /// <param name="properties">引数を順に代入する property</param>
@@ -185,7 +187,8 @@ public sealed class MigrateEquatableClassFix : TypeMigrationFix
     /// <summary>文書の書き換えの計画の取得</summary>
     /// <param name="plans">文書ごとの書き換えの計画</param>
     /// <param name="document">文書</param>
-    /// <returns>文書の計画。無ければ足した空の計画</returns>
+    /// <returns>文書の計画
+    /// 無いときに足した空の計画</returns>
     private static EquatableDocumentPlan Plan(Dictionary<DocumentId, EquatableDocumentPlan> plans, Document document)
     {
         if (!plans.TryGetValue(document.Id, out var plan))

@@ -4,7 +4,12 @@ using System.Text.Json.Serialization;
 namespace TypeModeling.Domain;
 
 /// <summary>少なくとも一つの要素を持つことを型で保証する不変の並び</summary>
-/// <remarks>空の並びを構築できないので、先頭と末尾の要素の取得は常に成功する。JSON では配列で書き、空の配列は読まない</remarks>
+/// <remarks>
+/// 常に成功する先頭と末尾の要素の取得
+/// 理由: 構築できない空の並び
+/// JSON での表現は配列
+/// 空の配列は読まない作り
+/// </remarks>
 /// <typeparam name="T">要素の型</typeparam>
 [JsonConverter(typeof(NonEmptyListJsonConverterFactory))]
 public sealed class NonEmptyList<T> : IReadOnlyList<T>, IEquatable<NonEmptyList<T>>
@@ -20,7 +25,10 @@ public sealed class NonEmptyList<T> : IReadOnlyList<T>, IEquatable<NonEmptyList<
     public T Head => _items[0];
 
     /// <summary>先頭を除く残りの要素</summary>
-    /// <remarks>要素を写さずに元の並びを見る読み取り専用の並びで、要素が一つなら空</remarks>
+    /// <remarks>
+    /// 要素を写さずに元の並びを見る読み取り専用の並び
+    /// 要素が一つなら空
+    /// </remarks>
     public IReadOnlyList<T> Tail => new Rest(_items);
 
     /// <summary>末尾の要素</summary>
@@ -80,14 +88,14 @@ public sealed class NonEmptyList<T> : IReadOnlyList<T>, IEquatable<NonEmptyList<
     /// <summary>同じ要素を同じ順に持つかの等価演算</summary>
     /// <param name="left">左辺</param>
     /// <param name="right">右辺</param>
-    /// <returns>両方が同じ要素を同じ順に持つか、両方が null なら true</returns>
+    /// <returns>両方が同じ要素を同じ順に持つか両方が null のときの true</returns>
     public static bool operator ==(NonEmptyList<T>? left, NonEmptyList<T>? right) =>
         left is null ? right is null : left.Equals(right);
 
     /// <summary>違う要素か違う順の要素を持つかの非等価演算</summary>
     /// <param name="left">左辺</param>
     /// <param name="right">右辺</param>
-    /// <returns>要素か順が違うか、一方だけが null なら true</returns>
+    /// <returns>要素か順が違うか一方だけが null のときの true</returns>
     public static bool operator !=(NonEmptyList<T>? left, NonEmptyList<T>? right) => !(left == right);
 
     /// <summary>要素の並びの文字列表現</summary>
@@ -130,7 +138,10 @@ public static class NonEmptyList
     /// <param name="head">先頭の要素</param>
     /// <param name="tail">残りの要素</param>
     /// <returns>先頭と残りを並べた空でない並び</returns>
-    /// <remarks>tail を params の配列にするのは、C# 13 より前の版が params の collection を params として読まないため</remarks>
+    /// <remarks>
+    /// tail の params の配列の形
+    /// 理由: C# 13 より前の版が params の collection を params として読まないこと
+    /// </remarks>
     public static NonEmptyList<T> Create<T>(T head, params T[] tail) => new([head, .. tail]);
 
     /// <summary>先頭と残りの並びによる構築</summary>
@@ -144,7 +155,10 @@ public static class NonEmptyList
     /// <summary>空でない場合だけの並びの構築</summary>
     /// <typeparam name="T">要素の型</typeparam>
     /// <param name="items">並べる要素</param>
-    /// <returns>要素があれば空でない並び、なければ null</returns>
+    /// <returns>
+    /// 要素があれば空でない並び
+    /// なければ null
+    /// </returns>
     public static NonEmptyList<T>? FromSequence<T>(IEnumerable<T> items)
     {
         T[] array = [.. items];

@@ -6,15 +6,15 @@ using TypeModeling.Analyzers.Generation.Union;
 
 namespace TypeModeling.Analyzers.Diagnostics.Migration;
 
-/// <summary>C# 15 の union 宣言に書き換えられる、[Union] と partial void Case の宣言の報告</summary>
+/// <summary>C# 15 の union 宣言に書き換えられる [Union] と partial void Case の宣言の報告</summary>
 /// <remarks>
 /// <c>[Union] partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }</c> は
-/// C# 15 では <c>partial union Pet(Cat, Dog);</c> と同じ型を宣言する
+/// C# 15 での <c>partial union Pet(Cat, Dog);</c> と同じ型の宣言
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnionDeclarationMigratableAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>case 型を表示する、nullable の注釈を保つ短い書式</summary>
+    /// <summary>case 型を表示する nullable の注釈を保つ短い書式</summary>
     private static readonly SymbolDisplayFormat CaseTypeFormat = SymbolDisplayFormat.MinimallyQualifiedFormat
         .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 

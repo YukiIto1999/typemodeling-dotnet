@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace TypeModeling.Analyzers.Diagnostics.Migration;
 
-/// <summary>外側の case を束縛し、その member の union の Value を照合する層</summary>
+/// <summary>外側の case を束縛しその member の union の Value を照合する層</summary>
 /// <param name="Outer">層の arm か switch 文の節</param>
 /// <param name="Pattern">外側の case を束縛する宣言の pattern</param>
 /// <param name="Variable">外側の case を束縛した変数</param>
@@ -23,20 +23,23 @@ public sealed record LayeredUnionMatch(
     SyntaxNode Inner,
     INamedTypeSymbol Union);
 
-/// <summary>一つの入れ子の pattern に書き換えられる、層になった Value への照合の判定</summary>
+/// <summary>一つの入れ子の pattern に書き換えられる層になった Value への照合の判定</summary>
 /// <remarks>
-/// switch 式は when の無い <c>T d => d.M.Value switch { … }</c> の arm を、switch 文は節が [<c>case T d:</c> の一つのラベル、内側の switch、break] のものを層とする。
-/// 内側の switch 文が goto case か goto default を含むもの、ラベルを複数持つ節が d を使うものは層としない。
-/// 内側の switch 文が default も when の無い破棄の case も持たず、外側の後の節が T の値に合いうるものも層としない。
-/// 内側のどの節にも合わない値は外側の switch を抜けるが、一つの入れ子の pattern にすると外側の後の節に進むからである
+/// switch 式での層: when の無い <c>T d => d.M.Value switch { … }</c> の arm
+/// switch 文での層: 節が [<c>case T d:</c> の一つのラベル・内側の switch・break] のもの
+/// 層としないもの: 内側の switch 文が goto case か goto default を含むもの
+/// 層としないもの: ラベルを複数持つ節が d を使うもの
+/// 層としないもの: 内側の switch 文が default も when の無い破棄の case も持たず外側の後の節が T の値に合いうるもの
+/// 理由: 内側のどの節にも合わない値の外側の switch からの脱出と一つの入れ子の pattern での外側の後の節への進行の違い
 /// </remarks>
 public static class LayeredUnionMatching
 {
-    /// <summary>switch 式か switch 文の、層になった arm と節</summary>
+    /// <summary>switch 式か switch 文の層になった arm と節</summary>
     /// <param name="node">外側の switch 式か switch 文</param>
     /// <param name="model">構文の semantic model</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>層。無ければ空</returns>
+    /// <returns>層
+    /// 無ければ空</returns>
     public static ImmutableArray<LayeredUnionMatch> Of(SyntaxNode node, SemanticModel model, CancellationToken cancellationToken) =>
         node switch
         {
@@ -48,7 +51,8 @@ public static class LayeredUnionMatching
         };
 
     /// <summary>構文が外側の case の変数を使うかの判定</summary>
-    /// <param name="scope">調べる構文。無ければ使わない</param>
+    /// <param name="scope">調べる構文
+    /// 無ければ未使用</param>
     /// <param name="variable">外側の case を束縛した変数</param>
     /// <param name="model">構文の semantic model</param>
     /// <returns>変数を参照すれば true</returns>
@@ -62,7 +66,8 @@ public static class LayeredUnionMatching
     /// <param name="arm">外側の arm</param>
     /// <param name="model">構文の semantic model</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>層なら層。それ以外は null</returns>
+    /// <returns>層なら層
+    /// それ以外は null</returns>
     private static LayeredUnionMatch? Arm(SwitchExpressionArmSyntax arm, SemanticModel model, CancellationToken cancellationToken) =>
         arm is { WhenClause: null, Pattern: DeclarationPatternSyntax { Designation: SingleVariableDesignationSyntax } pattern, Expression: SwitchExpressionSyntax { Arms.Count: > 0 } inner }
             ? Layer(arm, pattern, inner, inner.GoverningExpression, model, cancellationToken)
@@ -72,7 +77,8 @@ public static class LayeredUnionMatching
     /// <param name="section">外側の節</param>
     /// <param name="model">構文の semantic model</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>層なら層。それ以外は null</returns>
+    /// <returns>層なら層
+    /// それ以外は null</returns>
     private static LayeredUnionMatch? Section(SwitchSectionSyntax section, SemanticModel model, CancellationToken cancellationToken)
     {
         if (section.Labels.Count != 1 ||
@@ -90,17 +96,17 @@ public static class LayeredUnionMatching
 
     /// <summary>switch 文のラベルが全ての値に合うかの判定</summary>
     /// <param name="label">内側の switch 文のラベル</param>
-    /// <returns>default か、when の無い破棄の case なら true</returns>
+    /// <returns>default か when の無い破棄の case なら true</returns>
     private static bool CatchesAll(SwitchLabelSyntax label) =>
         label is DefaultSwitchLabelSyntax or
             CasePatternSwitchLabelSyntax { WhenClause: null, Pattern: DiscardPatternSyntax or VarPatternSyntax { Designation: DiscardDesignationSyntax } };
 
-    /// <summary>外側の後の節が、層の外側の case の値に合いうるかの判定</summary>
+    /// <summary>外側の後の節が層の外側の case の値に合いうるかの判定</summary>
     /// <param name="section">層の節</param>
     /// <param name="pattern">外側の case を束縛する宣言の pattern</param>
     /// <param name="model">構文の semantic model</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>後の節に default、pattern でないラベル、絞る型へ case の型から変換できる pattern のどれかがあれば true</returns>
+    /// <returns>後の節に default・pattern でないラベル・絞る型へ case の型から変換できる pattern のどれかがあれば true</returns>
     private static bool LaterSectionMayMatch(SwitchSectionSyntax section, DeclarationPatternSyntax pattern, SemanticModel model, CancellationToken cancellationToken)
     {
         if (model.GetTypeInfo(pattern.Type, cancellationToken).Type is not { } matched || section.Parent is not SwitchStatementSyntax outer)
@@ -112,14 +118,15 @@ public static class LayeredUnionMatching
             model.Compilation.ClassifyCommonConversion(matched, operation.NarrowedType).Exists);
     }
 
-    /// <summary>内側の照合の対象が、外側の case の変数の member の union の Value である層</summary>
+    /// <summary>内側の照合の対象が外側の case の変数の member の union の Value である層</summary>
     /// <param name="outer">外側の arm か節</param>
     /// <param name="pattern">外側の case を束縛する宣言の pattern</param>
     /// <param name="inner">内側の switch 式か switch 文</param>
     /// <param name="governing">内側の照合の対象</param>
     /// <param name="model">構文の semantic model</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>対象が <c>d.M.Value</c> なら層。それ以外は null</returns>
+    /// <returns>対象が <c>d.M.Value</c> なら層
+    /// それ以外は null</returns>
     private static LayeredUnionMatch? Layer(
         SyntaxNode outer,
         DeclarationPatternSyntax pattern,

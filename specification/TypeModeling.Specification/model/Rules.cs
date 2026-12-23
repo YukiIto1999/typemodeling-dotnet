@@ -47,13 +47,16 @@ public enum DiagnosticLevel
     /// <summary>warning</summary>
     Warning,
 
-    /// <summary>info。build を止めず、IDE で移行などを提案する</summary>
+    /// <summary>info
+    /// build を止めずに IDE で移行などを提案する重大度</summary>
     Info,
 
-    /// <summary>既定で無効。設定で有効にする</summary>
+    /// <summary>既定で無効
+    /// 設定での有効化</summary>
     Disabled,
 
-    /// <summary>suppressor の抑止。重大度を持たない</summary>
+    /// <summary>suppressor の抑止
+    /// 重大度を持たない扱い</summary>
     Suppression,
 }
 
@@ -67,7 +70,7 @@ public abstract record Lifecycle
     /// <param name="Release">最初に出荷した版</param>
     public sealed record Shipped(string Release) : Lifecycle;
 
-    /// <summary>次の版で出荷する</summary>
+    /// <summary>次の版での出荷</summary>
     public sealed record Unshipped : Lifecycle;
 
     /// <summary>廃止済み</summary>

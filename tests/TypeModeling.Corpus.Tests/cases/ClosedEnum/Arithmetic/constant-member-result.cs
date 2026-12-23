@@ -1,4 +1,4 @@
-// 定数どうしで名前付きの member に当たる結果を作る演算と、閉じた enum を返さない比較は、何も報告しない
+// 定数どうしで名前付きの member に当たる結果を作る演算と閉じた enum を返さない比較の報告の無さ
 //@ prints Green,Green,True,True
 //# shared
 public static class Probe

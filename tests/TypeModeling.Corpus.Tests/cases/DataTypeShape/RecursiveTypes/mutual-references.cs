@@ -1,4 +1,4 @@
-// 型の member は宣言の順に依らず、後で宣言する型と自分の型を持てる
+// 型の member の宣言の順に依らない後で宣言する型と自分の型の保持
 //@ prints Ann;Tokyo;0;3
 //# shared
 public static class Probe

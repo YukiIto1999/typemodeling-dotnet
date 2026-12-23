@@ -1,4 +1,6 @@
-// 配列と、Equals を上書きせず IEquatable も持たない class の member は参照で比べるので、case の record は同じ内容でも等しくならず、警告する。値を持たない Never の member は null しか持てないので警告しない
+// 配列と Equals を上書きせず IEquatable も持たない class の member の参照での比較
+// case の record の同じ内容でも等しくならないことへの警告
+// 値を持たない Never の member への警告の無さ(null しか持てない member)
 //@ expect TYPMOD031 #array
 //@ expect TYPMOD031 #class
 //@ expect TYPMOD031 #union-case

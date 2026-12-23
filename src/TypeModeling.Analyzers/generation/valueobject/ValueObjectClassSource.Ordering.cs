@@ -9,7 +9,9 @@ internal static partial class ValueObjectClassSource
     /// <summary>IComparable の実装と比較の演算子の追記</summary>
     /// <param name="builder">source の書き込み先</param>
     /// <param name="target">値オブジェクトの型と field</param>
-    /// <remarks>string の field は序数で、他は Comparer の既定で比べ、複数 field は Parse の引数の順の辞書式に比べる。null と Parse を経ない default の値は他の値より前に並ぶ</remarks>
+    /// <remarks>string の field の序数での比較と他の Comparer の既定での比較
+    /// 複数 field の Parse の引数の順の辞書式の比較
+    /// null と Parse を経ない default の値の他の値より前の並び</remarks>
     private static void AppendOrdering(StringBuilder builder, ValueObjectTarget target)
     {
         var self = target.Self;
@@ -75,7 +77,7 @@ internal static partial class ValueObjectClassSource
     /// <param name="field">比べる field</param>
     /// <param name="left">左の field の式</param>
     /// <param name="right">右の field の式</param>
-    /// <returns>string なら序数の比較、他は Comparer の既定の比較の式</returns>
+    /// <returns>string なら序数の比較・他は Comparer の既定の比較の式</returns>
     private static string Compare(ValueObjectField field, string left, string right) =>
         field.IsString
             ? $"string.CompareOrdinal({left}, {right})"
@@ -84,7 +86,7 @@ internal static partial class ValueObjectClassSource
     /// <summary>比較の演算子の追記</summary>
     /// <param name="builder">source の書き込み先</param>
     /// <param name="target">値オブジェクトの型と field</param>
-    /// <remarks>class の null は CompareTo と同じく他の値より前に並ぶ</remarks>
+    /// <remarks>CompareTo と同じ class の null の他の値より前の並び</remarks>
     private static void AppendComparisonOperators(StringBuilder builder, ValueObjectTarget target)
     {
         var operand = target.SelfOrNull;

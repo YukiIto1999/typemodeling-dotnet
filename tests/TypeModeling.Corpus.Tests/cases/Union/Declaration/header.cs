@@ -1,4 +1,4 @@
-// union の宣言は文書化の comment、属性、readonly、型引数と制約、interface、入れ子の型の case 型を持てる
+// union の宣言の文書化の comment・属性・readonly・型引数と制約・interface・入れ子の型の case 型
 //@ prints pair,leaf,True,pair
 //# shared
 using System;

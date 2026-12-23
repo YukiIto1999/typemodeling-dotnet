@@ -6,9 +6,9 @@ namespace TypeModeling.Analyzers.Facts;
 
 /// <summary>閉じた型の判定規則</summary>
 /// <remarks>
-/// TypeModeling の Closed 属性を持つ class と enum と、C# 15 の closed で宣言した class を閉じた型とする。
-/// closed を理解する Roslyn は compiler が付ける IsClosedType 属性を属性の一覧から外し、ITypeSymbol.IsClosed で示す。
-/// それより前の Roslyn は metadata の IsClosedType 属性をそのまま一覧に出す。
+/// 閉じた型: TypeModeling の Closed 属性を持つ class と enum と C# 15 の closed で宣言した class
+/// closed を理解する Roslyn での compiler が付ける IsClosedType 属性の属性の一覧からの除外と ITypeSymbol.IsClosed での表示
+/// それより前の Roslyn での metadata の IsClosedType 属性のそのままの一覧への表示
 /// </remarks>
 public static class ClosedTypeSet
 {
@@ -18,7 +18,8 @@ public static class ClosedTypeSet
     /// <summary>C# 15 の compiler が closed の class に付ける属性の metadata 名</summary>
     internal const string IsClosedTypeAttributeMetadataName = "System.Runtime.CompilerServices.IsClosedTypeAttribute";
 
-    /// <summary>実行中の Roslyn の ITypeSymbol.IsClosed の getter。closed を理解しない Roslyn では null</summary>
+    /// <summary>実行中の Roslyn の ITypeSymbol.IsClosed の getter
+    /// closed を理解しない Roslyn では null</summary>
     private static readonly Func<ITypeSymbol, bool>? LanguageClosedGetter = typeof(ITypeSymbol)
         .GetProperty("IsClosed")
         ?.GetGetMethod() is { } getter
@@ -34,7 +35,8 @@ public static class ClosedTypeSet
     /// <summary>TypeModeling の Closed 属性で閉じた class の判定</summary>
     /// <param name="type">判定対象の型</param>
     /// <returns>Closed 属性を持つ class なら true</returns>
-    /// <remarks>closed で宣言した class の宣言と派生の規則は compiler が検査するので、TypeModeling は属性の形だけを検査する</remarks>
+    /// <remarks>TypeModeling の検査は属性の形だけ
+    /// 理由: closed で宣言した class の宣言と派生の規則の compiler による検査</remarks>
     internal static bool IsClosedByAttribute(ITypeSymbol? type) =>
         type is INamedTypeSymbol { TypeKind: TypeKind.Class } named && HasAttribute(named.OriginalDefinition, ClosedAttributeMetadataName);
 
@@ -45,11 +47,13 @@ public static class ClosedTypeSet
         type is INamedTypeSymbol { TypeKind: TypeKind.Enum } named && HasAttribute(named.OriginalDefinition, ClosedAttributeMetadataName);
 
     /// <summary>網羅の判定で閉じた型として扱う型</summary>
-    /// <param name="type">pattern が受け取る型。型のない式なら null</param>
-    /// <returns>閉じた型そのもの、閉じた class に制約された型引数ならその class、それ以外は null</returns>
+    /// <param name="type">pattern が受け取る型
+    /// 型のない式なら null</param>
+    /// <returns>閉じた型そのもの・閉じた class に制約された型引数ならその class・それ以外は null</returns>
     /// <remarks>
-    /// C# 15 の「Exhaustiveness of type parameters constrained to closed type」に従う。
-    /// 型引数が複数の閉じた class に制約される場合、それらは一つの派生の連鎖に並び、外側の class に足す pattern も内側の class の派生を扱うので、最初に見つかった制約を取る。
+    /// C# 15 の「Exhaustiveness of type parameters constrained to closed type」への準拠
+    /// 型引数が複数の閉じた class に制約されるときの最初に見つかった制約の採用
+    /// 理由: それらの一つの派生の連鎖への並びと外側の class に足す pattern での内側の class の派生の扱い
     /// </remarks>
     public static INamedTypeSymbol? EffectiveClosedType(ITypeSymbol? type)
     {
@@ -67,7 +71,7 @@ public static class ClosedTypeSet
 
     /// <summary>元定義が閉じた型かの判定</summary>
     /// <param name="definition">判定対象の元定義</param>
-    /// <returns>Closed 属性を持つか、closed で宣言した class なら true</returns>
+    /// <returns>Closed 属性を持つか closed で宣言した class なら true</returns>
     private static bool IsClosedDefinition(INamedTypeSymbol definition) =>
         HasAttribute(definition, ClosedAttributeMetadataName) || IsLanguageClosed(definition);
 

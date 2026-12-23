@@ -8,7 +8,7 @@ using TypeModeling.Analyzers.Diagnostics.UninitializedUnion;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>case を並べて宣言した union の struct の、どの case も持たない値の構築の検出</summary>
+/// <summary>case を並べて宣言した union の struct のどの case も持たない値の構築の検出</summary>
 public sealed class UninitializedUnionTests
 {
     private const string Cases = """
@@ -20,7 +20,7 @@ public sealed class UninitializedUnionTests
         public sealed class Dog;
         """;
 
-    /// <summary>partial コンストラクタと Case の宣言の形の、default と引数なしの構築の TYPMOD015</summary>
+    /// <summary>partial コンストラクタと Case の宣言の形の default と引数なしの構築の TYPMOD015</summary>
     [Test]
     public async Task Defaults_of_declared_unions_without_a_nullable_case_are_rejected()
     {
@@ -52,7 +52,7 @@ public sealed class UninitializedUnionTests
         await Assert.That(ids).IsEquivalentTo(["TYPMOD015", "TYPMOD015", "TYPMOD015", "TYPMOD015"]);
     }
 
-    /// <summary>default が null の case に当たる union と、利用者が default を定める custom union には当てない</summary>
+    /// <summary>default が null の case に当たる union と利用者が default を定める custom union への不適用</summary>
     [Test]
     public async Task Defaults_that_carry_a_case_or_belong_to_a_custom_union_are_allowed()
     {

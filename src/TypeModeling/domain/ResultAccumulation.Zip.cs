@@ -13,7 +13,10 @@ public static partial class ResultAccumulation
     /// <param name="second">二つ目の結果</param>
     /// <param name="third">三つ目の結果</param>
     /// <param name="combine">全ての成功値の組合せ</param>
-    /// <returns>全て成功なら組み合わせた値、それ以外は起きた順の全ての失敗</returns>
+    /// <returns>
+    /// 全て成功なら組み合わせた値
+    /// それ以外は起きた順の全ての失敗
+    /// </returns>
     public static Result<TResult, NonEmptyList<TFailure>> Zip<TFailure, T1, T2, T3, TResult>(
         this Result<T1, TFailure> first,
         Result<T2, TFailure> second,
@@ -41,7 +44,10 @@ public static partial class ResultAccumulation
     /// <param name="third">三つ目の結果</param>
     /// <param name="fourth">四つ目の結果</param>
     /// <param name="combine">全ての成功値の組合せ</param>
-    /// <returns>全て成功なら組み合わせた値、それ以外は起きた順の全ての失敗</returns>
+    /// <returns>
+    /// 全て成功なら組み合わせた値
+    /// それ以外は起きた順の全ての失敗
+    /// </returns>
     public static Result<TResult, NonEmptyList<TFailure>> Zip<TFailure, T1, T2, T3, T4, TResult>(
         this Result<T1, TFailure> first,
         Result<T2, TFailure> second,
@@ -73,7 +79,10 @@ public static partial class ResultAccumulation
     /// <param name="fourth">四つ目の結果</param>
     /// <param name="fifth">五つ目の結果</param>
     /// <param name="combine">全ての成功値の組合せ</param>
-    /// <returns>全て成功なら組み合わせた値、それ以外は起きた順の全ての失敗</returns>
+    /// <returns>
+    /// 全て成功なら組み合わせた値
+    /// それ以外は起きた順の全ての失敗
+    /// </returns>
     public static Result<TResult, NonEmptyList<TFailure>> Zip<TFailure, T1, T2, T3, T4, T5, TResult>(
         this Result<T1, TFailure> first,
         Result<T2, TFailure> second,
@@ -109,7 +118,10 @@ public static partial class ResultAccumulation
     /// <param name="fifth">五つ目の結果</param>
     /// <param name="sixth">六つ目の結果</param>
     /// <param name="combine">全ての成功値の組合せ</param>
-    /// <returns>全て成功なら組み合わせた値、それ以外は起きた順の全ての失敗</returns>
+    /// <returns>
+    /// 全て成功なら組み合わせた値
+    /// それ以外は起きた順の全ての失敗
+    /// </returns>
     public static Result<TResult, NonEmptyList<TFailure>> Zip<TFailure, T1, T2, T3, T4, T5, T6, TResult>(
         this Result<T1, TFailure> first,
         Result<T2, TFailure> second,
@@ -149,7 +161,10 @@ public static partial class ResultAccumulation
     /// <param name="sixth">六つ目の結果</param>
     /// <param name="seventh">七つ目の結果</param>
     /// <param name="combine">全ての成功値の組合せ</param>
-    /// <returns>全て成功なら組み合わせた値、それ以外は起きた順の全ての失敗</returns>
+    /// <returns>
+    /// 全て成功なら組み合わせた値
+    /// それ以外は起きた順の全ての失敗
+    /// </returns>
     public static Result<TResult, NonEmptyList<TFailure>> Zip<TFailure, T1, T2, T3, T4, T5, T6, T7, TResult>(
         this Result<T1, TFailure> first,
         Result<T2, TFailure> second,
@@ -193,7 +208,10 @@ public static partial class ResultAccumulation
     /// <param name="seventh">七つ目の結果</param>
     /// <param name="eighth">八つ目の結果</param>
     /// <param name="combine">全ての成功値の組合せ</param>
-    /// <returns>全て成功なら組み合わせた値、それ以外は起きた順の全ての失敗</returns>
+    /// <returns>
+    /// 全て成功なら組み合わせた値
+    /// それ以外は起きた順の全ての失敗
+    /// </returns>
     public static Result<TResult, NonEmptyList<TFailure>> Zip<TFailure, T1, T2, T3, T4, T5, T6, T7, T8, TResult>(
         this Result<T1, TFailure> first,
         Result<T2, TFailure> second,

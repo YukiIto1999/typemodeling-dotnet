@@ -12,11 +12,13 @@ using Microsoft.CodeAnalysis.Simplification;
 
 namespace TypeModeling.CodeFixes.Exhaustiveness;
 
-/// <summary>網羅の意図の switch 文に、扱わない case の節を足す</summary>
+/// <summary>網羅の意図の switch 文への扱わない case の節の追加</summary>
 /// <remarks>
-/// 入力の位置の葉ごとに <c>case Cat _: throw new global::System.NotImplementedException();</c>(enum は <c>case Color.Red:</c>)を、
-/// default 節が throw だけの文は default 節の前に、default 節の無い文は最後の節の後に足す。
-/// 型と member の名前は位置で簡約し、節の並びと字下げは default 節か最後の節に合わせ、節の無い文は整形に任せる
+/// 入力の位置の葉ごとの <c>case Cat _: throw new global::System.NotImplementedException();</c>(enum は <c>case Color.Red:</c>)の追加
+/// default 節が throw だけの文での default 節の前への追加と default 節の無い文での最後の節の後への追加
+/// 型と member の名前の位置での簡約
+/// 節の並びと字下げの default 節か最後の節への合わせ
+/// 節の無い文の整形への委任
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(AddMissingCasesFix)), Shared]
 public sealed class AddMissingCasesFix : CodeFixProvider
@@ -33,13 +35,14 @@ public sealed class AddMissingCasesFix : CodeFixProvider
     /// <summary>直す診断</summary>
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["TYPMOD025", "TYPMOD033"];
 
-    /// <summary>文書と solution の全ての診断を一度に直す</summary>
+    /// <summary>文書と solution の全ての診断の一度での修正</summary>
     /// <returns>診断ごとの書き換えをまとめる既定の FixAll</returns>
     public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
 
     /// <summary>診断の位置の switch 文に節を足す code action の登録</summary>
     /// <param name="context">code fix の context</param>
-    /// <returns>登録の完了。足す葉が無ければ登録しない</returns>
+    /// <returns>登録の完了
+    /// 足す葉が無いときの登録の省略</returns>
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
         var root = await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
@@ -70,8 +73,10 @@ public sealed class AddMissingCasesFix : CodeFixProvider
 
     /// <summary>葉の case のラベル</summary>
     /// <param name="leaf">足す葉</param>
-    /// <param name="layout">default 節か最後の節に合わせた trivia。節の無い文なら null</param>
-    /// <returns>型の葉は捨てる宣言の pattern、enum の member は定数のラベル。名前は簡約の対象にする</returns>
+    /// <param name="layout">default 節か最後の節に合わせた trivia
+    /// 節の無い文のときの null</param>
+    /// <returns>型の葉での捨てる宣言の pattern か enum の member での定数のラベル
+    /// 名前は簡約の対象</returns>
     private static SwitchLabelSyntax Label(MissingCase leaf, SectionLayout? layout)
     {
         var keyword = layout is null

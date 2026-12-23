@@ -13,7 +13,7 @@ internal static class DotnetProcess
     /// <param name="timeoutMilliseconds">終了を待つ timeout</param>
     /// <param name="cancellationToken">処理中止 token</param>
     /// <returns>dotnet process の非同期完了結果</returns>
-    /// <remarks>止め方と回収と終了の判定は <see cref="ChildProcess.RunAsync"/> に従う</remarks>
+    /// <remarks>止め方と回収と終了の判定の拠り所: <see cref="ChildProcess.RunAsync"/></remarks>
     internal static Task<ChildProcessResult> RunAsync(
         string workingDirectory,
         IReadOnlyList<string> arguments,

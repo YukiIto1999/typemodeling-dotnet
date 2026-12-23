@@ -1,4 +1,4 @@
-// 派生の無い閉じた class の空の switch 式は網羅でない
+// 派生の無い閉じた class の空の switch 式の網羅でない扱い
 //@ requires CSharp8
 //@ expect CS8509 #empty
 //# shared

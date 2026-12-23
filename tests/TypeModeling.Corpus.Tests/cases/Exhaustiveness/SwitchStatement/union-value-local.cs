@@ -1,5 +1,5 @@
-// 書き込まないローカルに受けた union の Value の switch 文も、Value への switch 文と同じく case の欠けを TYPMOD033 が報告する
-//@ no-migration NonUnionValueSubject Value を写した局所変数の switch 文は union への照合でなく、前の形と後の形が同じ
+// 書き込まないローカルに受けた union の Value の switch 文も Value への switch 文と同じく case の欠けへの TYPMOD033 の報告
+//@ no-migration NonUnionValueSubject Value を写した局所変数の switch 文は union への照合でなく前の形と後の形が同じ
 //@ expect TYPMOD033 #switch
 //# shared
 using System.Runtime.CompilerServices;

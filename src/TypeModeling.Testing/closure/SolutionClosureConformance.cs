@@ -44,15 +44,22 @@ public static class SolutionClosureConformance
     /// <param name="repoRoot">検査対象 repository の絶対パス</param>
     /// <param name="cancellationToken">処理中止 token</param>
     /// <returns>序数比較で整列した相対パスの非同期取得</returns>
-    /// <exception cref="InvalidOperationException">PATH に git が無いか、git ls-files が失敗したか、signal で止められた</exception>
-    /// <exception cref="OperationCanceledException">呼び出し元の取り消し。git の木を止めて終了を待ってから投げ、取り消し済みの token では git を起動せず directory も読まない</exception>
-    /// <exception cref="TimeoutException">git ls-files が 1 分以内に終わらなかった。git の木を止めて終了を待ってから投げる</exception>
+    /// <exception cref="InvalidOperationException">PATH に git が無いか git ls-files の失敗か signal による停止</exception>
+    /// <exception cref="OperationCanceledException">
+    /// 呼び出し元の取り消し
+    /// git の木を止めて終了を待ってからの送出
+    /// 取り消し済みの token での git の起動と directory の読み取りの省略
+    /// </exception>
+    /// <exception cref="TimeoutException">
+    /// 1 分以内に終わらない git ls-files
+    /// git の木を止めて終了を待ってからの送出
+    /// </exception>
     public static Task<IReadOnlyList<string>> RepoProjectPathsAsync(
         string repoRoot,
         CancellationToken cancellationToken) =>
         RepoProjectInventory.ProjectPathsAsync(repoRoot, cancellationToken);
 
-    /// <summary>閉じた型階層の登録規約と、閉じた class の同一 assembly 規約への違反</summary>
+    /// <summary>閉じた型階層の登録規約と閉じた class の同一 assembly 規約への違反</summary>
     /// <param name="closure">ロード済みの solution 閉包</param>
     /// <returns>表示文字列順の違反一覧</returns>
     public static IReadOnlyList<string> ClosedHierarchyViolations(LoadedSolutionClosure closure)
@@ -98,8 +105,8 @@ public static class SolutionClosureConformance
             && !candidate.IsAbstract
             && !candidate.IsInterface);
 
-    // generic union の派生の基底連鎖は開いた定義でなく型引数つきの構築形を指すため、
-    // 定義へ落として照合しないと generic な閉じた階層の違反が沈黙する。
+    // generic union の派生の基底連鎖が指す先は開いた定義でなく型引数つきの構築形
+    // 定義へ落とさない照合での generic な閉じた階層の違反の沈黙を防ぐ形
     /// <summary>generic 型定義を考慮した代入可能性の判定</summary>
     /// <param name="candidate">代入元の候補型</param>
     /// <param name="baseType">代入先の基底型</param>
@@ -136,7 +143,10 @@ public static class SolutionClosureConformance
 
     /// <summary>構築済み generic 型の型定義への正規化</summary>
     /// <param name="type">正規化する型</param>
-    /// <returns>generic なら型定義、それ以外はそのままの型</returns>
+    /// <returns>
+    /// generic なら型定義
+    /// それ以外はそのままの型
+    /// </returns>
     private static Type? Definition(Type? type) =>
         type is { IsGenericType: true, IsGenericTypeDefinition: false } ? type.GetGenericTypeDefinition() : type;
 

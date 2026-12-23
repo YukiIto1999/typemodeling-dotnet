@@ -32,7 +32,7 @@ public static partial class ExhaustivenessCapabilities
         Verifications = [Verification.Corpus],
     };
 
-    /// <summary>or pattern と、選択肢ごとの束縛</summary>
+    /// <summary>or pattern と選択肢ごとの束縛</summary>
     public static readonly Capability OrPattern = new("Exhaustiveness.OrPattern")
     {
         Group = Group.Exhaustiveness,

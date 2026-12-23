@@ -8,7 +8,7 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Diagnostics.ExplicitCase;
 
-/// <summary>switch の arm から、後から足す case を受け取るものの探索</summary>
+/// <summary>switch の arm からの後から足す case を受け取るものの探索</summary>
 /// <remarks>明示した位置と暗黙に受理する下位の位置を対象とする将来の case の保護</remarks>
 internal sealed class CatchAllArms
 {
@@ -21,7 +21,7 @@ internal sealed class CatchAllArms
     /// <summary>最上位の部分 pattern ごとの位置の節</summary>
     private readonly Dictionary<IPatternOperation, PositionNode> _tops = new();
 
-    /// <summary>報告するかを判定する、位置に当てた pattern</summary>
+    /// <summary>報告するかを判定する位置に当てた pattern</summary>
     private readonly List<Candidate> _candidates = [];
 
     /// <summary>下位の位置の暗黙の受理を判定する pattern</summary>
@@ -92,15 +92,18 @@ internal sealed class CatchAllArms
             assembly
         );
 
-    /// <summary>switch の入力と、組の入力の各要素の位置の登録</summary>
+    /// <summary>switch の入力と組の入力の各要素の位置の登録</summary>
     /// <param name="node">位置の節</param>
-    /// <param name="type">位置の型。型のない式なら null</param>
-    /// <param name="operation">位置の式。組の要素の式が分からなければ null</param>
+    /// <param name="type">位置の型
+    /// 型のない式なら null</param>
+    /// <param name="operation">位置の式
+    /// 組の要素の式が分からなければ null</param>
     /// <param name="unionMatching">言語が union 型の値への pattern を Value に当てるなら true</param>
     /// <param name="assembly">解析する compilation の assembly</param>
     /// <param name="depth">入力の組からの入れ子の深さ</param>
     /// <returns>全ての要素を登録したら true で組の入れ子が NestingLimit.Depth を超えたら false</returns>
-    /// <remarks>組は式の形でなく型で辿るので、組を返す呼び出しや入れ子の組の要素も入力の位置になる</remarks>
+    /// <remarks>式の形でなく型による組の走査
+    /// 組を返す呼び出しや入れ子の組の要素も入力の位置</remarks>
     private static bool RegisterScrutinee(
         PositionNode node,
         ITypeSymbol? type,
@@ -134,7 +137,7 @@ internal sealed class CatchAllArms
         return true;
     }
 
-    /// <summary>arm の pattern が当たる位置と、その位置の case の記録</summary>
+    /// <summary>arm の pattern が当たる位置とその位置の case の記録</summary>
     /// <param name="arm">pattern を持つ arm</param>
     /// <returns>全ての部分 pattern を記録したら true で入れ子が NestingLimit.Depth を超えたら false</returns>
     private bool Scan(MatchArm arm) =>

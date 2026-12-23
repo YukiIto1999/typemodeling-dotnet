@@ -5,12 +5,13 @@ using TypeModeling.Testing.Closure;
 
 namespace TypeModeling.Testing.Tests.Closure;
 
-/// <summary>props が足す、analyzer だけを届ける参照の扱い</summary>
-/// <remarks>analyzer だけを届ける参照は runtime の閉包に入れず、通常の参照の漏れは引き続き検出する</remarks>
+/// <summary>props が足す analyzer だけを届ける参照の扱い</summary>
+/// <remarks>analyzer だけを届ける参照の runtime の閉包からの除外
+/// 通常の参照の漏れの引き続きの検出</remarks>
 [NotInParallel]
 public sealed class SolutionClosureAnalyzerReferenceTests
 {
-    /// <summary>props だけが足す analyzer だけを届ける参照は、宣言された graph との比較で除外されること</summary>
+    /// <summary>props だけが足す analyzer だけを届ける参照の宣言された graph との比較での除外</summary>
     [Test]
     public async Task An_analyzer_only_reference_added_by_imported_props_is_not_a_closure_member()
     {
@@ -28,7 +29,7 @@ public sealed class SolutionClosureAnalyzerReferenceTests
             ]);
     }
 
-    /// <summary>props だけが足す通常の参照は、宣言された graph に無ければ引き続き拒否されること</summary>
+    /// <summary>props だけが足す通常の参照の宣言された graph に無いときの引き続きの拒否</summary>
     [Test]
     public async Task A_runtime_reference_added_only_by_imported_props_is_still_rejected()
     {

@@ -1,4 +1,4 @@
-// 選択肢の和が派生を残せば、switch 文の TYPMOD025 と switch 式の CS8509 が残る
+// 選択肢の和が派生を残すときの switch 文の TYPMOD025 と switch 式の CS8509 の残り
 //@ expect CS8509 #switch
 //@ prints round,threw
 //# shared

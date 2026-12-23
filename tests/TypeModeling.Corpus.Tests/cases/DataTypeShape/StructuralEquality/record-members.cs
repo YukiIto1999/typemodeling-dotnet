@@ -1,4 +1,4 @@
-// case の record は同じ case で全ての member が等しいときに等しく、hash と == は Equals と一致する
+// case の record の同じ case で全ての member が等しいときの等しさと Equals と一致する hash と ==
 //@ prints True;True;False;False
 //# shared
 #if NETSTANDARD2_0

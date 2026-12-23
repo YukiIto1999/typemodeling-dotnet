@@ -1,4 +1,4 @@
-// 入れ子の union の値は、外側の case を束縛して内側の Value を照合するか、C# 15 は一つの pattern で外側と内側を照合する
+// 入れ子の union の値の外側の case を束縛した内側の Value の照合か C# 15 の一つの pattern での外側と内側の照合
 //@ prints cat,dog,error
 //# shared
 using System;

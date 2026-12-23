@@ -12,9 +12,13 @@ public sealed class Never
     private Never() => throw new InvalidOperationException("Never は構築できない。");
 
     /// <summary>任意の型への変換</summary>
-    /// <remarks>Never の値は作れないので、呼べる値が無く本体は到達しない。Result&lt;T, Never&gt; の失敗の側などを任意の型に合わせるのに使う</remarks>
+    /// <remarks>
+    /// 呼べる値が無く到達しない本体
+    /// 理由: 作れない Never の値
+    /// 用途: Result&lt;T, Never&gt; の失敗の側などの任意の型への合わせ
+    /// </remarks>
     /// <typeparam name="T">変換先の型</typeparam>
-    /// <returns>返らない</returns>
+    /// <returns>戻りの無い呼び出し</returns>
     /// <exception cref="InvalidOperationException">構築を経ない Never の値で呼んだとき</exception>
     [SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Never の値を受け取ることが要点で、static にすると Never の値なしで呼べてしまう。")]
     [SuppressMessage("Minor Code Smell", "S2325:Methods and properties that don't access instance data should be static", Justification = "Never の値を受け取ることが要点で、static にすると Never の値なしで呼べてしまう。")]

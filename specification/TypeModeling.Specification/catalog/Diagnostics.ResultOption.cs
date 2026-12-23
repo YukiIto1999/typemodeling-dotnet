@@ -1,11 +1,14 @@
 namespace TypeModeling.Specification;
 
-/// <summary>TypeModeling の診断の一覧。Result と Option の群が足す診断(TYPMOD050、320〜324)</summary>
+/// <summary>TypeModeling の診断の一覧
+/// Result と Option の群が足す診断(TYPMOD050・320〜324)</summary>
 public static partial class Diagnostics
 {
     /// <summary>
-    /// TYPMOD050。Result と Option は型引数に依らず IComparable と比較の演算子を持つので、
-    /// 比較できない型引数では比べた時に例外を投げる。F# の comparison の制約と Rust の Ord の境界に当たる検査を build の時に行う
+    /// TYPMOD050
+    /// Result と Option の型引数に依らない IComparable と比較の演算子
+    /// 比較できない型引数での比べた時の例外
+    /// F# の comparison の制約と Rust の Ord の境界に当たる build の時の検査
     /// </summary>
     public static readonly DiagnosticSpec IncomparableResultOrOptionOrdering = Analyzer(
         "TYPMOD050",

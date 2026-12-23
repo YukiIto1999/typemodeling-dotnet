@@ -51,16 +51,16 @@ internal static class SolutionProjectClosureEvaluator
 
     /// <summary>実行中の runtime で読む出力についての project の MSBuild 評価</summary>
     /// <remarks>
-    /// 複数の target framework を持つ project の外側の評価には TargetPath が無いので、
-    /// runtime に最も近い target framework で評価し直す。
-    /// 評価の JSON は、値を読み終えるか読む途中で失敗した時点で解放する。
+    /// runtime に最も近い target framework での評価のやり直し
+    /// 理由: 複数の target framework を持つ project の外側の評価に無い TargetPath
+    /// 評価の JSON の解放は値を読み終えるか読む途中で失敗した時点
     /// </remarks>
     /// <param name="repoRoot">repository root の絶対パス</param>
     /// <param name="projectPath">repository root からの project 相対パス</param>
     /// <param name="configuration">build configuration</param>
     /// <param name="outputRoot">隔離した build output root</param>
     /// <param name="cancellationToken">処理中止 token</param>
-    /// <returns>runtime で読む出力と、評価済み ProjectReference の絶対パスの非同期取得</returns>
+    /// <returns>runtime で読む出力と評価済み ProjectReference の絶対パスの非同期取得</returns>
     private static async Task<(EvaluatedSolutionProject Project, string[] References)> EvaluateRuntimeOutputAsync(
         string repoRoot,
         string projectPath,
@@ -95,10 +95,10 @@ internal static class SolutionProjectClosureEvaluator
         return Read(projectPath, nearest);
     }
 
-    /// <summary>評価の JSON からの、runtime で読む出力と ProjectReference の読み取り</summary>
+    /// <summary>評価の JSON からの runtime で読む出力と ProjectReference の読み取り</summary>
     /// <param name="projectPath">repository root からの project 相対パス</param>
     /// <param name="evaluation">target framework を一つに定めた MSBuild 評価 JSON</param>
-    /// <returns>runtime で読む出力と、評価済み ProjectReference の絶対パス</returns>
+    /// <returns>runtime で読む出力と評価済み ProjectReference の絶対パス</returns>
     private static (EvaluatedSolutionProject Project, string[] References) Read(
         string projectPath,
         JsonDocument evaluation) =>

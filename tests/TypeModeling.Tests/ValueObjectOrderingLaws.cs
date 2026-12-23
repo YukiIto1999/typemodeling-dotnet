@@ -12,7 +12,9 @@ public sealed class ValueObjectOrderingLaws
 {
     private static readonly Gen<string> Labels = Gen.OneOfConst("a", "b", "B", "ab", "Z", "é");
 
-    /// <summary>class の値は基底値の序数の順序で並び、順序は等価と一致し、比較の演算子は CompareTo と一致する</summary>
+    /// <summary>class の値の基底値の序数の順序での並び
+    /// 順序と等価の一致
+    /// 比較の演算子と CompareTo の一致</summary>
     [Test]
     public void Class_values_are_ordered_ordinally_by_their_underlying_values()
     {
@@ -32,7 +34,7 @@ public sealed class ValueObjectOrderingLaws
         });
     }
 
-    /// <summary>struct の値は基底値の順序で並び、Parse を経ない default の値は他の値より前に並ぶ</summary>
+    /// <summary>struct の値の基底値の順序での並びと Parse を経ない default の値の他の値より前の並び</summary>
     [Test]
     public void Struct_values_are_ordered_by_their_underlying_values_after_the_default_value()
     {
@@ -47,7 +49,7 @@ public sealed class ValueObjectOrderingLaws
         });
     }
 
-    /// <summary>複数 field の値は Parse の引数の順の辞書式の順序で並び、順序は等価と一致する</summary>
+    /// <summary>複数 field の値の Parse の引数の順の辞書式の順序での並びと順序と等価の一致</summary>
     [Test]
     public void Multi_field_values_are_ordered_lexicographically_by_their_fields()
     {
@@ -65,7 +67,7 @@ public sealed class ValueObjectOrderingLaws
         });
     }
 
-    /// <summary>class の null は他の値より前に並び、別の型との比較は ArgumentException を投げる</summary>
+    /// <summary>class の null の他の値より前の並びと別の型との比較の ArgumentException</summary>
     [Test]
     public void A_null_class_value_orders_first_and_another_type_is_rejected()
     {

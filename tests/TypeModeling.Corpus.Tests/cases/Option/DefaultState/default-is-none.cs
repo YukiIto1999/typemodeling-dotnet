@@ -1,4 +1,4 @@
-// Option の既定値は None で、default と引数なしの構築も None を持つ
+// Option の既定値の None と default と引数なしの構築の None
 //@ prints True;True;True
 //# shared
 using TypeModeling.Domain;

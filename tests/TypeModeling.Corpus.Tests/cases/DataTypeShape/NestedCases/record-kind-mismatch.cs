@@ -1,4 +1,5 @@
-// record は record でない class を基底型にできず、class は record を基底型にできないので、閉じた型と種類の違う入れ子の case は error にする
+// 閉じた型と種類の違う入れ子の case の error
+// 理由: record でない class を基底型にできない record と record を基底型にできない class
 //@ requires CSharp9
 //@ expect TYPMOD059 #record-in-class
 //@ expect TYPMOD059 #class-in-record

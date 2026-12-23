@@ -6,8 +6,9 @@ using TypeModeling.Analyzers.Suppression.Exhaustiveness;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>実装が出す診断、抑止、build の診断</summary>
-/// <param name="Descriptors">診断の ID ごとの記述子。同じ ID の異なる記述子は全て並べる</param>
+/// <summary>実装が出す診断・抑止・build の診断</summary>
+/// <param name="Descriptors">診断の ID ごとの記述子
+/// 同じ ID の異なる記述子の全ての並び</param>
 /// <param name="Suppressions">抑止の ID ごとの記述子</param>
 /// <param name="BuildCodes">build の診断の ID ごとの MSBuild の task の名前(Error か Warning)</param>
 internal sealed record ImplementedRules(
@@ -20,10 +21,11 @@ internal sealed record ImplementedRules(
     public IEnumerable<string> Ids =>
         Descriptors.Keys.Concat(Suppressions.Keys).Concat(BuildCodes.Keys);
 
-    /// <summary>analyzer の assembly と、利用側が取り込む MSBuild のファイルから集める</summary>
+    /// <summary>analyzer の assembly と利用側が取り込む MSBuild のファイルからの収集</summary>
     /// <remarks>
-    /// 記述子は analyzer の SupportedDiagnostics と、generator が報告に使う public static field の両方から集める。
-    /// generator の診断は SupportedDiagnostics に現れないので、generator は記述子を public static field に置く
+    /// 記述子の集め先は analyzer の SupportedDiagnostics と generator が報告に使う public static field の両方
+    /// generator の記述子の置き場所は public static field
+    /// 理由: generator の診断が SupportedDiagnostics に現れないこと
     /// </remarks>
     /// <returns>実装の診断の全て</returns>
     public static ImplementedRules Load()

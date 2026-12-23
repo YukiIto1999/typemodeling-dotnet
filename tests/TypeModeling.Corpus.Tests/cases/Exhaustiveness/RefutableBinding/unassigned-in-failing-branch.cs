@@ -1,4 +1,4 @@
-// 合わなかった分岐で pattern の変数を読むと、確定していないので CS0165 になる
+// 合わなかった分岐での確定していない pattern の変数の読み出しの CS0165
 //@ expect CS0165 #unassigned
 //# shared
 using System;

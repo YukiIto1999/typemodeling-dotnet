@@ -1,4 +1,5 @@
-// union の Value の switch 文は default 節が無ければ全ての case を扱い、C# 15 の union への switch 文へ移る
+// default 節が無く全ての case を扱う union の Value の switch 文
+// C# 15 の union への switch 文への移行
 //@ prints cat,dog
 //# shared
 using System.Runtime.CompilerServices;

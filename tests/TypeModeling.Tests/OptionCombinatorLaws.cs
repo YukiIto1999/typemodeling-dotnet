@@ -5,13 +5,13 @@ using TUnit.Core;
 
 namespace TypeModeling.Tests;
 
-/// <summary>Option の代わりの選択、取り出し、畳み込み、問い、絞り込みの property 検証</summary>
+/// <summary>Option の代わりの選択・取り出し・畳み込み・問い・絞り込みの property 検証</summary>
 public sealed class OptionCombinatorLaws
 {
     private static readonly Gen<(Option<int> Option, Option<int> Other)> Pairs =
         OptionSamples.Options.Select(OptionSamples.Options);
 
-    /// <summary>Or と OrElse は Some を素通しし、None なら代わりの Option を返す</summary>
+    /// <summary>Or と OrElse の Some の素通しと None のときの代わりの Option の返却</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.OrElse))]
     public void Or_and_OrElse_keep_Some_and_replace_None()
@@ -25,7 +25,7 @@ public sealed class OptionCombinatorLaws
         });
     }
 
-    /// <summary>Xor はちょうど一方が Some のときだけその Some を返す</summary>
+    /// <summary>Xor のちょうど一方が Some のときだけのその Some の返却</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.OrElse))]
     public void Xor_returns_the_only_Some()
@@ -42,7 +42,8 @@ public sealed class OptionCombinatorLaws
         });
     }
 
-    /// <summary>ValueOr は Some なら値を、None なら代わりの値を返し、関数は None のときだけ呼ぶ</summary>
+    /// <summary>ValueOr の Some のときの値と None のときの代わりの値の返却
+    /// None のときだけの関数の呼び出し</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.ValueOr))]
     public void ValueOr_returns_the_value_or_the_fallback()
@@ -56,7 +57,7 @@ public sealed class OptionCombinatorLaws
         });
     }
 
-    /// <summary>Match は Some の値への関数の結果か、None のときの値を返す</summary>
+    /// <summary>Match の Some の値への関数の結果か None のときの値の返却</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Match))]
     public void Match_folds_each_case()
@@ -69,7 +70,7 @@ public sealed class OptionCombinatorLaws
         });
     }
 
-    /// <summary>Tap は Some の値にだけ動作を当て、元の Option を返す</summary>
+    /// <summary>Tap の Some の値にだけの動作の適用と元の Option の返却</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Tap))]
     public void Tap_runs_the_action_on_Some_and_returns_the_option()
@@ -83,7 +84,7 @@ public sealed class OptionCombinatorLaws
         });
     }
 
-    /// <summary>Exists、ForAll、Contains は Some の値についての問いに答える</summary>
+    /// <summary>Exists・ForAll・Contains の Some の値についての問いへの答え</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Predicates))]
     public void Predicates_answer_questions_about_the_value()
@@ -98,7 +99,7 @@ public sealed class OptionCombinatorLaws
         });
     }
 
-    /// <summary>Filter と where は条件を満たす Some だけを残す</summary>
+    /// <summary>Filter と where による条件を満たす Some だけの保持</summary>
     [Test]
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Filter))]
     public void Filter_keeps_only_the_Some_that_satisfies_the_predicate()

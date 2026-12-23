@@ -1,13 +1,19 @@
 namespace TypeModeling.Specification;
 
-/// <summary>TypeModeling の診断の一覧。C# 15、F#、Rust との対応の検査と、C# 15 への移行の診断(0.6.0 で出荷)</summary>
+/// <summary>TypeModeling の診断の一覧
+/// C# 15・F#・Rust との対応の検査と C# 15 への移行の診断(0.6.0 で出荷)</summary>
 /// <remarks>
-/// 番号の帯: 0xx は analyzer と generator、1xx は suppressor、2xx は build、3xx は移行の提案と撤去した形。
-/// 0xx の 040〜059 と 3xx の 310〜329 は群の担当が足す分に空けてある
+/// 番号の帯
+/// 0xx: analyzer と generator
+/// 1xx: suppressor
+/// 2xx: build
+/// 3xx: 移行の提案と撤去した形
+/// 群の担当が足す分の空き: 0xx の 040〜059 と 3xx の 310〜329
 /// </remarks>
 public static partial class Diagnostics
 {
-    /// <summary>TYPMOD025。C# の switch 文は網羅を確かめないので、default 節が throw だけの文を網羅の意図として確かめる</summary>
+    /// <summary>TYPMOD025
+    /// C# の switch 文が網羅を確かめないための default 節が throw だけの文の網羅の意図としての確認</summary>
     public static readonly DiagnosticSpec ExhaustiveStatementMissesCase = Analyzer(
         "TYPMOD025",
         "default 節が throw だけの switch 文で、閉じた型の扱わない値を残すこと",
@@ -18,7 +24,8 @@ public static partial class Diagnostics
         Lifecycle = new Lifecycle.Shipped("0.6.0"),
     };
 
-    /// <summary>TYPMOD033。C# の switch 文は網羅を確かめないので、default 節の無い閉じた型の値の文を F# と Rust の match と同じく網羅として確かめる</summary>
+    /// <summary>TYPMOD033
+    /// C# の switch 文が網羅を確かめないための default 節の無い閉じた型の値の文の F# と Rust の match と同じ網羅の確認</summary>
     public static readonly DiagnosticSpec ClosedSwitchStatementNotExhaustive = Analyzer(
         "TYPMOD033",
         "default 節の無い閉じた型の値の switch 文で、扱わない case を残すこと",
@@ -28,7 +35,8 @@ public static partial class Diagnostics
         Lifecycle = new Lifecycle.Shipped("0.6.0"),
     };
 
-    /// <summary>TYPMOD026。C# 15 で union の case の値に当たる意味へ変わる</summary>
+    /// <summary>TYPMOD026
+    /// C# 15 で union の case の値に当たる意味へ変わる形</summary>
     public static readonly DiagnosticSpec UnionTypePatternBeforeCSharp15 = Analyzer(
         "TYPMOD026",
         "C# 15 より前の版での union の値への型の pattern の禁止",
@@ -38,7 +46,8 @@ public static partial class Diagnostics
         Lifecycle = new Lifecycle.Shipped("0.6.0"),
     };
 
-    /// <summary>TYPMOD027。Roslyn 5.12 が C# 15 より前の版で error にする</summary>
+    /// <summary>TYPMOD027
+    /// Roslyn 5.12 が C# 15 より前の版で error にする形</summary>
     public static readonly DiagnosticSpec UnionValuePatternBeforeCSharp15 = Analyzer(
         "TYPMOD027",
         "C# 15 より前の版での union への Value の property pattern",
@@ -48,7 +57,8 @@ public static partial class Diagnostics
         Lifecycle = new Lifecycle.Shipped("0.6.0"),
     };
 
-    /// <summary>TYPMOD028。C# 15 の union の照合の CS8655 と同じ判定を、C# 15 より前の版と言語の union の Value の照合に当てる</summary>
+    /// <summary>TYPMOD028
+    /// C# 15 の union の照合の CS8655 と同じ判定の C# 15 より前の版と言語の union の Value の照合への適用</summary>
     public static readonly DiagnosticSpec UnionNullUnhandled = Analyzer(
         "TYPMOD028",
         "null を取りうる case 型を持つ union の照合で null を扱わないこと",
@@ -119,7 +129,8 @@ public static partial class Diagnostics
         Lifecycle = new Lifecycle.Shipped("0.6.0"),
     };
 
-    /// <summary>TYPMOD205。古いコンパイラは analyzer を読み込まず、分析が黙って欠ける</summary>
+    /// <summary>TYPMOD205
+    /// 古いコンパイラが analyzer を読み込まずに黙って欠ける分析</summary>
     public static readonly DiagnosticSpec CompilerBelowSupportRange = Build(
         "TYPMOD205",
         "対応の下限の Roslyn 4.14 より古いコンパイラでの build の禁止",

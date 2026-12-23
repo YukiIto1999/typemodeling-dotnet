@@ -1,7 +1,8 @@
-// 配列と参照で比べる class は警告する。等価を手書きした型と、等価も生成される別の型の member は除く
+// 配列と参照で比べる class への警告
+// 除外: 等価を手書きした型と等価も生成される別の型の member
 //@ expect TYPMOD057 #array
 //@ expect TYPMOD057 #reference
-//@ no-migration ChangesMeaning 手書きの Equals と初期化子を持つ property は record の等価と合わない
+//@ no-migration ChangesMeaning record の等価と合わない手書きの Equals と初期化子を持つ property
 //# shared
 using TypeModeling.Domain;
 

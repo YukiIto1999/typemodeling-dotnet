@@ -3,7 +3,7 @@ namespace TypeModeling.Specification;
 /// <summary>空でない列の能力</summary>
 public static partial class NonEmptyListCapabilities
 {
-    /// <summary>空でない列の型と、空でないことに依る取り出し</summary>
+    /// <summary>空でない列の型と空でないことに依る取り出し</summary>
     public static readonly Capability Declaration = new("NonEmptyList.Declaration")
     {
         Group = Group.NonEmptyList,

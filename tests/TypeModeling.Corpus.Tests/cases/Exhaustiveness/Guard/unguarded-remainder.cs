@@ -1,4 +1,4 @@
-// guard を持つ arm の後に同じ型の guard の無い arm があれば網羅で、C# 8 からの CS8846 を TYPMOD103 が抑止する
+// guard を持つ arm の後の同じ型の guard の無い arm での網羅と C# 8 からの CS8846 の TYPMOD103 による抑止
 //@ prints big,small,square
 //# shared
 using System;

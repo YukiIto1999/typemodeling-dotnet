@@ -5,7 +5,7 @@ using static TypeModeling.Analyzers.Tests.UnionFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>union 宣言の形の member を、C# 15 の union 宣言と同じく状態の有無で判定すること</summary>
+/// <summary>C# 15 の union 宣言と同じ状態の有無での union 宣言の形の member の判定</summary>
 public sealed class UnionMemberRuleTests
 {
     /// <summary>case 型の宣言</summary>
@@ -36,8 +36,9 @@ public sealed class UnionMemberRuleTests
             .IsEquivalentTo(["TYPMOD008"]);
     }
 
-    /// <summary>状態を持たない member と、this 初期化子で union 構築子を呼ぶコンストラクタの許可</summary>
-    /// <remarks>compiler は readonly struct に partial event の定義を許さないので、readonly を付けない</remarks>
+    /// <summary>状態を持たない member と this 初期化子で union 構築子を呼ぶコンストラクタの許可</summary>
+    /// <remarks>readonly を付けない struct
+    /// 理由: compiler が readonly struct に partial event の定義を許さないこと</remarks>
     [Test]
     public async Task Members_without_state_are_allowed()
     {

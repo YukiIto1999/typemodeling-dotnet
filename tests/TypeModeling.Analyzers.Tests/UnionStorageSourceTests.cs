@@ -7,10 +7,10 @@ using static TypeModeling.Analyzers.Tests.UnionFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>値型の case を持つ union 宣言の形に generator が足す、case 別の保持と HasValue、TryGetValue の source</summary>
+/// <summary>値型の case を持つ union 宣言の形に generator が足す source: case 別の保持・HasValue・TryGetValue</summary>
 public sealed partial class UnionStorageSourceTests
 {
-    /// <summary>値型、Nullable、参照型の case を持つ union の、公開の member の構築、null、読み出し、代入での振る舞い</summary>
+    /// <summary>値型・Nullable・参照型の case を持つ union の公開の member の構築・null・読み出し・代入での振る舞い</summary>
     [Test]
     public async Task Value_type_case_union_constructs_reads_and_assigns_each_case()
     {
@@ -63,7 +63,7 @@ public sealed partial class UnionStorageSourceTests
         await Assert.That(failures).IsEmpty();
     }
 
-    /// <summary>値型の case を持つ union の生成 source が、警告もエラーも出さずに compile できる言語版と case 型の組</summary>
+    /// <summary>値型の case を持つ union の生成 source が警告もエラーも出さずに compile できる言語版と case 型の組</summary>
     /// <param name="languageVersion">検査対象の言語版</param>
     /// <param name="declaration">union 宣言の型の名前と制約</param>
     /// <param name="cases">partial void Case の引数</param>
@@ -93,7 +93,7 @@ public sealed partial class UnionStorageSourceTests
     }
 
     /// <summary>compile を確かめる言語版と case 型の組</summary>
-    /// <returns>言語版、union 宣言の型の名前と制約、partial void Case の引数</returns>
+    /// <returns>言語版・union 宣言の型の名前と制約・partial void Case の引数</returns>
     public static IEnumerable<Func<(LanguageVersion, string, string)>> CompilingShapes()
     {
         string[][] shapes =

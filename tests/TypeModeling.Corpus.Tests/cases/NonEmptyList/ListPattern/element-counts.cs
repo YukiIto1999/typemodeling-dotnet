@@ -1,4 +1,4 @@
-// 一つの要素と二つ以上の要素の場合を挙げた NonEmptyList の照合は網羅で、CS8509 を TYPMOD101 が抑止する
+// 一つの要素と二つ以上の要素の場合を挙げた NonEmptyList の照合の網羅と CS8509 の TYPMOD101 による抑止
 //@ prints only 1,1..3
 //# shared
 using TypeModeling.Domain;

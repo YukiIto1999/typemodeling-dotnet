@@ -6,7 +6,7 @@ using static TypeModeling.Analyzers.Tests.ExhaustivenessAssertions;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>入力の部分値にある閉じた型の網羅を、C# 15 と同じく部分値の取り出し方を問わず判定すること</summary>
+/// <summary>C# 15 と同じく部分値の取り出し方を問わない入力の部分値にある閉じた型の網羅の判定</summary>
 public sealed class PatternPositionTests
 {
     /// <summary>閉じた型を部分値に持つ型の宣言</summary>
@@ -54,7 +54,7 @@ public sealed class PatternPositionTests
         }
         """;
 
-    /// <summary>部分値の取り出し方ごとの、全ての派生を扱う switch 式の網羅</summary>
+    /// <summary>部分値の取り出し方ごとの全ての派生を扱う switch 式の網羅</summary>
     /// <param name="input">switch 式の入力の型と名前</param>
     /// <param name="arms">switch 式の arm</param>
     [Test]
@@ -85,7 +85,7 @@ public sealed class PatternPositionTests
         }
         """);
 
-    /// <summary>arm の値の中の網羅していない switch 式と、外側の switch 式の網羅の区別</summary>
+    /// <summary>arm の値の中の網羅していない switch 式と外側の switch 式の網羅の区別</summary>
     [Test]
     public async Task An_inner_switch_that_is_not_exhaustive_leaves_the_outer_switch_exhaustive()
     {
@@ -104,7 +104,7 @@ public sealed class PatternPositionTests
         await Assert.That(Active(diagnostics, "CS8509").Length).IsEqualTo(1);
     }
 
-    /// <summary>存在しない member の property pattern を持つ switch 式の、例外を出さない解析</summary>
+    /// <summary>存在しない member の property pattern を持つ switch 式の例外を出さない解析</summary>
     [Test]
     public async Task Patterns_on_missing_members_are_analyzed_without_exceptions()
     {
@@ -123,7 +123,7 @@ public sealed class PatternPositionTests
         await Assert.That(Active(diagnostics, "AD0001")).IsEmpty();
     }
 
-    /// <summary>閉じた型を考えなくても到達できない arm への、compiler の診断だけの報告</summary>
+    /// <summary>閉じた型を考えなくても到達できない arm への compiler の診断だけの報告</summary>
     [Test]
     public async Task Arms_the_compiler_already_rejects_get_no_closed_type_diagnostic()
     {
@@ -143,7 +143,7 @@ public sealed class PatternPositionTests
         await Assert.That(Active(diagnostics, "TYPMOD006")).IsEmpty();
     }
 
-    /// <summary>他の位置の閉じた型を尽くしても、閉じていない enum の名前のない値で網羅にならないこと</summary>
+    /// <summary>他の位置の閉じた型を尽くしても閉じていない enum の名前のない値で網羅にならないこと</summary>
     [Test]
     public Task Open_enums_beside_closed_values_keep_the_switch_not_exhaustive() => AssertNotExhaustive(Declarations + """
         internal static class Handler
@@ -156,7 +156,7 @@ public sealed class PatternPositionTests
         }
         """);
 
-    /// <summary>名前で参照できない派生を持つ閉じた型を、他の位置の網羅の妨げにしないこと</summary>
+    /// <summary>名前で参照できない派生を持つ閉じた型を他の位置の網羅の妨げにしないこと</summary>
     [Test]
     public Task Inaccessible_subtypes_do_not_block_other_positions() => AssertExhaustive(Declarations + """
         internal static class Handler

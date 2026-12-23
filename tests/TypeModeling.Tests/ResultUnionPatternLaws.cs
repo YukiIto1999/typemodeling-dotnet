@@ -6,7 +6,8 @@ using TypeModeling.Specification;
 
 namespace TypeModeling.Tests;
 
-/// <summary>Result への pattern の検証。C# 15 の言語の union としての照合は、C# 15 で compile する net11.0 の build だけが確かめる</summary>
+/// <summary>Result への pattern の検証
+/// C# 15 の言語の union としての照合の確認は C# 15 で compile する net11.0 の build だけ</summary>
 public sealed class ResultUnionPatternLaws
 {
 #if NET11_0_OR_GREATER
@@ -52,7 +53,8 @@ public sealed class ResultUnionPatternLaws
     }
 #endif
 
-    /// <summary>case の型 pattern は object に入れた Result に一致しない。C# 15 では静的な型が Result の式にだけ case の値へ当たる</summary>
+    /// <summary>case の型 pattern と object に入れた Result の不一致
+    /// C# 15 での静的な型が Result の式だけの case の値への当たり</summary>
     /// <returns>確認の完了</returns>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Matching))]

@@ -2,10 +2,10 @@ using static TypeModeling.Specification.ExclusionKind;
 
 namespace TypeModeling.Specification;
 
-/// <summary>Rust の演算子の式で、どの能力にも写さない節</summary>
+/// <summary>Rust の演算子の式でどの能力にも写さない節</summary>
 public static partial class RustOperatorExclusions
 {
-    /// <summary>演算子の式の全体と、組み込みの型の演算子と多重定義</summary>
+    /// <summary>演算子の式の全体と組み込みの型の演算子と多重定義</summary>
     public static readonly IReadOnlyList<Exclusion> Operators =
     [
         .. Excluding.Sections(
@@ -82,7 +82,7 @@ public static partial class RustOperatorExclusions
         ),
     ];
 
-    /// <summary>借用、raw pointer、参照外し</summary>
+    /// <summary>借用・raw pointer・参照外し</summary>
     public static readonly IReadOnlyList<Exclusion> BorrowAndDeref =
     [
         .. Excluding.Sections(

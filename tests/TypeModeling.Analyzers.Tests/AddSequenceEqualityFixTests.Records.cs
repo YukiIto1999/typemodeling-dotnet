@@ -8,7 +8,8 @@ namespace TypeModeling.Analyzers.Tests;
 /// <summary>record と record struct に書く等価</summary>
 public sealed partial class AddSequenceEqualityFixTests
 {
-    /// <summary>派生の sealed record は、基底の等価と列の要素と他の member を比べ、基底の hash に畳み込む</summary>
+    /// <summary>派生の sealed record の基底の等価と列の要素と他の member の比較
+    /// 基底の hash への畳み込み</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Derived_record_compares_sequence_by_elements()
@@ -53,7 +54,8 @@ public sealed partial class AddSequenceEqualityFixTests
         await Assert.That(Failures(fixedSource, Environment(LanguageVersion.CSharp14))).IsEmpty();
     }
 
-    /// <summary>sealed でない根の record は virtual の Equals で型を比べ、派生の record は根の等価を使う</summary>
+    /// <summary>sealed でない根の record の virtual の Equals での型の比較
+    /// 派生の record での根の等価の使用</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Root_record_compares_equality_contract()
@@ -98,7 +100,8 @@ public sealed partial class AddSequenceEqualityFixTests
         await Assert.That(Failures(fixedSource, environment)).IsEmpty();
     }
 
-    /// <summary>union の case の record struct は null の検査と型の比較を持たず、既定の値の null の列も等しい</summary>
+    /// <summary>union の case の record struct の null の検査と型の比較の不在
+    /// 既定の値の null の列の等しさ</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Record_struct_case_compares_default_values()

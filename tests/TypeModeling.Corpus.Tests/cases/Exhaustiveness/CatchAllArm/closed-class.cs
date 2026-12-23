@@ -1,4 +1,4 @@
-// TYPMOD021 は TypeModeling の閉じた class の照合で、case を挙げずに残りを受ける arm を報告する
+// TypeModeling の閉じた class の照合で case を挙げずに残りを受ける arm への TYPMOD021 の報告
 //@ enable TYPMOD021
 //@ expect TYPMOD021 #catch-all
 //@ prints circle,other

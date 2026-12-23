@@ -1,4 +1,5 @@
-// MustUse は class、struct、interface、method に一度だけ付き、二度目の付与と property への付与は compiler が拒む
+// MustUse の class・struct・interface・method への一度だけの付与
+// 二度目の付与と property への付与の compiler による拒否
 //@ expect CS0579 #duplicate
 //@ expect CS0592 #property
 //# shared

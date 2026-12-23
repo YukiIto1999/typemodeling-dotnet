@@ -6,8 +6,10 @@ namespace TypeModeling.Analyzers.Facts;
 
 /// <summary>C# 15 の union 型の判定規則</summary>
 /// <remarks>
-/// C# 15 と同じく、UnionAttribute を持つ class と struct を union 型とし、union 構築子の引数の型を case 型とする。
-/// C# 15 の union 宣言は UnionAttribute を metadata にだけ出し、source の symbol では Value と構築子を暗黙に宣言する
+/// C# 15 と同じ union 型: UnionAttribute を持つ class と struct
+/// case 型: union 構築子の引数の型
+/// C# 15 の union 宣言での UnionAttribute の metadata だけへの出力
+/// source の symbol での Value と構築子の暗黙の宣言
 /// </remarks>
 public static class UnionTypeSet
 {
@@ -35,14 +37,15 @@ public static class UnionTypeSet
             attribute.AttributeClass?.ToDisplayString() == UnionAttributeMetadataName) ||
          IsLanguageUnion(named));
 
-    /// <summary>C# 15 の union 宣言では compiler が暗黙の Value を作る</summary>
+    /// <summary>C# 15 の union 宣言での compiler による暗黙の Value</summary>
     internal static bool IsLanguageUnion(INamedTypeSymbol type) =>
         type.OriginalDefinition.GetMembers(ValuePropertyName).Any(member => member is IPropertySymbol { IsImplicitlyDeclared: true });
 
     /// <summary>case 型を並べる宣言(C# 15 の union 宣言と [Union] の宣言の形)から作った union 型かの判定</summary>
     /// <param name="union">union 型</param>
     /// <returns>union 構築子が全て compiler か generator の作ったものなら true</returns>
-    /// <remarks>generator は構築子に CompilerGenerated を付け、別の assembly の宣言でも見分けられるようにする</remarks>
+    /// <remarks>generator による構築子への CompilerGenerated の付与
+    /// 別の assembly の宣言でも見分けるための印</remarks>
     internal static bool IsDeclaredUnion(INamedTypeSymbol union)
     {
         var constructors = union.InstanceConstructors.Where(IsCreationMember).ToArray();
@@ -60,8 +63,9 @@ public static class UnionTypeSet
     /// <param name="union">union 型</param>
     /// <returns>null を取ると宣言した case 型を持つなら true</returns>
     /// <remarks>
-    /// nullable の注釈の無い文脈の参照型は null を取ると宣言していないとみなす。
-    /// C# 7.3 は全ての参照型が注釈を持たないので、それを数えると 7.3 の union の default を一つも禁止できない
+    /// nullable の注釈の無い文脈の参照型の null を取ると宣言していない扱い
+    /// 理由: C# 7.3 の全ての参照型の注釈の欠如
+    /// それを数えたときの 7.3 の union の default の禁止の不可
     /// </remarks>
     internal static bool HasDeclaredNullableCase(INamedTypeSymbol union) =>
         CaseTypes(union).Any(type =>
@@ -71,8 +75,9 @@ public static class UnionTypeSet
 
     /// <summary>case 型の値が null になりうるかの判定</summary>
     /// <param name="type">case 型</param>
-    /// <returns>null を取りうる場合に true。nullable の注釈の無い文脈の参照型も null を取る</returns>
-    /// <remarks>struct と unmanaged の制約を持つ型引数は値型として最初の分岐で扱う</remarks>
+    /// <returns>null を取りうる場合に true
+    /// nullable の注釈の無い文脈の参照型も null を取る型</returns>
+    /// <remarks>struct と unmanaged の制約を持つ型引数の値型としての最初の分岐での扱い</remarks>
     internal static bool CanBeNull(ITypeSymbol type) => type switch
     {
         { IsValueType: true } => type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T,
@@ -101,7 +106,8 @@ public static class UnionTypeSet
 
     /// <summary>union の内容を参照する property</summary>
     /// <param name="union">union 型</param>
-    /// <returns>object 型で公開の get を持つ Value。なければ null</returns>
+    /// <returns>object 型で公開の get を持つ Value
+    /// なければ null</returns>
     internal static IPropertySymbol? ValueProperty(INamedTypeSymbol union)
     {
         var definingType = (ITypeSymbol?)MemberProvider(union) ?? union;
@@ -117,9 +123,10 @@ public static class UnionTypeSet
             : null;
     }
 
-    /// <summary>union 型が直接含み、実装する union member provider</summary>
+    /// <summary>union 型が直接含み実装する union member provider</summary>
     /// <param name="union">union 型</param>
-    /// <returns>union member provider の interface。なければ null</returns>
+    /// <returns>union member provider の interface
+    /// なければ null</returns>
     internal static INamedTypeSymbol? MemberProvider(INamedTypeSymbol union) =>
         union.GetTypeMembers(MemberProviderName)
             .FirstOrDefault(nested => nested.TypeKind == TypeKind.Interface &&
@@ -127,7 +134,7 @@ public static class UnionTypeSet
 
     /// <summary>union 構築子の判定</summary>
     /// <param name="method">判定対象の構築子か factory method</param>
-    /// <returns>公開で、値渡しか in の引数を一つだけ持つ場合に true</returns>
+    /// <returns>公開で値渡しか in の引数を一つだけ持つときの true</returns>
     private static bool IsCreationMember(IMethodSymbol method) =>
         method.DeclaredAccessibility == Accessibility.Public &&
         method.Parameters.Length == 1 &&

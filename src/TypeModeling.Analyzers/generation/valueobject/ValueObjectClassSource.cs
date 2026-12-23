@@ -8,7 +8,8 @@ using static TypeModeling.Analyzers.Generation.PartialDeclaration;
 namespace TypeModeling.Analyzers.Generation.ValueObject;
 
 /// <summary>sealed partial class と readonly partial struct の値オブジェクトへ足す member の source</summary>
-/// <remarks>出力は C# 7.3 で compile できる構文に限り、nullable の注釈は C# 8 以上でだけ書く</remarks>
+/// <remarks>C# 7.3 で compile できる構文に限った出力
+/// nullable の注釈の C# 8 以上だけでの出力</remarks>
 internal static partial class ValueObjectClassSource
 {
     /// <summary>JSON の converter の基底型の metadata 名</summary>
@@ -64,14 +65,14 @@ internal static partial class ValueObjectClassSource
     /// <param name="type">値オブジェクトの型</param>
     /// <param name="compilation">属性を解決する compilation</param>
     /// <param name="metadataName">属性の metadata 名</param>
-    /// <returns>属性が解決でき、型に付いていれば true</returns>
+    /// <returns>属性が解決でき型に付いているときの true</returns>
     private static bool Has(INamedTypeSymbol type, Compilation compilation, string metadataName) =>
         ValueObjectContract.Application(type, compilation.GetTypeByMetadataName(metadataName)) is not null;
 
     /// <summary>JSON の converter を生成するかの判定</summary>
     /// <param name="type">値オブジェクトの型</param>
     /// <param name="compilation">System.Text.Json を解決する compilation</param>
-    /// <returns>System.Text.Json の converter の型が解決でき、利用者が JsonConverter 属性を付けていなければ true</returns>
+    /// <returns>System.Text.Json の converter の型が解決でき利用者が JsonConverter 属性を付けていないときの true</returns>
     private static bool UsesGeneratedJson(INamedTypeSymbol type, Compilation compilation)
     {
         if (compilation.GetTypeByMetadataName(JsonConverterMetadataName) is null)
@@ -83,7 +84,8 @@ internal static partial class ValueObjectClassSource
 
     /// <summary>型が基底型かその派生かの判定</summary>
     /// <param name="type">判定する型</param>
-    /// <param name="baseType">基底型。解決できなければ null</param>
+    /// <param name="baseType">基底型
+    /// 解決できなければ null</param>
     /// <returns>型が基底型そのものか派生なら true</returns>
     private static bool InheritsFrom(INamedTypeSymbol? type, INamedTypeSymbol? baseType)
     {
@@ -96,10 +98,11 @@ internal static partial class ValueObjectClassSource
         return false;
     }
 
-    /// <summary>field を持つ field か property と、private コンストラクタと、複数 field の形の Deconstruct の追記</summary>
+    /// <summary>field を持つ field か property と private コンストラクタと複数 field の形の Deconstruct の追記</summary>
     /// <param name="builder">source の書き込み先</param>
     /// <param name="target">値オブジェクトの型と field</param>
-    /// <remarks>struct は parse 済みの印を持ち、Parse を経ない default の値の property は InvalidOperationException を投げる</remarks>
+    /// <remarks>struct での parse 済みの印
+    /// Parse を経ない default の値の property での InvalidOperationException</remarks>
     private static void AppendValue(StringBuilder builder, ValueObjectTarget target)
     {
         if (target.IsStruct)
@@ -186,7 +189,7 @@ internal static partial class ValueObjectClassSource
     /// <summary>field を Parse の引数の順に取り出す Deconstruct の追記</summary>
     /// <param name="builder">source の書き込み先</param>
     /// <param name="target">複数 field の値オブジェクトの型と field</param>
-    /// <remarks>struct の default の値では property と同じく InvalidOperationException を投げる</remarks>
+    /// <remarks>struct の default の値での property と同じ InvalidOperationException</remarks>
     private static void AppendDeconstruct(StringBuilder builder, ValueObjectTarget target)
     {
         builder.AppendLine();

@@ -5,7 +5,7 @@ using static TypeModeling.Analyzers.Tests.ClosedTypeDiagnosticFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>閉じた enum が名前付きの member 以外の値を取らないための、C# 16 の closed enum と同じ規則</summary>
+/// <summary>閉じた enum が名前付きの member 以外の値を取らないための C# 16 の closed enum と同じ規則</summary>
 public sealed class ClosedEnumRuleTests
 {
     /// <summary>三つの名前付き member を持つ閉じた enum の宣言</summary>
@@ -63,7 +63,7 @@ public sealed class ClosedEnumRuleTests
         await Assert.That(Texts(diagnostics, "TYPMOD019")).IsEquivalentTo(["(Color)10", "(Color)value"]);
     }
 
-    /// <summary>member に当たらない値を作る演算の TYPMOD020 と、比較の許可</summary>
+    /// <summary>member に当たらない値を作る演算の TYPMOD020 と比較の許可</summary>
     [Test]
     public async Task Operators_that_may_leave_the_declared_members_are_rejected()
     {

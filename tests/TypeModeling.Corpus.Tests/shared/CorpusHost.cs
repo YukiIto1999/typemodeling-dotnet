@@ -11,7 +11,7 @@ using TypeModeling.Specification;
 
 namespace TypeModeling.Corpus.Tests;
 
-/// <summary>この host のコンパイラと、セルの compile が使う参照、generator、analyzer</summary>
+/// <summary>この host のコンパイラとセルの compile が使う参照・generator・analyzer</summary>
 internal static class CorpusHost
 {
     /// <summary>この host が読み込んだ Roslyn の版に当たる仕様のコンパイラ</summary>
@@ -35,7 +35,7 @@ internal static class CorpusHost
                 .Select(type => (CodeFixProvider)Activator.CreateInstance(type)!),
         ];
 
-    /// <summary>言語に対応の診断がある TYPMOD の診断から、その言語の診断の ID への写し</summary>
+    /// <summary>言語に対応の診断がある TYPMOD の診断からその言語の診断の ID への写し</summary>
     public static IReadOnlyDictionary<string, string> Counterparts { get; } =
         Catalog
             .Current.Diagnostics.Select(entry => entry.Value)
@@ -47,9 +47,12 @@ internal static class CorpusHost
     /// <returns>CS で始まるなら true</returns>
     public static bool IsLanguageDiagnostic(string id) => id.StartsWith("CS", StringComparison.Ordinal);
 
-    /// <summary>実行時の参照。TypeModeling のその target framework の build が無ければ、理由を返す</summary>
+    /// <summary>
+    /// 実行時の参照
+    /// TypeModeling のその target framework の build が無いときの理由
+    /// </summary>
     /// <param name="runtime">実行時</param>
-    /// <returns>参照か、参照を作れない理由</returns>
+    /// <returns>参照か参照を作れない理由</returns>
     public static (ImmutableArray<MetadataReference> References, string? Missing) References(Runtime runtime) =>
         runtime switch
         {
@@ -58,7 +61,10 @@ internal static class CorpusHost
             Runtime.Net11 => Net11References,
         };
 
-    /// <summary>実行時の framework だけの参照。TypeModeling の build を含まない</summary>
+    /// <summary>
+    /// 実行時の framework だけの参照
+    /// TypeModeling の build を含まない参照
+    /// </summary>
     /// <param name="runtime">実行時</param>
     /// <returns>参照</returns>
     public static ImmutableArray<MetadataReference> FrameworkReferences(Runtime runtime) => Frameworks[runtime];
@@ -70,13 +76,16 @@ internal static class CorpusHost
         [Runtime.Net11] = [.. Basic.Reference.Assemblies.Net110.References.All],
     };
 
-    /// <summary>host の出力に写した、TypeModeling のその target framework の build の置き場</summary>
+    /// <summary>host の出力に写した TypeModeling のその target framework の build の置き場</summary>
     /// <param name="runtime">netstandard2.0 か net11.0</param>
     /// <returns>置き場の絶対パス</returns>
     public static string AssetDirectory(Runtime runtime) =>
         Path.Combine(AppContext.BaseDirectory, "typemodeling", runtime == Runtime.NetStandard20 ? "netstandard2.0" : "net11.0");
 
-    /// <summary>実行時の target framework の preprocessor の記号。利用者の SDK が定義するものと同じ</summary>
+    /// <summary>
+    /// 実行時の target framework の preprocessor の記号
+    /// 利用者の SDK が定義するものと同じ記号
+    /// </summary>
     /// <param name="runtime">実行時</param>
     /// <returns>記号</returns>
     public static IEnumerable<string> PreprocessorSymbols(Runtime runtime) =>
@@ -87,10 +96,10 @@ internal static class CorpusHost
             Runtime.Net11 => Net(11),
         };
 
-    /// <summary>Roslyn の assembly の版から仕様のコンパイラを決める</summary>
+    /// <summary>Roslyn の assembly の版からの仕様のコンパイラの決定</summary>
     /// <param name="version">Microsoft.CodeAnalysis.CSharp の assembly の版</param>
     /// <returns>仕様のコンパイラ</returns>
-    /// <exception cref="InvalidOperationException">対応のコンパイラでない</exception>
+    /// <exception cref="InvalidOperationException">対応のコンパイラ以外</exception>
     public static Compiler Detect(Version version) =>
         (version.Major, version.Minor) switch
         {

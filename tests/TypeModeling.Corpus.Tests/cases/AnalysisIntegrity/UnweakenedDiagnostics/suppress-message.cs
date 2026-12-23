@@ -1,4 +1,5 @@
-// member に付けた SuppressMessage も、その member の中の TypeModeling の診断を消すので TYPMOD022 になる
+// member に付けた SuppressMessage も TYPMOD022 になる形
+// 理由: その member の中の TypeModeling の診断を消す働き
 //@ expect TYPMOD022 #member
 //# shared
 using System.Diagnostics.CodeAnalysis;

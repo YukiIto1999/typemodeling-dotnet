@@ -13,10 +13,10 @@ internal static class ResultSamples
     /// <summary>非同期の版を同期の版と照らす固定の Result</summary>
     internal static readonly Result<int, string>[] Fixed = [Make(false, 3), Make(true, -3), Make(true, 0), Make(true, 4), Make(false, 120)];
 
-    /// <summary>成功か、値を文字列にした失敗の Result</summary>
+    /// <summary>成功か値を文字列にした失敗の Result</summary>
     /// <param name="succeeded">成功にするか</param>
-    /// <param name="value">成功の値、または失敗の文字列の元</param>
-    /// <returns>成功なら値の成功、失敗なら "e" と値をつないだ失敗</returns>
+    /// <param name="value">成功の値か失敗の文字列の元</param>
+    /// <returns>成功のときの値の成功か失敗のときの "e" と値をつないだ失敗</returns>
     internal static Result<int, string> Make(bool succeeded, int value) =>
         succeeded ? Result.Succeeded(value) : Result.Failed("e" + value.ToString(CultureInfo.InvariantCulture));
 }

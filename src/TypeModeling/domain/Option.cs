@@ -3,17 +3,23 @@ using System.Runtime.CompilerServices;
 
 namespace TypeModeling.Domain;
 
-/// <summary>値を持つ <see cref="Some{T}"/> か、値を持たない <see cref="None"/> のどちらか一方を表す C# 15 の union 型</summary>
+/// <summary>値を持つ <see cref="Some{T}"/> か値を持たない <see cref="None"/> のどちらか一方を表す C# 15 の union 型</summary>
 /// <remarks>
-/// 既定値と引数なしの構築は <see cref="None"/> を持つので、未初期化の状態は無く、<see cref="HasValue"/> は常に true になる。
-/// 順序は値の型が比較できるときだけ定まり、比較できない値どうしの比較は <see cref="ArgumentException"/> を投げる
+/// 既定値と引数なしの構築の case: <see cref="None"/>
+/// 未初期化の状態の不在
+/// 常に true の <see cref="HasValue"/>
+/// 値の型が比較できるときだけ定まる順序
+/// 比較できない値どうしの比較での <see cref="ArgumentException"/>
 /// </remarks>
 /// <typeparam name="T">Some が持つ値の型</typeparam>
 [Union]
 [SuppressMessage("Naming", "CA1716:Identifiers should not match keywords", Justification = "F# と Rust に揃えた仕様の型の名前(Option.Type)である。VB の Option 文との衝突は、VB の利用者が [Option] と括って避けられる。")]
 public readonly partial struct Option<T> : IUnion, IEquatable<Option<T>>, IComparable<Option<T>>, IComparable
 {
-    /// <summary>Some を持つかの印。既定値の false は None を表す</summary>
+    /// <summary>
+    /// Some を持つかの印
+    /// 既定値の false は None
+    /// </summary>
     private readonly bool _isSome;
 
     /// <summary>Some の値</summary>
@@ -39,7 +45,11 @@ public readonly partial struct Option<T> : IUnion, IEquatable<Option<T>>, ICompa
     /// <summary>持つ case の値</summary>
     public object Value => _isSome ? new Some<T>(_value) : default(None);
 
-    /// <summary>case を持つかの判定。既定値も None を持つので常に true</summary>
+    /// <summary>
+    /// case を持つかの判定
+    /// 常に true
+    /// 理由: 既定値も持つ None
+    /// </summary>
     public bool HasValue => true;
 
     /// <summary>Some の case の取得</summary>
@@ -60,17 +70,17 @@ public readonly partial struct Option<T> : IUnion, IEquatable<Option<T>>, ICompa
         return !_isSome;
     }
 
-    /// <summary>None かの判定と、Some のときの値の取り出し</summary>
+    /// <summary>None かの判定と Some のときの値の取り出し</summary>
     /// <param name="value">Some のときの値</param>
     /// <returns>None なら true</returns>
-    /// <remarks>None を呼び出し元の Option へそのまま返す早期 return に使う</remarks>
+    /// <remarks>用途: None を呼び出し元の Option へそのまま返す早期 return</remarks>
     public bool IsNone([MaybeNullWhen(true)] out T value)
     {
         value = _value;
         return !_isSome;
     }
 
-    /// <summary>Some の値への関数か、None のときの関数による畳み込み</summary>
+    /// <summary>Some の値への関数か None のときの関数による畳み込み</summary>
     /// <typeparam name="TResult">畳み込んだ値の型</typeparam>
     /// <param name="onSome">Some の値からの変換</param>
     /// <param name="onNone">None のときの値を作る関数</param>
@@ -78,20 +88,23 @@ public readonly partial struct Option<T> : IUnion, IEquatable<Option<T>>, ICompa
     public TResult Match<TResult>(Func<T, TResult> onSome, Func<TResult> onNone) =>
         _isSome ? onSome(_value) : onNone();
 
-    /// <summary>Some の値への関数か、None のときの値による畳み込み</summary>
+    /// <summary>Some の値への関数か None のときの値による畳み込み</summary>
     /// <typeparam name="TResult">畳み込んだ値の型</typeparam>
     /// <param name="onSome">Some の値からの変換</param>
     /// <param name="onNone">None のときの値</param>
-    /// <returns>Some なら関数の結果、None なら与えた値</returns>
+    /// <returns>
+    /// Some なら関数の結果
+    /// None なら与えた値
+    /// </returns>
     public TResult Match<TResult>(Func<T, TResult> onSome, TResult onNone) =>
         _isSome ? onSome(_value) : onNone;
 
-    /// <summary>Some の値か、None のときの代わりの値</summary>
+    /// <summary>Some の値か None のときの代わりの値</summary>
     /// <param name="fallback">None のときの値</param>
     /// <returns>Some の値か代わりの値</returns>
     public T ValueOr(T fallback) => _isSome ? _value : fallback;
 
-    /// <summary>Some の値か、None のときに関数で作る代わりの値</summary>
+    /// <summary>Some の値か None のときに関数で作る代わりの値</summary>
     /// <param name="fallback">None のときの値を作る関数</param>
     /// <returns>Some の値か代わりの値</returns>
     public T ValueOr(Func<T> fallback) => _isSome ? _value : fallback();
@@ -101,7 +114,7 @@ public readonly partial struct Option<T> : IUnion, IEquatable<Option<T>>, ICompa
     /// <returns>Some で値が条件を満たせば true</returns>
     public bool Exists(Func<T, bool> predicate) => _isSome && predicate(_value);
 
-    /// <summary>None か、値が条件を満たすかの判定</summary>
+    /// <summary>None か値が条件を満たすかの判定</summary>
     /// <param name="predicate">値の条件</param>
     /// <returns>None か値が条件を満たせば true</returns>
     public bool ForAll(Func<T, bool> predicate) => !_isSome || predicate(_value);

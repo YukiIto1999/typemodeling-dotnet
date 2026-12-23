@@ -9,7 +9,7 @@ public sealed partial class SampleIdentifier
 {
     /// <summary>外部表現が空でないことの検証</summary>
     /// <param name="raw">検証していない外部表現</param>
-    /// <returns>空でない識別子または空であることを表す失敗</returns>
+    /// <returns>空でない識別子か空であることを表す失敗</returns>
     public static Result<SampleIdentifier, SampleIdentifierFailure> Parse(Guid raw) =>
         raw == Guid.Empty
             ? Result.Failed<SampleIdentifierFailure>(new SampleIdentifierFailure.Empty())

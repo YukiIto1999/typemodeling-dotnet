@@ -8,8 +8,8 @@ using TypeModeling.Testing.Closure;
 
 namespace TypeModeling.Testing.Tests.Closure;
 
-/// <summary>棚卸しが起動する git の、取り消しと止め方と終わり方の実 process 検証</summary>
-/// <remarks>PATH を偽の git の directory だけに差し替えるため、他のテストと並行させない</remarks>
+/// <summary>棚卸しが起動する git の取り消しと止め方と終わり方の実 process 検証</summary>
+/// <remarks>PATH を偽の git の directory だけに差し替えるための他のテストとの並行の禁止</remarks>
 [NotInParallel]
 [UnsupportedOSPlatform("windows")]
 public sealed partial class SolutionClosureConformanceGitProcessTests
@@ -17,7 +17,7 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
     /// <summary>偽の git の起動と棚卸しの完了を待つ上限</summary>
     private static readonly TimeSpan StepTimeout = TimeSpan.FromSeconds(30);
 
-    /// <summary>取り消しのない棚卸しが、git の出力から今ある project を返すこと</summary>
+    /// <summary>取り消しのない棚卸しの git の出力からの今ある project の返却</summary>
     /// <returns>棚卸しの検証の完了</returns>
     [Test]
     public async Task Repo_project_paths_read_the_paths_that_git_lists()
@@ -31,7 +31,7 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
         await Assert.That(paths).IsEquivalentTo(["src/App/App.csproj"]);
     }
 
-    /// <summary>取り消し済みの token では git を起動せず、取り消しとして届くこと</summary>
+    /// <summary>取り消し済みの token での git の不起動と取り消しとしての到達</summary>
     /// <returns>起動前の取り消しの検証の完了</returns>
     [Test]
     public async Task A_canceled_token_does_not_start_git()
@@ -47,13 +47,15 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
     }
 
     /// <summary>
-    /// 実行中の取り消しは git とその子を止め、子が持つ出力の pipe が閉じるまで待ってから取り消しとして届くこと
+    /// 実行中の取り消しでの git とその子の停止
+    /// 子が持つ出力の pipe が閉じるまで待った後の取り消しとしての到達
     /// </summary>
     /// <returns>実行中の取り消しの検証の完了</returns>
     [Test]
     public async Task Caller_cancellation_kills_git_and_its_child_before_it_returns()
     {
-        // PATH に sleep が無いので、子は組み込みだけで回り続ける。子は git の標準出力と標準エラー出力を受け継ぐ
+        // PATH に sleep が無いので組み込みだけで回り続ける子
+        // 子による git の標準出力と標準エラー出力の継承
         using var git = new FakeGit(
             """
             ( while :; do :; done ) &
@@ -71,12 +73,13 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
         await Assert
             .That(async () => await inventory.WaitAsync(StepTimeout))
             .Throws<OperationCanceledException>();
-        // 待たずに一度だけ見る。返った時点で、git も pipe を持つ子も終わっている
+        // 待たずに一度だけの確認
+        // 返った時点での git と pipe を持つ子の終了
         await Assert.That(Exited(gitId)).IsTrue();
         await Assert.That(Exited(childId)).IsTrue();
     }
 
-    /// <summary>signal で止められた git は、終了 code の失敗でなく signal による停止として届くこと</summary>
+    /// <summary>signal で止められた git の終了 code の失敗でない signal による停止としての到達</summary>
     /// <returns>signal の検証の完了</returns>
     [Test]
     public async Task A_git_killed_by_a_signal_is_reported_as_stopped_by_that_signal()
@@ -89,7 +92,10 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
             .WithMessageContaining("git ls-files --cached --others --exclude-standard -z -- *.csproj が signal 9 で止められた");
     }
 
-    /// <summary>上限までに終わらない git は木ごと止め、呼び出し元の取り消しと区別して時間切れとして届くこと</summary>
+    /// <summary>
+    /// 上限までに終わらない git の木の停止と時間切れとしての到達
+    /// 呼び出し元の取り消しとの区別
+    /// </summary>
     /// <returns>時間切れの検証の完了</returns>
     [Test]
     public async Task A_git_that_does_not_finish_in_time_is_killed_and_reported_as_a_timeout()
@@ -109,7 +115,7 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
         await Assert.That(Exited(gitId)).IsTrue();
     }
 
-    /// <summary>git の無い directory でも、取り消し済みの token は directory を列挙する前に取り消しとして届くこと</summary>
+    /// <summary>git の無い directory での取り消し済みの token の directory の列挙の前の到達</summary>
     /// <returns>git の無い経路の取り消しの検証の完了</returns>
     [Test]
     public async Task A_canceled_token_is_honored_without_git()
@@ -133,7 +139,7 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
         }
     }
 
-    /// <summary>テストの準備の git が signal で止められたとき、終了 code の失敗と区別した理由を返すこと</summary>
+    /// <summary>テストの準備の git の signal による停止の終了 code の失敗と区別した理由の返却</summary>
     /// <returns>準備の git の signal の検証の完了</returns>
     [Test]
     public async Task The_test_git_helper_reports_a_signal_apart_from_an_exit_code()
@@ -146,7 +152,7 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
             .WithMessageContaining("signal 9 で止められた");
     }
 
-    /// <summary>テストの準備の git の 0 でない終了 code は、標準エラー出力つきの失敗として届くこと</summary>
+    /// <summary>テストの準備の git の 0 でない終了 code の標準エラー出力つきの失敗</summary>
     /// <returns>準備の git の終了 code の検証の完了</returns>
     [Test]
     public async Task The_test_git_helper_reports_the_exit_code_with_standard_error()
@@ -159,7 +165,7 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
             .WithMessageContaining("broken");
     }
 
-    /// <summary>process が終わって消えたか、親の回収を待つ zombie になったかの判定</summary>
+    /// <summary>process が終わって消えたか親の回収を待つ zombie になったかの判定</summary>
     /// <param name="processId">見る process の ID</param>
     /// <returns>終わっている場合に true</returns>
     private static bool Exited(int processId)

@@ -1,4 +1,4 @@
-// C# 15 の closed で宣言した class の直下の partial の class も、generator が基底を補って case になる
+// C# 15 の closed で宣言した class の直下の partial の class も generator による基底の補完での case
 //@ requires CSharp15
 //@ prints circle,square
 //# shared

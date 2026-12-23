@@ -16,20 +16,25 @@ internal static class RepoProjectInventory
     /// <param name="cancellationToken">処理中止 token</param>
     /// <returns>序数順の project 相対パスの非同期取得</returns>
     /// <exception cref="OperationCanceledException">呼び出し元の取り消し</exception>
-    /// <exception cref="TimeoutException">git が 1 分以内に終わらなかった</exception>
-    /// <remarks>取り消しと時間切れでは git を木ごと止め、終了と出力の読み取りの完了を待ってから投げる。file system の同期の読み取りは thread pool の一つの作業に分け、作業の中で項目ごとに取り消しを確かめる</remarks>
+    /// <exception cref="TimeoutException">1 分以内に終わらない git</exception>
+    /// <remarks>
+    /// 取り消しと時間切れでの git の木ごとの停止
+    /// 終了と出力の読み取りの完了を待ってからの送出
+    /// file system の同期の読み取りの thread pool の一つの作業への分離
+    /// 作業の中の項目ごとの取り消しの確認
+    /// </remarks>
     internal static Task<IReadOnlyList<string>> ProjectPathsAsync(
         string repoRoot,
         CancellationToken cancellationToken) =>
         ProjectPathsAsync(repoRoot, GitTimeoutMilliseconds, cancellationToken);
 
-    /// <summary>git を待つ上限を与えた、project の相対パス列挙</summary>
+    /// <summary>git を待つ上限を与えた project の相対パス列挙</summary>
     /// <param name="repoRoot">棚卸し対象の repository root</param>
     /// <param name="gitTimeoutMilliseconds">git ls-files の終了を待つ有限の上限</param>
     /// <param name="cancellationToken">処理中止 token</param>
     /// <returns>序数順の project 相対パスの非同期取得</returns>
     /// <exception cref="OperationCanceledException">呼び出し元の取り消し</exception>
-    /// <exception cref="TimeoutException">上限までに git が終わらなかった</exception>
+    /// <exception cref="TimeoutException">上限までに終わらない git</exception>
     /// <remarks>上限を短くして時間切れを確かめるテストの入口</remarks>
     internal static async Task<IReadOnlyList<string>> ProjectPathsAsync(
         string repoRoot,
@@ -55,12 +60,12 @@ internal static class RepoProjectInventory
 
     /// <summary>git の repository root かの判定</summary>
     /// <param name="repoRoot">棚卸し対象の directory</param>
-    /// <returns>.git の directory か、worktree の .git の file を持つ場合に true</returns>
+    /// <returns>.git の directory か worktree の .git の file を持つ場合の true</returns>
     private static bool IsGitRepository(string repoRoot) =>
         File.Exists(Path.Combine(repoRoot, ".git"))
         || Directory.Exists(Path.Combine(repoRoot, ".git"));
 
-    /// <summary>git の無い directory で、build 出力と依存の置き場を除いた project の相対パス列挙</summary>
+    /// <summary>git の無い directory での build 出力と依存の置き場を除いた project の相対パス列挙</summary>
     /// <param name="repoRoot">棚卸し対象の directory</param>
     /// <param name="cancellationToken">見つけた file ごとに確かめる処理中止 token</param>
     /// <returns>序数順の project 相対パス</returns>
@@ -92,7 +97,7 @@ internal static class RepoProjectInventory
     /// <summary>呼び出し元の git の変数を外した git ls-files の起動の設定</summary>
     /// <param name="repoRoot">棚卸し対象の repository root</param>
     /// <returns>標準出力と標準エラー出力を pipe で受ける起動の設定</returns>
-    /// <remarks>呼び出し元の GIT_DIR などが別の repository を指しても、repoRoot の repository を読む</remarks>
+    /// <remarks>呼び出し元の GIT_DIR などが別の repository を指しても repoRoot の repository を読む作り</remarks>
     private static ProcessStartInfo GitStartInfo(string repoRoot)
     {
         var start = new ProcessStartInfo(HostExecutables.Git())
@@ -119,12 +124,12 @@ internal static class RepoProjectInventory
     private static InvalidOperationException Failed(string standardError) =>
         new($"git による project 棚卸しに失敗した: {standardError}");
 
-    /// <summary>git ls-files -z の出力からの、今ある project の相対パス列挙</summary>
+    /// <summary>git ls-files -z の出力からの今ある project の相対パス列挙</summary>
     /// <param name="repoRoot">棚卸し対象の repository root</param>
     /// <param name="paths">NUL で区切った相対パス</param>
     /// <param name="cancellationToken">存在の確認ごとに確かめる処理中止 token</param>
     /// <returns>序数順の project 相対パス</returns>
-    /// <remarks>索引にあって作業木から消した project は数えない</remarks>
+    /// <remarks>索引にあって作業木から消した project の数え外し</remarks>
     private static string[] ExistingPaths(string repoRoot, string paths, CancellationToken cancellationToken) =>
         paths
             .Split('\0', StringSplitOptions.RemoveEmptyEntries)

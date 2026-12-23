@@ -1,4 +1,4 @@
-// default 節が throw だけの switch 文が扱わない派生を残すと、TYPMOD025(CS8509 に対応)が報告する
+// default 節が throw だけの switch 文が扱わない派生を残すときの TYPMOD025(CS8509 に対応)の報告
 //@ expect CS8509 #switch
 //@ prints circle 2,threw
 //# shared

@@ -1,4 +1,6 @@
-// TryGetValue は持つ case のときだけ真で、IsNone は Some のときだけ値を渡し、HasValue は常に真
+// 持つ case のときだけ真の TryGetValue
+// Some のときだけ値を渡す IsNone
+// 常に真の HasValue
 //@ prints 42;-;none;42;True
 //# shared
 using TypeModeling.Domain;

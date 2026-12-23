@@ -14,10 +14,11 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.CodeFixes.ClosedClass;
 
-/// <summary>[Closed] abstract の class と record を、C# 15 の closed の宣言に書き換える</summary>
+/// <summary>[Closed] abstract の class と record の C# 15 の closed の宣言への書き換え</summary>
 /// <remarks>
-/// 全ての partial の宣言から Closed 属性と abstract を外し、abstract の位置に closed を置く。
-/// 宣言は複数の文書にまたがりうるので、solution を書き換える
+/// 全ての partial の宣言からの Closed 属性と abstract の除去
+/// abstract の位置への closed の配置
+/// 複数の文書にまたがりうる宣言のための solution の書き換え
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(MigrateClosedClassFix)), Shared]
 public sealed class MigrateClosedClassFix : CodeFixProvider
@@ -28,13 +29,14 @@ public sealed class MigrateClosedClassFix : CodeFixProvider
     /// <summary>書き換えの equivalence key</summary>
     private const string EquivalenceKey = "TypeModeling.MigrateClosedClass";
 
-    /// <summary>C# 15 の closed の修飾子。Roslyn 4.14 は keyword を持たないので識別子の token で書き、文書の text から parse し直す</summary>
+    /// <summary>C# 15 の closed の修飾子
+    /// Roslyn 4.14 が keyword を持たないための識別子の token での記述と文書の text からの再 parse</summary>
     private const string ClosedModifier = "closed";
 
     /// <summary>直す診断</summary>
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["TYPMOD303"];
 
-    /// <summary>文書と solution の全ての診断を一度に直す</summary>
+    /// <summary>文書と solution の全ての診断の一度での修正</summary>
     /// <returns>診断ごとの書き換えをまとめる既定の FixAll</returns>
     public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
 
@@ -80,11 +82,12 @@ public sealed class MigrateClosedClassFix : CodeFixProvider
         return migrated;
     }
 
-    /// <summary>Closed 属性を外し、abstract を closed に替えた宣言</summary>
+    /// <summary>Closed 属性を外して abstract を closed に替えた宣言</summary>
     /// <param name="declaration">型の partial の宣言の一つ</param>
     /// <param name="model">宣言を含む文書の semantic model</param>
     /// <param name="cancellationToken">書き換えの cancellation token</param>
-    /// <returns>書き換えた宣言。最初の属性の list を消したなら、宣言の先頭の trivia を次の token に移す</returns>
+    /// <returns>書き換えた宣言
+    /// 最初の属性の list を消したときの宣言の先頭の trivia の次の token への移動</returns>
     private static TypeDeclarationSyntax Rewrite(TypeDeclarationSyntax declaration, SemanticModel model, CancellationToken cancellationToken)
     {
         var lists = new List<AttributeListSyntax>();
@@ -114,7 +117,7 @@ public sealed class MigrateClosedClassFix : CodeFixProvider
 
     /// <summary>abstract を closed に替えた修飾子</summary>
     /// <param name="modifier">宣言の修飾子</param>
-    /// <returns>abstract なら同じ trivia の closed、他はそのまま</returns>
+    /// <returns>abstract のときの同じ trivia の closed か他のそのままの token</returns>
     private static SyntaxToken Closed(SyntaxToken modifier) =>
         modifier.IsKind(SyntaxKind.AbstractKeyword)
             ? SyntaxFactory.Identifier(modifier.LeadingTrivia, ClosedModifier, modifier.TrailingTrivia)

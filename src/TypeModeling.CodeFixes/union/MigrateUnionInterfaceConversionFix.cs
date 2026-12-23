@@ -8,8 +8,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace TypeModeling.CodeFixes.Union;
 
-/// <summary>interface 型の case の値からの union の構築を、C# 15 の union 変換に書き換える</summary>
-/// <remarks><c>new Pet(animal)</c> を <c>animal</c> にする。構築の前後の trivia は保つ</remarks>
+/// <summary>interface 型の case の値からの union の構築の C# 15 の union 変換への書き換え</summary>
+/// <remarks><c>new Pet(animal)</c> から <c>animal</c> への書き換え
+/// 構築の前後の trivia の保持</remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(MigrateUnionInterfaceConversionFix)), Shared]
 public sealed class MigrateUnionInterfaceConversionFix : CodeFixProvider
 {
@@ -22,7 +23,7 @@ public sealed class MigrateUnionInterfaceConversionFix : CodeFixProvider
     /// <summary>直す診断</summary>
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["TYPMOD307"];
 
-    /// <summary>文書と solution の全ての診断を一度に直す</summary>
+    /// <summary>文書と solution の全ての診断の一度での修正</summary>
     /// <returns>診断ごとの書き換えをまとめる既定の FixAll</returns>
     public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
 

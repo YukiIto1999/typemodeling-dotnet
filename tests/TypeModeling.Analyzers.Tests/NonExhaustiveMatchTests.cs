@@ -6,7 +6,7 @@ using static TypeModeling.Analyzers.Tests.NonExhaustiveFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>外の assembly で NonExhaustive を付けた型の照合の、残りの arm の要求</summary>
+/// <summary>外の assembly で NonExhaustive を付けた型の照合の残りの arm の要求</summary>
 public sealed class NonExhaustiveMatchTests
 {
     /// <summary>知っている case を全て扱う外の非網羅の型の switch 式の報告</summary>
@@ -35,7 +35,8 @@ public sealed class NonExhaustiveMatchTests
         await Assert.That(Active(diagnostics, "CS8509").Concat(Active(diagnostics, "CS8524"))).IsEmpty();
     }
 
-    /// <summary>残りの arm を持つ外の非網羅の型の照合を報告せず、残りの arm を到達できないとしないこと</summary>
+    /// <summary>残りの arm を持つ外の非網羅の型の照合の不報告
+    /// 残りの arm を到達できないとしない扱い</summary>
     [Test]
     public async Task A_foreign_match_with_a_remainder_is_accepted_and_the_remainder_is_reachable()
     {
@@ -99,7 +100,8 @@ public sealed class NonExhaustiveMatchTests
         await Assert.That(Flagged(diagnostics, "TYPMOD034")).IsEquivalentTo(["switch"]);
     }
 
-    /// <summary>知っている case が欠けた照合は、網羅の欠落として compiler が報せ、残りの arm を要求しないこと</summary>
+    /// <summary>知っている case が欠けた照合の網羅の欠落としての compiler の報せ
+    /// 残りの arm の不要求</summary>
     [Test]
     public async Task A_foreign_match_missing_a_known_case_keeps_the_missing_case_error()
     {
@@ -118,7 +120,7 @@ public sealed class NonExhaustiveMatchTests
         await Assert.That(Active(diagnostics, "CS8509")).IsNotEmpty();
     }
 
-    /// <summary>定義した assembly の中では、NonExhaustive を付けた型も全ての case で網羅すること</summary>
+    /// <summary>定義した assembly の中での NonExhaustive を付けた型の全ての case での網羅</summary>
     [Test]
     public async Task The_defining_assembly_matches_exhaustively_without_a_remainder()
     {

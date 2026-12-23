@@ -24,7 +24,7 @@ public sealed class UnionTypeAnalyzer : DiagnosticAnalyzer
         context.RegisterSymbolAction(Analyze, SymbolKind.NamedType);
     }
 
-    /// <summary>union 型の基本の形と、union 宣言の形の制約の検査</summary>
+    /// <summary>union 型の基本の形と union 宣言の形の制約の検査</summary>
     /// <param name="context">symbol 解析 context</param>
     private static void Analyze(SymbolAnalysisContext context)
     {

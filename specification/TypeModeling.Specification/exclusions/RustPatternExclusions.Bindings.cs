@@ -2,7 +2,7 @@ using static TypeModeling.Specification.ExclusionKind;
 
 namespace TypeModeling.Specification;
 
-/// <summary>Rust のパターンの束縛と参照で、どの能力にも写さない節</summary>
+/// <summary>Rust のパターンの束縛と参照でどの能力にも写さない節</summary>
 public static partial class RustPatternExclusions
 {
     /// <summary>識別子の pattern による束縛</summary>
@@ -49,7 +49,7 @@ public static partial class RustPatternExclusions
         ),
     ];
 
-    /// <summary>束縛の move、copy、参照と binding mode</summary>
+    /// <summary>束縛の move・copy・参照と binding mode</summary>
     public static readonly IReadOnlyList<Exclusion> BindingModes =
     [
         .. Excluding.Sections(

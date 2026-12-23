@@ -1,4 +1,4 @@
-// 成分の pattern が値を残せば CS8509 は残り、実行時はその値で例外を投げる
+// 成分の pattern が値を残すときの CS8509 の残りと実行時のその値での例外
 //@ expect CS8509 #switch
 //@ prints circle 2,empty,threw
 //# shared

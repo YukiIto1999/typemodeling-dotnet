@@ -2,8 +2,9 @@ namespace TypeModeling.Specification;
 
 /// <summary>Result と組み合わせ子の能力</summary>
 /// <remarks>
-/// Result は case 型 Succeeded と Failed を持つ struct の union で、C# 15 の利用者には言語の union として見える。
-/// 組み合わせ子は全ての言語の版と実行時で同じ名前と署名を持つ。Option の群と名前の約束を揃える
+/// Result: case 型 Succeeded と Failed を持つ struct の union で C# 15 の利用者に言語の union として見える型
+/// 組み合わせ子: 全ての言語の版と実行時で同じ名前と署名
+/// Option の群と揃えた名前の約束
 /// </remarks>
 public static partial class ResultCapabilities
 {

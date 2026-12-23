@@ -1,17 +1,19 @@
 namespace TypeModeling.Specification;
 
-/// <summary>応答のヘッダーが告げる、取得先の廃止の予定</summary>
+/// <summary>応答のヘッダーが告げる取得先の廃止の予定</summary>
 /// <remarks>
-/// Deprecation(RFC 9745)と Sunset(RFC 8594)のヘッダーと、rel が deprecation か sunset の Link を拾う。
-/// 告知のある取得先は、近いうちに形を変えるか応答しなくなるので、呼び出し側で利用者に知らせる
+/// 拾うもの: Deprecation(RFC 9745)と Sunset(RFC 8594)のヘッダーと rel が deprecation か sunset の Link
+/// 告知のある取得先が近いうちに形を変えるか応答しなくなるための呼び出し側での利用者への通知
 /// </remarks>
 public static class RetirementNotice
 {
     private static readonly string[] NoticeRelations = ["deprecation", "sunset"];
 
-    /// <summary>応答のヘッダーから、廃止の告知を一行にまとめる</summary>
-    /// <param name="headers">応答のヘッダー。名前は大文字小文字を区別しない</param>
-    /// <returns>告知のヘッダーを「名前: 値」で「; 」につないだ行。告知が無ければ null</returns>
+    /// <summary>応答のヘッダーからの廃止の告知の一行へのまとめ</summary>
+    /// <param name="headers">応答のヘッダー
+    /// 名前の大文字小文字を区別しない扱い</param>
+    /// <returns>告知のヘッダーを「名前: 値」で「; 」につないだ行
+    /// 告知が無いときの null</returns>
     public static string? Describe(IEnumerable<KeyValuePair<string, IEnumerable<string>>> headers)
     {
         var fields = headers
@@ -27,7 +29,8 @@ public static class RetirementNotice
         || name.Equals("Sunset", StringComparison.OrdinalIgnoreCase)
         || (name.Equals("Link", StringComparison.OrdinalIgnoreCase) && Relations(value).Any(relation => NoticeRelations.Contains(relation, StringComparer.OrdinalIgnoreCase)));
 
-    /// <summary>Link の値の rel の関係の型。rel の値は引用符を外し、空白で区切る(RFC 8288 §3.3)</summary>
+    /// <summary>Link の値の rel の関係の型
+    /// rel の値の引用符の除去と空白での区切り(RFC 8288 §3.3)</summary>
     private static IEnumerable<string> Relations(string link) =>
         link.Split(';')
             .Skip(1)

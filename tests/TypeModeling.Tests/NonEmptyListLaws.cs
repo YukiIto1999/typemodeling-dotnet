@@ -8,7 +8,7 @@ namespace TypeModeling.Tests;
 /// <summary>空でない並びの構築と値の等価の property 検証</summary>
 public sealed class NonEmptyListLaws
 {
-    /// <summary>先頭と残りからの構築と、要素の順序の保持</summary>
+    /// <summary>先頭と残りからの構築と要素の順序の保持</summary>
     [Test]
     [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.Construction))]
     public void Create_keeps_the_head_first_and_the_tail_in_order()
@@ -20,7 +20,7 @@ public sealed class NonEmptyListLaws
         });
     }
 
-    /// <summary>先頭と末尾の要素と、先頭を除く残りの要素の取得</summary>
+    /// <summary>先頭と末尾の要素と先頭を除く残りの要素の取得</summary>
     [Test]
     [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.Declaration))]
     public void Head_Last_and_Tail_return_both_ends_and_the_rest()
@@ -49,7 +49,7 @@ public sealed class NonEmptyListLaws
         });
     }
 
-    /// <summary>空の並びの拒否と、空でない並びの受理</summary>
+    /// <summary>空の並びの拒否と空でない並びの受理</summary>
     [Test]
     [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.FromSequence))]
     public void FromSequence_rejects_only_the_empty_sequence()
@@ -87,7 +87,7 @@ public sealed class NonEmptyListLaws
         });
     }
 
-    /// <summary>別の instance でも同じ要素を同じ順に持てば == が真、!= が偽になる等価演算</summary>
+    /// <summary>別の instance でも同じ要素を同じ順に持てば == が真で != が偽になる等価演算</summary>
     [Test]
     [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.Equality))]
     public void Equality_operators_compare_separate_lists_by_their_items()
@@ -100,7 +100,7 @@ public sealed class NonEmptyListLaws
         });
     }
 
-    /// <summary>要素の値、数、順のどれかが違う並びの == が偽、!= が真になる等価演算</summary>
+    /// <summary>要素の値か数か順のどれかが違う並びの == が偽で != が真になる等価演算</summary>
     [Test]
     [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.Equality))]
     public async Task Equality_operators_separate_lists_with_other_items()
@@ -115,7 +115,7 @@ public sealed class NonEmptyListLaws
         await Assert.That(Operators(NonEmptyList.Create(1, 2), NonEmptyList.Create(2, 1)) == (false, true)).IsTrue();
     }
 
-    /// <summary>片側だけが null なら非等価、両側が null なら等価になる等価演算</summary>
+    /// <summary>片側だけが null なら非等価で両側が null なら等価になる等価演算</summary>
     [Test]
     [Verifies(typeof(NonEmptyListCapabilities), nameof(NonEmptyListCapabilities.Equality))]
     public async Task Equality_operators_treat_null_as_equal_only_to_null()

@@ -13,7 +13,7 @@ internal static class ExhaustivenessAssertions
     /// <summary>analyzer か suppressor の例外を報告する診断の ID</summary>
     private const string AnalyzerExceptionId = "AD0001";
 
-    /// <summary>エラーなく compile でき、C# 15 と同じく網羅と判定され、網羅の診断が全て抑止されること</summary>
+    /// <summary>エラーの無い compile と C# 15 と同じ網羅の判定と網羅の診断の全ての抑止</summary>
     /// <param name="source">検査対象の C# source</param>
     /// <param name="references">追加で参照する assembly</param>
     /// <returns>検証の完了</returns>
@@ -28,11 +28,12 @@ internal static class ExhaustivenessAssertions
         await Assert.That(diagnostics.Where(diagnostic => diagnostic.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error)).IsEmpty();
     }
 
-    /// <summary>C# 15 でも網羅でなく、網羅していない警告が抑止されずに残ること</summary>
+    /// <summary>C# 15 でも網羅でなく網羅していない警告が抑止されずに残ること</summary>
     /// <param name="source">検査対象の C# source</param>
     /// <param name="references">追加で参照する assembly</param>
     /// <returns>検証の完了</returns>
-    /// <remarks>when だけが残りを扱う場合、C# 15 の CS8846 に対し C# 14 以前の compiler は CS8509 を出すので、ID は問わない</remarks>
+    /// <remarks>when だけが残りを扱う場合の ID の不問
+    /// 理由: C# 15 の CS8846 に対する C# 14 以前の compiler の CS8509</remarks>
     internal static async Task AssertNotExhaustive(string source, params Microsoft.CodeAnalysis.MetadataReference[] references)
     {
         var diagnostics = await Run(source, references);

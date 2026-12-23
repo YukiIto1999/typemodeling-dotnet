@@ -1,4 +1,5 @@
-// 値オブジェクトは一つの基底値を包み、Parse の検証を通った値だけが型の値になる。generator が private コンストラクタと Value を作る
+// 値オブジェクトの一つの基底値の包みと Parse の検証を通った値だけの型の値
+// generator が作る private コンストラクタと Value
 //@ prints a@example.com;empty
 //# shared
 using TypeModeling.Domain;

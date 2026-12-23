@@ -4,10 +4,10 @@ using static TypeModeling.Analyzers.Generation.PartialDeclaration;
 
 namespace TypeModeling.Analyzers.Generation.Derivation;
 
-/// <summary>record に当たる表示と、名前を挙げた property だけを変える複製</summary>
+/// <summary>record に当たる表示と名前を挙げた property だけを変える複製</summary>
 internal sealed partial class DerivationSource
 {
-    /// <summary>get だけの property を持つ class に限って複製のコンストラクタを追加する</summary>
+    /// <summary>get だけの property を持つ class に限った複製のコンストラクタの追加</summary>
     private void AppendRecordMembers(IFieldSymbol[] fields)
     {
         if (type.GetMembers("ToString").IsEmpty)
@@ -47,7 +47,7 @@ internal sealed partial class DerivationSource
         }
     }
 
-    /// <summary>record と同じく、公開の field と読み取れる公開の property だけを表示する</summary>
+    /// <summary>record と同じ公開の field と読み取れる公開の property だけの表示</summary>
     private void AppendToString()
     {
         var printable = type.GetMembers().Where(member => !member.IsStatic && member.DeclaredAccessibility == Accessibility.Public &&

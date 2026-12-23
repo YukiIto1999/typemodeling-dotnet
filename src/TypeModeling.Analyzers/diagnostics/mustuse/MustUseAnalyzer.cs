@@ -9,10 +9,12 @@ namespace TypeModeling.Analyzers.Diagnostics.MustUse;
 
 /// <summary>使わずに捨てた MustUse の値の検出</summary>
 /// <remarks>
-/// Rust の must_use と同じく、型か method に MustUse を付けた値を式文で捨てると警告し、属性の理由の文を示す。
-/// method の属性は override した基底の method と、実装した interface の method からも受け継ぐ。
-/// 失敗の型が値を持たない Result&lt;Unit, E&gt; は捨てても失敗を見落とさないので、型の属性を当てない。
-/// await した呼び出しは await の後の型で判定し、値の無い呼び出しは捨てる値が無いので報告しない。discard への代入は明示的な破棄として許す
+/// Rust の must_use と同じく型か method に MustUse を付けた値を式文で捨てるときの警告と属性の理由の文の提示
+/// override した基底の method と実装した interface の method からの method の属性の継承
+/// 型の属性を当てない型: 捨てても失敗を見落とさない失敗の型が値を持たない Result&lt;Unit, E&gt;
+/// await した呼び出しの await の後の型による判定
+/// 捨てる値が無い値の無い呼び出しの報告の省略
+/// 明示的な破棄として許す discard への代入
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class MustUseAnalyzer : DiagnosticAnalyzer
@@ -65,7 +67,8 @@ public sealed class MustUseAnalyzer : DiagnosticAnalyzer
 
     /// <summary>条件付きのアクセスが null でないときに評価する式</summary>
     /// <param name="operation">式</param>
-    /// <returns>x?.M() なら M() の呼び出し、それ以外は式そのもの</returns>
+    /// <returns>x?.M() なら M() の呼び出し
+    /// それ以外は式そのもの</returns>
     private static IOperation WhenNotNull(IOperation operation)
     {
         while (operation is IConditionalAccessOperation conditional)
@@ -74,9 +77,10 @@ public sealed class MustUseAnalyzer : DiagnosticAnalyzer
         return operation;
     }
 
-    /// <summary>method か、override した基底の method か、それらが実装した interface の method の MustUse 属性</summary>
+    /// <summary>method か override した基底の method かそれらが実装した interface の method の MustUse 属性</summary>
     /// <param name="method">呼び出した method</param>
-    /// <returns>最初に見つけた属性。無ければ null</returns>
+    /// <returns>最初に見つけた属性
+    /// 無ければ null</returns>
     private static AttributeData? MethodAttribute(IMethodSymbol method)
     {
         for (var current = method.ReducedFrom ?? method; current is not null; current = current.OverriddenMethod)
@@ -90,7 +94,8 @@ public sealed class MustUseAnalyzer : DiagnosticAnalyzer
 
     /// <summary>method が実装した interface の method の MustUse 属性</summary>
     /// <param name="method">class か struct の method</param>
-    /// <returns>実装した interface の method の属性。無ければ null</returns>
+    /// <returns>実装した interface の method の属性
+    /// 無ければ null</returns>
     private static AttributeData? ContractAttribute(IMethodSymbol method)
     {
         if (method.ContainingType is not { } type)
@@ -106,13 +111,14 @@ public sealed class MustUseAnalyzer : DiagnosticAnalyzer
 
     /// <summary>捨てた値の型の MustUse 属性</summary>
     /// <param name="type">捨てた値の型</param>
-    /// <returns>型の属性。型に無いか、失敗の型が値を持たない Result&lt;Unit, E&gt; なら null</returns>
+    /// <returns>型の属性
+    /// 型に無いか失敗の型が値を持たない Result&lt;Unit, E&gt; なら null</returns>
     private static AttributeData? TypeAttribute(ITypeSymbol type) =>
         IsInfallibleUnitResult(type) ? null : Attribute(type.OriginalDefinition);
 
     /// <summary>失敗の型が値を持たない Result&lt;Unit, E&gt; かの判定</summary>
     /// <param name="type">判定対象の型</param>
-    /// <returns>成功の型が Unit で、失敗の型が値を持たない Result なら true</returns>
+    /// <returns>成功の型が Unit で失敗の型が値を持たない Result なら true</returns>
     private static bool IsInfallibleUnitResult(ITypeSymbol type) =>
         DomainType.Is(type, "Result`2")
         && type is INamedTypeSymbol { TypeArguments: var arguments }
@@ -121,13 +127,14 @@ public sealed class MustUseAnalyzer : DiagnosticAnalyzer
 
     /// <summary>symbol に付けた MustUse 属性</summary>
     /// <param name="symbol">型か method</param>
-    /// <returns>属性。無ければ null</returns>
+    /// <returns>属性
+    /// 無ければ null</returns>
     private static AttributeData? Attribute(ISymbol symbol) =>
         symbol.GetAttributes().FirstOrDefault(attribute => DomainType.Is(attribute.AttributeClass, MustUseAttributeMetadataName));
 
     /// <summary>診断の文に含める理由の文</summary>
     /// <param name="attribute">MustUse 属性</param>
-    /// <returns>「理由: …。」か、理由が無ければ空の文字列</returns>
+    /// <returns>「理由: …」の形の文字列か理由が無ければ空の文字列</returns>
     private static string ReasonText(AttributeData attribute) =>
         attribute.ConstructorArguments is { Length: 1 } arguments
         && arguments[0].Value is string reason

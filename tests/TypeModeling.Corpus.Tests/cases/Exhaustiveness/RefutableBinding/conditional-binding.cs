@@ -1,4 +1,4 @@
-// 反駁できる pattern の変数は、合った分岐でだけ確定する
+// 反駁できる pattern の変数の合った分岐でだけの確定
 //@ prints 2,other
 //# shared
 using System;

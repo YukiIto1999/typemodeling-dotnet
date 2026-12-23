@@ -1,11 +1,13 @@
 namespace TypeModeling.Specification;
 
-/// <summary>rustdoc の型の page から、variant、固有の method、trait の実装を節として取り出す</summary>
+/// <summary>rustdoc の型の page からの variant・固有の method・trait の実装の節としての取り出し</summary>
 /// <remarks>
-/// variant は id="variants" から id="implementations" まで、固有の method は id="implementations-list" から
-/// id="trait-implementations" まで、trait の実装は id="trait-implementations-list" から
-/// id="synthetic-implementations-list" までの section を読む。auto trait と blanket の実装は型ごとの意味を持たないので読まない。
-/// anchor は section の id で、安定版の印(since)が無いものは表題に [unstable] を付ける
+/// 読む section: variant は id="variants" から id="implementations" まで・固有の method は id="implementations-list" から
+/// id="trait-implementations" まで・trait の実装は id="trait-implementations-list" から
+/// id="synthetic-implementations-list" まで
+/// auto trait と blanket の実装が型ごとの意味を持たないための読み飛ばし
+/// anchor: section の id
+/// 安定版の印(since)が無いものの表題への [unstable] の付加
 /// </remarks>
 public static class RustDocOutline
 {
@@ -14,9 +16,10 @@ public static class RustDocOutline
     private const string MethodPrefix = "method.";
     private const string VariantPrefix = "variant.";
 
-    /// <summary>page の節を取り出す</summary>
+    /// <summary>page の節の取り出し</summary>
     /// <param name="html">rustdoc の page の HTML</param>
-    /// <returns>節。variant、固有の method、trait の実装の順で、それぞれ page の中の順</returns>
+    /// <returns>節
+    /// variant・固有の method・trait の実装の順でそれぞれ page の中の順</returns>
     public static IReadOnlyList<OutlineSection> Read(string html) =>
     [
         .. Items(Region(html, "variants", "implementations"))
@@ -28,10 +31,12 @@ public static class RustDocOutline
             .Select(item => Section(item, Decode(item.Id))),
     ];
 
-    /// <summary>page を build した toolchain の channel。rustdoc-vars の meta の data-channel の値</summary>
-    /// <remarks>/stable/ の下の page が、どの安定版の page かを確かめるのに使う</remarks>
+    /// <summary>page を build した toolchain の channel
+    /// rustdoc-vars の meta の data-channel の値</summary>
+    /// <remarks>/stable/ の下の page がどの安定版の page かの確認での使用</remarks>
     /// <param name="html">rustdoc の page の HTML</param>
-    /// <returns>channel(安定版なら 1.92.0 のような版)。rustdoc-vars か data-channel が無ければ null</returns>
+    /// <returns>channel(安定版なら 1.92.0 のような版)
+    /// rustdoc-vars か data-channel が無いときの null</returns>
     public static string? Channel(string html)
     {
         var meta = html.IndexOf("<meta name=\"rustdoc-vars\"", StringComparison.Ordinal);
@@ -46,7 +51,8 @@ public static class RustDocOutline
         return value > 0 && char.IsWhiteSpace(tag[value - 1]) ? tag[(value + attribute.Length)..].Split('"')[0] : null;
     }
 
-    /// <summary>固有の method。表題は method の名前と、それを持つ impl</summary>
+    /// <summary>固有の method
+    /// 表題: method の名前とそれを持つ impl</summary>
     private static IEnumerable<OutlineSection> Methods(IEnumerable<(string Id, bool Stable)> items)
     {
         var impl = "";
@@ -67,7 +73,8 @@ public static class RustDocOutline
     private static OutlineSection Section((string Id, bool Stable) item, string title) =>
         new(item.Id, item.Stable ? title : $"{title} [unstable]");
 
-    /// <summary>impl の id を impl の宣言の形に戻す。trait と型の間の -for- は for にし、重なりを避ける末尾の -1 などは外す</summary>
+    /// <summary>impl の id の impl の宣言の形への復元
+    /// trait と型の間の -for- の for への置き換えと重なりを避ける末尾の -1 などの除去</summary>
     private static string Decode(string id)
     {
         var body = id[ImplPrefix.Length..];
@@ -76,7 +83,7 @@ public static class RustDocOutline
         return "impl " + Uri.UnescapeDataString(unique.Replace("-for-", "+for+", StringComparison.Ordinal)).Replace('+', ' ');
     }
 
-    /// <summary>区間の section の id と、見出しに安定版の印があるか</summary>
+    /// <summary>区間の section の id と見出しに安定版の印があるか</summary>
     private static IEnumerable<(string Id, bool Stable)> Items(string region) =>
         region
             .Split(SectionStart)
@@ -87,7 +94,8 @@ public static class RustDocOutline
                 return (chunk[..chunk.IndexOf('"', StringComparison.Ordinal)], header.Contains("class=\"since", StringComparison.Ordinal));
             });
 
-    /// <summary>id="start" から id="end" の前まで。start が無ければ空、end が無ければ最後まで</summary>
+    /// <summary>id="start" から id="end" の前までの範囲
+    /// start が無いときの空と end が無いときの最後まで</summary>
     private static string Region(string html, string start, string end)
     {
         var from = html.IndexOf($"id=\"{start}\"", StringComparison.Ordinal);

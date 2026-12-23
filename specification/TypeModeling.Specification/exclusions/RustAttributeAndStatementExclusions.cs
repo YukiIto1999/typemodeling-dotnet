@@ -2,7 +2,7 @@ using static TypeModeling.Specification.ExclusionKind;
 
 namespace TypeModeling.Specification;
 
-/// <summary>Rust の診断の属性と文の文書で、どの能力にも写さない節</summary>
+/// <summary>Rust の診断の属性と文の文書でどの能力にも写さない節</summary>
 public static class RustAttributeAndStatementExclusions
 {
     /// <summary>item を非推奨にする属性</summary>

@@ -8,9 +8,11 @@ internal static partial class SolutionBuildGraph
 {
     /// <summary>authored ProjectReference による静的 project 閉包</summary>
     /// <remarks>
-    /// csproj に書かれた ProjectReference だけをたどり、item の評価では props から足された参照を拾わない。
-    /// Include に書いた <c>$(Name)</c> は、その project を MSBuild が評価した property の値で置き換える。
-    /// 値が空の property と、property 関数のように置き換えられない記述は、閉包が欠けるので拒否する。
+    /// たどる対象は csproj に書かれた ProjectReference だけ
+    /// item の評価で props から足された参照は拾わない対象
+    /// Include に書いた <c>$(Name)</c> の置き換え先: その project を MSBuild が評価した property の値
+    /// 拒否の対象: 値が空の property と property 関数のように置き換えられない記述
+    /// 理由: 閉包の欠け
     /// </remarks>
     /// <param name="repoRoot">solution root の絶対パス</param>
     /// <param name="solutionFileName">solution ファイル名</param>
@@ -48,12 +50,12 @@ internal static partial class SolutionBuildGraph
         return projectPaths.Order(StringComparer.Ordinal).ToArray();
     }
 
-    /// <summary>csproj に書かれた ProjectReference の、property を解決した Include の列挙</summary>
+    /// <summary>csproj に書かれた ProjectReference の property を解決した Include の列挙</summary>
     /// <param name="repoRoot">solution root の絶対パス</param>
     /// <param name="projectPath">solution root からの project 相対パス</param>
     /// <param name="configuration">property の評価に使う build configuration</param>
     /// <param name="cancellationToken">処理中止 token</param>
-    /// <returns>参照先の、参照元 directory からの相対パスか絶対パスの非同期取得</returns>
+    /// <returns>参照先の参照元 directory からの相対パスか絶対パスの非同期取得</returns>
     private static async Task<IReadOnlyList<string>> ResolveReferencesAsync(
         string repoRoot,
         string projectPath,
@@ -157,7 +159,7 @@ internal static partial class SolutionBuildGraph
         return projectPaths;
     }
 
-    /// <summary>XML の file の、呼び出し元の thread を止めない読み込み</summary>
+    /// <summary>XML の file の呼び出し元の thread を止めない読み込み</summary>
     /// <param name="path">読む file の絶対パス</param>
     /// <param name="cancellationToken">処理中止 token</param>
     /// <returns>読んだ XML 文書の非同期取得</returns>

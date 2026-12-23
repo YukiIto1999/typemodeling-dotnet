@@ -6,10 +6,10 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Diagnostics.Migration;
 
-/// <summary>C# 15 の union の照合に書き換えられる、union の Value への照合の報告</summary>
+/// <summary>C# 15 の union の照合に書き換えられる union の Value への照合の報告</summary>
 /// <remarks>
-/// C# 15 は union の値への型を確かめる pattern を Value に当てるので、<c>pet.Value switch</c> は <c>pet switch</c> と書ける(TYPMOD302)。
-/// 外側の case を束縛して内側の Value を照合する層は、一つの入れ子の pattern に書ける(TYPMOD306)
+/// union の値への型を確かめる pattern を Value に当てる C# 15 での <c>pet.Value switch</c> の <c>pet switch</c> への書き換え(TYPMOD302)
+/// 外側の case を束縛して内側の Value を照合する層の一つの入れ子の pattern への書き換え(TYPMOD306)
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnionMatchingMigrationAnalyzer : DiagnosticAnalyzer
@@ -49,7 +49,7 @@ public sealed class UnionMatchingMigrationAnalyzer : DiagnosticAnalyzer
             SyntaxKind.IsExpression);
     }
 
-    /// <summary>C# 15 の版の、union の Value への照合と層の報告</summary>
+    /// <summary>C# 15 の版の union の Value への照合と層の報告</summary>
     /// <param name="context">構文の解析 context</param>
     private static void Analyze(SyntaxNodeAnalysisContext context)
     {

@@ -1,4 +1,4 @@
-// 外の assembly で NonExhaustive を付けた型の switch 式は残りの arm で網羅になり、残りの arm は到達できる
+// 外の assembly で NonExhaustive を付けた型の switch 式の残りの arm での網羅と到達できる残りの arm
 //@ requires CSharp8
 //@ prints started,unknown,cat
 //# shared

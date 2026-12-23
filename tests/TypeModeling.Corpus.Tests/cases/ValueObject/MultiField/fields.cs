@@ -1,4 +1,6 @@
-// 複数 field の値オブジェクトは Parse の引数を field に持ち、Parse を通った組み合わせだけが値になる。property、分解、全ての field による等価、record と同じ形の ToString を持ち、struct の default の値の field は InvalidOperationException を投げる
+// 複数 field の値オブジェクトの Parse の引数の field と Parse を通った組み合わせだけの値
+// property と分解と全ての field による等価と record と同じ形の ToString
+// struct の default の値の field の InvalidOperationException
 //@ prints inverted;1-3;1-3;True;False;Interval { Low = 1, High = 3 };InvalidOperationException;True
 //# shared
 using System;

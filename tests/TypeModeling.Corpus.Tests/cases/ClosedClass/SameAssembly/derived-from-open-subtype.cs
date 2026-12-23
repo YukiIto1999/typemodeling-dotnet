@@ -1,4 +1,4 @@
-// 閉じていない派生からの派生は、別の assembly に置いてよい
+// 閉じていない派生からの派生の別の assembly への配置の許可
 //@ prints Hexagon
 //# shared
 public sealed class Hexagon : Polygon { }

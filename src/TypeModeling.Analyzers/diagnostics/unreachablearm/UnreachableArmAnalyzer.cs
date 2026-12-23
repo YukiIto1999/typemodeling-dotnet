@@ -9,8 +9,8 @@ namespace TypeModeling.Analyzers.Diagnostics.UnreachableArm;
 
 /// <summary>閉じた型の網羅によって到達できなくなった switch 式の arm の検出</summary>
 /// <remarks>
-/// C# 15 が閉じた型の全ての派生の後の基底型の arm に出す CS8510 と同じ判定。
-/// 外の assembly で NonExhaustive を付けた型の後から足す case が当たる arm は、その型を開いた試験でも到達できない場合だけ報告する
+/// C# 15 が閉じた型の全ての派生の後の基底型の arm に出す CS8510 と同じ判定
+/// 外の assembly で NonExhaustive を付けた型の後から足す case が当たる arm の報告の条件: その型を開いた試験でも到達できない場合
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnreachableArmAnalyzer : DiagnosticAnalyzer

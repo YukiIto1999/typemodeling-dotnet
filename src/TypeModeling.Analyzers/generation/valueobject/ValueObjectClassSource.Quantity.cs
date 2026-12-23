@@ -5,10 +5,12 @@ namespace TypeModeling.Analyzers.Generation.ValueObject;
 /// <summary>Quantity の標識が付いた値オブジェクトの単位の演算の source</summary>
 internal static partial class ValueObjectClassSource
 {
-    /// <summary>同じ単位の加減、無次元の数との乗除、同じ単位どうしの商の演算子の追記</summary>
+    /// <summary>同じ単位の加減・無次元の数との乗除・同じ単位どうしの商の演算子の追記</summary>
     /// <param name="builder">source の書き込み先</param>
     /// <param name="target">数の型の基底値を持つ値オブジェクトの型</param>
-    /// <remarks>F# の単位の付いた数の演算に当たる。演算は checked で行い、桁あふれは OverflowException、結果が Parse を通らなければ ArithmeticException を投げる</remarks>
+    /// <remarks>F# の単位の付いた数の演算に当たる演算
+    /// 演算の checked での実行
+    /// 桁あふれでの OverflowException・結果が Parse を通らないときの ArithmeticException</remarks>
     private static void AppendQuantity(StringBuilder builder, ValueObjectTarget target)
     {
         var self = target.Self;

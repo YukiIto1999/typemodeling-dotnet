@@ -1,4 +1,4 @@
-// 階層に sealed でも閉じてもいない派生があれば、どの型も実装しない interface へも明示に変換できる
+// 階層に sealed でも閉じてもいない派生があるときのどの型も実装しない interface への明示の変換
 //@ prints False
 //# shared
 public interface IMeasurable { }

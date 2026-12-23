@@ -5,7 +5,7 @@ using TypeModeling.Specification;
 
 namespace TypeModeling.Analysis.Tests;
 
-/// <summary>Roslyn 4.14 より古いコンパイラでの build が TYPMOD205 で失敗し、4.14 では通ること</summary>
+/// <summary>Roslyn 4.14 より古いコンパイラでの build の TYPMOD205 の失敗と 4.14 での通過</summary>
 [NotInParallel]
 [Verifies(typeof(AnalysisIntegrityCapabilities), nameof(AnalysisIntegrityCapabilities.SupportedCompiler))]
 public sealed class SupportedCompilerTests
@@ -13,7 +13,7 @@ public sealed class SupportedCompilerTests
     /// <summary>Microsoft.Net.Compilers.Toolset の版のコンパイラで build する project の本体</summary>
     /// <param name="version">Microsoft.Net.Compilers.Toolset の版</param>
     /// <returns>WriteProject に渡す本体</returns>
-    /// <remarks>Roslyn 4.14 は C# 13 までしか知らないので、言語の版も 13 に固定する</remarks>
+    /// <remarks>Roslyn 4.14 が C# 13 までしか知らないための言語の版の 13 への固定</remarks>
     private static string ToolsetProject(string version) =>
         $"""
         <PropertyGroup>
@@ -37,7 +37,7 @@ public sealed class SupportedCompilerTests
         await Assert.That(result.Reports("TYPMOD205")).IsTrue().Because(result.Describe());
     }
 
-    /// <summary>下限のコンパイラで、規則に従う project が build できること</summary>
+    /// <summary>下限のコンパイラでの規則に従う project の build の成功</summary>
     [Test]
     public async Task The_floor_compiler_builds()
     {

@@ -10,7 +10,8 @@ namespace TypeModeling.Analyzers.Tests;
 /// <summary>値オブジェクトの検証の入口から順序の基底値を決める TYPMOD055 の検査</summary>
 public sealed class DerivationAnalyzerTests
 {
-    /// <summary>順序の無い基底値だけを指し、Parse が定まらないときは TYPMOD002 に任せる</summary>
+    /// <summary>順序の無い基底値だけの指摘
+    /// Parse が定まらないときの TYPMOD002 への委任</summary>
     [Test]
     public async Task Only_an_unordered_underlying_value_of_a_unique_Parse_is_reported()
     {

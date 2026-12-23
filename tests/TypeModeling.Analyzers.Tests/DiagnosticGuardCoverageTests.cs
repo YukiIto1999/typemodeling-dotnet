@@ -28,13 +28,15 @@ using static TypeModeling.Analyzers.Tests.DiagnosticGuardFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>診断を弱める設定の検出が、公開する診断の全てを覆うことの確認</summary>
+/// <summary>診断を弱める設定の検出による公開する診断の全ての被覆の確認</summary>
 public sealed class DiagnosticGuardCoverageTests
 {
-    /// <summary>ValueObject の生成が報告する診断。analyzer の SupportedDiagnostics には現れない</summary>
+    /// <summary>ValueObject の生成が報告する診断
+    /// analyzer の SupportedDiagnostics に現れない診断</summary>
     private static readonly string[] GeneratorDiagnosticIds = ["TYPMOD002", "TYPMOD051"];
 
-    /// <summary>既定で無効な診断。利用側が有効にした時にだけ働くので守らない</summary>
+    /// <summary>既定で無効な診断
+    /// 利用側が有効にした時にだけ働くための守りの対象外</summary>
     private const string OptInDiagnosticId = "TYPMOD021";
 
     /// <summary>公開する診断を持つ全ての analyzer</summary>
@@ -86,7 +88,7 @@ public sealed class DiagnosticGuardCoverageTests
             .IsEqualTo("TYPMOD022 | Error | TypeModeling の診断を弱める設定 | {0} | TypeModeling");
     }
 
-    /// <summary>公開する診断と抑止の全てを、設定で none にすると検出する</summary>
+    /// <summary>設定で none にした公開する診断と抑止の全ての検出</summary>
     [Test]
     public async Task Every_published_diagnostic_is_guarded_except_the_opt_in_one()
     {

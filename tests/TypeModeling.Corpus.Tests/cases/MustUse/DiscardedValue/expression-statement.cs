@@ -1,4 +1,6 @@
-// 式文で捨てた MustUse の型の値と MustUse の method の値を報告する。new、?. の先の呼び出し、await の後の型、MustUse の interface の型の値も報告し、変数に受けた値は報告しない
+// 式文で捨てた MustUse の型の値と MustUse の method の値の報告
+// new と ?. の先の呼び出しと await の後の型と MustUse の interface の型の値の報告
+// 変数に受けた値の報告の無さ
 //@ expect TYPMOD017 #method
 //@ expect TYPMOD017 #type
 //@ expect TYPMOD017 #creation

@@ -147,9 +147,9 @@ README は英語版を正本とし、日本語版を同じ変更で正本に合�
    `devenv shell -- check-contract-changes X.Y.Z` で、前回のリリースタグとの公開の契約と版の上げ方を照合する。
 2. 未出荷の記録を該当バージョンの出荷へ移す。
    `CHANGELOG.md` の Unreleased の内容を、セマンティックバージョニングに従う該当バージョンの節へ移し、空の Unreleased の節を残す。
-   `src/<project>/PublicAPI.Unshipped.txt` の行を `PublicAPI.Shipped.txt` へ移し(`*REMOVED*` の行は Shipped から対応する行を消す)、
-   `AnalyzerReleases.Unshipped.md` の表を `AnalyzerReleases.Shipped.md` の `## Release X.Y.Z` の節へ移し、
-   仕様の catalog の `Lifecycle.Unshipped` を `Lifecycle.Shipped("X.Y.Z")` にする。
+   `src/<project>/PublicAPI.Unshipped.txt` の行は `PublicAPI.Shipped.txt` へ移し、`*REMOVED*` の行は Shipped から対応する行を消す。
+   `AnalyzerReleases.Unshipped.md` の表は `AnalyzerReleases.Shipped.md` の `## Release X.Y.Z` の節へ移す。
+   仕様の catalog の `Lifecycle.Unshipped` は `Lifecycle.Shipped("X.Y.Z")` にする。
 3. `chore/vX.Y.Z` の枝で `chore: X.Y.Z のリリース準備` をコミットし、`develop` へ `--no-ff` でマージする。
 4. `main` で `git merge --no-ff develop` を実行し、マージコミットを `chore: X.Y.Z のリリースを準備する枝の統合` と書く。
    `main` の first parent をたどると、リリースのマージコミットだけが並ぶ。

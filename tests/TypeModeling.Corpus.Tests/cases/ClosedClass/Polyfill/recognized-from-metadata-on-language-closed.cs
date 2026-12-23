@@ -1,5 +1,5 @@
-// 閉じた class は metadata に IsClosedTypeAttribute を持ち、参照する assembly はその派生の集合で網羅する
-// BCL に属性の無い実行時では generator が internal の IsClosedTypeAttribute(netstandard2.0 では CompilerFeatureRequiredAttribute も)を出す
+// 閉じた class の metadata の IsClosedTypeAttribute と参照する assembly でのその派生の集合での網羅
+// BCL に属性の無い実行時では generator による internal の IsClosedTypeAttribute(netstandard2.0 では CompilerFeatureRequiredAttribute も)の出力
 //@ requires CSharp15
 //@ prints circle,square,True
 //# shared

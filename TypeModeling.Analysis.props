@@ -45,7 +45,7 @@
     呼び出し元は TypeModeling.Solution.targets
     返す値はこの project の Reached=true と ProjectReference の先で取り込みが届いた project の（たどった先までの）Reached=true
     取り込みが届いていない参照先はこの target を持たず返す値は無し
-    その project の返し方は Reached=false と ReferencedBy（その先はたどらない）
+    その project の返し方: Reached=false と ReferencedBy（その先の追跡は無し）
     複数の framework を build する project では framework ごとの評価でだけ現れる参照も framework ごとにたどる対象
     analyzer だけを届ける参照(OutputItemType が Analyzer)は閉包の外でたどらない対象
   -->

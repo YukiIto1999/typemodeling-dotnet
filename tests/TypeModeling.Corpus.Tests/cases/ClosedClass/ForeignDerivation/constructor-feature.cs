@@ -1,4 +1,5 @@
-// 閉じた class の全てのコンストラクタは CompilerFeatureRequired("ClosedClasses") を持ち、閉じた class を知らない compiler は派生できない
+// 閉じた class の全てのコンストラクタの CompilerFeatureRequired("ClosedClasses")
+// 閉じた class を知らない compiler からの派生の不可
 //@ prints ClosedClasses,ClosedClasses
 //# shared
 using System.Linq;

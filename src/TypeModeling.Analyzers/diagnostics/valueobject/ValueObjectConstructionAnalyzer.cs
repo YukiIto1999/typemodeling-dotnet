@@ -7,7 +7,12 @@ using TypeModeling.Analyzers.Facts;
 namespace TypeModeling.Analyzers.Diagnostics.ValueObject;
 
 /// <summary>ValueObject の型を自身の宣言の外で new で構築する式の検出</summary>
-/// <remarks>別の generator の出力と生成 code の印を付けた手書きの code を含めて解析し、値オブジェクト自身の member（Parse、旧形の生成する Create、手書きと別の generator が足した partial の member、その中の lambda と初期化子）の中の構築だけを許す検査範囲。最終の compilation では宣言の出どころを区別できないので、partial の全ての宣言を値オブジェクト自身として扱う。入れ子の型は自身の member に含めない。new を使わない構築の経路はコンストラクタの宣言の禁止が塞ぎ、struct の引数なしの new は TYPMOD032 が扱う</remarks>
+/// <remarks>別の generator の出力と生成 code の印を付けた手書きの code を含めた解析
+/// 許す構築の検査範囲: 値オブジェクト自身の member（Parse・旧形の生成する Create・手書きと別の generator が足した partial の member・その中の lambda と初期化子）の中の構築だけ
+/// 最終の compilation で宣言の出どころを区別できないことによる partial の全ての宣言の値オブジェクト自身としての扱い
+/// 自身の member に含めない入れ子の型
+/// new を使わない構築の経路を塞ぐコンストラクタの宣言の禁止
+/// struct の引数なしの new の TYPMOD032 による扱い</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ValueObjectConstructionAnalyzer : DiagnosticAnalyzer
 {

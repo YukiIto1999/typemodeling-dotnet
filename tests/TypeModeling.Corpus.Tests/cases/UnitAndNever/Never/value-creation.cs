@@ -1,4 +1,4 @@
-// Never と値を持たない struct の値は、null、default、cast、as、引数なしの構築で作れない
+// Never と値を持たない struct の値の null・default・cast・as・引数なしの構築で作れない形
 //@ expect TYPMOD029 #null
 //@ expect CS8603 #null nullable
 //@ expect TYPMOD029 #default-literal

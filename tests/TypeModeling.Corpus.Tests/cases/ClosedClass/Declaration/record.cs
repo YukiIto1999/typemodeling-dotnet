@@ -1,4 +1,4 @@
-// 閉じた record も閉じた class と同じく、派生の集合で網羅する
+// 閉じた record も閉じた class と同じく派生の集合での網羅
 //@ requires CSharp9
 //@ prints circle,square
 //# shared

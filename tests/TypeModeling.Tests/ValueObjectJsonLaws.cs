@@ -8,13 +8,14 @@ using TUnit.Core;
 
 namespace TypeModeling.Tests;
 
-/// <summary>値オブジェクトが基底値の JSON で往復し、読むときに Parse を通り、重複した項目名を拒むことの検証</summary>
+/// <summary>値オブジェクトの基底値の JSON での往復と読むときの Parse の通過と重複した項目名の拒否の検証</summary>
 [Verifies(typeof(SerializationCapabilities), nameof(SerializationCapabilities.ValueObjectJson))]
 public sealed class ValueObjectJsonLaws
 {
     private static readonly JsonSerializerOptions Options = FrozenJsonOptions.Frozen(new JsonSerializerOptions());
 
-    /// <summary>値は基底値と同じ JSON で書かれ、読み戻すと等しい値になる。値を持つ object の property も同じ</summary>
+    /// <summary>基底値と同じ JSON での値の書き込みと読み戻した等しい値
+    /// 値を持つ object の property も同じ扱い</summary>
     [Test]
     public void A_value_round_trips_through_the_JSON_of_its_underlying_value()
     {
@@ -28,7 +29,8 @@ public sealed class ValueObjectJsonLaws
         });
     }
 
-    /// <summary>Parse が拒む JSON と struct への null は JsonException になり、class への null は null になる</summary>
+    /// <summary>Parse が拒む JSON と struct への null の JsonException
+    /// class への null の null</summary>
     [Test]
     public void Rejected_values_and_null_structs_throw_JsonException()
     {
@@ -41,7 +43,9 @@ public sealed class ValueObjectJsonLaws
         });
     }
 
-    /// <summary>複数 field の値は field を property に持つ object で書かれ、命名の方針に従い、読み戻すと等しい値になる</summary>
+    /// <summary>複数 field の値の field を property に持つ object での書き込み
+    /// 命名の方針への従い
+    /// 読み戻した等しい値</summary>
     [Test]
     public void A_multi_field_value_round_trips_through_an_object_of_its_fields()
     {
@@ -59,7 +63,7 @@ public sealed class ValueObjectJsonLaws
         });
     }
 
-    /// <summary>property の名前は PropertyNameCaseInsensitive のときだけ大文字と小文字を区別せずに照合する</summary>
+    /// <summary>PropertyNameCaseInsensitive のときだけの大文字と小文字を区別しない property の名前の照合</summary>
     [Test]
     public void Multi_field_property_names_match_case_insensitively_only_when_asked()
     {
@@ -69,7 +73,7 @@ public sealed class ValueObjectJsonLaws
             throw new InvalidOperationException("大文字と小文字を区別しない照合で読めなかった");
     }
 
-    /// <summary>object でない JSON、欠けた、重複した、未知の property、受け取れない null、Parse が拒む組み合わせは JsonException になる</summary>
+    /// <summary>object でない JSON・欠けた property・重複した property・未知の property・受け取れない null・Parse が拒む組み合わせの JsonException</summary>
     [Test]
     [Arguments("[1, 2]")]
     [Arguments("""{"Low":1}""")]
@@ -80,8 +84,8 @@ public sealed class ValueObjectJsonLaws
     public void Malformed_multi_field_JSON_throws_JsonException(string json) =>
         _ = Expect.Throws<JsonException>(() => JsonSerializer.Deserialize<SampleRange>(json, Options)!);
 
-    /// <summary>既定の設定でも、基底値と field の中の入れ子の object の重複した項目名は JsonException になる</summary>
-    /// <remarks>エスケープを戻すと同じになる名前も重複とする</remarks>
+    /// <summary>既定の設定での基底値と field の中の入れ子の object の重複した項目名の JsonException</summary>
+    /// <remarks>エスケープを戻すと同じになる名前も重複</remarks>
     [Test]
     public void Duplicate_property_names_inside_the_value_throw_JsonException()
     {
@@ -90,7 +94,7 @@ public sealed class ValueObjectJsonLaws
         _ = Expect.Throws<JsonException>(() => JsonSerializer.Deserialize<SamplePin>("""{"Name":"a","At":{"X":1,"Y":2,"Y":3}}""", Options)!);
     }
 
-    /// <summary>重複の無い入れ子の object を持つ値は往復する</summary>
+    /// <summary>重複の無い入れ子の object を持つ値の往復</summary>
     [Test]
     public void Values_with_nested_objects_round_trip()
     {
@@ -105,7 +109,8 @@ public sealed class ValueObjectJsonLaws
             throw new InvalidOperationException("field の object が往復しなかった: " + pinJson);
     }
 
-    /// <summary>null を受け取らない参照の field の null は JsonException になり、Nullable の field の null は値になる</summary>
+    /// <summary>null を受け取らない参照の field の null の JsonException
+    /// Nullable の field の null の値としての読み取り</summary>
     [Test]
     public void A_null_is_read_only_into_a_field_that_accepts_it()
     {

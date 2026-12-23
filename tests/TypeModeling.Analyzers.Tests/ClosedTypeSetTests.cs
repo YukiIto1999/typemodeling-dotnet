@@ -34,7 +34,7 @@ public sealed class ClosedTypeSetTests
         }
         """;
 
-    /// <summary>Closed 属性のない型の、派生や member を尽くしても網羅にならないこと</summary>
+    /// <summary>派生や member を尽くしても網羅にならない Closed 属性のない型</summary>
     /// <param name="input">switch 式の入力の型と名前</param>
     /// <param name="arms">switch 式の arm</param>
     [Test]
@@ -53,7 +53,7 @@ public sealed class ClosedTypeSetTests
                 """
         );
 
-    /// <summary>制約の並びを問わず、最も派生した閉じた class に制約された型引数の網羅</summary>
+    /// <summary>制約の並びを問わない最も派生した閉じた class に制約された型引数の網羅</summary>
     /// <param name="constraints">型引数の制約の並び</param>
     [Test]
     [Arguments("U, V")]
@@ -76,8 +76,9 @@ public sealed class ClosedTypeSetTests
                 """
         );
 
-    /// <summary>assembly の中から名前で書ける閉じた class ごとの、直接の派生の数を残す assembly 属性</summary>
-    /// <remarks>internal な閉じた class は InternalsVisibleTo の friend から見えるので記録する</remarks>
+    /// <summary>assembly の中から名前で書ける閉じた class ごとの直接の派生の数を残す assembly 属性</summary>
+    /// <remarks>internal な閉じた class の記録
+    /// 理由: InternalsVisibleTo の friend からの可視</remarks>
     [Test]
     public async Task Closed_classes_named_from_the_assembly_record_their_direct_subtype_counts()
     {
@@ -139,8 +140,9 @@ public sealed class ClosedTypeSetTests
             );
     }
 
-    /// <summary>assembly 属性の typeof に書けない閉じた class の、派生の数の記録の省略</summary>
-    /// <remarks>private と protected の入れ子と file に閉じた型は記録せず、protected internal の入れ子は記録する</remarks>
+    /// <summary>assembly 属性の typeof に書けない閉じた class の派生の数の記録の省略</summary>
+    /// <remarks>記録しない型: private と protected の入れ子と file に閉じた型
+    /// 記録する型: protected internal の入れ子</remarks>
     [Test]
     public async Task Closed_classes_the_assembly_cannot_name_record_no_subtype_counts()
     {

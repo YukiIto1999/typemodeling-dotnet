@@ -1,6 +1,7 @@
-// get だけの property を連ねて更新しても、元の値と private の field は変えない。手書きの With は使い続ける
+// get だけの property を連ねた更新での元の値と private の field の不変
+// 手書きの With の使い続け
 //@ prints 1,a,9;2,b,9;manual
-//@ no-migration ChangesMeaning private の field と初期化子を持つ property は位置引数にならない
+//@ no-migration ChangesMeaning 位置引数にならない private の field と初期化子を持つ property
 //# shared
 public static class Probe
 {

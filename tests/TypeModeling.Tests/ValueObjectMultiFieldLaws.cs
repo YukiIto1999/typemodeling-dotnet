@@ -6,11 +6,14 @@ using TUnit.Core;
 
 namespace TypeModeling.Tests;
 
-/// <summary>複数 field の値オブジェクトが Parse を経た組み合わせだけを値にし、field を読み、分解し、構造で比べることの検証</summary>
+/// <summary>複数 field の値オブジェクトの検証
+/// 値になる Parse を経た組み合わせだけ
+/// field の読み取りと分解と構造の比較</summary>
 [Verifies(typeof(ValueObjectCapabilities), nameof(ValueObjectCapabilities.MultiField))]
 public sealed class ValueObjectMultiFieldLaws
 {
-    /// <summary>Parse が受け入れた組み合わせだけが値になり、property と Deconstruct は Parse の引数を返す</summary>
+    /// <summary>Parse が受け入れた組み合わせだけの値
+    /// property と Deconstruct による Parse の引数の返却</summary>
     [Test]
     public void Parse_makes_a_value_only_from_an_accepted_combination_and_exposes_its_fields()
     {
@@ -29,7 +32,7 @@ public sealed class ValueObjectMultiFieldLaws
         });
     }
 
-    /// <summary>class の値は全ての field が等しいときに等しく、hash と == と != は Equals と一致する</summary>
+    /// <summary>class の値の全ての field が等しいときの等価と hash と == と != の Equals との一致</summary>
     [Test]
     public void Class_values_are_equal_exactly_when_all_fields_are_equal()
     {
@@ -47,7 +50,7 @@ public sealed class ValueObjectMultiFieldLaws
         });
     }
 
-    /// <summary>struct の値は全ての field が等しいときに等しく、null を受け取る field の null も比べる</summary>
+    /// <summary>struct の値の全ての field が等しいときの等価と null を受け取る field の null の比較</summary>
     [Test]
     public void Struct_values_are_equal_exactly_when_all_fields_are_equal()
     {
@@ -64,7 +67,8 @@ public sealed class ValueObjectMultiFieldLaws
         });
     }
 
-    /// <summary>struct の default の値は property と Deconstruct で InvalidOperationException を投げ、Parse を経たどの値とも等しくない</summary>
+    /// <summary>struct の default の値の property と Deconstruct での InvalidOperationException
+    /// Parse を経たどの値とも等しくないこと</summary>
     [Test]
     public void A_default_struct_has_no_fields_and_equals_no_parsed_value()
     {

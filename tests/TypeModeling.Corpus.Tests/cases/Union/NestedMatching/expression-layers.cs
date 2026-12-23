@@ -1,4 +1,5 @@
-// 層の arm は内側の arm ごとの一つの入れ子の pattern の arm になり、内側の when はそのまま、外側の変数を使う arm だけが変数を束縛する
+// 層の arm の内側の arm ごとの一つの入れ子の pattern の arm への書き換え
+// 内側の when のそのままと外側の変数を使う arm だけの変数の束縛
 //@ requires CSharp8
 //@ prints cat Tama by Bob,dog of Ann,other of Bob,fostered cat,fostered,error
 //# shared

@@ -1,4 +1,6 @@
-// 比較できない型引数の Result を比べると実行時に例外になるので、順序を比べる式は build の時に止まり、比べ方を渡す式と比較できる型引数の式は通る
+// 比較できない型引数の Result の順序を比べる式の build の時の停止
+// 理由: 実行時の例外
+// 比べ方を渡す式と比較できる型引数の式の通過
 //@ expect TYPMOD050 #operator
 //@ expect TYPMOD050 #compare-to
 //@ expect TYPMOD050 #order-by

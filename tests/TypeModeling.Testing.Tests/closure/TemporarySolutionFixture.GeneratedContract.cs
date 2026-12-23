@@ -3,11 +3,13 @@ namespace TypeModeling.Testing.Tests.Closure;
 /// <summary>contract-generator が出す C# project の形の fixture</summary>
 internal sealed partial class TemporarySolutionFixture
 {
-    /// <summary>contract-generator が出す C# project の形への変更。App が Provider を参照し、Provider が Types を参照する</summary>
+    /// <summary>contract-generator が出す C# project の形への変更
+    /// App の Provider への参照と Provider の Types への参照</summary>
     /// <remarks>
-    /// Types は実行時のライブラリを `$(TypeModelingProjectPath)` で参照し、Provider は Types を相対 path で参照する。
-    /// ライブラリの path は、利用側の repository の Directory.Build.props が property として 1 度だけ書く。
-    /// ここでは External が実行時のライブラリに当たる
+    /// Types の実行時のライブラリへの `$(TypeModelingProjectPath)` による参照
+    /// Provider の Types への相対 path による参照
+    /// 利用側の repository の Directory.Build.props が property として 1 度だけ書くライブラリの path
+    /// ここでの実行時のライブラリに当たる External
     /// </remarks>
     internal void UseGeneratedContractShape()
     {
@@ -55,8 +57,8 @@ internal sealed partial class TemporarySolutionFixture
         );
     }
 
-    /// <summary>contract-generator の形で、property で参照する Types が評価できない import を持つ変更</summary>
-    /// <remarks>閉包の走査で最初に MSBuild を呼ぶのは、property を解く Types の評価になる</remarks>
+    /// <summary>contract-generator の形で property で参照する Types が評価できない import を持つ変更</summary>
+    /// <remarks>閉包の走査で最初の MSBuild の呼び出しとなる property を解く Types の評価</remarks>
     internal void UseGeneratedContractShapeWithUnevaluableTypes()
     {
         UseGeneratedContractShape();

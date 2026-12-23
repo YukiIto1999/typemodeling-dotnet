@@ -3,7 +3,8 @@ namespace TypeModeling.Testing.Tests.Closure;
 /// <summary>Library が複数の target framework を持つ形の fixture</summary>
 internal sealed partial class TemporarySolutionFixture
 {
-    /// <summary>Library が複数の target framework を持つ変更。SDK 11 以降では test host の net10.0 より新しい net11.0 も持つ</summary>
+    /// <summary>Library が複数の target framework を持つ変更
+    /// SDK 11 以降では test host の net10.0 より新しい net11.0 も持つ形</summary>
     internal void UseMultiTargetedLibrary() =>
         File.WriteAllText(
             Path.Combine(RepoRoot, "Library", "Library.csproj"),
@@ -21,7 +22,8 @@ internal sealed partial class TemporarySolutionFixture
             """
         );
 
-    /// <summary>Library が .NET Standard の 2 つの版だけを持つ変更。netstandard から net10.0 の External は参照できないので、参照を外す</summary>
+    /// <summary>Library が .NET Standard の 2 つの版だけを持つ変更
+    /// netstandard から net10.0 の External を参照できないための参照の除外</summary>
     internal void UseNetStandardLibrary()
     {
         File.WriteAllText(

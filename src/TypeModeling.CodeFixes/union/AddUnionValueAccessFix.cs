@@ -6,8 +6,9 @@ using Microsoft.CodeAnalysis.CodeFixes;
 
 namespace TypeModeling.CodeFixes.Union;
 
-/// <summary>union の値への型の pattern を、Value への型の pattern に書き換える</summary>
-/// <remarks>C# 15 より前の版で union の値そのものを調べる型の pattern を、C# 15 と同じく case の値に当てる。規則は <see cref="UnionValueAccess"/></remarks>
+/// <summary>union の値への型の pattern の Value への型の pattern への書き換え</summary>
+/// <remarks>C# 15 より前の版で union の値そのものを調べる型の pattern の C# 15 と同じ case の値への当て
+/// 規則は <see cref="UnionValueAccess"/></remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(AddUnionValueAccessFix)), Shared]
 public sealed class AddUnionValueAccessFix : CodeFixProvider
 {
@@ -20,7 +21,7 @@ public sealed class AddUnionValueAccessFix : CodeFixProvider
     /// <summary>直す診断</summary>
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["TYPMOD026"];
 
-    /// <summary>文書と solution の全ての診断を一度に直す</summary>
+    /// <summary>文書と solution の全ての診断の一度での修正</summary>
     /// <returns>診断ごとの書き換えをまとめる既定の FixAll</returns>
     public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
 

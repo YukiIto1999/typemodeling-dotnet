@@ -10,7 +10,7 @@ using SpecifiedFixes = TypeModeling.Specification.CodeFixes;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>TYPMOD025 の code fix が、扱わない case の節を throw の default 節の前に足すこと</summary>
+/// <summary>TYPMOD025 の code fix による throw の default 節の前への扱わない case の節の追加</summary>
 public sealed class AddMissingCasesFixTests
 {
     internal static readonly FixEnvironment Probe = new(
@@ -22,7 +22,8 @@ public sealed class AddMissingCasesFixTests
         [new AddMissingCasesFix()]
     );
 
-    /// <summary>閉じた class の階層の宣言。switch 文の前に置く</summary>
+    /// <summary>閉じた class の階層の宣言
+    /// switch 文の前の位置</summary>
     internal const string Shapes = """
         using System;
         using TypeModeling.Domain;
@@ -44,7 +45,8 @@ public sealed class AddMissingCasesFixTests
 
         """;
 
-    /// <summary>when の節を持つラベルは型を扱いきらないので型の節を足し、既に扱う型の節は足さない</summary>
+    /// <summary>型を扱いきらない when の節を持つラベルのときの型の節の追加
+    /// 既に扱う型の節の不追加</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Adds_a_section_for_each_unhandled_subtype_including_one_guarded_by_when()
@@ -94,7 +96,7 @@ public sealed class AddMissingCasesFixTests
         await Assert.That(migrated!.Source).IsEqualTo(expected);
     }
 
-    /// <summary>閉じた enum は扱わない名前付きの member の定数のラベルを足す</summary>
+    /// <summary>閉じた enum での扱わない名前付きの member の定数のラベルの追加</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Adds_a_constant_section_for_each_unhandled_enum_member()
@@ -158,7 +160,8 @@ public sealed class AddMissingCasesFixTests
         await Assert.That(migrated!.Source).IsEqualTo(expected);
     }
 
-    /// <summary>扱わない値が入れ子の位置にだけ残るなら、入力の位置に足す節が無いので書き換えを提示しない</summary>
+    /// <summary>扱わない値が入れ子の位置にだけ残るときの書き換えの不提示
+    /// 理由: 入力の位置に足す節の不在</summary>
     /// <returns>照合の完了</returns>
     [Test]
     public async Task Offers_no_fix_when_only_nested_values_are_unhandled()

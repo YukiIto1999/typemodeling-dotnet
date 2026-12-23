@@ -6,13 +6,13 @@ using TUnit.Core;
 
 namespace TypeModeling.Tests;
 
-/// <summary>Result の列への変換、平坦化、起きえない case を持つ Result からの取り出し、文字列表現の property 検証</summary>
+/// <summary>Result の列への変換・平坦化・起きえない case を持つ Result からの取り出し・文字列表現の property 検証</summary>
 public sealed class ResultConversionLaws
 {
     private static Result<int, string> Continue(int value) =>
         value % 2 == 0 ? Result.Succeeded(value / 2) : Result.Failed("odd");
 
-    /// <summary>ToEnumerable は成功なら成功の値だけを、失敗なら何も含まない列を返す</summary>
+    /// <summary>ToEnumerable の成功のときの成功の値だけの列と失敗のときの空の列</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.ToEnumerable))]
     public void ToEnumerable_yields_only_the_success_value()
@@ -26,7 +26,9 @@ public sealed class ResultConversionLaws
         });
     }
 
-    /// <summary>Flatten は成功の値の Result を返し、外側の失敗はそのまま返し、Map の後の Flatten は Bind と一致する</summary>
+    /// <summary>Flatten の成功の値の Result の返却
+    /// 外側の失敗のそのままの返却
+    /// Map の後の Flatten と Bind の一致</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Flatten))]
     public void Flatten_returns_the_inner_result_or_the_outer_failure()
@@ -40,7 +42,8 @@ public sealed class ResultConversionLaws
         });
     }
 
-    /// <summary>IntoValue は失敗の型が Never の Result の成功の値を、IntoFailure は成功の型が Never の Result の失敗の値を返す</summary>
+    /// <summary>IntoValue による失敗の型が Never の Result の成功の値の返却
+    /// IntoFailure による成功の型が Never の Result の失敗の値の返却</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Infallible))]
     public void IntoValue_and_IntoFailure_return_the_only_possible_case()
@@ -55,7 +58,7 @@ public sealed class ResultConversionLaws
         _ = Expect.Throws<InvalidOperationException>(() => new Result<Never, int>[1].Single().IntoFailure());
     }
 
-    /// <summary>文字列表現は持つ case の名前と値を示す</summary>
+    /// <summary>持つ case の名前と値を示す文字列表現</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Formatting))]
     public void ToString_names_the_case_and_its_value()

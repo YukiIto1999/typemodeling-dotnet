@@ -19,7 +19,8 @@ internal sealed record SectionLayout(
     /// <summary>default 節と同じ字下げと改行の位置の trivia</summary>
     /// <param name="statement">節を足す switch 文</param>
     /// <param name="fallback">default 節</param>
-    /// <returns>default 節がラベルの次の行に文を置くなら同じく次の行に、同じ行に置くなら同じ行に文を置く trivia。comment は写さない</returns>
+    /// <returns>default 節がラベルの次の行に文を置くときは次の行に・同じ行に置くときは同じ行に文を置く trivia
+    /// comment の写しの省略</returns>
     internal static SectionLayout Of(SwitchStatementSyntax statement, SwitchSectionSyntax fallback)
     {
         var space = SyntaxFactory.TriviaList(SyntaxFactory.Space);

@@ -13,29 +13,47 @@ namespace TypeModeling.Corpus.Tests;
 
 /// <summary>compile で観測した一つの診断</summary>
 /// <param name="Id">診断の ID</param>
-/// <param name="Label">開始行の label。label の無い行は「L{行}: {行の本文}」、生成の source は「generated:{file}」</param>
+/// <param name="Label">
+/// 開始行の label
+/// label の無い行の「L{行}: {行の本文}」と生成の source の「generated:{file}」
+/// </param>
 /// <param name="IsError">error か</param>
 /// <param name="Message">診断の本文</param>
 internal sealed record Observed(string Id, string Label, bool IsError, string Message)
 {
-    /// <summary>期待と比べる表記。TYPMOD は言語に対応の診断があればその ID に写す</summary>
+    /// <summary>
+    /// 期待と比べる表記
+    /// 言語に対応の診断がある TYPMOD のその ID への写し
+    /// </summary>
     public string Display => $"{CorpusHost.Counterparts.GetValueOrDefault(Id, Id)} #{Label}";
 }
 
 /// <summary>セルの compile に TypeModeling を加えるか</summary>
 internal enum Tooling
 {
-    /// <summary>実行時の TypeModeling の build を参照し、TypeModeling の generator、analyzer、suppressor を通す。利用者の build と同じ</summary>
+    /// <summary>
+    /// 実行時の TypeModeling の build の参照と TypeModeling の generator・analyzer・suppressor の通過
+    /// 利用者の build と同じ構成
+    /// </summary>
     Library,
 
-    /// <summary>実行時の framework の参照だけで compile し、TypeModeling の build も generator も analyzer も通さない。言語だけの意味(差分の oracle)</summary>
+    /// <summary>
+    /// 実行時の framework の参照だけの compile と TypeModeling の build も generator も analyzer も通さない構成
+    /// 言語だけの意味(差分の oracle)
+    /// </summary>
     Language,
 }
 
 /// <summary>compile の結果</summary>
 /// <param name="Compilation">generator の出力を含む compilation</param>
-/// <param name="Diagnostics">抑止されなかった info、warning、error。参照する assembly の分を含む</param>
-/// <param name="LibraryImage">参照する assembly「Library」の image。参照しなければ null</param>
+/// <param name="Diagnostics">
+/// 抑止されなかった info・warning・error
+/// 参照する assembly の分を含む集合
+/// </param>
+/// <param name="LibraryImage">
+/// 参照する assembly「Library」の image
+/// 参照しないときの null
+/// </param>
 internal sealed record Compiled(Compilation Compilation, IReadOnlyList<Observed> Diagnostics, byte[]? LibraryImage);
 
 /// <summary>セルの source の compile と Probe.Run の実行</summary>
@@ -47,7 +65,7 @@ internal static partial class CellCompilation
 
     private const string LibraryName = "Library";
 
-    /// <summary>TypeModeling.Analysis.props が利用者の build で error に上げる、値を取りこぼす switch 式への compiler の診断</summary>
+    /// <summary>TypeModeling.Analysis.props が利用者の build で error に上げる値を取りこぼす switch 式への compiler の診断</summary>
     private static readonly KeyValuePair<string, ReportDiagnostic>[] RaisedByAnalysisProps =
     [
         KeyValuePair.Create("CS8509", ReportDiagnostic.Error),
@@ -55,15 +73,21 @@ internal static partial class CellCompilation
         KeyValuePair.Create("CS8846", ReportDiagnostic.Error),
     ];
 
-    /// <summary>source を言語の版と実行時で compile する</summary>
+    /// <summary>source の言語の版と実行時での compile</summary>
     /// <param name="source">source</param>
-    /// <param name="library">source が参照する assembly「Library」の source。null なら参照しない</param>
+    /// <param name="library">
+    /// source が参照する assembly「Library」の source
+    /// 参照しないときの null
+    /// </param>
     /// <param name="version">言語の版</param>
     /// <param name="runtime">実行時</param>
     /// <param name="enabled">既定で無効のうち有効にする診断の ID</param>
     /// <param name="tooling">TypeModeling を加えるか</param>
     /// <param name="nullable">nullable の文脈を有効にするか</param>
-    /// <returns>結果か、compile できない理由。Library を emit できなければ Library の compile の結果</returns>
+    /// <returns>
+    /// 結果か compile できない理由
+    /// Library を emit できないときの Library の compile の結果
+    /// </returns>
     public static async Task<(Compiled? Result, string? Missing)> Compile(
         string source,
         string? library,
@@ -108,7 +132,10 @@ internal static partial class CellCompilation
     /// <param name="runtime">実行時</param>
     /// <param name="enabled">既定で無効のうち有効にする診断の ID</param>
     /// <param name="nullable">nullable の文脈を有効にするか</param>
-    /// <param name="tooling">TypeModeling を加えるか。加えるなら props が上げる compiler の診断も error にする</param>
+    /// <param name="tooling">
+    /// TypeModeling を加えるか
+    /// 加えるときの props が上げる compiler の診断の error への引き上げ
+    /// </param>
     /// <returns>parse の設定と compile の設定</returns>
     public static (CSharpParseOptions Parse, CSharpCompilationOptions Compilation) Options(
         LanguageVersion version,
@@ -128,12 +155,15 @@ internal static partial class CellCompilation
             )
         );
 
-    /// <summary>emit に渡す compilation。props が上げた診断を compiler の既定の重大度に戻す</summary>
+    /// <summary>
+    /// emit に渡す compilation
+    /// props が上げた診断の compiler の既定の重大度への戻し
+    /// </summary>
     /// <param name="compilation">compile の設定を持つ compilation</param>
     /// <returns>props が上げた診断の設定を除いた compilation</returns>
     /// <remarks>
-    /// emit は suppressor を通さないので、上げたままでは suppressor が抑える網羅の switch 式でも失敗する。
-    /// 抑止されない分は、emit の前の analyzer と suppressor を通した観測が error として拾う
+    /// suppressor を通さない emit で上げたままの suppressor が抑える網羅の switch 式の失敗
+    /// 抑止されない分は emit の前の analyzer と suppressor を通した観測が error として拾う箇所
     /// </remarks>
     private static Compilation ForEmit(Compilation compilation) =>
         compilation.WithOptions(
@@ -170,14 +200,15 @@ internal static partial class CellCompilation
         return (compilation, observed);
     }
 
-    /// <summary>compile した assembly の Probe.Run() を、使い捨ての load context で実行する</summary>
+    /// <summary>compile した assembly の Probe.Run() の使い捨ての load context での実行</summary>
     /// <param name="compiled">error の無い compile の結果</param>
     /// <param name="runtime">
-    /// compile した実行時。netstandard2.0 なら TypeModeling の netstandard2.0 の build を読み込み、
-    /// net11.0 なら net11.0 の実行時の子 process で TypeModeling の net11.0 の build を読み込む
+    /// compile した実行時
+    /// netstandard2.0 のときの TypeModeling の netstandard2.0 の build の読み込み
+    /// net11.0 のときの net11.0 の実行時の子 process での TypeModeling の net11.0 の build の読み込み
     /// </param>
     /// <param name="tooling">compile に TypeModeling を加えたか</param>
-    /// <returns>戻り値か、実行できない理由</returns>
+    /// <returns>戻り値か実行できない理由</returns>
     public static async Task<string> Run(Compiled compiled, Runtime runtime, Tooling tooling)
     {
         using var image = new MemoryStream();
@@ -233,9 +264,19 @@ internal static partial class CellCompilation
     [GeneratedRegex(@"//\s*#(?<label>[\w.-]+)\s*$")]
     private static partial Regex LabelPattern();
 
-    /// <summary>probe の使い捨ての load context。TypeModeling だけを指定の置き場の build から読み、Library を image から読み、他は host と共有する</summary>
-    /// <param name="typeModelingDirectory">TypeModeling の build の置き場。null なら host の net10.0 の build を使う</param>
-    /// <param name="libraryImage">probe が参照する assembly「Library」の image。参照しなければ null</param>
+    /// <summary>
+    /// probe の使い捨ての load context
+    /// TypeModeling だけの指定の置き場の build からの読み込みと Library の image からの読み込み
+    /// 他の assembly の host との共有
+    /// </summary>
+    /// <param name="typeModelingDirectory">
+    /// TypeModeling の build の置き場
+    /// null のときの host の net10.0 の build
+    /// </param>
+    /// <param name="libraryImage">
+    /// probe が参照する assembly「Library」の image
+    /// 参照しないときの null
+    /// </param>
     private sealed class ProbeLoadContext(string? typeModelingDirectory, byte[]? libraryImage) : AssemblyLoadContext("corpus-probe", isCollectible: true)
     {
         protected override Assembly? Load(AssemblyName assemblyName) =>

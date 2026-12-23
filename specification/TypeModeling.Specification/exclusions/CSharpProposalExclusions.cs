@@ -2,10 +2,10 @@ using static TypeModeling.Specification.ExclusionKind;
 
 namespace TypeModeling.Specification;
 
-/// <summary>C# の提案の文書で、どの能力にも写さない節</summary>
+/// <summary>C# の提案の文書でどの能力にも写さない節</summary>
 public static class CSharpProposalExclusions
 {
-    /// <summary>union の提案の導入、要約、動機、未決の問い</summary>
+    /// <summary>union の提案の導入・要約・動機・未決の問い</summary>
     public static readonly IReadOnlyList<Exclusion> Unions =
     [
         .. Excluding.Sections(CSharpSources.Unions, NotNormative, "文書の導入と要約で、規範は詳細の設計の節が書く。", "unions", "summary"),
@@ -19,7 +19,7 @@ public static class CSharpProposalExclusions
         ),
     ];
 
-    /// <summary>閉じた class の提案の要約、動機、欠点、代案、任意の機能、未決の問い</summary>
+    /// <summary>閉じた class の提案の要約・動機・欠点・代案・任意の機能・未決の問い</summary>
     public static readonly IReadOnlyList<Exclusion> ClosedHierarchies =
     [
         .. Excluding.Sections(CSharpSources.ClosedHierarchies, NotNormative, "提案の要約で、規範は詳細の設計の節が書く。", "summary"),
@@ -40,7 +40,7 @@ public static class CSharpProposalExclusions
         .. Excluding.Sections(CSharpSources.ClosedHierarchies, NotNormative, "未決の問いの見出しで、問いを持たない。", "open-questions"),
     ];
 
-    /// <summary>閉じた enum の提案の要約、動機、欠点、代案、未決の問い</summary>
+    /// <summary>閉じた enum の提案の要約・動機・欠点・代案・未決の問い</summary>
     public static readonly IReadOnlyList<Exclusion> ClosedEnums =
     [
         .. Excluding.Sections(CSharpSources.ClosedEnums, NotNormative, "提案の要約で、規範は詳細の設計の節が書く。", "summary"),

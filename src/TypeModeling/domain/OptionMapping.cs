@@ -1,6 +1,6 @@
 namespace TypeModeling.Domain;
 
-/// <summary>Some の値を写し、連ね、絞る combinator</summary>
+/// <summary>Some の値の写し・連ね・絞りの combinator</summary>
 public static class OptionMapping
 {
     /// <summary>Some の値だけを写す変換</summary>
@@ -8,7 +8,10 @@ public static class OptionMapping
     /// <typeparam name="TResult">変換後の値の型</typeparam>
     /// <param name="option">変換の対象になる Option</param>
     /// <param name="selector">値を変換する関数</param>
-    /// <returns>Some なら変換した値の Some、None なら None</returns>
+    /// <returns>
+    /// Some なら変換した値の Some
+    /// None なら None
+    /// </returns>
     public static Option<TResult> Map<T, TResult>(this Option<T> option, Func<T, TResult> selector) =>
         option.IsNone(out var value) ? Option.None : Option.Some(selector(value));
 
@@ -17,7 +20,10 @@ public static class OptionMapping
     /// <typeparam name="TResult">変換後の値の型</typeparam>
     /// <param name="option">変換の対象になる Option</param>
     /// <param name="selector">値を変換する関数</param>
-    /// <returns>Some なら変換した値の Some、None なら None</returns>
+    /// <returns>
+    /// Some なら変換した値の Some
+    /// None なら None
+    /// </returns>
     public static Option<TResult> Select<T, TResult>(this Option<T> option, Func<T, TResult> selector) =>
         option.Map(selector);
 
@@ -26,7 +32,10 @@ public static class OptionMapping
     /// <typeparam name="TResult">次の Option の値の型</typeparam>
     /// <param name="option">前段になる Option</param>
     /// <param name="binder">値から次の Option を作る関数</param>
-    /// <returns>Some なら次の Option、None なら次を評価しない None</returns>
+    /// <returns>
+    /// Some なら次の Option
+    /// None なら次を評価しない None
+    /// </returns>
     public static Option<TResult> Bind<T, TResult>(this Option<T> option, Func<T, Option<TResult>> binder) =>
         option.IsNone(out var value) ? Option.None : binder(value);
 
@@ -35,7 +44,10 @@ public static class OptionMapping
     /// <typeparam name="TResult">次の Option の値の型</typeparam>
     /// <param name="option">前段になる Option</param>
     /// <param name="next">Some のときの Option</param>
-    /// <returns>Some なら与えた Option、None なら None</returns>
+    /// <returns>
+    /// Some なら与えた Option
+    /// None なら None
+    /// </returns>
     public static Option<TResult> And<T, TResult>(this Option<T> option, Option<TResult> next) =>
         option.IsNone(out _) ? Option.None : next;
 
@@ -59,7 +71,10 @@ public static class OptionMapping
     /// <typeparam name="T">値の型</typeparam>
     /// <param name="option">絞る対象の Option</param>
     /// <param name="predicate">残す値の条件</param>
-    /// <returns>Some で値が条件を満たせばその Some、それ以外は None</returns>
+    /// <returns>
+    /// Some で値が条件を満たせばその Some
+    /// それ以外は None
+    /// </returns>
     public static Option<T> Filter<T>(this Option<T> option, Func<T, bool> predicate) =>
         !option.IsNone(out var value) && predicate(value) ? option : Option.None;
 
@@ -67,11 +82,14 @@ public static class OptionMapping
     /// <typeparam name="T">値の型</typeparam>
     /// <param name="option">絞る対象の Option</param>
     /// <param name="predicate">残す値の条件</param>
-    /// <returns>Some で値が条件を満たせばその Some、それ以外は None</returns>
+    /// <returns>
+    /// Some で値が条件を満たせばその Some
+    /// それ以外は None
+    /// </returns>
     public static Option<T> Where<T>(this Option<T> option, Func<T, bool> predicate) =>
         option.Filter(predicate);
 
-    /// <summary>Some の値に動作を当て、元の Option を返す副作用の差し込み</summary>
+    /// <summary>Some の値に動作を当てて元の Option を返す副作用の差し込み</summary>
     /// <typeparam name="T">値の型</typeparam>
     /// <param name="option">動作を当てる Option</param>
     /// <param name="action">Some の値に当てる動作</param>
@@ -87,7 +105,10 @@ public static class OptionMapping
     /// <summary>入れ子の Option の一段への平坦化</summary>
     /// <typeparam name="T">内側の値の型</typeparam>
     /// <param name="option">入れ子の Option</param>
-    /// <returns>外側が Some なら内側の Option、None なら None</returns>
+    /// <returns>
+    /// 外側が Some なら内側の Option
+    /// None なら None
+    /// </returns>
     public static Option<T> Flatten<T>(this Option<Option<T>> option) =>
         option.IsNone(out var inner) ? Option.None : inner;
 }

@@ -85,7 +85,7 @@ internal static class ClosedTypeDiagnosticFixture
     }
 
     /// <summary>検査対象の assembly 名</summary>
-    /// <remarks>別 assembly が InternalsVisibleTo で検査対象を friend に指定できるよう、名前を固定する</remarks>
+    /// <remarks>別 assembly が InternalsVisibleTo で検査対象を friend に指定できるための固定の名前</remarks>
     internal const string ProbeAssemblyName = "closed-type-probe";
 
     /// <summary>閉じた型の attribute を足した compilation の構築</summary>
@@ -144,7 +144,7 @@ internal static class ClosedTypeDiagnosticFixture
         return result.GeneratedTrees.Single().ToString();
     }
 
-    /// <summary>指定した ID の、抑止されていない診断</summary>
+    /// <summary>指定した ID の抑止されていない診断</summary>
     /// <param name="diagnostics">検査結果の診断</param>
     /// <param name="id">探す診断の ID</param>
     /// <returns>抑止されていない診断</returns>
@@ -153,7 +153,7 @@ internal static class ClosedTypeDiagnosticFixture
         string id
     ) => [.. diagnostics.Where(diagnostic => diagnostic.Id == id && !diagnostic.IsSuppressed)];
 
-    /// <summary>指定した ID の、抑止された診断</summary>
+    /// <summary>指定した ID の抑止された診断</summary>
     /// <param name="diagnostics">検査結果の診断</param>
     /// <param name="id">探す診断の ID</param>
     /// <returns>抑止された診断</returns>
