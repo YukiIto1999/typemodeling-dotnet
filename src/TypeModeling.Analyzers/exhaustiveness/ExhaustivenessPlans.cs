@@ -17,6 +17,7 @@ internal static class ExhaustivenessPlans
     /// <returns>switch から足す pattern への対応</returns>
     /// <remarks>
     /// C# は switch 文の網羅を判定しないので、union 型を照合する文は足す pattern が無くても試験で case の欠けを判定する
+    /// 入れ子が NestingLimit.Depth を超える switch は計画を持たず網羅の抑止と診断の対象外
     /// </remarks>
     internal static ImmutableDictionary<TSwitch, FillerPlan> For<TSwitch>(
         IEnumerable<TSwitch> switches,
@@ -28,8 +29,12 @@ internal static class ExhaustivenessPlans
         var plans = ImmutableDictionary.CreateBuilder<TSwitch, FillerPlan>();
         foreach (var node in switches.Distinct())
         {
-            var positions = PositionCollector.Collect(model.GetOperation(node, cancellationToken));
-            var plan = FillerPatterns.For(positions, new TypeText(model, node.SpanStart), model.Compilation);
+            if (
+                PositionCollector.Collect(model.GetOperation(node, cancellationToken)) is not { } positions
+                || FillerPatterns.For(positions, new TypeText(model, node.SpanStart), model.Compilation) is not { } plan
+            )
+                continue;
+
             if (!plan.Leading.IsEmpty || !plan.Trailing.IsEmpty || positions.Any(position => position.Union is not null))
                 plans.Add(node, plan);
         }
