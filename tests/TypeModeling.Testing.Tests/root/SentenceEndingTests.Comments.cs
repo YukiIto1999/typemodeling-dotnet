@@ -12,6 +12,10 @@ public sealed partial class SentenceEndingTests
     /// <summary>ドキュメントコメントの要素と本文の外の文字の位置に置く文字</summary>
     private const char ElementPlaceholder = '\uFFFC';
 
+    /// <summary>ドキュメントコメントを解析する C# の設定</summary>
+    private static readonly CSharpParseOptions SourceOptions =
+        new(Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview, DocumentationMode.Parse);
+
     /// <summary>一つのコメントの一行</summary>
     /// <param name="Line">1 から数えた行の番号</param>
     /// <param name="Text">コメントの記号を除いた本文</param>
@@ -40,9 +44,7 @@ public sealed partial class SentenceEndingTests
     /// <returns>ドキュメントコメントは c と code の要素を除いた文字の行</returns>
     private static IEnumerable<CommentLine> CSharpComments(string text)
     {
-        var tree = CSharpSyntaxTree.ParseText(
-            text,
-            new CSharpParseOptions(Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview, DocumentationMode.Parse));
+        var tree = CSharpSyntaxTree.ParseText(text, SourceOptions);
         foreach (var trivia in tree.GetRoot().DescendantTrivia(descendIntoTrivia: false))
         {
             var start = trivia.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
