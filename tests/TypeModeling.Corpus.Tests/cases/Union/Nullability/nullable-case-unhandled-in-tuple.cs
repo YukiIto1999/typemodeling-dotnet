@@ -1,5 +1,6 @@
 // 組の要素で照合する null を取りうる case 型を持つ union の Value の null を扱わない照合の警告(plan.md A5 の 2 つ目)
 //@ requires CSharp8
+//@ no-migration 組の要素の Value への照合は TYPMOD302 の対象でないので、TYPMOD302 は報告しない
 //@ expect CS8655 #switch
 //@ prints cat,dog
 //# shared
