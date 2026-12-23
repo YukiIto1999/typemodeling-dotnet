@@ -9,6 +9,9 @@ namespace TypeModeling.Testing.Closure;
 /// directory は process の終了時に消す。
 /// 名前に所有 process の ID を持たせ、kill などで終了時の削除が走らなかった directory は、
 /// 次の作成時に、その ID の process がもう動いていなければ消す。
+/// directory は、名前の末尾を予測できない文字列にして既にある名前なら作らない一つの操作で、
+/// 作成の時点から所有者だけが読み書きと列挙をできる権限で作る。
+/// 共有の一時 directory の他の利用者は、build の出力を読むことも、名前を先に置いて差し替えることもできない。
 /// </remarks>
 internal static class SolutionOutputRoot
 {
@@ -19,10 +22,8 @@ internal static class SolutionOutputRoot
     /// <returns>作成した出力 directory の絶対 path</returns>
     internal static string Create()
     {
-        var outputRoot = Directory.CreateDirectory(Path.Combine(
-            Path.GetTempPath(),
-            Prefix + Environment.ProcessId.ToString(CultureInfo.InvariantCulture)
-                + "-" + Guid.NewGuid().ToString("N")));
+        var outputRoot = Directory.CreateTempSubdirectory(
+            Prefix + Environment.ProcessId.ToString(CultureInfo.InvariantCulture) + "-");
         AppDomain.CurrentDomain.ProcessExit += (_, _) => TryDelete(outputRoot.FullName);
         if (outputRoot.Parent is { } tempRoot)
             DeleteAbandoned(tempRoot);
