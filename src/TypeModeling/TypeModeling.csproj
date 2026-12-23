@@ -20,6 +20,19 @@
     <LangVersion>13</LangVersion>
   </PropertyGroup>
 
+  <!-- SDK の版で変わる TFM の組ごとの lock file
+       packages.lock.json は SDK 11 以上の TFM の組の解決
+       SDK 11 未満で source から ProjectReference する利用者の locked mode の restore の照合先は sdk-locks/<SDK の主版>/TypeModeling/packages.lock.json
+       床の検査の lock file は Directory.Build.props の floor-locks -->
+  <PropertyGroup Condition="'$(TypeModelingFloorCompiler)' == ''">
+    <NuGetLockFilePath
+      Condition="!$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0'))"
+      >$(MSBuildThisFileDirectory)../../sdk-locks/10/TypeModeling/packages.lock.json</NuGetLockFilePath>
+    <NuGetLockFilePath
+      Condition="!$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '10.0'))"
+      >$(MSBuildThisFileDirectory)../../sdk-locks/9/TypeModeling/packages.lock.json</NuGetLockFilePath>
+  </PropertyGroup>
+
   <!-- 公開 API の記録
        追加と削除の記録先は PublicAPI.Unshipped.txt で出荷の版での Shipped への移動 -->
   <ItemGroup>

@@ -76,7 +76,8 @@ layer の project が参照してよいリポジトリの assembly は、`tests/
 `check-contract-changes` は、`origin` が公開したリリースタグを比較元にし、`origin` を読めないか公開した版が無ければ失敗する。
 初回の公開だけは `--first-release` で比較元なしの照合を許し、公開した版があるときの `--first-release` は失敗する。
 `check-floor` は床のコンパイラに差し替えた build の依存を `floor-locks/` の lock file と照合し、食い違えば失敗する。
-依存か床のコンパイラの版を変えたときは `check-floor --update-locks` で `floor-locks/` を書き直し、同じ commit に含める。
+`TypeModeling` の TFM の組は SDK の版で変わるので、`check-floor` は SDK 10 と SDK 9 での restore の依存も `sdk-locks/` の lock file と照合する。
+依存か床のコンパイラの版を変えたときは `check-floor --update-locks` で `floor-locks/` と `sdk-locks/` を書き直し、同じ commit に含める。
 
 受入は `verify-push` が決める。
 受入は送る内容と同じ状態で走らせ、同じ内容で繰り返さない。

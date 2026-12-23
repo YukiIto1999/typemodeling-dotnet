@@ -320,6 +320,8 @@ let
   # SDK は 10 のままで Microsoft.Net.Compilers.Toolset の版へのコンパイラの差し替え
   # 出力の置き場は作業場所
   # 差し替えた依存の解決の commit 先は floor-locks/<コンパイラの版>/<project>/packages.lock.json
+  # SDK 11 未満(TypeModeling の TFM の組が SDK 11 と違う版)の SDK 10 と SDK 9 での TypeModeling の restore
+  # その解決の commit 先は sdk-locks/<SDK の主版>/TypeModeling/packages.lock.json
   # restore はそれと食い違うときに失敗(locked mode)
   # --update-locks は locked mode を外した lock file の書き直し
   # 実行の時機は依存か床の版の変更のとき（書き直した lock file は同じ commit に収録）
@@ -354,6 +356,17 @@ let
     floor 4.14.0 TypeModeling netstandard2.0
     floor 5.0.0 TypeModeling net10.0
     floor 5.0.0 TypeModeling.Testing net10.0
+    sdk() {
+      local major=$1 dotnet=$2 output
+      if ! output=$(DOTNET_NOLOGO=1 "$dotnet" restore src/TypeModeling/TypeModeling.csproj \
+        --artifacts-path "$work/sdk$major" -p:RestoreLockedMode="$locked" --nologo -v quiet 2>&1); then
+        printf '%s\n' "$output" >&2
+        echo "check-floor: SDK $major での TypeModeling の restore が sdk-locks/$major/TypeModeling/packages.lock.json と食い違う" >&2
+        exit 1
+      fi
+    }
+    sdk 10 ${pkgs.dotnetCorePackages.sdk_10_0}/bin/dotnet
+    sdk 9 ${pkgs.dotnetCorePackages.sdk_9_0}/bin/dotnet
   '';
 
   verifyPushSteps = pkgs.writeShellScript "verify-push-steps" ''
@@ -769,7 +782,7 @@ in
   # 床のコンパイラ(netstandard2.0 は Roslyn 4.14 で net10.0 は Roslyn 5.0)での src の build
   # verify-push からの実行も有り
   # 使う場面は床に関わる変更の作業中
-  # --update-locks の指定のときは floor-locks の lock file の書き直し
+  # --update-locks の指定のときは floor-locks と sdk-locks の lock file の書き直し
   scripts.check-floor.exec = ''
     exec ${limit 600} ${checkFloor} "$@"
   '';
