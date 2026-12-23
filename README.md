@@ -1,4 +1,6 @@
-[English](README.md) | [日本語](README.ja.md)
+<div lang="en">
+
+<a href="README.md" hreflang="en">English</a> | <a href="README.ja.md" hreflang="ja" lang="ja">日本語</a>
 
 # TypeModeling
 
@@ -459,14 +461,14 @@ The Warning diagnostics report the forms that are deprecated from 0.6.0 and will
 | TYPMOD307 | C# 15 | `new Pet(animal)` | `animal` |
 | TYPMOD303 | C# 15 | `[Closed] public abstract record Shape` | `public closed record Shape` |
 
-`dotnet format` applies every fix of a diagnostic across the solution, for example after raising `LangVersion` to 15:
+`dotnet format` applies every fix of a diagnostic across the solution.
+Run TYPMOD306 alone and first. TYPMOD302 reports the same outer `.Value` and only removes it, so a TYPMOD302 fix applied first leaves no layer for TYPMOD306 to flatten. With both IDs in one command, `dotnet format` also fails to apply the TYPMOD306 fix and prints `Unable to fix TYPMOD306`.
+For example, after raising `LangVersion` to 15:
 
 ```sh
 dotnet format analyzers App.slnx --diagnostics TYPMOD306 --severity info
 dotnet format analyzers App.slnx --diagnostics TYPMOD301 TYPMOD302 TYPMOD303 TYPMOD307 --severity info
 ```
-
-Run TYPMOD306 alone and first. TYPMOD302 reports the same outer `.Value` and only removes it, so a TYPMOD302 fix applied first leaves no layer for TYPMOD306 to flatten. With both IDs in one command, `dotnet format` also fails to apply the TYPMOD306 fix and prints `Unable to fix TYPMOD306`.
 
 The closed enums planned for C# 16 have no rewrite yet, and the `[Closed]` form of an enum stays.
 
@@ -548,8 +550,37 @@ The temporary directories of the closure loader belong to the process that made 
 ## Security
 
 Report a vulnerability privately with **Report a vulnerability** on the **Security** tab of this repository (GitHub private vulnerability reporting), not in a public issue.
-The [security policy](https://github.com/YukiIto1999/.github/blob/main/SECURITY.md) of the owner's public repositories states the supported versions and the times for acknowledgement, fix, and disclosure.
+The [security policy](https://github.com/YukiIto1999/.github/blob/main/SECURITY.md) of the owner's public repositories, which applies because this repository has no `SECURITY.md` of its own, states the supported versions in its section [Supported versions](https://github.com/YukiIto1999/.github/blob/main/SECURITY.md#supported-versions) and the times for acknowledgement, fixed release, and disclosure in its section [What to expect](https://github.com/YukiIto1999/.github/blob/main/SECURITY.md#what-to-expect).
+
+### Threat model
+
+TypeModeling holds no data and no secrets of its own.
+It protects these assets:
+
+- The correctness of the consumer's programs: the generated code and the diagnostics that keep invalid values, missing cases, and weakened checks out of a build.
+- The consumer's build and test machine: its files, its credentials, and the network that the compiler, the IDE, and the test process can reach.
+- The released source: the commit that each `vX.Y.Z` tag on `main` names.
+
+It assumes these attackers: anyone who can push to this repository or move its tags, a compromised NuGet package that the runtime library depends on, a network attacker between the build and the services it calls, and a source file or JSON input that the consumer did not write, such as a repository opened in an IDE or a request body.
+
+| Trust boundary | Path across it | Threat | Treatment |
+|---|---|---|---|
+| This repository to the consumer's checkout | The consumer checks out a `vX.Y.Z` tag | A moved tag or a pushed commit that the owner did not make | Published tags never move, and a compromised version is withdrawn at once ([CONTRIBUTING](./CONTRIBUTING.md), in Japanese); a consumer who needs more pins the commit |
+| The consumer's compiler and IDE to the analyzers and generators | Roslyn loads them into the compiler and IDE process with its permissions | An analyzer that reads files, the environment, or the network, or that runs code from the source it analyzes | `EnforceExtendedAnalyzerRules` makes RS1035 reject file and environment APIs in the analyzer project at build time, the project references only `Microsoft.CodeAnalysis.CSharp`, and the analyzers and generators only read the compilation |
+| The generators to the consumer's assembly | The generated source is compiled into the consumer's assembly | Generated code that skips validation, such as a value object built without `Parse` | The generated members are fixed by the analyzer tests and the corpus, and TYPMOD015, TYPMOD024, and TYPMOD032 reject construction that skips `Parse` or a case |
+| Untrusted input to the runtime library | The consumer passes text or JSON to `Parse` or to a generated JSON converter | A value object that holds an unvalidated value | The JSON converter reads through `Parse` and reports a failed `Parse` as a `JsonException` |
+| `TypeModeling.Testing` to the tools it starts | The consumer's test process starts `dotnet` and `git`, found through `PATH` and `DOTNET_HOST_PATH`, builds the solution into a temporary directory, and loads the built assemblies | A substituted `dotnet` or `git` on `PATH`, or a build that runs the consumer's own MSBuild targets | Accepted: the tests run with the consumer's permissions on the consumer's solution, as `dotnet test` does, and the loader stops the process tree at its time limits |
+| NuGet to the runtime library | Restore resolves the `netstandard2.0` dependencies | A dependency with a known vulnerability | Restore runs in locked mode against `packages.lock.json`, `scan-dependencies` checks the lock files against OSV before each release, and a weekly GitHub Actions workflow checks the latest tag with read-only permissions |
+| External documents to the specification | The maintainer runs `specification/refresh-references.cs`, which fetches the C#, F#, and Rust references over HTTPS | Altered reference text | The script only writes section lists, which the maintainer reviews as a diff before commit, and never runs what it fetches |
+
+Out of scope, with the reason, until the distribution or the system properties above change:
+
+- An attacker who already controls the consumer's machine, SDK, or compiler, because each of them can replace TypeModeling itself.
+- A consumer who edits the imported props or the checkout to remove the analysis, because the checks guard against mistakes, not against the owner of the build; TYPMOD201–205 and TYPMOD022 report each weakening that a setting can make.
+- Signed tags and reproducible builds, because the source is consumed as a checkout, not as a binary.
 
 ## License
 
 MIT
+
+</div>

@@ -1,4 +1,6 @@
-[English](README.md) | [日本語](README.ja.md)
+<div lang="ja">
+
+<a href="README.md" hreflang="en" lang="en">English</a> | <a href="README.ja.md" hreflang="ja">日本語</a>
 
 # TypeModeling
 
@@ -485,16 +487,15 @@ Warning の診断は、0.6.0 で廃止を予告し次の minor 版で取り除�
 | TYPMOD303 | C# 15 | `[Closed] public abstract record Shape` | `public closed record Shape` |
 
 `dotnet format` は、診断の全ての fix を solution 全体に適用する。
+TYPMOD306 は単独で先に実行する。
+TYPMOD302 は同じ外側の `.Value` を報告して `.Value` を外すだけなので、先に TYPMOD302 の fix を当てると TYPMOD306 が展開する層が残らない。
+二つの ID を一つのコマンドに並べると、`dotnet format` は TYPMOD306 の fix も当てられずに `Unable to fix TYPMOD306` と出す。
 たとえば `LangVersion` を 15 に上げた後に次を実行する。
 
 ```sh
 dotnet format analyzers App.slnx --diagnostics TYPMOD306 --severity info
 dotnet format analyzers App.slnx --diagnostics TYPMOD301 TYPMOD302 TYPMOD303 TYPMOD307 --severity info
 ```
-
-TYPMOD306 は単独で先に実行する。
-TYPMOD302 は同じ外側の `.Value` を報告して `.Value` を外すだけなので、先に TYPMOD302 の fix を当てると TYPMOD306 が展開する層が残らない。
-二つの ID を一つのコマンドに並べると、`dotnet format` は TYPMOD306 の fix も当てられずに `Unable to fix TYPMOD306` と出す。
 
 C# 16 で予定されている閉じた enum にはまだ書き換えがなく、enum の `[Closed]` の形はそのまま残る。
 
@@ -576,8 +577,37 @@ TypeModeling は自分のプロセスを持たず、利用側のプロセスと�
 ## セキュリティ
 
 脆弱性は、公開の issue でなく、このリポジトリの **Security** タブの **Report a vulnerability**（GitHub の private vulnerability reporting）から非公開で報告する。
-対象の版と、受領、修正、開示の目安は、所有者の公開リポジトリに共通の[セキュリティポリシー](https://github.com/YukiIto1999/.github/blob/main/SECURITY.md)にある。
+このリポジトリは自分の `SECURITY.md` を持たないので、所有者の公開リポジトリに共通の[セキュリティポリシー](https://github.com/YukiIto1999/.github/blob/main/SECURITY.md)が適用され、対象の版はその[対象の版](https://github.com/YukiIto1999/.github/blob/main/SECURITY.md#対象の版)の節に、受領、修正版の公開、開示の目安は[報告後の流れ](https://github.com/YukiIto1999/.github/blob/main/SECURITY.md#報告後の流れ)の節にある。
+
+### 脅威モデル
+
+TypeModeling は自分のデータと秘密を持たない。
+守るものは次である。
+
+- 利用側のプログラムの正しさ。生成コードと、不正な値、扱わない case、弱めた検査を build から締め出す診断である。
+- 利用側の build とテストの機械。compiler、IDE、テストの process が届く file、資格情報、ネットワークである。
+- 公開した source。`main` の各 `vX.Y.Z` タグが指す commit である。
+
+想定する攻撃者は、このリポジトリへ push できる者かタグを動かせる者、本体が依存する NuGet の package を侵害した者、build と build が呼ぶサービスの間のネットワークの攻撃者、利用者が書いていない source file と JSON の入力（IDE で開いた他人のリポジトリ、要求の本文）である。
+
+| 信頼の境界 | 越える経路 | 脅威 | 扱い |
+|---|---|---|---|
+| このリポジトリから利用側の checkout | 利用側が `vX.Y.Z` タグを checkout する | 動かしたタグか、所有者が作っていない commit | 公開したタグは動かさず、侵害した版は直ちに取り下げる（[CONTRIBUTING](./CONTRIBUTING.md)）。それ以上が要る利用側は commit で固定する |
+| 利用側の compiler と IDE から analyzer と generator | Roslyn が compiler と IDE の process にその権限で読み込む | file、環境変数、ネットワークを読むか、解析する source のコードを動かす analyzer | `EnforceExtendedAnalyzerRules` により RS1035 が analyzer の project の file と環境変数の API を build の時に拒否し、その project は `Microsoft.CodeAnalysis.CSharp` だけを参照し、analyzer と generator は compilation だけを読む |
+| generator から利用側の assembly | 生成した source が利用側の assembly に compile される | `Parse` を経ずに作る値オブジェクトのような、検証を飛ばす生成コード | 生成する member は analyzer のテストと corpus が固定し、TYPMOD015、TYPMOD024、TYPMOD032 が `Parse` か case を経ない構築を拒否する |
+| 信頼しない入力から本体 | 利用側が文字列か JSON を `Parse` か生成した JSON converter に渡す | 検証を経ない値を持つ値オブジェクト | JSON converter は `Parse` を経て読み、`Parse` の失敗を `JsonException` にする |
+| `TypeModeling.Testing` から起動する道具 | 利用側のテストの process が `PATH` と `DOTNET_HOST_PATH` で探した `dotnet` と `git` を起動し、solution を一時 directory へ build して、build した assembly を読み込む | `PATH` 上の差し替えた `dotnet` か `git`、利用側自身の MSBuild の target を動かす build | 受け入れる。テストは `dotnet test` と同じく利用側の権限で利用側の solution に対して動き、loader は上限の時間で process の木を止める |
+| NuGet から本体 | restore が `netstandard2.0` の依存を解決する | 既知脆弱性のある依存 | restore は `packages.lock.json` に対する locked mode で動き、`scan-dependencies` がリリースの前に lock file を OSV と照合し、GitHub Actions の毎週の workflow が読み取りだけの権限で最新のタグを照合する |
+| 外部の文書から仕様 | 保守者が `specification/refresh-references.cs` を実行し、C#、F#、Rust の参照を HTTPS で取得する | 改ざんした参照の本文 | script は節の一覧を書くだけで、保守者が commit の前に差分を読み、取得したものを実行しない |
+
+次は範囲外とし、配布の仕方か上のシステムの性質が変わるときに見直す。
+
+- 利用側の機械、SDK、compiler を既に握った攻撃者。どれも TypeModeling 自体を差し替えられるからである。
+- 取り込んだ props か checkout を書き換えて解析を外す利用者。検査は誤りを防ぐもので、build の所有者を防ぐものでないからである。設定でできる弱め方は TYPMOD201〜205 と TYPMOD022 がそれぞれ報告する。
+- 署名したタグと再現できる build。source を binary でなく checkout で使うからである。
 
 ## ライセンス
 
 MIT
+
+</div>
