@@ -59,6 +59,21 @@ let
   # 受入の中身を変えたら、verify-push が最後に書く山から同じ計算で見直す
   acceptMemory = "3";
 
+  # 要求で名乗る名前と運用者への連絡先。照合の相手が、この検証と問い合わせ先を識別できるようにする
+  userAgent = "typemodeling-dotnet-verification (+https://github.com/YukiIto1999/typemodeling-dotnet/issues)";
+  # OSV の NuGet のデータベース(all.zip)の受け取りの上限。2026-12-23 の版(generation 1797969848177900)は
+  # 2945748 バイト、展開後 13623620 バイト、2089 ファイルで、その 16 倍ほどを超えたら照合せずに失敗する
+  osvArchiveMaxBytes = "50331648";
+  osvArchiveMaxExpandedBytes = "268435456";
+  osvArchiveMaxEntries = "32768";
+  # OSV の NuGet のデータベースの取得の試行の上限(初回を含む)と、最初の再試行の前の待ちの基準(秒)。
+  # 再試行は一時的な失敗だけに行い、待ちは試行ごとに倍にした基準にそれ未満の乱数を足し、相手が Retry-After で示した待ちより短くしない。
+  # 全ての試行と待ちの期限(秒)。待ちが残りの期限に収まらなければ再試行せずに止まる。
+  # 期限は osv-scheduled.yml の 30 分の上限から、環境の準備と照合の時間を除いて決める
+  osvFetchAttempts = "4";
+  osvFetchBackoffSeconds = "5";
+  osvFetchDeadlineSeconds = "1200";
+
   # 公開した版のタグ(origin の vX.Y.Z)を版の新しい順に一行ずつ書く。利用者は origin のリリースタグを参照するので、origin を公開の正本にする。
   # プレリリースのタグは公開した版に数えない。手元のタグは比較元と照合の対象の木を読むためだけに使う。
   # origin を読めないか、公開したタグが手元に無いか origin と別の object を指すときは、公開した履歴を確かめられないので失敗する。
@@ -105,22 +120,112 @@ let
 
   # lock file の依存を OSV の既知脆弱性と照合する。検出があれば非零で終わる。
   # OSV の NuGet のデータベースは版を固定しない入力なので、実行の初めに一度だけ取得して一つの版(GCS の generation)へ解決し、
-  # 照合はその写しだけを読む(--offline-vulnerabilities)。取得できないか版を読めない実行は照合せずに失敗する。
-  # 照合する lock file は、引数の commit(既定は HEAD)の木で git が追跡するものを一時の置き場へ取り出して読み、作業木を読まない。
+  # 照合はその写しだけを読む(--offline-vulnerabilities)。取得できないか、上限を超えるか、版を読めない実行は照合せずに失敗する。
+  # 照合する lock file は、引数の commit(既定は HEAD、--latest-release は公開した最新の版のタグ)の木で git が追跡するものを
+  # 一時の置き場へ取り出して読み、作業木を読まず、restore で解決し直さない。lock file の無い木(lock file を commit する前の版)は照合せずに失敗する。
   # 最後の行に、終了状態と照合した版(generation と sha256)を書く
   scanDependencies = pkgs.writeShellScript "scan-dependencies" ''
     set -euo pipefail
-    commit=$(git rev-parse --verify "''${1:-HEAD}^{commit}")
+    case ''${1:-HEAD} in
+    -h | --help)
+      echo "使い方: scan-dependencies [commit | --latest-release]"
+      echo "  commit            その commit の木の lock file を照合する(既定は HEAD)"
+      echo "  --latest-release  origin が公開した最新の版(vX.Y.Z のタグ)の木の lock file を照合する"
+      exit 0
+      ;;
+    --latest-release)
+      latest=$(${publishedReleases} scan-dependencies | head -n 1)
+      if [ -z "$latest" ]; then
+        echo "scan-dependencies: 不成立。origin に公開した版のタグが無い" >&2
+        exit 1
+      fi
+      echo "scan-dependencies: 公開した最新の版 $latest を照合する" >&2
+      commit=$(git rev-parse --verify "$latest^{commit}")
+      ;;
+    -*)
+      echo "使い方: scan-dependencies [commit | --latest-release]" >&2
+      exit 2
+      ;;
+    *) commit=$(git rev-parse --verify "''${1:-HEAD}^{commit}") ;;
+    esac
     work=$(mktemp -d)
     trap 'rm -rf "$work"' EXIT
     db=$work/db
     tree=$work/tree
+
+    args=()
+    while IFS= read -r -d "" lockfile; do
+      mkdir -p "$tree/$(dirname "$lockfile")"
+      git show "$commit:$lockfile" >"$tree/$lockfile"
+      args+=(--lockfile "$lockfile")
+    done < <(git ls-tree -r -z --full-tree --name-only "$commit" | grep -z 'packages\.lock\.json$')
+    if [ "''${#args[@]}" -eq 0 ]; then
+      echo "scan-dependencies: 不成立。$commit の木に packages.lock.json が無い。lock file を commit する前の版は、解決を固定した照合ができない" >&2
+      exit 1
+    fi
+
     # osv-scanner 2.7 は OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY の osv-scalibr/<ecosystem>/all.zip を読む。置き場が外れると照合は非零で終わる
     archive="$db/osv-scalibr/NuGet/all.zip"
     mkdir -p "''${archive%/*}"
-    ${pkgs.curl}/bin/curl --fail --silent --show-error --retry 3 \
-      --dump-header "$db/headers" --output "$archive" \
-      https://osv-vulnerabilities.storage.googleapis.com/NuGet/all.zip
+    # Retry-After の求める待ち(秒)を出力する。値は全体を秒か HTTP 日時(RFC 9110 §5.6.7 の IMF-fixdate)として読み、
+    # 過ぎた日時は 0 とし、読めない値と無いときは何も出力しない
+    retry_after_seconds() {
+      local value target
+      value=$(${pkgs.gawk}/bin/awk 'tolower($1) == "retry-after:" { sub(/^[^:]*:[ \t]*/, ""); sub(/[ \t\r]*$/, ""); print }' "$1" 2>/dev/null | tail -n 1)
+      if [[ $value =~ ^[0-9]+$ ]]; then
+        echo "$value"
+      elif [[ $value =~ ^(Mon|Tue|Wed|Thu|Fri|Sat|Sun),\ [0-9]{2}\ [A-Z][a-z]{2}\ [0-9]{4}\ [0-9]{2}:[0-9]{2}:[0-9]{2}\ GMT$ ]] \
+        && target=$(${pkgs.coreutils}/bin/date -u -d "$value" +%s 2>/dev/null); then
+        target=$((target - $(${pkgs.coreutils}/bin/date -u +%s)))
+        echo $((target > 0 ? target : 0))
+      fi
+    }
+    # 再試行はこの一か所だけが持ち、curl の再試行は使わない。一時的な失敗は、接続の失敗、時間切れ、途中で切れた転送と、
+    # 408、429、500、502、503、504 の応答とし、上限を超えた本文(curl の 63)とそれ以外の応答は恒久的な失敗として再試行しない。
+    # 一回ごとの時間の上限は、全ての試行と待ちの期限 osvFetchDeadlineSeconds の残りに切り詰める
+    attempt=1
+    backoff=${osvFetchBackoffSeconds}
+    deadline=$(($(${pkgs.coreutils}/bin/date -u +%s) + ${osvFetchDeadlineSeconds}))
+    while :; do
+      status=0
+      remaining=$((deadline - $(${pkgs.coreutils}/bin/date -u +%s)))
+      code=$(${pkgs.curl}/bin/curl --silent --show-error --user-agent "${userAgent}" \
+        --max-filesize ${osvArchiveMaxBytes} --connect-timeout 30 --max-time $((remaining < 300 ? remaining : 300)) \
+        --dump-header "$db/headers" --output "$archive" --write-out '%{http_code}' \
+        https://osv-vulnerabilities.storage.googleapis.com/NuGet/all.zip) || status=$?
+      if [ "$status" -eq 0 ] && [ "$code" = 200 ]; then
+        break
+      fi
+      case $status:$code in
+      0:408 | 0:429 | 0:500 | 0:502 | 0:503 | 0:504 | 5:* | 6:* | 7:* | 18:* | 28:* | 35:* | 52:* | 55:* | 56:* | 92:*) transient=1 ;;
+      *) transient=0 ;;
+      esac
+      reason="curl の終了状態 $status、HTTP の状態 $code"
+      [ "$status" -ne 63 ] || reason="本文が上限の ${osvArchiveMaxBytes} バイトを超える"
+      if [ "$transient" -eq 0 ] || [ "$attempt" -ge ${osvFetchAttempts} ]; then
+        echo "scan-dependencies: 未確認。OSV の NuGet のデータベースを取得できない($reason、$attempt 回目の試行)" >&2
+        exit 1
+      fi
+      wait=$((backoff + RANDOM % backoff))
+      retry_after=$(retry_after_seconds "$db/headers")
+      if [ -n "$retry_after" ] && [ "$retry_after" -gt "$wait" ]; then
+        wait=$retry_after
+      fi
+      remaining=$((deadline - $(${pkgs.coreutils}/bin/date -u +%s)))
+      if [ "$wait" -ge "$remaining" ]; then
+        echo "scan-dependencies: 未確認。OSV の NuGet のデータベースを取得できない($reason、$attempt 回目の試行)。再試行の前の待ち $wait 秒が期限の残りの $remaining 秒に収まらない" >&2
+        exit 1
+      fi
+      echo "scan-dependencies: OSV の NuGet のデータベースの取得が一時的に失敗した($reason)。$wait 秒後に再試行する" >&2
+      sleep "$wait"
+      attempt=$((attempt + 1))
+      backoff=$((backoff * 2))
+    done
+    read -r entries expanded < <(${pkgs.unzip}/bin/zipinfo -t "$archive" | ${pkgs.gawk}/bin/awk '{ print $1, $3 }')
+    if [ "$entries" -gt ${osvArchiveMaxEntries} ] || [ "$expanded" -gt ${osvArchiveMaxExpandedBytes} ]; then
+      echo "scan-dependencies: 未確認。OSV の NuGet のデータベースが展開の上限(${osvArchiveMaxEntries} ファイル、${osvArchiveMaxExpandedBytes} バイト)を超える($entries ファイル、$expanded バイト)" >&2
+      exit 1
+    fi
     generation=$(${pkgs.gawk}/bin/awk 'tolower($1) == "x-goog-generation:" { sub(/\r$/, "", $2); print $2 }' "$db/headers")
     if [ -z "$generation" ]; then
       echo "scan-dependencies: 未確認。取得した OSV の NuGet のデータベースの版(x-goog-generation)を読めない" >&2
@@ -128,12 +233,6 @@ let
     fi
     sha256=$(${pkgs.coreutils}/bin/sha256sum "$archive" | ${pkgs.coreutils}/bin/cut -d " " -f 1)
     echo "scan-dependencies: OSV の NuGet のデータベースを generation $generation (sha256 $sha256) に解決した" >&2
-    args=()
-    while IFS= read -r -d "" lockfile; do
-      mkdir -p "$tree/$(dirname "$lockfile")"
-      git show "$commit:$lockfile" >"$tree/$lockfile"
-      args+=(--lockfile "$lockfile")
-    done < <(git ls-tree -r -z --full-tree --name-only "$commit" | grep -z 'packages\.lock\.json$')
     status=0
     (cd "$tree" && OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY="$db" \
       ${pkgs.osv-scanner}/bin/osv-scanner scan source --offline-vulnerabilities "''${args[@]}") || status=$?
@@ -563,7 +662,8 @@ in
   '';
 
   # lock file の依存の既知脆弱性の照合。依存を変えた候補では verify-push も走らせる。リリースの前に走らせる。
-  # 引数に commit を渡すとその木の lock file を、渡さなければ HEAD の lock file を照合する
+  # 引数に commit を渡すとその木の lock file を、渡さなければ HEAD の lock file を照合する。
+  # --latest-release を渡すと、公開した最新の版の lock file を照合する(定期の .github/workflows/osv-scheduled.yml)
   scripts.scan-dependencies.exec = ''
     exec ${limit 600} ${scanDependencies} "$@"
   '';
