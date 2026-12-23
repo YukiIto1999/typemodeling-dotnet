@@ -351,30 +351,37 @@ kill された process が残した directory は、どの process でも次の�
 
 アーキテクチャの標準は `/home/nixos/environment/architecture-standard` にある。
 準拠の基準は、常に現在の標準本文である。
-適用は、標準の README の適用の4則と利用の手順に従う。
+適用は、標準の README の「適用のしかた」に従う。
 現在の契約と読者向け文書の入口は、この README にある。
 
-### 系の性質（architecture-standard の前提の語彙）
+### システムの性質（architecture-standard の前提の語彙）
 
-- 利用者: 不特定
+- 利用者: 不特定多数
 - 権限の差: なし
-- 成果物の流通: 主体の外へ配る
-- 到達範囲: 同じ計算機
+- UI: なし
+- 配布: する
+- アクセス元: 同じマシン
 - 呼び出し元: 同じプロセスだけ
 - 永続データ: なし
-- 保持の義務: なし
+- 保存義務: なし
 - 個人情報: なし
 - 法令や契約の要求: なし
-- 外の利用側: いる
+- 外部の利用者: いる
+- 可用性の合意: なし
+- 同時更新: なし
 - 寿命: 継続する
+- AI モデル: なし
+- 金額: 扱わない
+- 在庫: 扱わない
 
-TypeModeling は自分のプロセスを持たず、利用側のプロセスの中で動くライブラリであり、公開リポジトリのリリースタグで配る。
+TypeModeling は自分のプロセスを持たず、利用側のプロセスとコンパイラの中で動くライブラリと analyzer であり、公開リポジトリのリリースタグで配る。
+自分のプロセスと UI を持たないので、実行形態、計画停止、テナント、ロケール、正本の所在の値を持たない。診断は利用側のコンパイラと IDE が表示する。
+閉包の loader の一時 directory は作った process のものであり、kill された process が残した directory の片付けは、共有の状態の同時更新に数えない。
 
-### 既定からの逸脱
+## セキュリティ
 
-各項目は、エージェントが所有者の確認なしに書いた提案である。
-
-- テストの method の命名: 既定は命名の抑止をテストの entry method だけに絞る。代わりに、テストの project ごとに CA1707 を全体で抑止し、entry 以外の method の名前はレビューで見る。理由は、この repository も依存先も、テストの entry method だけを選んで抑止する suppressor を持たないことである。見直しの契機は、TypeModeling の analyzer がその suppressor を提供したときである。
+脆弱性は、公開の issue でなく、このリポジトリの **Security** タブの **Report a vulnerability**（GitHub の private vulnerability reporting）から非公開で報告する。
+対象の版と、受領、修正、開示の目安は、所有者の公開リポジトリに共通の[セキュリティポリシー](https://github.com/YukiIto1999/.github/blob/main/SECURITY.md)にある。
 
 ## ライセンス
 

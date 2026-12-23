@@ -340,32 +340,39 @@ The runtime `src/TypeModeling/` and `src/TypeModeling.Testing/` depend on no oth
 
 The architecture standard is at `/home/nixos/environment/architecture-standard`.
 Conformance is always judged against the current text of the standard.
-Application follows the four rules of application and the usage procedure in the standard's README.
+Application follows the section 適用のしかた (how to apply) in the standard's README.
 The current contracts and reader-facing documents start at this README.
 
 ### System properties (architecture-standard vocabulary)
 
 The values use the vocabulary of the standard's README.
 
-- 利用者: 不特定
+- 利用者: 不特定多数
 - 権限の差: なし
-- 成果物の流通: 主体の外へ配る
-- 到達範囲: 同じ計算機
+- UI: なし
+- 配布: する
+- アクセス元: 同じマシン
 - 呼び出し元: 同じプロセスだけ
 - 永続データ: なし
-- 保持の義務: なし
+- 保存義務: なし
 - 個人情報: なし
 - 法令や契約の要求: なし
-- 外の利用側: いる
+- 外部の利用者: いる
+- 可用性の合意: なし
+- 同時更新: なし
 - 寿命: 継続する
+- AI モデル: なし
+- 金額: 扱わない
+- 在庫: 扱わない
 
-TypeModeling is a library without a process of its own; it runs inside the consumer's process and is distributed as release tags of this public repository.
+TypeModeling is a library and a set of analyzers without a process of their own; they run inside the consumer's process and compiler, and are distributed as release tags of this public repository.
+Having no process and no UI of its own, TypeModeling has no value for 実行形態, 計画停止, テナント, ロケール, and 正本の所在; its diagnostics are shown by the consumer's compiler and IDE.
+The temporary directories of the closure loader belong to the process that made them, and the cleanup of directories left by killed processes is not counted as a concurrent update of shared state.
 
-### Deviations from the defaults
+## Security
 
-Each entry was written by an agent without the owner's confirmation and is a proposal.
-
-- Test method naming: the default limits the naming suppression to test entry methods. Instead, each test project suppresses CA1707 as a whole, and the names of non-entry test methods are checked in review. Reason: neither this repository nor its dependencies provide a suppressor that selects test entry methods. Revisit when the TypeModeling analyzers provide one.
+Report a vulnerability privately with **Report a vulnerability** on the **Security** tab of this repository (GitHub private vulnerability reporting), not in a public issue.
+The [security policy](https://github.com/YukiIto1999/.github/blob/main/SECURITY.md) of the owner's public repositories states the supported versions and the times for acknowledgement, fix, and disclosure.
 
 ## License
 
