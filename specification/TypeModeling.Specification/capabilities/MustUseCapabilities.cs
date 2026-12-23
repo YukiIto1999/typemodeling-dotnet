@@ -45,7 +45,7 @@ public static partial class MustUseCapabilities
         Bands = Spans.Everywhere(
             new Provision.ByAlternative(
                 DiscardForm,
-                "interface の実装の method に付けた属性も、その method の直接の呼び出しに効く。式文に書ける block 式は無く、見通す先が無い。await した呼び出しは await の後の型で判定する",
+                "interface の実装の method に付けた属性も、その method の直接の呼び出しに効く。C# に block 式は無く(RustAttributeAndStatementExclusions.Statements)、Rust の lint が見通す block の末尾の式に当たるものが無い。await した呼び出しは await の後の型で判定する",
                 "C# の実装の method は interface を経ずに直接呼べるので、実装に付けた属性を無視すると直接の呼び出しが漏れる"
             )
             {

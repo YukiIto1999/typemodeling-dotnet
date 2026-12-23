@@ -154,6 +154,8 @@ enum に付けた `[Closed]` は、C# 16 で予定されている `closed` enum 
 全ての名前付きの member を扱う switch 式は網羅になる。
 閉じた enum は、0 に当たる member を持ち、member に当たる定数からだけ変換でき、member になる定数どうしの演算だけで自分の型を返す。
 C# 15 は閉じた enum を持たず、Roslyn 5.12 は `LangVersion` が `preview` でも `closed enum` を拒否するので、compiler が実装するまで `[Closed]` の形を使う。
+それまでに提案の意味が変わっても、`[Closed]` の形は今の提案の意味を保ち、TYPMOD018、TYPMOD019、TYPMOD020 の条件を変えない。
+compiler が閉じた enum を実装したら、C# 16 を対応の範囲に入れる前に、意味、それらの診断、`closed enum` への書き換えをその実装に照らして見直し、違いは CHANGELOG に移行の注意として書く。
 
 ### Union
 

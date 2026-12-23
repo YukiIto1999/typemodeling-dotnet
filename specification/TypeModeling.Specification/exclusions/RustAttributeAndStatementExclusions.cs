@@ -74,7 +74,7 @@ public static class RustAttributeAndStatementExclusions
         .. Excluding.Sections(
             RustSources.Statements,
             NotTypeModeling,
-            "式文の構文で、型のモデル化でない。C# の if と switch 文は値を持たず、式文の規則は C# に従う。",
+            "式文の構文で、型のモデル化でない。C# の if と switch 文は値を持たず、式文の規則は C# に従う。C# に複数の文の後の末尾の式を値にする block 式は無い。代わりに、値を一つの式で書けるなら switch 式か条件演算子を、文が要るなら局所の関数か method に出して return で値を返す。どちらも block の中の変数を外へ見せない点は同じだが、局所の関数の中の return は囲む関数を抜けず、break と continue も囲む loop に届かない。",
             "r-statement.expr.syntax",
             "r-statement.expr.restriction-semicolon",
             "r-statement.expr.constraint-block"

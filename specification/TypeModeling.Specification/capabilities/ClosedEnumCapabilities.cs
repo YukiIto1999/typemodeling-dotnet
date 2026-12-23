@@ -72,7 +72,7 @@ public static class ClosedEnumCapabilities
         new(
             new("ClosedEnumModifier", "public closed enum Color { Red, Green, Blue }", CSharp16),
             CSharp16,
-            "提案の段階。Roslyn 5.12 は LangVersion preview でも closed enum を CS0106 にする"
+            "提案の段階。Roslyn 5.12 は LangVersion preview でも closed enum を CS0106 にする。提案の意味が変わっても、[Closed] の形は各能力の意味(提案の closed-enums の版の意味)を保ち、診断の発火条件を変えない。closed enum を実装した compiler が出たら、C# 16 を対応の範囲に入れる前に、能力の意味、TYPMOD018〜020 の診断、[Closed] の形から closed enum への移行の code fix を実装の意味と照らして見直し、意味が違う所は移行の注意として CHANGELOG に書く"
         );
 
     private static Provision.ByLibrary Library(Form form, params DiagnosticSpec[] enforcedBy) => new(form) { EnforcedBy = enforcedBy };

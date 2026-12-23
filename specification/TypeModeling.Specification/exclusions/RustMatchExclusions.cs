@@ -23,7 +23,7 @@ public static class RustMatchExclusions
         .. Excluding.Sections(
             RustSources.MatchExpressions,
             NotTypeModeling,
-            "place 式と値の式の区別、一時の場所、場所からの move は所有の規則で、型のモデル化でない。C# の switch は入力の値を一度だけ評価して照合する(C# の規則に従う)。",
+            "place 式と値の式の区別、一時の場所、場所からの move は所有の規則で、型のモデル化でない。C# の switch は入力の値を一度だけ評価して照合する(C# の規則に従う)。照合した値を move で消費する affine な typestate の代替と制約は RustPatternExclusions.BindingModes が書く。",
             "r-expr.match.scrutinee-behavior",
             "r-expr.match.scrutinee-place"
         ),
@@ -41,7 +41,7 @@ public static class RustMatchExclusions
         .. Excluding.Sections(
             RustSources.MatchExpressions,
             NotTypeModeling,
-            "束縛の move と参照、guard の間の共有の借用は所有と借用の規則で、型のモデル化でない。C# の when は入力を写した変数を読み、変更も禁じない(C# の規則に従う)。",
+            "束縛の move と参照、guard の間の共有の借用は所有と借用の規則で、型のモデル化でない。C# の when は入力を写した変数を読み、変更も禁じない(C# の規則に従う)。束縛した値を move で消費する affine な typestate の代替と制約は RustPatternExclusions.BindingModes が書く。",
             "r-expr.match.pattern-var-binding",
             "r-expr.match.guard.shared-ref",
             "r-expr.match.guard.no-mutation"

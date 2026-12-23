@@ -10,7 +10,8 @@ public static partial class ValueObjectCapabilities
         Aspect = Aspect.Declaration,
         LibraryRationale =
             "F# の private な一つの case の判別共用体と Rust の private な field の tuple struct に当たる newtype を、C# の宣言一つで書く。検証を経た値だけが型を持つ(parse, don't validate)",
-        Semantics = "値オブジェクトは一つの基底値を包み、宣言の Parse の検証を通った値だけがその型の値になる",
+        Semantics =
+            "値オブジェクトは一つの基底値を包み、宣言の Parse の検証を通った値だけがその型の値になる。複数の field をまとめて検証する値は、field を並べた record(7.3〜8 は [Equatable] の class)を基底値にして、field の間の検証を Parse に書く。基底値の record は検証を経ずに作れるが、値オブジェクトの値は Parse を通ったものだけである。基底値を持たない形が要るなら、private のコンストラクタと Result を返す public static の Parse を手で書き、その型は [ValueObject] の診断と generator の対象にならない",
         Bands = Spans.Everywhere(new Provision.ByLibrary(ClassForm) { EnforcedBy = [Diagnostics.ValueObjectParseSignature] }),
         RetiredForms =
         [

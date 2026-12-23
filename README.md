@@ -149,6 +149,8 @@ public enum Color
 A switch expression that handles every named member is exhaustive.
 A closed enum needs a member for 0, converts only from constants of its members, and allows an operator that returns it only over constants that produce a member.
 C# 15 has no closed enums, and Roslyn 5.12 rejects `closed enum` even with `LangVersion` `preview`, so the `[Closed]` form stays until a compiler implements them.
+If the proposal changes its meaning before then, the `[Closed]` form keeps the meaning of the current proposal, and TYPMOD018, TYPMOD019, and TYPMOD020 keep their conditions.
+When a compiler implements closed enums, the meaning, those diagnostics, and a rewrite to `closed enum` are reviewed against it before C# 16 enters the supported range, and the changelog states each difference as a migration note.
 
 ### Union
 

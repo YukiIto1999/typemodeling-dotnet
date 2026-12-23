@@ -62,7 +62,7 @@ public static partial class DataTypeShapeCapabilities
         Bands = Spans.Everywhere(
             new Provision.ByAlternative(
                 OpenTypeForm,
-                "閉じない型は定義した assembly の中でも網羅にならず、照合は常に残りの arm を要る。印の属性は無く、閉じた型の印を付けないことが非網羅の宣言になる。外での構築は internal のコンストラクタで止める",
+                "閉じない型は定義した assembly の中でも網羅にならず、照合は常に残りの arm を要る。Rust の #[non_exhaustive] の型は定義した crate の中では全ての case を挙げれば網羅で残りの arm が要らないが、C# の代替は定義した assembly の中の照合にも残りの arm が要る。印の属性は無く、閉じた型の印を付けないことが非網羅の宣言になる。外での構築は internal のコンストラクタで止める",
                 "C# の網羅の判定は assembly を区別せず、閉じない class と enum の照合は常に残りの値を持つ"
             )
         ),

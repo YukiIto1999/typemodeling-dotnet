@@ -55,7 +55,7 @@ public static partial class RustPatternExclusions
         .. Excluding.Sections(
             RustSources.Patterns,
             NotTypeModeling,
-            "束縛の move、copy、参照と binding mode は所有と参照の規則で、型のモデル化でない。C# の pattern の束縛は値型の値を写し、参照型の参照を写す(C# の規則に従う)。",
+            "束縛の move、copy、参照と binding mode は所有と参照の規則で、型のモデル化でない。C# の pattern の束縛は値型の値を写し、参照型の参照を写す(C# の規則に従う)。move の後の値を使えないことに頼る affine な typestate も書けない。代わりに状態を型引数か状態ごとの型で区別し(Connection<Closed> の Open() が Connection<Opened> を返す。Closed と Opened は値を作らない phantom の型)、遷移の method だけが次の状態の値を返すようにする。この代替は遷移の前の値の参照を残すので、古い状態の値を再び使えてしまい、TypeModeling はそれを検出しない。",
             "r-patterns.ident.move",
             "r-patterns.ident.ref",
             "r-patterns.ident.ref-ignored",
