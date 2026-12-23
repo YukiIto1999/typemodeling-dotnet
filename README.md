@@ -172,6 +172,7 @@ string name = pet.Value switch
 
 Each `partial void Case(T value);` names a case type, from C# 7.3, and the declaration corresponds to the C# 15 union declaration `public union Pet(Cat, Dog);`.
 The generator adds the members of the C# 15 lowering, which are a constructor for each case, the `Value` property, and `IUnion`.
+The generated `Value` is `object?` when nullable annotations are enabled and a case type can be `null`, and `object` otherwise, while the C# 15 lowering always declares `object?`.
 Before C# 15 it also adds an implicit conversion from each case type that C# allows a conversion from, so a union from an interface case is built with `new Pet(animal)`.
 It adds no equality and no other members, so the type keeps its members when it is rewritten to a union declaration.
 On `netstandard2.0` and `net10.0`, the generator adds `UnionAttribute` and `IUnion` to each assembly as internal embedded types, and on `net11.0` the union uses the types of the BCL.
@@ -179,6 +180,8 @@ Before C# 15, match a union through its `Value`.
 Roslyn 5.12 rejects a property pattern on a union type before C# 15, so TYPMOD027 reports `{ Value: p }` on a union, and a type pattern on the union itself changes its meaning in C# 15, so TYPMOD026 rejects it.
 A switch on `Value`, alone or inside a tuple, is exhaustive when it handles every case type.
 TYPMOD028 reports such a switch expression that does not handle `null` when a case type can be `null`, as C# 15 reports CS8655.
+A `null` arm after arms for every case type stays reachable, because the `Value` of a `default` union is `null`, so TYPMOD006 does not report it, as C# 15 accepts it.
+The `default` of a union declared with `Case`, with partial constructors, or with the C# 15 `union` keyword holds no case when none of its case types can be `null`, so TYPMOD015 rejects `default` and `new Pet()` of it; build such a union from a case value.
 With C# 15 the same declaration and the same matches compile with the same meaning, and TYPMOD301 and TYPMOD302 offer the rewrite.
 
 ### Result

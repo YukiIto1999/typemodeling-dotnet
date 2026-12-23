@@ -177,6 +177,7 @@ string name = pet.Value switch
 
 `partial void Case(T value);` の一つ一つが C# 7.3 から書ける case 型の宣言であり、この宣言は C# 15 の union 宣言 `public union Pet(Cat, Dog);` に対応する。
 generator は、case ごとのコンストラクタ、`Value` property、`IUnion` という C# 15 の lowering の member を足す。
+生成する `Value` は、nullable の注釈が有効で case 型が `null` を取りうるときは `object?`、それ以外では `object` であり、C# 15 の lowering は常に `object?` を宣言する。
 C# 15 より前では、C# が変換を許す case 型からの暗黙の変換も足すので、interface の case からの union は `new Pet(animal)` で作る。
 等価もそれ以外の member も足さないので、union 宣言へ書き換えても型の member は変わらない。
 `netstandard2.0` と `net10.0` では、generator が `UnionAttribute` と `IUnion` を internal な埋め込みの型として assembly ごとに足し、`net11.0` では union は BCL の型を使う。
@@ -185,6 +186,8 @@ Roslyn 5.12 は C# 15 より前の union 型への property pattern を拒否す
 union そのものへの型の pattern は C# 15 で意味が変わるので、TYPMOD026 が拒否する。
 `Value` への switch は、単独でもタプルの中でも、全ての case 型を扱えば網羅になる。
 TYPMOD028 は、case 型が `null` を取りうるのに `null` を扱わないそのような switch 式を、C# 15 が CS8655 を報告するのと同じく報告する。
+`default` の union の `Value` は `null` なので、全ての case 型の arm の後の `null` の arm は到達できるまま残り、C# 15 が受け入れるのと同じく TYPMOD006 は報告しない。
+`Case`、partial コンストラクタ、C# 15 の `union` のどれかで宣言した union は、case 型が `null` を取らなければ `default` がどの case も持たないので、TYPMOD015 がその `default` と `new Pet()` を拒否し、そのような union は case の値から作る。
 C# 15 では同じ宣言と同じ照合が同じ意味で compile でき、TYPMOD301 と TYPMOD302 が書き換えを提示する。
 
 ### Result
