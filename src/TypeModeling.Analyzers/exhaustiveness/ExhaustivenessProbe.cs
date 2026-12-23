@@ -18,7 +18,7 @@ internal static class ExhaustivenessProbe
     /// <summary>tree の switch 式ごとに arm を足した compilation での診断</summary>
     /// <param name="compilation">試験の tree に差し替える元の compilation</param>
     /// <param name="tree">switch 式を含む tree</param>
-    /// <param name="plans">switch 式ごとに足す pattern</param>
+    /// <param name="plans">switch 式ごとに足す pattern と、null にだけ当たるものへ書き換える部分 pattern</param>
     /// <param name="cancellationToken">解析の cancellation token</param>
     /// <remarks>
     /// 存在しない値を覆う arm は元の arm より前に置き、網羅の判定と、閉じた型で到達できなくなった元の arm の判定を一度で行う。
@@ -36,12 +36,15 @@ internal static class ExhaustivenessProbe
 
         var annotations = new Dictionary<SwitchExpressionSyntax, SyntaxAnnotation>();
         var root = tree.GetRoot(cancellationToken).ReplaceNodes(
-            plans.Keys,
+            plans.Keys.Concat(plans.Values.SelectMany(plan => plan.Opened)),
             (original, rewritten) =>
             {
+                if (original is not SwitchExpressionSyntax switchExpression || !plans.TryGetValue(switchExpression, out var plan))
+                    return OpenedCases.Neutralize(rewritten);
+
                 var annotation = new SyntaxAnnotation(ProbeAnnotationKind);
-                annotations.Add(original, annotation);
-                return WithFillers(rewritten, plans[original]).WithAdditionalAnnotations(annotation);
+                annotations.Add(switchExpression, annotation);
+                return WithFillers((SwitchExpressionSyntax)rewritten, plan).WithAdditionalAnnotations(annotation);
             });
         var probeModel = compilation.Replace(tree, root);
         var probeRoot = probeModel.SyntaxTree.GetRoot(cancellationToken);

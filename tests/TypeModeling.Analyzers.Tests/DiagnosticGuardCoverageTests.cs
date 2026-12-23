@@ -13,6 +13,7 @@ using TypeModeling.Analyzers.Diagnostics.Guard;
 using TypeModeling.Analyzers.Diagnostics.Migration;
 using TypeModeling.Analyzers.Diagnostics.MustUse;
 using TypeModeling.Analyzers.Diagnostics.NestedCase;
+using TypeModeling.Analyzers.Diagnostics.NonExhaustive;
 using TypeModeling.Analyzers.Diagnostics.Ordering;
 using TypeModeling.Analyzers.Diagnostics.ResultUsage;
 using TypeModeling.Analyzers.Diagnostics.UninitializedUnion;
@@ -36,6 +37,42 @@ public sealed class DiagnosticGuardCoverageTests
     /// <summary>既定で無効な診断。利用側が有効にした時にだけ働くので守らない</summary>
     private const string OptInDiagnosticId = "TYPMOD021";
 
+    /// <summary>公開する診断を持つ全ての analyzer</summary>
+    private static readonly DiagnosticAnalyzer[] Analyzers =
+    [
+        new CaseShapeAnalyzer(),
+        new ClosedClassInterfaceConversionAnalyzer(),
+        new ClosedClassMigrationAnalyzer(),
+        new ClosedEnumAnalyzer(),
+        new ClosedTypeDeclarationAnalyzer(),
+        new DerivationAnalyzer(),
+        new DiagnosticGuardAnalyzer(),
+        new EquatableClassAnalyzer(),
+        new ExhaustiveStatementAnalyzer(),
+        new ExplicitCaseAnalyzer(),
+        new IncomparableOrderingAnalyzer(),
+        new MustUseAnalyzer(),
+        new NestedCaseAnalyzer(),
+        new NonExhaustiveConstructionAnalyzer(),
+        new NonExhaustiveMatchAnalyzer(),
+        new QuantityAnalyzer(),
+        new ResultUsageAnalyzer(),
+        new UninitializedUnionAnalyzer(),
+        new UninhabitedValueAnalyzer(),
+        new UnionNullAnalyzer(),
+        new UnionPatternAnalyzer(),
+        new UnionTypeAnalyzer(),
+        new UnionDeclarationMigratableAnalyzer(),
+        new UnionInterfaceConversionAnalyzer(),
+        new UnionPartialConstructorFormAnalyzer(),
+        new UnionMatchingMigrationAnalyzer(),
+        new UnreachableArmAnalyzer(),
+        new ValueObjectConstructionAnalyzer(),
+        new ValueObjectRecordFormAnalyzer(),
+        new ValueObjectShapeAnalyzer(),
+        new ValueObjectStructDefaultAnalyzer(),
+    ];
+
     /// <summary>診断を弱める設定の診断が公開する契約</summary>
     [Test]
     public async Task The_guard_publishes_its_diagnostic()
@@ -53,39 +90,7 @@ public sealed class DiagnosticGuardCoverageTests
     [Test]
     public async Task Every_published_diagnostic_is_guarded_except_the_opt_in_one()
     {
-        DiagnosticAnalyzer[] analyzers =
-        [
-            new CaseShapeAnalyzer(),
-            new ClosedClassInterfaceConversionAnalyzer(),
-            new ClosedClassMigrationAnalyzer(),
-            new ClosedEnumAnalyzer(),
-            new ClosedTypeDeclarationAnalyzer(),
-            new DerivationAnalyzer(),
-            new DiagnosticGuardAnalyzer(),
-            new EquatableClassAnalyzer(),
-            new ExhaustiveStatementAnalyzer(),
-            new ExplicitCaseAnalyzer(),
-            new IncomparableOrderingAnalyzer(),
-            new MustUseAnalyzer(),
-            new NestedCaseAnalyzer(),
-            new QuantityAnalyzer(),
-            new ResultUsageAnalyzer(),
-            new UninitializedUnionAnalyzer(),
-            new UninhabitedValueAnalyzer(),
-            new UnionNullAnalyzer(),
-            new UnionPatternAnalyzer(),
-            new UnionTypeAnalyzer(),
-            new UnionDeclarationMigratableAnalyzer(),
-            new UnionInterfaceConversionAnalyzer(),
-            new UnionPartialConstructorFormAnalyzer(),
-            new UnionMatchingMigrationAnalyzer(),
-            new UnreachableArmAnalyzer(),
-            new ValueObjectConstructionAnalyzer(),
-            new ValueObjectRecordFormAnalyzer(),
-            new ValueObjectShapeAnalyzer(),
-            new ValueObjectStructDefaultAnalyzer(),
-        ];
-        var published = analyzers
+        var published = Analyzers
             .SelectMany(analyzer => analyzer.SupportedDiagnostics.Select(rule => rule.Id))
             .Concat(new ExhaustivenessSuppressor().SupportedSuppressions.Select(rule => rule.Id))
             .Concat(GeneratorDiagnosticIds)

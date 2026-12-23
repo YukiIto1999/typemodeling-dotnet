@@ -11,6 +11,7 @@ namespace TypeModeling.Analyzers.Diagnostics.ExplicitCase;
 /// <remarks>
 /// switch の入力と組の要素の位置は、どの arm も case を挙げなくても守る。
 /// case の中身の位置は、どれかの arm がその位置の case を挙げて分岐するときだけ守る。
+/// 外の assembly で NonExhaustive を付けた型は、後から足す case を残りの arm で受けるべきなので守らない
 /// </remarks>
 internal sealed class CasePosition
 {
@@ -32,21 +33,27 @@ internal sealed class CasePosition
     /// <summary>arm が enum の member を定数 pattern で挙げたか</summary>
     private bool _namesMember;
 
+    /// <summary>解析する compilation の assembly</summary>
+    private readonly IAssemblySymbol _assembly;
+
     /// <summary>位置の型と case の集まりによる初期化</summary>
     /// <param name="inputType">pattern が当たる位置の型</param>
     /// <param name="root">位置の case を持つ閉じた型か union 型</param>
     /// <param name="isUnion">位置の case が union 型の case 型なら true</param>
     /// <param name="isScrutinee">switch の入力か組の要素の位置なら true</param>
+    /// <param name="assembly">解析する compilation の assembly</param>
     private CasePosition(
         ITypeSymbol inputType,
         INamedTypeSymbol root,
         bool isUnion,
-        bool isScrutinee
+        bool isScrutinee,
+        IAssemblySymbol assembly
     )
     {
         _inputType = inputType;
         _root = root;
         _isUnion = isUnion;
+        _assembly = assembly;
         _bounds = isUnion ? UnionTypeSet.CaseTypes(root) : [root];
         IsScrutinee = isScrutinee;
     }
@@ -69,21 +76,24 @@ internal sealed class CasePosition
     /// <param name="inputType">pattern が当たる位置の型。型のない式なら null</param>
     /// <param name="union">位置が union 型の Value なら、その union 型</param>
     /// <param name="isScrutinee">switch の入力か組の要素の位置なら true</param>
-    /// <returns>閉じた class、閉じた enum、それらに制約された型引数、union 型の Value の位置。それ以外は null</returns>
+    /// <param name="assembly">解析する compilation の assembly</param>
+    /// <returns>
+    /// 閉じた class、閉じた enum、それらに制約された型引数、union 型の Value の位置。
+    /// それ以外と、外の assembly で NonExhaustive を付けた型の位置は null
+    /// </returns>
     internal static CasePosition? At(
         ITypeSymbol? inputType,
         INamedTypeSymbol? union,
-        bool isScrutinee
+        bool isScrutinee,
+        IAssemblySymbol assembly
     )
     {
         // union 型の Value を参照する式は型を持つ
-        if (union is not null)
-            return new CasePosition(inputType!, union, true, isScrutinee);
+        var root = union ?? ClosedTypeSet.EffectiveClosedType(TypeLineage.WithoutNullable(inputType));
+        if (root is null || NonExhaustiveTypes.IsForeign(root, assembly))
+            return null;
 
-        return
-            ClosedTypeSet.EffectiveClosedType(TypeLineage.WithoutNullable(inputType)) is { } closed
-            ? new CasePosition(inputType!, closed, false, isScrutinee)
-            : null;
+        return new CasePosition(inputType!, root, union is not null, isScrutinee, assembly);
     }
 
     /// <summary>位置に当てた pattern が挙げた case の記録</summary>
@@ -166,7 +176,7 @@ internal sealed class CasePosition
             ancestor = ancestor.BaseType
         )
         {
-            if (ClosedTypeSet.IsClosedClass(ancestor))
+            if (ClosedTypeSet.IsClosedClass(ancestor) && !NonExhaustiveTypes.IsForeign(ancestor, _assembly))
                 yield return ancestor;
         }
     }

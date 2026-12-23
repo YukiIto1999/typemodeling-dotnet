@@ -1,21 +1,54 @@
-// internal のコンストラクタを持つ閉じない class は、定義した assembly の外からコンストラクタが見えず、派生も構築もできない
-//@ expect CS1729 #derive
-//@ expect CS1729 #construct
+// 外の assembly で NonExhaustive を付けた class と record は、member の数に依る構築、with、分解、派生を外で禁じる
+//@ requires CSharp9
+//@ expect TYPMOD035 #derive
+//@ expect TYPMOD035 #construct
+//@ expect TYPMOD035 #target-typed
+//@ expect TYPMOD035 #with
+//@ expect TYPMOD035 #deconstruct
+//@ expect TYPMOD035 #positional
 //# shared
-public sealed class Paused : Event { } // #derive
+public sealed class Custom : Options // #derive
+{
+    public Custom() : base("custom") { }
+}
 
 public static class Probe
 {
-    public static Event Start() => new Started(); // #construct
+    public static string Build(Settings settings, Options options)
+    {
+        var created = new Options("a"); // #construct
+        Options targetTyped = new("b"); // #target-typed
+        var copy = settings with { Size = 2 }; // #with
+        var (name, size) = options; // #deconstruct
+        var positional = options is Options(var n, _) ? n : ""; // #positional
+        return created.Name + targetTyped.Name + copy.Name + name + size + positional;
+    }
 }
-//# form OpenType
+//# form NonExhaustiveAttribute
 //# library
-public abstract class Event
+#if NETSTANDARD2_0
+namespace System.Runtime.CompilerServices
 {
-    internal Event() { }
+    // netstandard2.0 は init が求める IsExternalInit を持たないので、定義側の polyfill を置く
+    internal static class IsExternalInit
+    {
+    }
+}
+#endif
+
+[TypeModeling.Domain.NonExhaustive]
+public class Options
+{
+    public Options(string name) { Name = name; }
+
+    public string Name { get; }
+
+    public void Deconstruct(out string name, out int size)
+    {
+        name = Name;
+        size = Name.Length;
+    }
 }
 
-public sealed class Started : Event
-{
-    internal Started() { }
-}
+[TypeModeling.Domain.NonExhaustive]
+public sealed record Settings(string Name, int Size);

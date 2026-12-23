@@ -22,7 +22,7 @@ internal static class StatementProbe
     /// <summary>tree の switch 文ごとに、ラベルを写して arm を足した switch 式での診断</summary>
     /// <param name="compilation">試験の tree に差し替える元の compilation</param>
     /// <param name="tree">switch 文を含む tree</param>
-    /// <param name="plans">switch 文ごとに足す pattern</param>
+    /// <param name="plans">switch 文ごとに足す pattern と、null にだけ当たるものへ書き換える部分 pattern</param>
     /// <param name="cancellationToken">解析の cancellation token</param>
     /// <returns>元の switch 文ごとの、試験の switch 式とその範囲の診断</returns>
     internal static ImmutableDictionary<SwitchStatementSyntax, ProbeOutcome> Run(
@@ -36,17 +36,20 @@ internal static class StatementProbe
 
         var annotations = new Dictionary<SwitchStatementSyntax, SyntaxAnnotation>();
         var root = tree.GetRoot(cancellationToken).ReplaceNodes(
-            plans.Keys,
+            plans.Keys.Concat(plans.Values.SelectMany(plan => plan.Opened)),
             (original, rewritten) =>
             {
+                if (original is not SwitchStatementSyntax statement || !plans.TryGetValue(statement, out var plan))
+                    return OpenedCases.Neutralize(rewritten);
+
                 var annotation = new SyntaxAnnotation(ProbeAnnotationKind);
-                annotations.Add(original, annotation);
-                var probe = ProbeExpression(rewritten, plans[original]).WithAdditionalAnnotations(annotation);
+                annotations.Add(statement, annotation);
+                var probe = ProbeExpression((SwitchStatementSyntax)rewritten, plan).WithAdditionalAnnotations(annotation);
                 var discard = SyntaxFactory.AssignmentExpression(
                     SyntaxKind.SimpleAssignmentExpression,
                     SyntaxFactory.IdentifierName("_"),
                     probe);
-                return SyntaxFactory.Block(SyntaxFactory.ExpressionStatement(discard), rewritten);
+                return SyntaxFactory.Block(SyntaxFactory.ExpressionStatement(discard), (StatementSyntax)rewritten);
             });
         var probeModel = compilation.Replace(tree, root);
         var probeRoot = probeModel.SyntaxTree.GetRoot(cancellationToken);

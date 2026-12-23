@@ -29,9 +29,38 @@ internal static class ExhaustivenessPlans
         foreach (var node in switches.Distinct())
         {
             var positions = PositionCollector.Collect(model.GetOperation(node, cancellationToken));
-            var plan = FillerPatterns.For(positions, new TypeText(model, node.SpanStart), model.Compilation);
+            var plan = FillerPatterns.For(positions, new TypeText(model, node.SpanStart), model.Compilation, opened: false);
             if (!plan.Leading.IsEmpty || !plan.Trailing.IsEmpty || positions.Any(position => position.Union is not null))
                 plans.Add(node, plan);
+        }
+
+        return plans.ToImmutable();
+    }
+
+    /// <summary>外の assembly で NonExhaustive を付けた型を照合する switch だけの、その型を開いた計画</summary>
+    /// <typeparam name="TSwitch">switch 式か switch 文の構文</typeparam>
+    /// <param name="switches">計画を立てる switch</param>
+    /// <param name="model">switch を含む tree の semantic model</param>
+    /// <param name="cancellationToken">解析の cancellation token</param>
+    /// <returns>switch から、開いた計画と外の非網羅の型の名前への対応</returns>
+    /// <remarks>開いた型の位置では、enum の名前の無い値を覆う pattern を省き、case を挙げる部分 pattern を null にだけ当たるものにする</remarks>
+    internal static ImmutableDictionary<TSwitch, OpenedPlan> Opened<TSwitch>(
+        IEnumerable<TSwitch> switches,
+        SemanticModel model,
+        CancellationToken cancellationToken
+    )
+        where TSwitch : SyntaxNode
+    {
+        var plans = ImmutableDictionary.CreateBuilder<TSwitch, OpenedPlan>();
+        foreach (var node in switches.Distinct())
+        {
+            var operation = model.GetOperation(node, cancellationToken);
+            var (nodes, types) = OpenedCases.Find(operation, model.Compilation.Assembly);
+            if (types.IsEmpty)
+                continue;
+
+            var fillers = FillerPatterns.For(PositionCollector.Collect(operation), new TypeText(model, node.SpanStart), model.Compilation, opened: true);
+            plans.Add(node, new OpenedPlan(fillers with { Opened = nodes }, string.Join(", ", types)));
         }
 
         return plans.ToImmutable();

@@ -89,6 +89,26 @@ public static partial class Diagnostics
         Lifecycle = new Lifecycle.Shipped("0.6.0"),
     };
 
+    /// <summary>TYPMOD034</summary>
+    public static readonly DiagnosticSpec NonExhaustiveMatchWithoutRemainder = Analyzer(
+        "TYPMOD034",
+        "外の assembly で [NonExhaustive] を付けた型の、残りの arm の無い照合の禁止",
+        DiagnosticLevel.Error
+    ) with
+    {
+        Lifecycle = new Lifecycle.Shipped("0.6.0"),
+    };
+
+    /// <summary>TYPMOD035</summary>
+    public static readonly DiagnosticSpec NonExhaustiveConstruction = Analyzer(
+        "TYPMOD035",
+        "外の assembly で [NonExhaustive] を付けた class と struct の構築と分解の禁止",
+        DiagnosticLevel.Error
+    ) with
+    {
+        Lifecycle = new Lifecycle.Shipped("0.6.0"),
+    };
+
     /// <summary>TYPMOD205。古いコンパイラは analyzer を読み込まず、分析が黙って欠ける</summary>
     public static readonly DiagnosticSpec CompilerBelowSupportRange = Build(
         "TYPMOD205",

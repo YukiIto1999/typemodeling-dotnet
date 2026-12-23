@@ -8,7 +8,10 @@ using TypeModeling.Analyzers.Exhaustiveness;
 namespace TypeModeling.Analyzers.Diagnostics.UnreachableArm;
 
 /// <summary>閉じた型の網羅によって到達できなくなった switch 式の arm の検出</summary>
-/// <remarks>C# 15 が閉じた型の全ての派生の後の基底型の arm に出す CS8510 と同じ判定</remarks>
+/// <remarks>
+/// C# 15 が閉じた型の全ての派生の後の基底型の arm に出す CS8510 と同じ判定。
+/// 外の assembly で NonExhaustive を付けた型の後から足す case が当たる arm は、その型を開いた試験でも到達できない場合だけ報告する
+/// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnreachableArmAnalyzer : DiagnosticAnalyzer
 {
@@ -51,12 +54,19 @@ public sealed class UnreachableArmAnalyzer : DiagnosticAnalyzer
             .OfType<SwitchExpressionSyntax>();
         var plans = ExhaustivenessPlans.For(switchExpressions, model, context.CancellationToken);
         var outcomes = ExhaustivenessProbe.Run(probeCompilation, model.SyntaxTree, plans, context.CancellationToken);
+        var opened = ExhaustivenessProbe.Run(
+            probeCompilation,
+            model.SyntaxTree,
+            ExhaustivenessPlans.Opened(outcomes.Keys, model, context.CancellationToken).ToDictionary(pair => pair.Key, pair => pair.Value.Fillers),
+            context.CancellationToken);
         foreach (var (switchExpression, outcome) in outcomes.Select(pair => (pair.Key, pair.Value)))
         {
             for (var index = 0; index < switchExpression.Arms.Count; index++)
             {
                 var pattern = switchExpression.Arms[index].Pattern;
-                if (outcome.IsUnreachable(index) && !IsUnreachableWithoutClosedTypes(model, pattern, context))
+                if (outcome.IsUnreachable(index) &&
+                    (!opened.TryGetValue(switchExpression, out var openedOutcome) || openedOutcome.IsUnreachable(index)) &&
+                    !IsUnreachableWithoutClosedTypes(model, pattern, context))
                     context.ReportDiagnostic(Diagnostic.Create(Rule, pattern.GetLocation()));
             }
         }
