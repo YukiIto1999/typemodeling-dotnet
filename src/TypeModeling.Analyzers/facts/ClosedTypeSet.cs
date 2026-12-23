@@ -97,7 +97,7 @@ public static class ClosedTypeSet
     /// <param name="definition">判定対象の元定義</param>
     /// <param name="metadataName">属性の metadata 名</param>
     /// <returns>属性を持つなら true</returns>
-    private static bool HasAttribute(INamedTypeSymbol definition, string metadataName) =>
+    internal static bool HasAttribute(INamedTypeSymbol definition, string metadataName) =>
         definition
             .GetAttributes()
             .Any(attribute => attribute.AttributeClass?.ToDisplayString() == metadataName);

@@ -39,11 +39,11 @@ public sealed class ClosedClassPolyfillGenerator : IIncrementalGenerator
                 static (pair, _) =>
                     pair.Left
                         ? new Missing(
-                            !HasAccessible(
+                            !CompilerFinds(
                                 pair.Right,
                                 ClosedTypeSet.IsClosedTypeAttributeMetadataName
                             ),
-                            !HasAccessible(pair.Right, CompilerFeatureRequiredMetadataName)
+                            !CompilerFinds(pair.Right, CompilerFeatureRequiredMetadataName)
                         )
                         : default
             );
@@ -68,14 +68,52 @@ public sealed class ClosedClassPolyfillGenerator : IIncrementalGenerator
                 or RecordDeclarationSyntax { ClassOrStructKeyword.ValueText: not "struct" }
         && ((TypeDeclarationSyntax)node).Modifiers.Any(modifier => modifier.ValueText == "closed");
 
-    /// <summary>compilation の assembly から使える型の定義があるかの判定</summary>
+    /// <summary>compiler が自分の付ける属性の定義を見つけるかの判定</summary>
     /// <param name="compilation">判定する compilation</param>
-    /// <param name="metadataName">型の metadata 名</param>
-    /// <returns>参照先か compilation に compilation の assembly から使える定義がある場合に true</returns>
-    private static bool HasAccessible(Compilation compilation, string metadataName) =>
-        compilation
-            .GetTypesByMetadataName(metadataName)
-            .Any(type => compilation.IsSymbolAccessibleWithin(type, compilation.Assembly));
+    /// <param name="metadataName">属性の metadata 名</param>
+    /// <returns>compilation か core library に定義がある場合と使える定義を持つ参照先が一つだけの場合に true</returns>
+    /// <remarks>
+    /// Roslyn の well-known の型の探し方と同じ順序と条件
+    /// 使える定義は Embedded 属性の無い可視の型で extern alias だけの参照先を除いたもの
+    /// 使える定義を持つ参照先が二つ以上での compiler の多義の error
+    /// </remarks>
+    private static bool CompilerFinds(Compilation compilation, string metadataName)
+    {
+        var coreLibrary = compilation.GetSpecialType(SpecialType.System_Object).ContainingAssembly;
+        var usableReferences = 0;
+        foreach (var type in compilation.GetTypesByMetadataName(metadataName))
+        {
+            if (!compilation.IsSymbolAccessibleWithin(type, compilation.Assembly))
+                continue;
+
+            var assembly = type.ContainingAssembly;
+            if (
+                SymbolEqualityComparer.Default.Equals(assembly, compilation.Assembly)
+                || SymbolEqualityComparer.Default.Equals(assembly, coreLibrary)
+            )
+                return true;
+
+            if (
+                !ClosedTypeSet.HasAttribute(type, EmbeddedAttributeSource.MetadataName)
+                && IsInGlobalNamespaceAlias(compilation, assembly)
+            )
+                usableReferences++;
+        }
+
+        return usableReferences == 1;
+    }
+
+    /// <summary>参照先の型を extern alias 無しで参照できるかの判定</summary>
+    /// <param name="compilation">参照する compilation</param>
+    /// <param name="assembly">参照先の assembly</param>
+    /// <returns>別名が無いか global の別名も持つ参照なら true</returns>
+    private static bool IsInGlobalNamespaceAlias(
+        Compilation compilation,
+        IAssemblySymbol assembly
+    ) =>
+        compilation.GetMetadataReference(assembly)?.Properties.Aliases
+            is not { IsDefaultOrEmpty: false } aliases
+        || aliases.Contains(MetadataReferenceProperties.GlobalAlias);
 
     /// <summary>足りない定義の source</summary>
     /// <param name="need">足りない定義</param>

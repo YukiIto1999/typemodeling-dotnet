@@ -5,6 +5,9 @@ namespace TypeModeling.Analyzers.Generation;
 /// 理由: compiler による参照先の Embedded 属性を持つ型の無視</remarks>
 internal static class EmbeddedAttributeSource
 {
+    /// <summary>Embedded 属性の metadata 名</summary>
+    internal const string MetadataName = "Microsoft.CodeAnalysis.EmbeddedAttribute";
+
     /// <summary>Embedded 属性の定義の hint 名</summary>
     /// <remarks>複数の generator による同じ名前での追加の可能
     /// 理由: generator ごとに分かれる hint 名</remarks>

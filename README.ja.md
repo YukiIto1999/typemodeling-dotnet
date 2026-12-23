@@ -192,8 +192,9 @@ TYPMOD059 は、struct、`abstract` の宣言、別の基底型を持つ宣言�
 Roslyn 5.12 はこの規則をまだ実装していないので、TYPMOD040 は `[Closed]` の class と合わせて `closed` の class も検査する。
 
 compiler は `closed` の class に `IsClosedTypeAttribute` を付け、そのコンストラクタに `CompilerFeatureRequiredAttribute` を付ける。
-project が `closed` の class を宣言し、その project も参照する assembly もこれらの属性の参照できる写しを定義しないとき、generator は欠けている属性を internal な型として足す。
+project が `closed` の class を宣言し、compiler が使えるこれらの属性の写しがその project にも参照する assembly にも見つからないとき、generator は欠けている属性を internal な型として足す。
 `netstandard2.0` と `net10.0` には `IsClosedTypeAttribute` を、`netstandard2.0` には `CompilerFeatureRequiredAttribute` を足す。
+generator が参照先の assembly に足した写しは、`InternalsVisibleTo` で見えていても compiler が使わないので、`closed` の class を宣言する project はそれぞれ自分の写しを持つ。
 generator は他の generator が足したものを見られないので、PolySharp の `CompilerFeatureRequiredAttribute` のように同じ属性を project に足す polyfill の generator があると、build は CS0101 で失敗する。
 その generator からはこの属性を外す。
 PolySharp では `<PolySharpExcludeGeneratedTypes>System.Runtime.CompilerServices.CompilerFeatureRequiredAttribute</PolySharpExcludeGeneratedTypes>` を設定する。

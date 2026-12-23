@@ -184,7 +184,8 @@ An explicit conversion from a closed hierarchy whose types are all sealed or clo
 Roslyn 5.12 does not implement that rule yet, so TYPMOD040 checks `closed` classes as well as `[Closed]` ones.
 
 The compiler marks a `closed` class with `IsClosedTypeAttribute` and its constructors with `CompilerFeatureRequiredAttribute`.
-When a project declares a `closed` class and neither the project nor a referenced assembly defines an accessible copy of these attributes, the generator adds the missing ones as internal types: `IsClosedTypeAttribute` on `netstandard2.0` and `net10.0`, and `CompilerFeatureRequiredAttribute` on `netstandard2.0`.
+When a project declares a `closed` class and the compiler finds no usable copy of these attributes in the project or its references, the generator adds the missing ones as internal types: `IsClosedTypeAttribute` on `netstandard2.0` and `net10.0`, and `CompilerFeatureRequiredAttribute` on `netstandard2.0`.
+The compiler ignores the copy that the generator added to a referenced assembly, even one that is visible through `InternalsVisibleTo`, so each project that declares a `closed` class gets its own.
 A generator cannot see what another generator adds, so a polyfill generator that adds the same attribute to the project, such as PolySharp with `CompilerFeatureRequiredAttribute`, makes the build fail with CS0101.
 Exclude the attribute from that generator, for PolySharp with `<PolySharpExcludeGeneratedTypes>System.Runtime.CompilerServices.CompilerFeatureRequiredAttribute</PolySharpExcludeGeneratedTypes>`.
 
