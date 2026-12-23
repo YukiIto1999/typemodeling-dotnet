@@ -4,8 +4,6 @@
     <AssemblyName>TypeModeling.Analysis.Tests</AssemblyName>
     <RootNamespace>TypeModeling.Analysis.Tests</RootNamespace>
     <IsPackable>false</IsPackable>
-    <!-- テスト名は仕様を表す一文。下線区切りを許し CA1707 を test だけ除外する。 -->
-    <NoWarn>$(NoWarn);CA1707</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -15,5 +13,7 @@
   <ItemGroup>
     <!-- テストが確かめる能力を [Verifies] で名指し、仕様と照らす -->
     <ProjectReference Include="../../specification/TypeModeling.Specification/TypeModeling.Specification.csproj" />
+    <!-- テストメソッドの名前は仕様を表すスネークケースの文。その名前の CA1707 だけを抑止する -->
+    <ProjectReference Include="../TypeModeling.TestNames/TypeModeling.TestNames.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

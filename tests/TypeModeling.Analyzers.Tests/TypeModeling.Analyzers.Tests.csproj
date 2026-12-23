@@ -5,8 +5,6 @@
     <AssemblyName>TypeModeling.Analyzers.Tests</AssemblyName>
     <RootNamespace>TypeModeling.Analyzers.Tests</RootNamespace>
     <IsPackable>false</IsPackable>
-    <!-- テスト名は仕様を表す一文。下線区切りを許し CA1707 を test だけ除外する。 -->
-    <NoWarn>$(NoWarn);CA1707</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -16,6 +14,8 @@
     <ProjectReference Include="../../src/TypeModeling/TypeModeling.csproj" />
     <!-- 診断の catalog と保留の台帳。CatalogContractTests が実装と release の表と照らす -->
     <ProjectReference Include="../../specification/TypeModeling.Specification/TypeModeling.Specification.csproj" />
+    <!-- テストメソッドの名前は仕様を表すスネークケースの文。その名前の CA1707 だけを抑止する -->
+    <ProjectReference Include="../TypeModeling.TestNames/TypeModeling.TestNames.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <!-- 照合の対象の release の表と、build の診断を出す MSBuild のファイル -->

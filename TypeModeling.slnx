@@ -16,6 +16,7 @@
     <Project Path="tests/TypeModeling.Corpus.Tests/Roslyn50/TypeModeling.Corpus.Roslyn50.csproj" />
     <Project Path="tests/TypeModeling.Corpus.Tests/Roslyn512/TypeModeling.Corpus.Roslyn512.csproj" />
     <Project Path="tests/TypeModeling.Specification.Tests/TypeModeling.Specification.Tests.csproj" />
+    <Project Path="tests/TypeModeling.TestNames/TypeModeling.TestNames.csproj" />
     <Project Path="tests/TypeModeling.Testing.Tests/TypeModeling.Testing.Tests.csproj" />
     <Project Path="tests/TypeModeling.Tests/TypeModeling.Tests.csproj" />
     <Project Path="tests/TypeModeling.Tests.NetStandard20/TypeModeling.Tests.NetStandard20.csproj" />
