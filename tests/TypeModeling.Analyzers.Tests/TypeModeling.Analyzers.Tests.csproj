@@ -26,9 +26,9 @@
 
   <ItemGroup>
     <PackageReference Include="TUnit" />
-    <!-- analyzer は利用側の SDK の compiler で動くよう 4.14 に置き、テストは C# 14 の partial コンストラクタを parse できる版で検証する -->
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.9.0" />
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" VersionOverride="5.9.0" />
+    <!-- analyzer は利用側の SDK の compiler で動くよう 4.14 に置き、テストは C# 15 の union と closed を検査する compiler の版で検証する -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.12.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" VersionOverride="5.12.0" />
   </ItemGroup>
 
   <ItemGroup>
