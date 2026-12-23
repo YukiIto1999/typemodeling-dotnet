@@ -14,4 +14,10 @@
   <ItemGroup>
     <ProjectReference Include="../TypeModeling.Testing.Host/TypeModeling.Testing.Host.csproj" />
   </ItemGroup>
+
+  <!-- 子の process の実行の故障の注入（読み取りの失敗）と同じ実行の部品でのテストの git の起動
+       公開の入口からは起こせない失敗のための内部の見せ先 -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="TypeModeling.Testing.Tests" />
+  </ItemGroup>
 </Project>
