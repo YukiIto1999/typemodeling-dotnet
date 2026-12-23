@@ -10,6 +10,7 @@ namespace TypeModeling.Domain;
 /// </remarks>
 /// <typeparam name="T">Some が持つ値の型</typeparam>
 [Union]
+[SuppressMessage("Naming", "CA1716:Identifiers should not match keywords", Justification = "F# と Rust に揃えた仕様の型の名前(Option.Type)である。VB の Option 文との衝突は、VB の利用者が [Option] と括って避けられる。")]
 public readonly partial struct Option<T> : IUnion, IEquatable<Option<T>>, IComparable<Option<T>>, IComparable
 {
     /// <summary>Some を持つかの印。既定値の false は None を表す</summary>
