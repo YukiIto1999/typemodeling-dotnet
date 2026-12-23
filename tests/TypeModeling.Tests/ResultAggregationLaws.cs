@@ -93,4 +93,50 @@ public sealed class ResultAggregationLaws
                 : zipped.Value is Failed<NonEmptyList<string>> { Failure: var collected } && collected.SequenceEqual(failures);
         });
     }
+
+    /// <summary>selector の Accumulate による全ての要素の評価と、起きた順の全ての失敗の収集</summary>
+    [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Accumulate))]
+    public void Accumulate_with_a_selector_evaluates_every_element_and_collects_every_failure_in_order()
+    {
+        Gen.Int[-3, 3].Array[0, 6].Sample(values =>
+        {
+            var visits = new List<int>();
+            var accumulated = values.Accumulate(value => { visits.Add(value); return Parse(value); });
+            var failures = values.Where(value => value < 0).Select(value => $"negative {value}").ToArray();
+            return visits.SequenceEqual(values) &&
+                   (failures.Length == 0
+                       ? accumulated.Value is Succeeded<IReadOnlyList<int>> { Value: var kept } && kept.SequenceEqual(values)
+                       : accumulated.Value is Failed<NonEmptyList<string>> { Failure: var collected } && collected.SequenceEqual(failures));
+        });
+    }
+
+    /// <summary>三つから八つの Zip の成功値の組合せと、引数の順の全ての失敗の収集</summary>
+    [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Accumulate))]
+    public void Zip_of_three_to_eight_results_collects_every_failure_in_argument_order()
+    {
+        Gen.Int[-3, 3].Array[8].Sample(values =>
+        {
+            var r = values.Select(Parse).ToArray();
+            Result<int, NonEmptyList<string>>[] zipped =
+            [
+                r[0].Zip(r[1], r[2], (a, b, c) => a + b + c),
+                r[0].Zip(r[1], r[2], r[3], (a, b, c, d) => a + b + c + d),
+                r[0].Zip(r[1], r[2], r[3], r[4], (a, b, c, d, e) => a + b + c + d + e),
+                r[0].Zip(r[1], r[2], r[3], r[4], r[5], (a, b, c, d, e, f) => a + b + c + d + e + f),
+                r[0].Zip(r[1], r[2], r[3], r[4], r[5], r[6], (a, b, c, d, e, f, g) => a + b + c + d + e + f + g),
+                r[0].Zip(r[1], r[2], r[3], r[4], r[5], r[6], r[7], (a, b, c, d, e, f, g, h) => a + b + c + d + e + f + g + h),
+            ];
+            return zipped.Select((result, index) => CombinesOrCollects(result, values.Take(index + 3).ToArray())).All(holds => holds);
+        });
+    }
+
+    private static bool CombinesOrCollects(Result<int, NonEmptyList<string>> result, int[] values)
+    {
+        var failures = values.Where(value => value < 0).Select(value => $"negative {value}").ToArray();
+        return failures.Length == 0
+            ? result == Result.Succeeded(values.Sum())
+            : result.Value is Failed<NonEmptyList<string>> { Failure: var collected } && collected.SequenceEqual(failures);
+    }
 }
