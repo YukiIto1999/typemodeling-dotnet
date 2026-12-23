@@ -41,6 +41,54 @@ public sealed class ValueObjectJsonLaws
         });
     }
 
+    /// <summary>複数 field の値は field を property に持つ object で書かれ、命名の方針に従い、読み戻すと等しい値になる</summary>
+    [Test]
+    public void A_multi_field_value_round_trips_through_an_object_of_its_fields()
+    {
+        var camel = FrozenJsonOptions.Frozen(new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+        Gen.Select(Gen.Int[-5, 5], Gen.Int[0, 5], Gen.OneOfConst<int?>(null, 1)).Sample((low, width, rank) =>
+        {
+            var range = Parsed.Value(SampleRange.Parse(low, low + width));
+            var entry = Parsed.Value(SampleEntry.Parse("entry", rank));
+            var json = JsonSerializer.Serialize(range, camel);
+            var entryJson = JsonSerializer.Serialize(entry, Options);
+            return json == JsonSerializer.Serialize(new { low, high = low + width }, Options) &&
+                   JsonSerializer.Deserialize<SampleRange>(json, camel) == range &&
+                   entryJson == JsonSerializer.Serialize(new { Name = "entry", Rank = rank }, Options) &&
+                   JsonSerializer.Deserialize<SampleEntry>(entryJson, Options) == entry;
+        });
+    }
+
+    /// <summary>property の名前は PropertyNameCaseInsensitive のときだけ大文字と小文字を区別せずに照合する</summary>
+    [Test]
+    public void Multi_field_property_names_match_case_insensitively_only_when_asked()
+    {
+        var insensitive = FrozenJsonOptions.Frozen(new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        _ = Expect.Throws<JsonException>(() => JsonSerializer.Deserialize<SampleRange>("""{"low":1,"high":2}""", Options)!);
+        if (JsonSerializer.Deserialize<SampleRange>("""{"low":1,"HIGH":2}""", insensitive) != Parsed.Value(SampleRange.Parse(1, 2)))
+            throw new InvalidOperationException("大文字と小文字を区別しない照合で読めなかった");
+    }
+
+    /// <summary>object でない JSON、欠けた、重複した、未知の property、受け取れない null、Parse が拒む組み合わせは JsonException になる</summary>
+    [Test]
+    [Arguments("[1, 2]")]
+    [Arguments("""{"Low":1}""")]
+    [Arguments("""{"Low":1,"High":2,"Low":0}""")]
+    [Arguments("""{"Low":1,"High":2,"Width":1}""")]
+    [Arguments("""{"Low":2,"High":1}""")]
+    [Arguments("""{"Low":null,"High":1}""")]
+    public void Malformed_multi_field_JSON_throws_JsonException(string json) =>
+        _ = Expect.Throws<JsonException>(() => JsonSerializer.Deserialize<SampleRange>(json, Options)!);
+
+    /// <summary>null を受け取らない参照の field の null は JsonException になり、Nullable の field の null は値になる</summary>
+    [Test]
+    public void A_null_is_read_only_into_a_field_that_accepts_it()
+    {
+        _ = Expect.Throws<JsonException>(() => JsonSerializer.Deserialize<SampleEntry>("""{"Name":null,"Rank":1}""", Options));
+        if (JsonSerializer.Deserialize<SampleEntry>("""{"Name":"a","Rank":null}""", Options) != Parsed.Value(SampleEntry.Parse("a", null)))
+            throw new InvalidOperationException("Nullable の field の null を読めなかった");
+    }
+
     /// <summary>値オブジェクトを持つ JSON の object</summary>
     /// <param name="Label">ラベル</param>
     /// <param name="Distance">距離</param>

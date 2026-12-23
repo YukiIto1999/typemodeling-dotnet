@@ -18,7 +18,7 @@ internal static partial class ValueObjectClassSource
     private const string JsonConverterAttributeMetadataName = "System.Text.Json.Serialization.JsonConverterAttribute";
 
     /// <summary>値オブジェクトの生成 source</summary>
-    /// <param name="target">値オブジェクトの型と基底値</param>
+    /// <param name="target">値オブジェクトの型と field</param>
     /// <param name="compilation">属性と System.Text.Json を解決する compilation</param>
     /// <returns>hint 名と source</returns>
     internal static GeneratedSource Build(ValueObjectTarget target, Compilation compilation)
@@ -26,6 +26,7 @@ internal static partial class ValueObjectClassSource
         var type = target.Type;
         var comparable = Has(type, compilation, ValueObjectContract.ComparableAttributeMetadataName);
         var quantity = Has(type, compilation, ValueObjectContract.QuantityAttributeMetadataName)
+            && !target.IsComposite
             && ValueObjectContract.IsQuantityNumber(target.Underlying);
         var json = UsesGeneratedJson(type, compilation);
 
@@ -95,56 +96,111 @@ internal static partial class ValueObjectClassSource
         return false;
     }
 
-    /// <summary>基底値を持つ field か property と、private コンストラクタの追記</summary>
+    /// <summary>field を持つ field か property と、private コンストラクタと、複数 field の形の Deconstruct の追記</summary>
     /// <param name="builder">source の書き込み先</param>
-    /// <param name="target">値オブジェクトの型と基底値</param>
-    /// <remarks>struct は parse 済みの印を持ち、Parse を経ない default の値の Value は InvalidOperationException を投げる</remarks>
+    /// <param name="target">値オブジェクトの型と field</param>
+    /// <remarks>struct は parse 済みの印を持ち、Parse を経ない default の値の property は InvalidOperationException を投げる</remarks>
     private static void AppendValue(StringBuilder builder, ValueObjectTarget target)
     {
-        var name = Escape(target.Type.Name);
-        var underlying = target.UnderlyingName;
-        if (!target.IsStruct)
+        if (target.IsStruct)
         {
-            builder.AppendLine("    /// <summary>Parse の検証を経た基底値</summary>");
+            foreach (var field in target.Fields)
+            {
+                builder.AppendLine(ValueObjectTarget.Generated);
+                builder.AppendLine($"    private readonly {field.TypeName} {field.Storage};");
+                builder.AppendLine();
+            }
+
             builder.AppendLine(ValueObjectTarget.Generated);
-            builder.AppendLine($"    public {underlying} Value {{ get; }}");
+            builder.AppendLine("    private readonly bool typeModelingParsed;");
             builder.AppendLine();
-            builder.AppendLine("    /// <summary>Parse の検証を経た基底値による構築</summary>");
-            builder.AppendLine("    /// <param name=\"value\">検証を経た基底値</param>");
-            builder.AppendLine(ValueObjectTarget.Generated);
-            builder.AppendLine($"    private {name}({underlying} value)");
-            builder.AppendLine("    {");
-            builder.AppendLine("        this.Value = value;");
-            builder.AppendLine("    }");
-            return;
+        }
+
+        AppendConstructor(builder, target);
+        foreach (var field in target.Fields)
+            AppendProperty(builder, target, field);
+
+        if (target.IsComposite)
+            AppendDeconstruct(builder, target);
+    }
+
+    /// <summary>検証を経た field を受け取る private コンストラクタの追記</summary>
+    /// <param name="builder">source の書き込み先</param>
+    /// <param name="target">値オブジェクトの型と field</param>
+    private static void AppendConstructor(StringBuilder builder, ValueObjectTarget target)
+    {
+        builder.AppendLine(target.IsComposite
+            ? "    /// <summary>Parse の検証を経た field による構築</summary>"
+            : "    /// <summary>Parse の検証を経た基底値による構築</summary>");
+        foreach (var field in target.Fields)
+        {
+            builder.AppendLine(target.IsComposite
+                ? $"    /// <param name=\"{field.Parameter.Name}\">検証を経た {field.Name}</param>"
+                : "    /// <param name=\"value\">検証を経た基底値</param>");
         }
 
         builder.AppendLine(ValueObjectTarget.Generated);
-        builder.AppendLine($"    private readonly {underlying} typeModelingValue;");
-        builder.AppendLine();
-        builder.AppendLine(ValueObjectTarget.Generated);
-        builder.AppendLine("    private readonly bool typeModelingParsed;");
-        builder.AppendLine();
-        builder.AppendLine("    /// <summary>Parse の検証を経た基底値による構築</summary>");
-        builder.AppendLine("    /// <param name=\"value\">検証を経た基底値</param>");
-        builder.AppendLine(ValueObjectTarget.Generated);
-        builder.AppendLine($"    private {name}({underlying} value)");
+        var parameters = string.Join(", ", target.Fields.Select(static field => $"{field.TypeName} {field.ParameterName}"));
+        builder.AppendLine($"    private {Escape(target.Type.Name)}({parameters})");
         builder.AppendLine("    {");
-        builder.AppendLine("        this.typeModelingValue = value;");
-        builder.AppendLine("        this.typeModelingParsed = true;");
+        foreach (var field in target.Fields)
+            builder.AppendLine($"        this.{(target.IsStruct ? field.Storage : field.Name)} = {field.ParameterName};");
+
+        if (target.IsStruct)
+            builder.AppendLine("        this.typeModelingParsed = true;");
+
         builder.AppendLine("    }");
+    }
+
+    /// <summary>field を公開する property の追記</summary>
+    /// <param name="builder">source の書き込み先</param>
+    /// <param name="target">値オブジェクトの型と field</param>
+    /// <param name="field">公開する field</param>
+    private static void AppendProperty(StringBuilder builder, ValueObjectTarget target, ValueObjectField field)
+    {
+        var subject = target.IsComposite ? field.Name : "基底値";
         builder.AppendLine();
-        builder.AppendLine("    /// <summary>Parse の検証を経た基底値。Parse を経ない default の値では InvalidOperationException を投げる</summary>");
+        if (!target.IsStruct)
+        {
+            builder.AppendLine($"    /// <summary>Parse の検証を経た{subject}</summary>");
+            builder.AppendLine(ValueObjectTarget.Generated);
+            builder.AppendLine($"    public {field.TypeName} {field.Name} {{ get; }}");
+            return;
+        }
+
+        builder.AppendLine($"    /// <summary>Parse の検証を経た{subject}</summary>");
+        builder.AppendLine("    /// <exception cref=\"global::System.InvalidOperationException\">Parse を経ない default の値からの読み出し</exception>");
         builder.AppendLine(ValueObjectTarget.Generated);
-        builder.AppendLine($"    public {underlying} Value");
+        builder.AppendLine($"    public {field.TypeName} {field.Name}");
         builder.AppendLine("    {");
         builder.AppendLine("        get");
         builder.AppendLine("        {");
         builder.AppendLine("            if (!this.typeModelingParsed)");
         builder.AppendLine($"                throw new global::System.InvalidOperationException(\"default の {target.Type.Name} は Parse を経た値を持たない。\");");
         builder.AppendLine();
-        builder.AppendLine("            return this.typeModelingValue;");
+        builder.AppendLine($"            return this.{field.Storage};");
         builder.AppendLine("        }");
+        builder.AppendLine("    }");
+    }
+
+    /// <summary>field を Parse の引数の順に取り出す Deconstruct の追記</summary>
+    /// <param name="builder">source の書き込み先</param>
+    /// <param name="target">複数 field の値オブジェクトの型と field</param>
+    /// <remarks>struct の default の値では property と同じく InvalidOperationException を投げる</remarks>
+    private static void AppendDeconstruct(StringBuilder builder, ValueObjectTarget target)
+    {
+        builder.AppendLine();
+        builder.AppendLine("    /// <summary>field の Parse の引数の順の取り出し</summary>");
+        foreach (var field in target.Fields)
+            builder.AppendLine($"    /// <param name=\"{field.Parameter.Name}\">{field.Name}</param>");
+
+        builder.AppendLine(ValueObjectTarget.Generated);
+        var parameters = string.Join(", ", target.Fields.Select(static field => $"out {field.TypeName} {field.ParameterName}"));
+        builder.AppendLine($"    public void Deconstruct({parameters})");
+        builder.AppendLine("    {");
+        foreach (var field in target.Fields)
+            builder.AppendLine($"        {field.ParameterName} = this.{field.Name};");
+
         builder.AppendLine("    }");
     }
 }

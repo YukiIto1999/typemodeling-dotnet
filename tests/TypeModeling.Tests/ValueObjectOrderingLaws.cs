@@ -47,6 +47,24 @@ public sealed class ValueObjectOrderingLaws
         });
     }
 
+    /// <summary>複数 field の値は Parse の引数の順の辞書式の順序で並び、順序は等価と一致する</summary>
+    [Test]
+    public void Multi_field_values_are_ordered_lexicographically_by_their_fields()
+    {
+        var bounds = Gen.Int[-2, 2].SelectMany(low => Gen.Int[low, 3].Select(high => (low, high)));
+        Gen.Select(bounds, bounds).Sample((left, right) =>
+        {
+            var leftRange = Parsed.Value(SampleRange.Parse(left.low, left.high));
+            var rightRange = Parsed.Value(SampleRange.Parse(right.low, right.high));
+            var expected = Math.Sign(left.CompareTo(right));
+            var compared = Math.Sign(leftRange.CompareTo(rightRange));
+            return compared == expected &&
+                   (compared == 0) == leftRange.Equals(rightRange) &&
+                   (leftRange < rightRange) == (compared < 0) &&
+                   (leftRange >= rightRange) == (compared >= 0);
+        });
+    }
+
     /// <summary>class の null は他の値より前に並び、別の型との比較は ArgumentException を投げる</summary>
     [Test]
     public void A_null_class_value_orders_first_and_another_type_is_rejected()

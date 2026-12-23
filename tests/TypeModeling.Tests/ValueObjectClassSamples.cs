@@ -33,3 +33,27 @@ public readonly partial struct SampleDistance
     public static Result<SampleDistance, string> Parse(int value) =>
         value < 0 ? Result.Failed("negative") : Result.Succeeded(new SampleDistance(value));
 }
+
+/// <summary>下限が上限を超えない整数の範囲を表す、比較できる複数 field の class の値オブジェクト</summary>
+[ValueObject, Comparable]
+public sealed partial class SampleRange
+{
+    /// <summary>下限と上限の組み合わせの検証</summary>
+    /// <param name="low">下限</param>
+    /// <param name="high">上限</param>
+    /// <returns>範囲か、下限が上限を超える失敗</returns>
+    public static Result<SampleRange, string> Parse(int low, int high) =>
+        low > high ? Result.Failed("inverted") : Result.Succeeded(new SampleRange(low, high));
+}
+
+/// <summary>名前と省ける順位を持つ、複数 field の struct の値オブジェクト</summary>
+[ValueObject]
+public readonly partial struct SampleEntry
+{
+    /// <summary>空白だけでない名前の検証</summary>
+    /// <param name="name">名前</param>
+    /// <param name="rank">順位。無ければ null</param>
+    /// <returns>項目か、空白だけの名前の失敗</returns>
+    public static Result<SampleEntry, string> Parse(string name, int? rank) =>
+        string.IsNullOrWhiteSpace(name) ? Result.Failed("blank") : Result.Succeeded(new SampleEntry(name, rank));
+}

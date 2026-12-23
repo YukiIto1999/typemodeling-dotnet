@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -8,7 +9,7 @@ using TypeModeling.Analyzers.Facts;
 namespace TypeModeling.Analyzers.Generation.ValueObject;
 
 /// <summary>ValueObject の標識が付いた sealed partial class と readonly partial struct への構築定型の生成</summary>
-/// <remarks>基底値の型は Parse の引数の型で決まる。宣言の形の誤りは TYPMOD023 が報告するので、生成できない形には何も出力しない</remarks>
+/// <remarks>基底値の型は Parse の引数の型で決まり、引数が二つ以上なら引数の列が field の列になる。宣言の形の誤りは TYPMOD023 が報告するので、生成できない形には何も出力しない</remarks>
 [Generator]
 public sealed class ValueObjectGenerator : IIncrementalGenerator
 {
@@ -30,7 +31,7 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
 
     /// <summary>属性付き宣言からの生成物の記述</summary>
     /// <param name="context">属性付き宣言の生成 context</param>
-    /// <returns>生成 source か Parse の署名の診断。生成できない形なら null</returns>
+    /// <returns>生成 source か、Parse の署名か field の名前の診断。生成できない形なら null</returns>
     private static ValueObjectOutput? Describe(GeneratorAttributeSyntaxContext context)
     {
         if (
@@ -50,21 +51,30 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
         {
             return new ValueObjectOutput(
                 null,
+                ValueObjectDescriptionBuilder.ParseRule,
                 declaration.Identifier.GetLocation(),
                 [
                     type.Name,
-                    $"public static Result<{type.Name}, TFailure> Parse(TUnderlying value)",
+                    $"public static Result<{type.Name}, TFailure> Parse(TUnderlying value)（複数 field では Parse(T1 field1, T2 field2, …)）",
                     ValueObjectParseProblem.Reason(type, result),
                 ]
             );
         }
 
+        if (ValueObjectFieldNames.Problem(type, parse) is { } problem)
+            return new ValueObjectOutput(null, ValueObjectFieldNames.Rule, problem.Location, problem.MessageArguments);
+
+        var single = parse.Parameters.Length == 1;
         var target = new ValueObjectTarget(
             type,
-            parse.Parameters[0].Type,
+            [
+                .. parse.Parameters.Select(parameter => single
+                    ? new ValueObjectField(parameter, ValueObjectContract.ValueName, "value")
+                    : new ValueObjectField(parameter, ValueObjectContract.FieldName(parameter), PartialDeclaration.Escape(parameter.Name))),
+            ],
             declaration.SyntaxTree.Options is CSharpParseOptions { LanguageVersion: >= LanguageVersion.CSharp8 }
         );
-        return new ValueObjectOutput(ValueObjectClassSource.Build(target, compilation), Location.None, []);
+        return new ValueObjectOutput(ValueObjectClassSource.Build(target, compilation), null, Location.None, []);
     }
 
     /// <summary>生成 source か診断の出力</summary>
@@ -72,42 +82,76 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
     /// <param name="output">生成物の記述</param>
     private static void Produce(SourceProductionContext production, ValueObjectOutput output)
     {
-        if (output.Source is null)
+        if (output.Rule is not null)
         {
-            production.ReportDiagnostic(
-                Diagnostic.Create(ValueObjectDescriptionBuilder.ParseRule, output.Location, output.MessageArguments)
-            );
+            production.ReportDiagnostic(Diagnostic.Create(output.Rule, output.Location, output.MessageArguments));
             return;
         }
+
+        if (output.Source is null)
+            return;
 
         production.AddSource(output.Source.HintName, output.Source.Text);
     }
 }
 
 /// <summary>値オブジェクトの生成物</summary>
-/// <param name="Source">生成 source。Parse の署名が定まらなければ null</param>
-/// <param name="Location">Parse の署名の診断の位置</param>
-/// <param name="MessageArguments">Parse の署名の診断の文の引数</param>
-internal sealed record ValueObjectOutput(GeneratedSource? Source, Location Location, object[] MessageArguments);
+/// <param name="Source">生成 source。診断を出すなら null</param>
+/// <param name="Rule">Parse の署名か field の名前の診断。生成するなら null</param>
+/// <param name="Location">診断の位置</param>
+/// <param name="MessageArguments">診断の文の引数</param>
+internal sealed record ValueObjectOutput(GeneratedSource? Source, DiagnosticDescriptor? Rule, Location Location, object[] MessageArguments);
 
-/// <summary>生成する値オブジェクトの型と基底値</summary>
-/// <param name="Type">値オブジェクトの型</param>
-/// <param name="Underlying">基底値の型</param>
-/// <param name="Annotations">nullable の注釈を書ける(C# 8 以上)</param>
-internal sealed record ValueObjectTarget(INamedTypeSymbol Type, ITypeSymbol Underlying, bool Annotations)
+/// <summary>Parse の引数一つから作る値オブジェクトの field</summary>
+/// <param name="Parameter">Parse の引数</param>
+/// <param name="Name">公開する property の名前。基底値一つの形では Value</param>
+/// <param name="ParameterName">private コンストラクタの、識別子として書く引数の名前</param>
+internal sealed record ValueObjectField(IParameterSymbol Parameter, string Name, string ParameterName)
 {
     /// <summary>型を書く、nullable の注釈を保つ完全修飾の書式</summary>
-    private static readonly SymbolDisplayFormat TypeFormat = SymbolDisplayFormat.FullyQualifiedFormat
+    internal static readonly SymbolDisplayFormat TypeFormat = SymbolDisplayFormat.FullyQualifiedFormat
         .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
+    /// <summary>field の型</summary>
+    internal ITypeSymbol Type => Parameter.Type;
+
+    /// <summary>field の型の名前</summary>
+    internal string TypeName => Type.ToDisplayString(TypeFormat);
+
+    /// <summary>struct で値を持つ private の field の名前</summary>
+    internal string Storage => "typeModeling" + Name;
+
+    /// <summary>string か</summary>
+    internal bool IsString => Type.SpecialType == SpecialType.System_String;
+
+    /// <summary>JSON の null を受け取れるか</summary>
+    /// <remarks>値型は Nullable のときだけ、参照型は nullable の注釈を付けたときだけ null を受け取る</remarks>
+    internal bool AcceptsNull =>
+        Type.IsValueType
+            ? Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T
+            : Parameter.NullableAnnotation == NullableAnnotation.Annotated;
+}
+
+/// <summary>生成する値オブジェクトの型と field</summary>
+/// <param name="Type">値オブジェクトの型</param>
+/// <param name="Fields">Parse の引数の順の field。一つなら基底値一つの形</param>
+/// <param name="Annotations">nullable の注釈を書ける(C# 8 以上)</param>
+internal sealed record ValueObjectTarget(INamedTypeSymbol Type, ImmutableArray<ValueObjectField> Fields, bool Annotations)
+{
     /// <summary>struct の値オブジェクトか</summary>
     internal bool IsStruct => Type.TypeKind == TypeKind.Struct;
+
+    /// <summary>複数 field の形か</summary>
+    internal bool IsComposite => Fields.Length > 1;
+
+    /// <summary>基底値一つの形の基底値の型</summary>
+    internal ITypeSymbol Underlying => Fields[0].Type;
 
     /// <summary>型引数を含む自身の型の名前</summary>
     internal string Self => PartialDeclaration.Name(Type);
 
-    /// <summary>基底値の型の名前</summary>
-    internal string UnderlyingName => Underlying.ToDisplayString(TypeFormat);
+    /// <summary>基底値一つの形の基底値の型の名前</summary>
+    internal string UnderlyingName => Fields[0].TypeName;
 
     /// <summary>null を取りうる参照に付ける注釈。C# 8 より前は空</summary>
     internal string Maybe => Annotations ? "?" : "";
@@ -115,16 +159,15 @@ internal sealed record ValueObjectTarget(INamedTypeSymbol Type, ITypeSymbol Unde
     /// <summary>自身を引数に取るときの型の名前。class では null を取りうる</summary>
     internal string SelfOrNull => IsStruct ? Self : Self + Maybe;
 
-    /// <summary>受け手の基底値を読む式</summary>
+    /// <summary>受け手の field を読む式</summary>
     /// <param name="receiver">値オブジェクトの式</param>
-    /// <returns>struct では parse 済みかを確かめない field、class では Value の読み出し</returns>
-    internal string Raw(string receiver) => IsStruct ? $"{receiver}.typeModelingValue" : $"{receiver}.Value";
+    /// <param name="field">読む field</param>
+    /// <returns>struct では parse 済みかを確かめない field、class では property の読み出し</returns>
+    internal string Raw(string receiver, ValueObjectField field) =>
+        IsStruct ? $"{receiver}.{field.Storage}" : $"{receiver}.{field.Name}";
 
     /// <summary>生成した member に付ける属性の行</summary>
     internal static readonly string Generated = "    " + GeneratedCode.Attribute;
-
-    /// <summary>基底値が string か</summary>
-    internal bool UnderlyingIsString => Underlying.SpecialType == SpecialType.System_String;
 
     /// <summary>型引数を省いた、typeof に書く開いた型の名前</summary>
     /// <returns>global::Ns.Outer&lt;&gt;.Box&lt;,&gt; の形の名前</returns>

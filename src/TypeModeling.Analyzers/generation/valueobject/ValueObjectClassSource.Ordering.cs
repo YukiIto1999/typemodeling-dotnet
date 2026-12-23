@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text;
 
 namespace TypeModeling.Analyzers.Generation.ValueObject;
@@ -7,15 +8,17 @@ internal static partial class ValueObjectClassSource
 {
     /// <summary>IComparable の実装と比較の演算子の追記</summary>
     /// <param name="builder">source の書き込み先</param>
-    /// <param name="target">値オブジェクトの型と基底値</param>
-    /// <remarks>string の基底値は序数で、他は Comparer の既定で比べる。null と Parse を経ない default の値は他の値より前に並ぶ</remarks>
+    /// <param name="target">値オブジェクトの型と field</param>
+    /// <remarks>string の field は序数で、他は Comparer の既定で比べ、複数 field は Parse の引数の順の辞書式に比べる。null と Parse を経ない default の値は他の値より前に並ぶ</remarks>
     private static void AppendOrdering(StringBuilder builder, ValueObjectTarget target)
     {
         var self = target.Self;
         builder.AppendLine();
-        builder.AppendLine("    /// <summary>基底値による順序の比較</summary>");
+        builder.AppendLine(target.IsComposite ? "    /// <summary>field の辞書式の順序の比較</summary>" : "    /// <summary>基底値による順序の比較</summary>");
         builder.AppendLine("    /// <param name=\"other\">比べる値</param>");
-        builder.AppendLine("    /// <returns>この値が前なら負、等しければ 0、後なら正</returns>");
+        builder.AppendLine("    /// <returns>この値が前のときの負");
+        builder.AppendLine("    /// 等しいときの 0");
+        builder.AppendLine("    /// 後のときの正</returns>");
         builder.AppendLine(ValueObjectTarget.Generated);
         builder.AppendLine($"    public int CompareTo({target.SelfOrNull} other)");
         builder.AppendLine("    {");
@@ -34,13 +37,26 @@ internal static partial class ValueObjectClassSource
         }
 
         builder.AppendLine();
-        builder.AppendLine($"        return {Compare(target, target.Raw("this"), target.Raw("other"))};");
+        var last = target.Fields[target.Fields.Length - 1];
+        if (target.IsComposite)
+            builder.AppendLine("        int order;");
+
+        foreach (var field in target.Fields.Take(target.Fields.Length - 1))
+        {
+            builder.AppendLine($"        if ((order = {Compare(field, target.Raw("this", field), target.Raw("other", field))}) != 0)");
+            builder.AppendLine("            return order;");
+            builder.AppendLine();
+        }
+
+        builder.AppendLine($"        return {Compare(last, target.Raw("this", last), target.Raw("other", last))};");
         builder.AppendLine("    }");
         builder.AppendLine();
         builder.AppendLine("    /// <summary>object との順序の比較</summary>");
         builder.AppendLine("    /// <param name=\"obj\">比べる値</param>");
-        builder.AppendLine("    /// <returns>この値が前なら負、等しければ 0、後なら正。null より後に並ぶ</returns>");
-        builder.AppendLine("    /// <exception cref=\"global::System.ArgumentException\">obj が同じ型でない</exception>");
+        builder.AppendLine("    /// <returns>この値が前のときの負");
+        builder.AppendLine("    /// 等しいときの 0");
+        builder.AppendLine("    /// 後のときと null との比較の正</returns>");
+        builder.AppendLine("    /// <exception cref=\"global::System.ArgumentException\">同じ型でない obj</exception>");
         builder.AppendLine(ValueObjectTarget.Generated);
         builder.AppendLine($"    int global::System.IComparable.CompareTo(object{target.Maybe} obj)");
         builder.AppendLine("    {");
@@ -55,19 +71,19 @@ internal static partial class ValueObjectClassSource
         AppendComparisonOperators(builder, target);
     }
 
-    /// <summary>基底値を比べる式</summary>
-    /// <param name="target">値オブジェクトの型と基底値</param>
-    /// <param name="left">左の基底値の式</param>
-    /// <param name="right">右の基底値の式</param>
+    /// <summary>field を比べる式</summary>
+    /// <param name="field">比べる field</param>
+    /// <param name="left">左の field の式</param>
+    /// <param name="right">右の field の式</param>
     /// <returns>string なら序数の比較、他は Comparer の既定の比較の式</returns>
-    private static string Compare(ValueObjectTarget target, string left, string right) =>
-        target.UnderlyingIsString
+    private static string Compare(ValueObjectField field, string left, string right) =>
+        field.IsString
             ? $"string.CompareOrdinal({left}, {right})"
-            : $"global::System.Collections.Generic.Comparer<{target.UnderlyingName}>.Default.Compare({left}, {right})";
+            : $"global::System.Collections.Generic.Comparer<{field.TypeName}>.Default.Compare({left}, {right})";
 
     /// <summary>比較の演算子の追記</summary>
     /// <param name="builder">source の書き込み先</param>
-    /// <param name="target">値オブジェクトの型と基底値</param>
+    /// <param name="target">値オブジェクトの型と field</param>
     /// <remarks>class の null は CompareTo と同じく他の値より前に並ぶ</remarks>
     private static void AppendComparisonOperators(StringBuilder builder, ValueObjectTarget target)
     {
@@ -82,7 +98,7 @@ internal static partial class ValueObjectClassSource
         foreach (var (symbol, meaning, classBody) in operators)
         {
             builder.AppendLine();
-            builder.AppendLine($"    /// <summary>基底値による比較の演算子 {symbol.Replace("<", "&lt;").Replace(">", "&gt;")}</summary>");
+            builder.AppendLine($"    /// <summary>{(target.IsComposite ? "field の辞書式の順序" : "基底値")}による比較の演算子 {symbol.Replace("<", "&lt;").Replace(">", "&gt;")}</summary>");
             builder.AppendLine("    /// <param name=\"left\">左の値</param>");
             builder.AppendLine("    /// <param name=\"right\">右の値</param>");
             builder.AppendLine($"    /// <returns>{meaning}なら true</returns>");

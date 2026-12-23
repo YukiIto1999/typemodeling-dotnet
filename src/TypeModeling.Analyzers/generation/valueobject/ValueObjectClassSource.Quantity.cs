@@ -33,7 +33,7 @@ internal static partial class ValueObjectClassSource
         builder.AppendLine("    /// <summary>演算の結果の Parse による検証</summary>");
         builder.AppendLine("    /// <param name=\"value\">演算の結果の基底値</param>");
         builder.AppendLine("    /// <returns>Parse を通った値</returns>");
-        builder.AppendLine("    /// <exception cref=\"global::System.ArithmeticException\">結果が Parse を通らない</exception>");
+        builder.AppendLine("    /// <exception cref=\"global::System.ArithmeticException\">Parse で失敗する演算の結果</exception>");
         builder.AppendLine(ValueObjectTarget.Generated);
         builder.AppendLine($"    private static {self} typeModelingQuantity({number} value)");
         builder.AppendLine("    {");
@@ -55,7 +55,7 @@ internal static partial class ValueObjectClassSource
         builder.AppendLine("    /// <param name=\"left\">左の値</param>");
         builder.AppendLine("    /// <param name=\"right\">右の値</param>");
         builder.AppendLine($"    /// <returns>{returns}</returns>");
-        builder.AppendLine("    /// <exception cref=\"global::System.OverflowException\">演算が基底値の型の範囲を超える</exception>");
+        builder.AppendLine("    /// <exception cref=\"global::System.OverflowException\">基底値の型の範囲を超える演算の結果</exception>");
         builder.AppendLine(ValueObjectTarget.Generated);
     }
 }

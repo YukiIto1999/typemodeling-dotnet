@@ -72,7 +72,7 @@ public sealed class DerivationAnalyzer : DiagnosticAnalyzer
             method.Parameters.Length == 1 && SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type, type)
             && !method.GetAttributes().Any(data => Comparability.FullName(data.AttributeClass) == "System.CodeDom.Compiler.GeneratedCodeAttribute"));
 
-    /// <summary>旧形には順序の生成がなく、新しい形は Parse が受け取る型で比べる</summary>
+    /// <summary>旧形には順序の生成がなく、新しい形は Parse が受け取る型を引数の順に比べる</summary>
     private static void CheckValueObject(SymbolAnalysisContext context, INamedTypeSymbol type)
     {
         if (Has(type, RecordFormAttributeMetadataName))
@@ -81,8 +81,14 @@ public sealed class DerivationAnalyzer : DiagnosticAnalyzer
             return;
         }
         var parse = Parse(type, context.Compilation.GetTypeByMetadataName(ResultMetadataName));
-        if (parse is not null && !Comparability.Comparable(parse.Parameters[0].Type))
-            Report(context, parse.Parameters[0], $"基底値の型 '{parse.Parameters[0].Type}' が順序を持たない。");
+        if (parse is null)
+            return;
+        foreach (var parameter in parse.Parameters.Where(parameter => !Comparability.Comparable(parameter.Type)))
+        {
+            Report(context, parameter, parse.Parameters.Length == 1
+                ? $"基底値の型 '{parameter.Type}' が順序を持たない。"
+                : $"field '{FieldName(parameter)}' の型 '{parameter.Type}' が順序を持たない。");
+        }
     }
 
     /// <summary>根の状態と、順序の宣言を持つべき型の検査</summary>

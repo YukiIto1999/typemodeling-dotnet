@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 
@@ -25,7 +26,7 @@ internal static class ValueObjectContract
     /// <summary>Result 型の metadata 名</summary>
     internal const string ResultMetadataName = "TypeModeling.Domain.Result`2";
 
-    /// <summary>生成する検証済みの基底値を公開する property の名前</summary>
+    /// <summary>基底値一つの形で生成する検証済みの基底値を公開する property の名前</summary>
     internal const string ValueName = "Value";
 
     /// <summary>検証の入口の method の名前</summary>
@@ -67,7 +68,8 @@ internal static class ValueObjectContract
     /// <param name="method">判定対象の method</param>
     /// <param name="type">値オブジェクトの型</param>
     /// <param name="result">Result の定義。compilation が解決できなければ null</param>
-    /// <returns>public static で型引数を持たず、値渡しの引数を一つ取り、Result&lt;自身, 失敗&gt; を返す Parse なら true</returns>
+    /// <returns>public static で型引数を持たず、値渡しの引数を一つ以上取り、Result&lt;自身, 失敗&gt; を返す Parse なら true</returns>
+    /// <remarks>引数一つは基底値一つの形、二つ以上は引数の列が field の列になる複数 field の形</remarks>
     internal static bool IsParse(IMethodSymbol method, INamedTypeSymbol type, INamedTypeSymbol? result) =>
         method is
         {
@@ -76,10 +78,10 @@ internal static class ValueObjectContract
             IsStatic: true,
             Arity: 0,
             DeclaredAccessibility: Accessibility.Public,
-            Parameters.Length: 1,
+            Parameters.IsEmpty: false,
             ReturnType: INamedTypeSymbol returned,
         }
-        && method.Parameters[0].RefKind == RefKind.None
+        && method.Parameters.All(static parameter => parameter.RefKind == RefKind.None)
         && result is not null
         && SymbolEqualityComparer.Default.Equals(returned.OriginalDefinition, result)
         && SymbolEqualityComparer.Default.Equals(returned.TypeArguments[0], type);
@@ -125,19 +127,32 @@ internal static class ValueObjectContract
 
     /// <summary>generator が出力する private コンストラクタと同じ署名かの判定</summary>
     /// <param name="constructor">判定対象の instance コンストラクタ</param>
-    /// <param name="underlying">値オブジェクトの基底型</param>
-    /// <returns>基底型を値で受け取る private コンストラクタの場合に true</returns>
+    /// <param name="fields">値オブジェクトの基底型か、複数 field の形の field の型の列</param>
+    /// <returns>field の型を順に値で受け取る private コンストラクタの場合に true</returns>
     internal static bool IsGeneratedConstructor(
         IMethodSymbol constructor,
-        ITypeSymbol underlying
+        IReadOnlyList<ITypeSymbol> fields
     ) =>
         constructor
             is {
                 MethodKind: MethodKind.Constructor,
                 IsStatic: false,
                 DeclaredAccessibility: Accessibility.Private,
-                Parameters.Length: 1,
             }
-        && constructor.Parameters[0].RefKind == RefKind.None
-        && SymbolEqualityComparer.Default.Equals(constructor.Parameters[0].Type, underlying);
+        && constructor.Parameters.Length == fields.Count
+        && constructor.Parameters.Select((parameter, index) => (parameter, index)).All(pair =>
+            pair.parameter.RefKind == RefKind.None
+            && SymbolEqualityComparer.Default.Equals(pair.parameter.Type, fields[pair.index]));
+
+    /// <summary>複数 field の形の Parse の引数から作る property の名前</summary>
+    /// <param name="parameter">Parse の引数</param>
+    /// <returns>引数の名前の先頭を大文字にした名前</returns>
+    internal static string FieldName(IParameterSymbol parameter) =>
+        parameter.Name.Length == 0 ? parameter.Name : char.ToUpperInvariant(parameter.Name[0]) + parameter.Name.Substring(1);
+
+    /// <summary>generator が値オブジェクトに出力する公開の property の名前</summary>
+    /// <param name="parse">検証の入口</param>
+    /// <returns>基底値一つの形では Value、複数 field の形では引数ごとの property の名前</returns>
+    internal static IEnumerable<string> GeneratedPropertyNames(IMethodSymbol parse) =>
+        parse.Parameters.Length == 1 ? [ValueName] : parse.Parameters.Select(FieldName);
 }

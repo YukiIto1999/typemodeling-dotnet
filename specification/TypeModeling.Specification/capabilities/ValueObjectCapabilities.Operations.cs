@@ -9,7 +9,7 @@ public static partial class ValueObjectCapabilities
         Group = Group.ValueObject,
         Aspect = Aspect.RuntimeBehavior,
         References = [new SectionRef(FSharpSources.Records, "differences-between-records-and-classes"), Comparisons.Behavior, Comparisons.Trait],
-        Semantics = "値オブジェクトは型と基底値が等しいときに等しく、hash は等価と一致し、== と != は Equals と一致する",
+        Semantics = "値オブジェクトは型と基底値(複数 field では全ての field)が等しいときに等しく、hash は等価と一致し、== と != は Equals と一致する",
         Bands = Spans.Everywhere(new Provision.ByLibrary(EqualityForm)),
         Verifications = [Verification.Corpus, Verification.RuntimeLaws],
     };
@@ -20,7 +20,7 @@ public static partial class ValueObjectCapabilities
         Group = Group.ValueObject,
         Aspect = Aspect.RuntimeBehavior,
         References = [new SectionRef(FSharpSources.DiscriminatedUnions, "common-attributes"), Comparisons.Behavior, Comparisons.Trait],
-        Semantics = "比較を求めた値オブジェクトは基底値の順序で並び、順序は等価と一致し、<、<=、>、>= は CompareTo と一致する",
+        Semantics = "比較を求めた値オブジェクトは基底値の順序(複数 field では Parse の引数の順の辞書式の順序)で並び、順序は等価と一致し、<、<=、>、>= は CompareTo と一致する",
         Bands = Spans.Everywhere(new Provision.ByLibrary(OrderingForm) { EnforcedBy = [Diagnostics.ComparableWithoutOrder] }),
         Verifications = [Verification.Corpus, Verification.RuntimeLaws],
     };
@@ -77,14 +77,14 @@ public static partial class ValueObjectCapabilities
     private static Form EqualityForm =>
         new(
             "ValueEquality",
-            "a == b、a.Equals(b)。generator が IEquatable<T>、Equals、GetHashCode、==、!= を基底値で作る",
+            "a == b、a.Equals(b)。generator が IEquatable<T>、Equals、GetHashCode、==、!= を基底値か全ての field で作る",
             LanguageVersion.CSharp73
         );
 
     private static Form OrderingForm =>
         new(
             "ComparableValueObject",
-            "[ValueObject, Comparable] public sealed partial class Version { … }。generator が IComparable<T>、CompareTo、<、<=、>、>= を基底値で作る",
+            "[ValueObject, Comparable] public sealed partial class Version { … }。generator が IComparable<T>、CompareTo、<、<=、>、>= を基底値か field の辞書式で作る",
             LanguageVersion.CSharp73
         );
 

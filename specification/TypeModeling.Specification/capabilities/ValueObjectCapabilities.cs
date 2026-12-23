@@ -29,9 +29,24 @@ public static partial class ValueObjectCapabilities
         Group = Group.ValueObject,
         Aspect = Aspect.DeclarationConstraint,
         LibraryRationale = "検証の入口を一つの署名に決め、generator の構築と直列化の読み込みがその入口だけを通る",
-        Semantics = "値オブジェクトは基底値を一つ取り、自身の型か失敗を Result で返す public static の Parse をちょうど一つ持つ",
+        Semantics = "値オブジェクトは基底値を一つか field を二つ以上、値で取り、自身の型か失敗を Result で返す public static の Parse をちょうど一つ持つ",
         Bands = Spans.Everywhere(new Provision.ByLibrary(ParseForm) { EnforcedBy = [Diagnostics.ValueObjectParseSignature] }),
         Verifications = [Verification.Corpus],
+    };
+
+    /// <summary>複数 field の値オブジェクト</summary>
+    public static readonly Capability MultiField = new("ValueObject.MultiField")
+    {
+        Group = Group.ValueObject,
+        Aspect = Aspect.Declaration,
+        LibraryRationale =
+            "F# の private な record と Rust の private な field の struct に当たる、複数の値の組み合わせを検証する型を、C# の宣言一つで書く。範囲の下限と上限のような field の間の不変を Parse が守る",
+        Semantics =
+            "複数 field の値オブジェクトは Parse の引数の列を field に持ち、Parse の検証を通った組み合わせだけがその型の値になる。field ごとの読み出し、分解、構造の等価を持つ",
+        Bands = Spans.Everywhere(
+            new Provision.ByLibrary(MultiFieldForm) { EnforcedBy = [Diagnostics.ValueObjectParseSignature, Diagnostics.ValueObjectFieldName] }
+        ),
+        Verifications = [Verification.Corpus, Verification.RuntimeLaws],
     };
 
     /// <summary>検証を経ない経路を持たない宣言の形</summary>
@@ -105,10 +120,17 @@ public static partial class ValueObjectCapabilities
     private static Form ParseForm =>
         new("Parse", "public static Result<Email, EmailError> Parse(string value)。基底値の型は Parse の引数の型", LanguageVersion.CSharp73);
 
+    private static Form MultiFieldForm =>
+        new(
+            "MultiFieldValueObject",
+            "[ValueObject] public sealed partial class Range { public static Result<Range, string> Parse(int low, int high) … }。generator が引数ごとの property の Low と High、private コンストラクタ、Deconstruct、等価、Range { Low = 1, High = 2 } の ToString を作る",
+            LanguageVersion.CSharp73
+        );
+
     private static Form ShapeForm =>
         new(
             "SealedPartialWithoutWritablePaths",
-            "sealed partial class で基底型を持たず、宣言するコンストラクタ、書き込める member、Value という名の別の member を持たない",
+            "sealed partial class で基底型を持たず、宣言するコンストラクタ、書き込める member、生成する Value と field の property と同じ名前の別の member を持たない",
             LanguageVersion.CSharp73
         );
 

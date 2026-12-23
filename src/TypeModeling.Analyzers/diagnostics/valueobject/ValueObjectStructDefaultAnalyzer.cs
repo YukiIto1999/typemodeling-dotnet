@@ -7,7 +7,7 @@ using TypeModeling.Analyzers.Facts;
 namespace TypeModeling.Analyzers.Diagnostics.ValueObject;
 
 /// <summary>struct の値オブジェクトの、Parse を経ない default と引数なしの構築の検出</summary>
-/// <remarks>struct は default と引数なしの new を禁じられないので、Parse の検証を経ない値が作れる。生成した Value はその値で InvalidOperationException を投げる。別の generator の出力も解析する</remarks>
+/// <remarks>struct は default と引数なしの new を禁じられないので、Parse の検証を経ない値が作れる。生成した Value と field の property はその値で InvalidOperationException を投げる。別の generator の出力も解析する</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ValueObjectStructDefaultAnalyzer : DiagnosticAnalyzer
 {
@@ -15,7 +15,7 @@ public sealed class ValueObjectStructDefaultAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rule = new(
         id: "TYPMOD032",
         title: "struct の値オブジェクトの default と引数なしの構築",
-        messageFormat: "struct の値オブジェクト '{0}' の default と引数なしの構築は Parse の検証を経ない値を作り、その Value は InvalidOperationException を投げる。Parse で作る。",
+        messageFormat: "struct の値オブジェクト '{0}' の default と引数なしの構築は Parse の検証を経ない値を作り、その Value と field の property は InvalidOperationException を投げる。Parse で作る。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true

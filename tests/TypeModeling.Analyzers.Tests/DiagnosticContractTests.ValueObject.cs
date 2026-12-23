@@ -15,7 +15,7 @@ public sealed partial class DiagnosticContractTests
         AssertDiagnostics(
             new QuantityAnalyzer(),
             [
-                "TYPMOD056 | Error | 数でない基底値を持つ [Quantity] の値オブジェクト | '{0}' に [Quantity] を付けるには、数の型（整数、浮動小数点、decimal）の基底値を持つ [ValueObject] の sealed partial class か readonly partial struct にする。",
+                "TYPMOD056 | Error | 数でない基底値を持つ [Quantity] の値オブジェクト | '{0}' に [Quantity] を付けるには、数の型（整数、浮動小数点、decimal）の基底値一つを持つ [ValueObject] の sealed partial class か readonly partial struct にする。",
             ]
         );
 
@@ -35,7 +35,7 @@ public sealed partial class DiagnosticContractTests
         AssertDiagnostics(
             new ValueObjectShapeAnalyzer(),
             [
-                "TYPMOD023 | Error | ValueObject の宣言の形が不適合 | 型 {0} は検証を経ずに構築も書込もできない宣言にする。基底型のない sealed partial class か readonly partial struct とし、外側の型も partial にし、コンストラクタ、Value、書き込める field、property、indexer を宣言しない。{1}",
+                "TYPMOD023 | Error | ValueObject の宣言の形が不適合 | 型 {0} は検証を経ずに構築も書込もできない宣言にする。基底型のない sealed partial class か readonly partial struct とし、外側の型も partial にし、コンストラクタ、生成する Value と field の property、書き込める field、property、indexer を宣言しない。{1}",
             ]
         );
 
@@ -45,7 +45,7 @@ public sealed partial class DiagnosticContractTests
         AssertDiagnostics(
             new ValueObjectStructDefaultAnalyzer(),
             [
-                "TYPMOD032 | Error | struct の値オブジェクトの default と引数なしの構築 | struct の値オブジェクト '{0}' の default と引数なしの構築は Parse の検証を経ない値を作り、その Value は InvalidOperationException を投げる。Parse で作る。",
+                "TYPMOD032 | Error | struct の値オブジェクトの default と引数なしの構築 | struct の値オブジェクト '{0}' の default と引数なしの構築は Parse の検証を経ない値を作り、その Value と field の property は InvalidOperationException を投げる。Parse で作る。",
             ]
         );
 
