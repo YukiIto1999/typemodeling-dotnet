@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
@@ -59,9 +60,9 @@ internal sealed partial class UnionStorage
     /// <summary>field、Value、HasValue、コンストラクタ、TryGetValue の追記</summary>
     /// <param name="builder">source の書き込み先</param>
     /// <param name="type">union 型</param>
-    /// <param name="declarations">case 型を宣言する、実装の無い partial コンストラクタか partial void Case</param>
+    /// <param name="declarations">case 型を宣言する partial void Case</param>
     /// <param name="valueType">Value の型</param>
-    internal void Append(StringBuilder builder, INamedTypeSymbol type, IMethodSymbol[] declarations, string valueType)
+    internal void Append(StringBuilder builder, INamedTypeSymbol type, ImmutableArray<IMethodSymbol> declarations, string valueType)
     {
         AppendFields(builder);
         AppendValue(builder, valueType);

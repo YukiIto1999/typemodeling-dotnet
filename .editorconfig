@@ -10,8 +10,3 @@ dotnet_diagnostic.S3776.severity = error
 dotnet_diagnostic.CS1591.severity = none
 # コレクションの規則を所有する型の内部の反復はその型の判断（LINQ への書き換えの要求は無し）
 dotnet_diagnostic.S3267.severity = none
-
-# union 宣言の形の partial void Case は case 型の宣言で、実装も呼び出しも持たない
-[tests/TypeModeling.Tests/SampleReading.cs]
-dotnet_diagnostic.S1144.severity = none
-dotnet_diagnostic.S3251.severity = none

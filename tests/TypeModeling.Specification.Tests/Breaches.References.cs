@@ -16,7 +16,7 @@ internal static partial class Breaches
         );
         yield return new(
             "どの能力も使わない診断がある",
-            Model with { Diagnostics = [.. Model.Diagnostics, new("SampleDiagnostics", "Notice", Notice)] },
+            Model with { Diagnostics = [.. Model.Diagnostics, new("SampleDiagnostics", "RetiredReport", RetiredReport)] },
             [nameof(ReferenceRules.DiagnosticsAreKnownAndUsed)]
         );
         var removed = Enforcing with { Lifecycle = new Lifecycle.Removed("2.0.0") };

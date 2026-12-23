@@ -64,7 +64,7 @@ public sealed partial class DocumentationConformanceTests
     }
 
     /// <summary>
-    /// README の移行の表は、移行の code fix を持つ診断と廃止を予告する診断をちょうど一行ずつ挙げ、
+    /// README の移行の表は、移行の code fix を持つ診断と撤去した形の診断をちょうど一行ずつ挙げ、
     /// 書き換えた後の形が要る最も古い言語の版を書く
     /// </summary>
     /// <returns>確認の完了</returns>
@@ -75,7 +75,7 @@ public sealed partial class DocumentationConformanceTests
         var oldest = capabilities
             .SelectMany(capability => capability.Migrations)
             .SelectMany(migration => migration.Fix.Fixes.Select(diagnostic => (diagnostic.Id, migration.To.Requires)))
-            .Concat(capabilities.SelectMany(capability => capability.RetiredForms).Select(retired => (retired.Notice.Id, retired.Migration.To.Requires)))
+            .Concat(capabilities.SelectMany(capability => capability.RetiredForms).Select(retired => (retired.Diagnostic.Id, retired.Migration.To.Requires)))
             .GroupBy(pair => pair.Id, pair => pair.Requires)
             .ToDictionary(group => group.Key, group => group.Min());
         var breaches = new List<string>();
@@ -96,11 +96,11 @@ public sealed partial class DocumentationConformanceTests
 
     /// <summary>
     /// 変更履歴の未出荷の節は、未出荷の全ての診断を挙げる。
-    /// 廃止を予告する診断は、予告した版の節(まだ出荷していなければ未出荷の節)の Deprecated に、その版とともに書く
+    /// 撤去した形の診断は、撤去した版の節(まだ出荷していなければ未出荷の節)の Removed に、その版とともに書く
     /// </summary>
     /// <returns>確認の完了</returns>
     [Test]
-    public async Task The_changelog_announces_each_unshipped_diagnostic_and_each_deprecation()
+    public async Task The_changelog_announces_each_unshipped_diagnostic_and_each_removed_form()
     {
         var changelog = Document(Changelog);
         var unreleased = Release(changelog, "Unreleased") ?? throw new InvalidOperationException($"{Changelog} に Unreleased の節が無い");
@@ -111,9 +111,9 @@ public sealed partial class DocumentationConformanceTests
             .ToList();
         foreach (var retired in Catalog.Current.Capabilities.SelectMany(entry => entry.Value.RetiredForms))
         {
-            var deprecated = Subsection(Release(changelog, retired.Since) ?? unreleased, "### Deprecated");
-            if (!MentionedIds(deprecated).Contains(retired.Notice.Id) || !deprecated.Contains($"from {retired.Since}", StringComparison.Ordinal))
-                breaches.Add($"{Changelog} Deprecated: {retired.Notice.Id} と from {retired.Since} を書かない");
+            var removed = Subsection(Release(changelog, retired.Removed) ?? unreleased, "### Removed");
+            if (!MentionedIds(removed).Contains(retired.Diagnostic.Id) || !removed.Contains($"in {retired.Removed}", StringComparison.Ordinal))
+                breaches.Add($"{Changelog} Removed: {retired.Diagnostic.Id} と in {retired.Removed} を書かない");
         }
 
         await Assert.That(string.Join("\n", breaches)).IsEmpty();

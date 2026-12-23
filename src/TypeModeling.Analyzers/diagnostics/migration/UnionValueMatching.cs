@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
 using Microsoft.CodeAnalysis;
@@ -9,10 +11,26 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Diagnostics.Migration;
 
+/// <summary>照合の対象の union の Value</summary>
+/// <param name="Access">照合の対象か、対象の組の要素の <c>E.Value</c></param>
+/// <param name="Operand">Value を外した照合の対象の union 型の式。E か、member provider への cast <c>((U.IUnionMembers)u).Value</c> の u</param>
+/// <param name="Union">Operand の型の union</param>
+/// <param name="Position">組の要素なら要素の位置。照合の対象そのものなら null</param>
+internal sealed record UnionValueSubject(MemberAccessExpressionSyntax Access, ExpressionSyntax Operand, INamedTypeSymbol Union, int? Position);
+
 /// <summary>union の Value への照合</summary>
-/// <param name="Access">照合の対象の <c>E.Value</c></param>
-/// <param name="Union">E の型の union</param>
-internal sealed record UnionValueMatch(MemberAccessExpressionSyntax Access, INamedTypeSymbol Union);
+/// <param name="Subjects">照合の対象の Value。組の要素なら位置の順</param>
+internal sealed record UnionValueMatch(ImmutableArray<UnionValueSubject> Subjects)
+{
+    /// <summary>診断の位置にする、最初の Value</summary>
+    internal MemberAccessExpressionSyntax Access => Subjects[0].Access;
+
+    /// <summary>診断が名前を挙げる、最初の Value の union</summary>
+    internal INamedTypeSymbol Union => Subjects[0].Union;
+
+    /// <summary>照合の対象そのものが Value かの判定</summary>
+    internal bool Direct => Subjects[0].Position is null;
+}
 
 /// <summary>C# 15 の union への照合に書き換えられる、union の Value への照合の判定</summary>
 /// <remarks>移行の analyzer と code fix が同じ判定を使う</remarks>
@@ -23,33 +41,40 @@ internal static class UnionValueMatching
     /// <param name="model">構文の semantic model</param>
     /// <param name="cancellationToken">取り消しの token</param>
     /// <returns>
-    /// 対象が union 型の式の <c>E.Value</c> なら照合。
-    /// goto case を含む switch 文、case 型と互換でない型を確かめる pattern を持つもの、それ以外は null
+    /// 対象が union 型の式の <c>E.Value</c> か、<c>E.Value</c> を要素に持つ組なら照合。
+    /// goto case を含む switch 文、case 型と互換でない型を確かめる pattern を持つもの、
+    /// 組の要素を位置で照合しない pattern を持つもの、それ以外は null
     /// </returns>
-    internal static UnionValueMatch? Of(SyntaxNode node, SemanticModel model, CancellationToken cancellationToken) =>
-        Governing(node) is MemberAccessExpressionSyntax access &&
-        !(node is SwitchStatementSyntax statement && HasGotoCase(statement)) &&
-        UnionOfAccess(access, model, cancellationToken) is { } union &&
-        new UnionCasePatterns(model, union).Expressible(node)
-            ? new UnionValueMatch(access, union)
-            : null;
+    internal static UnionValueMatch? Of(SyntaxNode node, SemanticModel model, CancellationToken cancellationToken)
+    {
+        if (node is SwitchStatementSyntax statement && HasGotoCase(statement))
+            return null;
+
+        switch (Governing(node))
+        {
+            case MemberAccessExpressionSyntax access when Subject(access, null, model, cancellationToken) is { } subject:
+                return new UnionCasePatterns(model, subject.Union).Expressible(node) ? new UnionValueMatch([subject]) : null;
+            case TupleExpressionSyntax tuple:
+                var subjects = Elements(tuple, model, cancellationToken);
+                return !subjects.IsEmpty && new TupleElementPatterns(model, tuple.Arguments.Count, subjects).Expressible(node) ? new UnionValueMatch(subjects) : null;
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>診断の位置の Value を照合する構文</summary>
+    /// <param name="access">診断の位置の <c>E.Value</c></param>
+    /// <returns>組の要素なら組を対象にする構文、他は Value を対象にする構文</returns>
+    internal static SyntaxNode? Matching(MemberAccessExpressionSyntax access) =>
+        access.Parent is ArgumentSyntax { Parent: TupleExpressionSyntax tuple } ? tuple.Parent : access.Parent;
 
     /// <summary>式が参照する union の Value の union</summary>
     /// <param name="expression">判定する式</param>
     /// <param name="model">式の semantic model</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>式が union 型の値の <c>E.Value</c> なら、その union。<c>E?.Value</c>、member provider の Value、それ以外は null</returns>
+    /// <returns>式が union 型の値の <c>E.Value</c> か member provider への cast の Value なら、その union。<c>E?.Value</c> とそれ以外は null</returns>
     internal static INamedTypeSymbol? UnionOfAccess(ExpressionSyntax expression, SemanticModel model, CancellationToken cancellationToken) =>
-        expression is MemberAccessExpressionSyntax
-        {
-            RawKind: (int)SyntaxKind.SimpleMemberAccessExpression,
-            Name.Identifier.ValueText: UnionTypeSet.ValuePropertyName,
-        } access &&
-        model.GetOperation(access, cancellationToken) is IPropertyReferenceOperation { Instance.Type: { } receiver } reference &&
-        PositionCollector.UnionOfValue(reference) is { } union &&
-        SymbolEqualityComparer.Default.Equals(receiver, union)
-            ? union
-            : null;
+        Subject(expression, null, model, cancellationToken)?.Union;
 
     /// <summary>switch 文の節が goto case か goto default を含むかの判定</summary>
     /// <param name="statement">switch 文</param>
@@ -57,6 +82,64 @@ internal static class UnionValueMatching
     internal static bool HasGoto(SwitchStatementSyntax statement) =>
         statement.Sections.SelectMany(section => section.Statements).SelectMany(body => body.DescendantNodesAndSelf())
             .Any(node => node.IsKind(SyntaxKind.GotoCaseStatement) || node.IsKind(SyntaxKind.GotoDefaultStatement));
+
+    /// <summary>組の要素の union の Value</summary>
+    /// <param name="tuple">照合の対象の組</param>
+    /// <param name="model">組の semantic model</param>
+    /// <param name="cancellationToken">取り消しの token</param>
+    /// <returns>union 型の式の <c>E.Value</c> の要素。位置の順</returns>
+    private static ImmutableArray<UnionValueSubject> Elements(TupleExpressionSyntax tuple, SemanticModel model, CancellationToken cancellationToken)
+    {
+        var subjects = new List<UnionValueSubject>();
+        for (var position = 0; position < tuple.Arguments.Count; position++)
+        {
+            if (Subject(tuple.Arguments[position].Expression, position, model, cancellationToken) is { } subject)
+                subjects.Add(subject);
+        }
+
+        return [.. subjects];
+    }
+
+    /// <summary>式が参照する union の Value</summary>
+    /// <param name="expression">判定する式</param>
+    /// <param name="position">組の要素なら要素の位置</param>
+    /// <param name="model">式の semantic model</param>
+    /// <param name="cancellationToken">取り消しの token</param>
+    /// <returns>union 型の値の <c>E.Value</c> か、member provider への暗黙の変換の cast の <c>((U.IUnionMembers)u).Value</c>。<c>E?.Value</c> とそれ以外は null</returns>
+    private static UnionValueSubject? Subject(ExpressionSyntax expression, int? position, SemanticModel model, CancellationToken cancellationToken)
+    {
+        if (expression is not MemberAccessExpressionSyntax
+            {
+                RawKind: (int)SyntaxKind.SimpleMemberAccessExpression,
+                Name.Identifier.ValueText: UnionTypeSet.ValuePropertyName,
+            } access ||
+            model.GetOperation(access, cancellationToken) is not IPropertyReferenceOperation { Instance: { Type: { } receiver } instance } reference ||
+            PositionCollector.UnionOfValue(reference) is not { } union)
+            return null;
+
+        if (SymbolEqualityComparer.Default.Equals(receiver, union))
+            return new UnionValueSubject(access, access.Expression, union, position);
+
+        return ProviderCastOperand(access.Expression, instance, union) is { } operand ? new UnionValueSubject(access, operand, union, position) : null;
+    }
+
+    /// <summary>member provider への cast の対象の union 型の式</summary>
+    /// <param name="receiver">Value の左の式</param>
+    /// <param name="instance">Value の左の operation</param>
+    /// <param name="union">Value の union</param>
+    /// <returns>左が union 型の式から member provider への暗黙の変換を書いた cast なら、対象の union への照合と同じ Value の照合になるので、その対象。それ以外は null</returns>
+    private static ExpressionSyntax? ProviderCastOperand(ExpressionSyntax receiver, IOperation instance, INamedTypeSymbol union)
+    {
+        while (receiver is ParenthesizedExpressionSyntax parenthesized)
+            receiver = parenthesized.Expression;
+
+        return receiver is CastExpressionSyntax cast &&
+            instance is IConversionOperation { IsImplicit: false, Conversion.IsImplicit: true, Operand.Type: { } operand, Type: { } provider } &&
+            SymbolEqualityComparer.Default.Equals(operand, union) &&
+            SymbolEqualityComparer.Default.Equals(provider, UnionTypeSet.MemberProvider(union))
+                ? cast.Expression
+                : null;
+    }
 
     /// <summary>照合の構文の、照合の対象の式</summary>
     /// <param name="node">照合の構文</param>

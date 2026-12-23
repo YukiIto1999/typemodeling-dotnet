@@ -21,12 +21,12 @@ public sealed class Typmod023MemberTests
 
             public sealed record ValidationFailure;
 
-            [ValueObject<System.Guid>]
-            public sealed partial record Positive
+            [ValueObject]
+            public sealed partial class Positive
             {
                 public Positive() { }
 
-                private static Result<System.Guid, ValidationFailure> Parse(System.Guid raw) => throw null!;
+                public static Result<Positive, ValidationFailure> Parse(System.Guid raw) => throw null!;
             }
 
             public static class Consumer
@@ -97,7 +97,7 @@ public sealed class Typmod023MemberTests
             Declare(SealedPositive)
                 + """
 
-                public partial record Positive
+                public partial class Positive
                 {
                     public Positive() { }
                 }
@@ -113,7 +113,7 @@ public sealed class Typmod023MemberTests
     {
         var analysis = await Observe(
             Declare(
-                "public sealed partial record Positive : System.IComparable<Positive>",
+                "public sealed partial class Positive : System.IComparable<Positive>",
                 "private const int Limit = 10; "
                     + "private static int created; "
                     + "static Positive() { } "

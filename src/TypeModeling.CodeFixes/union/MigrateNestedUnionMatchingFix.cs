@@ -65,7 +65,7 @@ public sealed class MigrateNestedUnionMatchingFix : CodeFixProvider
     private static SyntaxNode Rewrite(SyntaxNode matching, UnionValueMatch match, ImmutableArray<LayeredUnionMatch> layers, SemanticModel model, CancellationToken cancellationToken)
     {
         var expansion = new NestedUnionExpansion(new UnionPatternMigration(model, match.Union), layers.ToDictionary(layer => layer.Outer), model, cancellationToken);
-        var governing = UnionPatternSyntax.WithoutValue(match.Access);
+        var governing = UnionPatternSyntax.WithoutValue(match.Subjects[0]);
         return matching switch
         {
             SwitchExpressionSyntax switchExpression => expansion.Arms(switchExpression).WithGoverningExpression(governing),

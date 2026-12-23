@@ -4,7 +4,7 @@ using TypeModeling.Testing.Processes;
 
 namespace TypeModeling.Testing.Tests.Closure;
 
-/// <summary>テストが起動する、本物の git の解決と、準備と読み取りの git の実行</summary>
+/// <summary>テストが起動する本物の git の解決と、準備と読み取りの git の実行</summary>
 /// <remarks>
 /// 製品の実行ファイルの解決には依らず、テストを起動した process の PATH から git を引く。
 /// PATH を差し替えるテストは、差し替えの前にこの型で repository を作る。
@@ -69,7 +69,7 @@ internal static class GitRepository
     /// <summary>PATH 上の git 実行ファイルの絶対パス</summary>
     /// <returns>PATH の先頭から探して最初に見つかった git</returns>
     /// <exception cref="InvalidOperationException">PATH に git が無い</exception>
-    private static string GitPath() =>
+    internal static string GitPath() =>
         (Environment.GetEnvironmentVariable("PATH") ?? "")
             .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
             .Select(directory => Path.Combine(directory, OperatingSystem.IsWindows() ? "git.exe" : "git"))

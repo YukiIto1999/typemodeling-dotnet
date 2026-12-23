@@ -16,9 +16,9 @@ internal static partial class Breaches
         );
         var runtimeForm = new Form("runtime", "[Union] partial struct U : IUnion;", Version.CSharp73);
         var runtimeSpecific = new Migration(LibraryForm, runtimeForm, Migrating);
-        var retiredToRuntimeForm = new RetiredForm(new(Retired, runtimeForm, new("Sample.Retire", "retire") { Fixes = [Notice] }), Notice, "1.1.0");
+        var retiredToRuntimeForm = new RetiredForm(new(Retired, runtimeForm, new("Sample.Retire", "retire") { Fixes = [RetiredReport] }), RetiredReport, "1.1.0");
         yield return new(
-            "廃止を予告中の形が、ある実行時の C# 15 の形へ着かない",
+            "撤去した形が、ある実行時の C# 15 の形へ着かない",
             WithCapability(capability =>
                 capability with
                 {
@@ -32,7 +32,7 @@ internal static partial class Breaches
                 }
             ) with
             {
-                Diagnostics = [.. Model.Diagnostics, new("SampleDiagnostics", "Notice", Notice)],
+                Diagnostics = [.. Model.Diagnostics, new("SampleDiagnostics", "RetiredReport", RetiredReport)],
                 CodeFixes = [.. Model.CodeFixes, new("SampleCodeFixes", "Retiring", retiredToRuntimeForm.Migration.Fix)],
             },
             [nameof(MigrationRules.FormsReachTheNewestForm)]
@@ -47,12 +47,23 @@ internal static partial class Breaches
             WithCapability(capability => capability with { Migrations = [LibraryToLanguage, LibraryToLanguage] }),
             [nameof(MigrationRules.MigrationsConnectKnownForms)]
         );
-        var unfixed = new RetiredForm(new(Retired, LibraryForm, Migrating), Notice, "1.1.0");
+        var unfixed = new RetiredForm(new(Retired, LibraryForm, Migrating), RetiredReport, "1.1.0");
         yield return new(
-            "廃止を予告中の形の code fix が予告の診断を直さない",
+            "撤去した形の code fix がその診断を直さない",
             WithCapability(capability => capability with { RetiredForms = [unfixed] }) with
             {
-                Diagnostics = [.. Model.Diagnostics, new("SampleDiagnostics", "Notice", Notice)],
+                Diagnostics = [.. Model.Diagnostics, new("SampleDiagnostics", "RetiredReport", RetiredReport)],
+            },
+            [nameof(MigrationRules.MigrationsConnectKnownForms)]
+        );
+        var warning = RetiredReport with { DefaultLevel = DiagnosticLevel.Warning };
+        var warned = new RetiredForm(new(Retired, LibraryForm, new("Sample.Retire", "retire") { Fixes = [warning] }), warning, "1.1.0");
+        yield return new(
+            "撤去した形の診断が Error でない",
+            WithCapability(capability => capability with { RetiredForms = [warned] }) with
+            {
+                Diagnostics = [.. Model.Diagnostics, new("SampleDiagnostics", "RetiredReport", warning)],
+                CodeFixes = [.. Model.CodeFixes, new("SampleCodeFixes", "Retiring", warned.Migration.Fix)],
             },
             [nameof(MigrationRules.MigrationsConnectKnownForms)]
         );

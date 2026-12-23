@@ -6,7 +6,7 @@ namespace TypeModeling.Corpus.Tests;
 /// <summary>仕様のモデルからのセルの作り方</summary>
 /// <remarks>
 /// 前方互換: 形 F の各節を、節の版と F を提供する帯の最初の版の遅い方から C# 15 までの全ての版と、その帯の最も古い実行時以上の全ての実行時で、
-/// case の期待と比べる。同じ形の新しい節が書けるようになった版でも、古い節を据え置いて確かめる。廃止を予告中の形の節は、形が書ける版から全ての版と実行時で確かめる。
+/// case の期待と比べる。同じ形の新しい節が書けるようになった版でも、古い節を据え置いて確かめる。撤去した形の節は前方互換のセルを作らず、移行の連鎖の出発点にだけ使う。
 /// 検出: F を試行の形に名指す提供できない帯の版と実行時で、その版以下で最も新しい節の検出を確かめる。
 /// 差分の oracle: C# 15 と net11.0 で言語が F を提供するなら、F の最も新しい節を言語だけで compile して確かめる。TypeModeling を名指す節はライブラリとの結合の試験なので除く。
 /// 移行の連鎖は <see cref="CorpusChains"/> が作る。版はコンパイラが受け付けるものに限る
@@ -66,7 +66,7 @@ internal static class CorpusCells
                 }
             }
 
-            foreach (var section in @case.Sections)
+            foreach (var section in @case.Sections.Where(section => !IsRetired(capability, section.FormId)))
             {
                 Place(compiler, capability, @case, section, cells, errors);
             }
@@ -80,7 +80,7 @@ internal static class CorpusCells
         return new([.. cells.Values], errors);
     }
 
-    /// <summary>能力の帯の境界の移行と、廃止を予告中の形の移行</summary>
+    /// <summary>能力の帯の境界の移行と、撤去した形の移行</summary>
     /// <param name="capability">能力</param>
     /// <returns>移行</returns>
     public static IEnumerable<Migration> Migrations(Capability capability) =>
@@ -95,7 +95,7 @@ internal static class CorpusCells
     /// <summary>形を使う実行時</summary>
     /// <param name="capability">能力</param>
     /// <param name="formId">形</param>
-    /// <returns>形を提供する帯の最も古い実行時以上の実行時。廃止を予告中の形は全ての実行時</returns>
+    /// <returns>形を提供する帯の最も古い実行時以上の実行時。撤去した形は全ての実行時</returns>
     public static IEnumerable<Runtime> RuntimesOf(Capability capability, string formId) =>
         IsRetired(capability, formId)
             ? SupportRange.Runtimes
@@ -113,7 +113,7 @@ internal static class CorpusCells
         var nullable = Written(capability, @case, section) >= LanguageVersion.CSharp8;
         foreach (var (version, runtime) in ForwardPlaces(capability, @case, section).Where(place => place.Version <= SupportRange.MaximumLanguageVersion(compiler)))
         {
-            var cell = new Cell($"corpus:{compiler}:{where}@{version}/{runtime}", @case, section, version, runtime, Semantics(capability, @case, section, section.FormId, version, runtime, nullable))
+            var cell = new Cell($"corpus:{compiler}:{where}@{version}/{runtime}", @case, section, version, runtime, Semantics(@case, section, version, runtime, nullable))
             {
                 Nullable = nullable,
             };
@@ -152,24 +152,14 @@ internal static class CorpusCells
         ForwardPlaces(capability, @case, section).Select(place => (LanguageVersion?)place.Version).Min() ?? section.From;
 
     /// <summary>版と実行時で形の節に期待する意味</summary>
-    /// <param name="capability">能力</param>
     /// <param name="case">case</param>
     /// <param name="section">形の節。null なら case の共通の期待</param>
-    /// <param name="formId">形</param>
     /// <param name="version">言語の版</param>
     /// <param name="runtime">実行時</param>
     /// <param name="nullable">セルが nullable の文脈を有効にするか</param>
     /// <returns>case の期待と、仕様のモデルから導いた出てよい診断</returns>
-    public static CellExpectation.Semantics Semantics(Capability capability, CorpusCase @case, FormSection? section, string formId, LanguageVersion version, Runtime runtime, bool nullable)
-    {
-        var allowed = new HashSet<string>(UpgradeDiagnostics[new(version, runtime)], StringComparer.Ordinal);
-        if (capability.RetiredForms.FirstOrDefault(retired => retired.Migration.From.Id == formId) is { } retired)
-        {
-            allowed.Add(retired.Notice.Id);
-        }
-
-        return new(@case.ExpectationsFor(section, nullable), @case.PrintsFor(section), allowed);
-    }
+    public static CellExpectation.Semantics Semantics(CorpusCase @case, FormSection? section, LanguageVersion version, Runtime runtime, bool nullable) =>
+        new(@case.ExpectationsFor(section, nullable), @case.PrintsFor(section), UpgradeDiagnostics[new(version, runtime)]);
 
     private static void Detect(Compiler compiler, Capability capability, CorpusCase @case, string formId, Dictionary<string, Cell> cells, List<string> errors)
     {

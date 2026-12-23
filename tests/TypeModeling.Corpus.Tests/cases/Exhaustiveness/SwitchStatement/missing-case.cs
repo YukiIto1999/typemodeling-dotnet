@@ -1,4 +1,5 @@
 // default 節の無い閉じた class の値の switch 文が扱わない派生を残すと、TYPMOD033 が error で報告する
+//@ no-migration NonUnionValueSubject 閉じた class の値の switch 文は Value を通さず、前の形と後の形が同じ
 //@ expect TYPMOD033 #switch
 //# shared
 using TypeModeling.Domain;

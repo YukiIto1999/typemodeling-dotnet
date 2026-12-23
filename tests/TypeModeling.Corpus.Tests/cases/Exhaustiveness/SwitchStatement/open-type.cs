@@ -1,4 +1,5 @@
 // 閉じていない型の値の switch 文は C# の switch 文のまま、default 節が無くても網羅を求めない
+//@ no-migration NonUnionValueSubject 閉じていない型の値の switch 文は Value を通さず、前の形と後の形が同じ
 //@ prints circle 2,none
 //# shared
 public abstract class Shape { }

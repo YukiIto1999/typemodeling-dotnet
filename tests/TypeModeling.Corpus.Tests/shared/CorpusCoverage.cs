@@ -6,7 +6,7 @@ namespace TypeModeling.Corpus.Tests;
 /// <remarks>
 /// key は次の三つ。
 /// 形「corpus-coverage:{能力}/{形}」: corpus の検査を持つ能力の帯が提供する形と、提供できない帯が検出を確かめる試行の形で、どれかの case にその節があれば覆う。
-/// 移行の連鎖「corpus-coverage:{能力}/{出発点の形}&gt;{段の後の形}&gt;…」: 帯が提供する形と廃止を予告中の形を出発点に、実行時ごとの C# 15 の形までの移行の道で、
+/// 移行の連鎖「corpus-coverage:{能力}/{出発点の形}&gt;{段の後の形}&gt;…」: 帯が提供する形と撤去した形を出発点に、実行時ごとの C# 15 の形までの移行の道で、
 /// 出発点の形の節を持ち、道のどの移行の除外も名指さない case があれば覆う。
 /// 差分の oracle「corpus-coverage:{能力}/{case}/oracle」: C# 15 と net11.0 で言語が形を提供する能力で、ライブラリが参照の意味と同じ意味で提供する形(ByLibrary)の節を持つ case ごとに、
 /// 言語の形の節を同じ case か、同じ能力の「{case}-on-language-{何か}」の case に持てば覆う。後者は shared の宣言を言語の形(union 宣言など)で書き直した対の case で、

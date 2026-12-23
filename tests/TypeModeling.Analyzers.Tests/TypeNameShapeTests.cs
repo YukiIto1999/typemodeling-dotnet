@@ -82,8 +82,8 @@ public sealed class TypeNameShapeTests
             [System.Runtime.CompilerServices.Union]
             public readonly partial struct Scalar
             {
-                public partial Scalar(int value);
-                public partial Scalar(string value);
+                partial void Case(int value);
+                partial void Case(string value);
             }
 
             internal static class Use

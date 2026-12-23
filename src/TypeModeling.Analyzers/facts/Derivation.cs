@@ -14,7 +14,7 @@ internal static class Derivation
 
     /// <summary>値オブジェクトの generator に任せる宣言かの判定</summary>
     internal static bool IsValueObject(INamedTypeSymbol type) =>
-        Has(type, AttributeMetadataName) || Has(type, RecordFormAttributeMetadataName);
+        Has(type, AttributeMetadataName);
 
     /// <summary>record の等価を使わず、自身の状態から等価を作る型の判定</summary>
     internal static bool GeneratesEquality(INamedTypeSymbol type) =>

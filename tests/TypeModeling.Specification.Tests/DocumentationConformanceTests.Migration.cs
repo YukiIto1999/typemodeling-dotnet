@@ -10,12 +10,12 @@ namespace TypeModeling.Specification.Tests;
 /// <summary>README の移行の表と手順が、仕様の移行の前後の形と一致することの確認</summary>
 public sealed partial class DocumentationConformanceTests
 {
-    /// <summary>診断の ID ごとの、その診断の code fix が行う移行。廃止を予告中の形の移行を含む</summary>
+    /// <summary>診断の ID ごとの、その診断の code fix が行う移行。撤去した形の移行を含む</summary>
     private static ILookup<string, Migration> MigrationsByDiagnostic =>
         Capabilities
             .SelectMany(capability => capability.Migrations)
             .SelectMany(migration => migration.Fix.Fixes.Select(diagnostic => (diagnostic.Id, Migration: migration)))
-            .Concat(Capabilities.SelectMany(capability => capability.RetiredForms).Select(retired => (retired.Notice.Id, retired.Migration)))
+            .Concat(Capabilities.SelectMany(capability => capability.RetiredForms).Select(retired => (retired.Diagnostic.Id, retired.Migration)))
             .ToLookup(pair => pair.Id, pair => pair.Migration);
 
     /// <summary>

@@ -126,28 +126,4 @@ internal static class ValueObjectLawAssertions
     ) =>
         create(raw).Value is Succeeded<TValue> succeeded
         && succeeded.Value?.ToString() == underlying(succeeded.Value)?.ToString();
-
-    /// <summary>with による複製が別の instance として検証済みの基底値を保つこと</summary>
-    /// <typeparam name="TValue">構築される値オブジェクトの型</typeparam>
-    /// <typeparam name="TRaw">構築の入力になる基底値の型</typeparam>
-    /// <typeparam name="TFailure">構築に失敗した理由の型</typeparam>
-    /// <param name="raw">規則に沿う外部表現</param>
-    /// <param name="expected">Parse が返す基底値</param>
-    /// <param name="create">入力を検証して値オブジェクトを構築する関数</param>
-    /// <param name="underlying">値オブジェクトから基底値を取り出す関数</param>
-    /// <param name="copy">with による複製を作る関数</param>
-    /// <returns>複製が別の instance で元と等しく、期待する基底値を保持した場合は true</returns>
-    public static bool CopiesKeepTheValidatedValue<TValue, TRaw, TFailure>(
-        TRaw raw,
-        TRaw expected,
-        Func<TRaw, Result<TValue, TFailure>> create,
-        Func<TValue, TRaw> underlying,
-        Func<TValue, TValue> copy
-    )
-        where TValue : class =>
-        create(raw).Value is Succeeded<TValue> succeeded
-        && copy(succeeded.Value) is { } copied
-        && !ReferenceEquals(copied, succeeded.Value)
-        && EqualityComparer<TValue>.Default.Equals(copied, succeeded.Value)
-        && EqualityComparer<TRaw>.Default.Equals(underlying(copied), expected);
 }

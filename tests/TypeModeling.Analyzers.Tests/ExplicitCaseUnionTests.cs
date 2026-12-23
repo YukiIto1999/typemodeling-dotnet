@@ -21,8 +21,8 @@ public sealed class ExplicitCaseUnionTests
         [Union]
         public readonly partial struct Pet
         {
-            public partial Pet(Cat value);
-            public partial Pet(Dog value);
+            partial void Case(Cat value);
+            partial void Case(Dog value);
         }
         """;
 

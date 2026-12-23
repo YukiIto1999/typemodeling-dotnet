@@ -16,9 +16,10 @@ namespace TypeModeling.CodeFixes.ValueObject;
 
 /// <summary>[ValueObject&lt;T&gt;] の record を [ValueObject] の sealed partial class に書き換える</summary>
 /// <remarks>
-/// 旧い形の Parse は基底値を返し、generator の Create が自身の型に包む。新しい形の Parse は自身の型を返す。
+/// 旧い形の Parse は基底値を返し、0.6.0 より前の generator の Create が自身の型に包んだ。新しい形の Parse は自身の型を返す。
 /// 旧い Parse を Validate に改名して本体を保ち、Validate の結果を包む Parse を足し、solution の Create の呼び出しを Parse に、
-/// 書き込める member の無い <c>x with { }</c> を <c>x</c> にする
+/// 書き込める member の無い <c>x with { }</c> を <c>x</c> にする。
+/// 0.6.0 の generator は旧い形から Create を生成しないので、Create の呼び出しは型の Create として解決できない名前で探す
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(MigrateValueObjectRecordFormFix)), Shared]
 public sealed class MigrateValueObjectRecordFormFix : TypeMigrationFix
@@ -32,12 +33,12 @@ public sealed class MigrateValueObjectRecordFormFix : TypeMigrationFix
     /// <summary>書き換えの equivalence key</summary>
     protected override string EquivalenceKey => "TypeModeling.MigrateValueObjectRecordForm";
 
-    /// <summary>record の宣言、旧い Parse、Create の呼び出し、with 式の書き換え</summary>
+    /// <summary>利用者の文書にある record の宣言</summary>
     /// <param name="solution">書き換える solution</param>
     /// <param name="type">[ValueObject&lt;T&gt;] の record</param>
     /// <param name="cancellationToken">取消の token</param>
-    /// <returns>書き換えた solution。Parse が旧い形の署名でないか、位置引数を持つなら null</returns>
-    protected override async Task<Solution?> MigrateAsync(Solution solution, INamedTypeSymbol type, CancellationToken cancellationToken)
+    /// <returns>宣言と文書の組。位置引数を持つ宣言があれば null</returns>
+    private static async Task<List<(RecordDeclarationSyntax Syntax, Document Document)>?> RecordDeclarationsAsync(Solution solution, INamedTypeSymbol type, CancellationToken cancellationToken)
     {
         var declarations = new List<(RecordDeclarationSyntax Syntax, Document Document)>();
         foreach (var reference in type.DeclaringSyntaxReferences)
@@ -51,7 +52,17 @@ public sealed class MigrateValueObjectRecordFormFix : TypeMigrationFix
             declarations.Add((record, owner));
         }
 
-        if (declarations.Count == 0)
+        return declarations;
+    }
+
+    /// <summary>record の宣言、旧い Parse、Create の呼び出し、with 式の書き換え</summary>
+    /// <param name="solution">書き換える solution</param>
+    /// <param name="type">[ValueObject&lt;T&gt;] の record</param>
+    /// <param name="cancellationToken">取消の token</param>
+    /// <returns>書き換えた solution。Parse が旧い形の署名でないか、位置引数を持つなら null</returns>
+    protected override async Task<Solution?> MigrateAsync(Solution solution, INamedTypeSymbol type, CancellationToken cancellationToken)
+    {
+        if (await RecordDeclarationsAsync(solution, type, cancellationToken).ConfigureAwait(false) is not { Count: > 0 } declarations)
             return null;
 
         var compilation = (await declarations[0].Document.Project.GetCompilationAsync(cancellationToken).ConfigureAwait(false))!;
@@ -72,8 +83,6 @@ public sealed class MigrateValueObjectRecordFormFix : TypeMigrationFix
         Plan(plans, parseDocument).Renames[parseSyntax.Identifier.SpanStart] = validate;
         Plan(plans, parseDocument).Parse = (parseSyntax.Span, await NewParseAsync(parseDocument, parseSyntax, type, parse, result, validate, cancellationToken).ConfigureAwait(false));
         await RenameReferencesAsync(solution, parse, validate, plans, cancellationToken).ConfigureAwait(false);
-        if (type.GetMembers("Create").OfType<IMethodSymbol>().FirstOrDefault(method => method.IsStatic && method.DeclaringSyntaxReferences.All(reference => MigrationSyntax.UserDocument(solution, reference.SyntaxTree) is null)) is { } create)
-            await RenameReferencesAsync(solution, create, ValueObjectContract.ParseName, plans, cancellationToken).ConfigureAwait(false);
 
         foreach (var (syntax, document) in declarations)
         {
@@ -89,13 +98,17 @@ public sealed class MigrateValueObjectRecordFormFix : TypeMigrationFix
         {
             var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
             var copies = root!.DescendantNodes().OfType<WithExpressionSyntax>().ToArray();
-            if (copies.Length == 0)
+            var creates = root.DescendantNodes().OfType<IdentifierNameSyntax>().Where(name => name.Identifier.ValueText == CreateName).ToArray();
+            if (copies.Length == 0 && creates.Length == 0)
                 continue;
 
             var model = (await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false))!;
-            Plan(plans, document).Copies.AddRange(copies
+            var plan = Plan(plans, document);
+            plan.Copies.AddRange(copies
                 .Where(copy => MigrationSyntax.Same(model.GetTypeInfo(copy.Expression, cancellationToken).Type, type))
                 .Select(copy => copy.Span));
+            foreach (var create in creates.Where(name => IsRemovedCreate(name, type, model, cancellationToken)))
+                plan.Renames[create.Identifier.SpanStart] = ValueObjectContract.ParseName;
         }
 
         foreach (var entry in plans)
@@ -106,6 +119,35 @@ public sealed class MigrateValueObjectRecordFormFix : TypeMigrationFix
         }
 
         return solution;
+    }
+
+    /// <summary>0.6.0 より前の generator が旧い形に生成した、自身の型に包む method の名前</summary>
+    private const string CreateName = "Create";
+
+    /// <summary>旧い形の generator の Create の呼び出しかの判定</summary>
+    /// <param name="name">Create という名前</param>
+    /// <param name="type">[ValueObject&lt;T&gt;] の record</param>
+    /// <param name="model">名前の文書の semantic model</param>
+    /// <param name="cancellationToken">取消の token</param>
+    /// <returns>解決できない名前で、型の名前で修飾されるか、修飾が無く型の中にあるなら true</returns>
+    private static bool IsRemovedCreate(IdentifierNameSyntax name, INamedTypeSymbol type, SemanticModel model, CancellationToken cancellationToken)
+    {
+        if (model.GetSymbolInfo(name, cancellationToken) is not { Symbol: null, CandidateSymbols.IsEmpty: true })
+            return false;
+
+        if (name.Parent is MemberAccessExpressionSyntax access && access.Name == name)
+            return MigrationSyntax.Same(model.GetSymbolInfo(access.Expression, cancellationToken).Symbol as ITypeSymbol, type);
+
+        if (name.Parent is MemberAccessExpressionSyntax or QualifiedNameSyntax or MemberBindingExpressionSyntax)
+            return false;
+
+        for (var container = model.GetEnclosingSymbol(name.SpanStart, cancellationToken)?.ContainingType; container is not null; container = container.ContainingType)
+        {
+            if (MigrationSyntax.Same(container, type))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>旧い形の Parse の取得</summary>

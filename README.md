@@ -28,6 +28,7 @@ This README is for developers who use the library in their projects.
 | Non-empty list | `NonEmptyList<T>` | None | None |
 | Unit and Never | `Unit`, `Never` | None | None |
 | Must-use value | `[MustUse]` | None | None |
+| Non-exhaustive type | `[Closed, NonExhaustive] public abstract class Event` | None | None |
 
 ### Scope
 
@@ -44,7 +45,6 @@ The specification also excludes, each with a reason, what is not type modeling, 
 | `ClosedClass.ForeignDerivation` | C# | alternative (C# 7.3–C# 14); language (C# 15) |
 | `DataTypeShape.CopyAndUpdate` | F# | alternative (C# 7.3–C# 15) |
 | `DataTypeShape.Derivation` | Rust | alternative (C# 7.3–C# 15) |
-| `DataTypeShape.NonExhaustive` | Rust | alternative (C# 7.3–C# 15) |
 | `Exhaustiveness.ActivePattern` | F# | alternative (C# 7.3–C# 15) |
 | `Exhaustiveness.Deconstruction` | F#, Rust | impossible (C# 7.3); library (C# 8–C# 15) |
 | `Exhaustiveness.OrPattern` | C#, F#, Rust | alternative (C# 7.3–C# 15) |
@@ -229,7 +229,8 @@ string name = pet.Value switch
 
 Each `partial void Case(T value);` names a case type, from C# 7.3, and the declaration corresponds to the C# 15 union declaration `public union Pet(Cat, Dog);`.
 The generator adds the members of the C# 15 lowering, which are a constructor for each case, the `Value` property, and `IUnion`.
-The generated `Value` is `object?` when nullable annotations are enabled and a case type can be `null`, and `object` otherwise, while the C# 15 lowering always declares `object?`.
+From C# 8, the generated `Value` is `object?` only when a case type can be null and `object` otherwise, which matches the default null state that C# 15 gives `Value`.
+C# 7.3 has no nullable annotations, so `Value` is `object` there.
 A union with a case of a value type, such as `int` or `int?`, also gets `HasValue` and a `TryGetValue(out T value)` for each case type, the non-boxing access members of C# 15, and reads an `int?` case as `int`.
 It holds each value-type case in a field of its own, so `TryGetValue`, `HasValue`, and the C# 15 patterns on the union read the case without boxing, and only reading `Value` boxes it.
 Such a union stays a custom union in C# 15, so TYPMOD301 does not offer the rewrite to a union declaration, which would box its value-type cases.
@@ -243,6 +244,40 @@ TYPMOD028 reports such a switch expression that does not handle `null` when a ca
 A `null` arm after arms for every case type stays reachable, because the `Value` of a `default` union is `null`, so TYPMOD006 does not report it, as C# 15 accepts it.
 The `default` of a union declared with `Case` or with the C# 15 `union` keyword holds no case when none of its case types can be `null`, so TYPMOD015 rejects `default` and `new Pet()` of it; build such a union from a case value.
 With C# 15 the same declaration and the same matches compile with the same meaning, and TYPMOD301, for a union whose cases are all reference types, and TYPMOD302 offer the rewrite.
+
+### Non-exhaustive types
+
+```csharp
+using TypeModeling.Domain;
+
+[Closed, NonExhaustive]
+public abstract class Event { }
+public sealed class Started : Event { }
+public sealed class Stopped : Event { }
+
+[NonExhaustive]
+public sealed class Options
+{
+    private Options(string name) { Name = name; }
+
+    public static Options Default { get; } = new("default");
+
+    public string Name { get; }
+}
+
+// In another assembly
+string text = @event switch
+{
+    Started _ => "started",
+    Stopped _ => "stopped",
+    _ => "unknown",
+};
+```
+
+`[NonExhaustive]` corresponds to Rust's `#[non_exhaustive]`: a library that marks a public type with it can add cases and members later without breaking other assemblies.
+Outside the assembly that declares it, a match on a closed class, a closed enum, or a union marked `[NonExhaustive]` needs an arm that accepts every value, such as `_ => ...` or a `default` section, even when it names every current case, or TYPMOD034 rejects it.
+Outside that assembly, a class or struct marked `[NonExhaustive]` is not built with `new` or `with`, taken apart with `Deconstruct` or a positional pattern, or derived from, or TYPMOD035 rejects it, so other assemblies use the members that it declares to build it.
+Inside the declaring assembly the attribute changes nothing.
 
 ### Result
 
@@ -422,6 +457,8 @@ A `switch` needs no arm for a case that holds `Never`, such as `Failed<Never>` i
 | TYPMOD031 | Warning | A `record` that is a case of a closed class or a union has no member that equality compares by reference | None |
 | TYPMOD032 | Error | A struct value object is not built by `default` or a parameterless construction | None |
 | TYPMOD033 | Error | A `switch` statement without a `default` section over a closed type or a union `Value` handles every case | Rust E0004 |
+| TYPMOD034 | Error | Outside its assembly, a match on a `[NonExhaustive]` type has an arm that accepts every value | Rust E0004 |
+| TYPMOD035 | Error | Outside its assembly, a `[NonExhaustive]` class or struct is not built, copied with `with`, taken apart, or derived from | Rust E0639 |
 | TYPMOD040 | Error | A closed hierarchy is not cast to an interface that none of its types implements | CS0030 |
 | TYPMOD050 | Error | A `Result` or an `Option` whose type argument cannot be compared is not ordered | None |
 | TYPMOD051 | Error | Each `Parse` parameter of a multi-field value object names a property distinct from the type, the generated and `object` members, and the other parameters | None |
@@ -517,7 +554,7 @@ The Error diagnostics report the forms of 0.5 that 0.6.0 removes, and their rewr
 
 | ID | From | Before | After |
 |---|---|---|---|
-| TYPMOD304 | C# 7.3 | `[Union]` with `public partial Pet(Cat value);` | `partial void Case(Cat value);` |
+| TYPMOD304 | C# 7.3 | `[Union]` with `public partial Pet(Cat value);`, also beside `partial void Case(Dog value);` or with an attribute that only constructors take, such as `[JsonConstructor]` | `partial void Case(Cat value);`; a type with such an attribute becomes a custom union whose cases, including the `Case` declarations, are public constructors such as `public Pet(Cat value) => this.Value = value;`, each with an implicit conversion below C# 15, and which declares `public object? Value { get; }` and `IUnion` |
 | TYPMOD305 | C# 7.3 | `[ValueObject<Guid>] public sealed partial record OrderId` with `private static Result<Guid, OrderIdFailure> Parse(Guid raw)` | `[ValueObject] public sealed partial class OrderId` with `public static Result<OrderId, OrderIdFailure> Parse(Guid raw) => Validate(raw).Map(validated => new OrderId(validated));`, which wraps the old `Parse` renamed to `Validate`; calls of `Create` become calls of `Parse` |
 | TYPMOD325 | C# 9 | `[Equatable] public sealed partial class Line` with get-only properties and a constructor | `public sealed record Line(string Code, int Quantity);`; `line.WithQuantity(2)` becomes `line with { Quantity = 2 }` |
 | TYPMOD301 | C# 15 | `[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }` | `public partial union Pet(Cat, Dog);` |
@@ -525,6 +562,13 @@ The Error diagnostics report the forms of 0.5 that 0.6.0 removes, and their rewr
 | TYPMOD306 | C# 15 | `outcome.Value switch { Adopted adopted => adopted.Pet.Value switch { Cat cat => ..., Dog dog => ... }, Error error => ... }` | `outcome switch { Adopted(Cat cat) => ..., Adopted(Dog dog) => ..., Error error => ... }` |
 | TYPMOD307 | C# 15 | `new Pet(animal)` | `animal` |
 | TYPMOD303 | C# 15 | `[Closed] public abstract record Shape` | `public closed record Shape` |
+
+Some code keeps its form, because the rewrite would change its meaning or the code does not compile in the first place:
+
+- A `[Union]` struct with a value-type case, such as `int`, `int?`, or a type parameter without a `class` constraint, stays a custom union in C# 15, because a union declaration boxes every case into one `object`, so TYPMOD301 does not report it.
+- An `[Equatable]` class that a record would compare, print, or copy differently, such as one with a private field, a hand-written `Equals`, a base class, or a constructor that does more than assign its parameters, gets no TYPMOD325.
+- A declaration that already has an error, such as a `[Closed]` class that is not `abstract` (TYPMOD003) or a `[Union]` struct with an instance field (TYPMOD008), is not rewritten.
+- A match on `Value` stays when a union pattern would mean something else: a type pattern that no case type is compatible with, a pattern that binds a whole tuple of `Value`s such as `var pair`, or an inner `switch` statement whose unmatched values would reach a later section of the outer one. A tuple matched by position, as in `(pet.Value, light.Value) switch { (Cat c, On) => ... }`, becomes `(pet, light) switch { (Cat c, On) => ... }`.
 
 `dotnet format` applies every fix of a diagnostic across the solution.
 Run TYPMOD306 alone and first. TYPMOD302 reports the same outer `.Value` and only removes it, so a TYPMOD302 fix applied first leaves no layer for TYPMOD306 to flatten. With both IDs in one command, `dotnet format` also fails to apply the TYPMOD306 fix and prints `Unable to fix TYPMOD306`.

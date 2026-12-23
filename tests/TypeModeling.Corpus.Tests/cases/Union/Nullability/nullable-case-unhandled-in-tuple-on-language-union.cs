@@ -1,6 +1,5 @@
 // 言語の union に移した宣言での組の要素の照合への null の扱いの要求(plan.md A5 の 2 つ目)
 //@ requires CSharp15
-//@ no-migration 組の要素の Value への照合は TYPMOD302 の対象でないので、TYPMOD302 は報告しない
 //@ expect CS8655 #switch
 //@ prints cat,dog
 //# shared

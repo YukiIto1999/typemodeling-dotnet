@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
@@ -27,11 +28,8 @@ internal static class UnionDeclarationSource
     /// <remarks>出力は C# 7.3 で compile できる構文に限り、nullable の注釈は C# 8 以上でだけ書く</remarks>
     internal static GeneratedSource? Build(INamedTypeSymbol type, TypeDeclarationSyntax declaration)
     {
-        var constructors = UnionDeclarationShape.CaseConstructors(type)
-            .Where(constructor => constructor.PartialImplementationPart is null)
-            .ToArray();
         var methods = UnionDeclarationShape.CaseMethods(type);
-        if ((constructors.Length == 0 && methods.IsEmpty) || !AllContainersArePartial(type))
+        if (methods.IsEmpty || !AllContainersArePartial(type))
             return null;
 
         var tree = declaration.SyntaxTree;
@@ -43,22 +41,23 @@ internal static class UnionDeclarationSource
 
         var depth = AppendOpening(builder, type);
         builder.AppendLine($"partial {Keyword(type)} {Name(type)} : global::System.Runtime.CompilerServices.IUnion").AppendLine("{");
-        AppendMembers(builder, type, [.. constructors, .. methods], new(CSharp15.HasUnions(tree), annotations));
+        AppendMembers(builder, type, methods, new(CSharp15.HasUnions(tree), annotations));
         builder.AppendLine("}");
         AppendClosing(builder, depth);
-        return new GeneratedSource(HintName(type, ".Union.g.cs"), builder.ToString());
+        return new GeneratedSource(HintName(type, UnionDeclarationShape.SourceSuffix), builder.ToString());
     }
 
-    /// <summary>Value、union 構築子、暗黙の変換の追記</summary>
+    /// <summary>Value、union 構築子、Case の空の実装、暗黙の変換の追記</summary>
     /// <param name="builder">source の書き込み先</param>
     /// <param name="type">union 型</param>
-    /// <param name="declarations">case 型を宣言する、実装の無い partial コンストラクタか partial void Case</param>
+    /// <param name="declarations">case 型を宣言する partial void Case</param>
     /// <param name="language">union 型を宣言する tree の言語版の機能</param>
     /// <remarks>
-    /// partial コンストラクタには実装、Case には同じ引数の公開のコンストラクタ
+    /// Case ごとに同じ引数の公開のコンストラクタ。Value は、どれかの case 型が null を取りうれば object?、そうでなければ object(C# 15 の Value の既定の null 状態と同じ。注釈の無い C# 7.3 では object)
     /// 値型の case を持つなら保持と非 boxing の access は <see cref="UnionStorage"/> が担当
+    /// コンストラクタが呼ぶ Case の空の実装は、実装の無い partial method と使われない private method の報告(Sonar の S3251 と S1144)を消す
     /// </remarks>
-    private static void AppendMembers(StringBuilder builder, INamedTypeSymbol type, IMethodSymbol[] declarations, LanguageFeatures language)
+    private static void AppendMembers(StringBuilder builder, INamedTypeSymbol type, ImmutableArray<IMethodSymbol> declarations, LanguageFeatures language)
     {
         var caseTypes = declarations.Select(declaration => declaration.Parameters[0].Type).ToArray();
         var valueType = language.NullableAnnotations && caseTypes.Any(UnionTypeSet.CanBeNull) ? "object?" : "object";
@@ -77,9 +76,16 @@ internal static class UnionDeclarationSource
                 builder.AppendLine("    /// <summary>case の値を持つ union の構築</summary>");
                 builder.AppendLine($"    /// <param name=\"{parameter.Name}\">union が持つ case の値</param>");
                 builder.AppendLine("    [global::System.Runtime.CompilerServices.CompilerGenerated]");
-                builder.AppendLine($"    {ConstructorHead(type, declaration)} => this.Value = {Escape(parameter.Name)};");
+                builder.AppendLine($"    {ConstructorHead(type, declaration)}");
+                builder.AppendLine("    {");
+                builder.AppendLine($"        this.Value = {Escape(parameter.Name)};");
+                builder.AppendLine($"        {CaseCall(declaration)}");
+                builder.AppendLine("    }");
             }
         }
+
+        foreach (var declaration in declarations)
+            AppendCaseBody(builder, declaration);
 
         if (language.Unions)
             return;
@@ -99,14 +105,42 @@ internal static class UnionDeclarationSource
 
     /// <summary>生成するコンストラクタの宣言の頭</summary>
     /// <param name="type">union 型</param>
-    /// <param name="declaration">case 型を宣言する、実装の無い partial コンストラクタか partial void Case</param>
+    /// <param name="declaration">case 型を宣言する partial void Case</param>
     /// <returns>アクセシビリティ、名前、引数の並び</returns>
-    internal static string ConstructorHead(INamedTypeSymbol type, IMethodSymbol declaration)
+    internal static string ConstructorHead(INamedTypeSymbol type, IMethodSymbol declaration) =>
+        $"public {Escape(type.Name)}({Parameter(declaration)})";
+
+    /// <summary>コンストラクタの本体の最後で case の値を渡す Case の呼び出し</summary>
+    /// <param name="declaration">case 型を宣言する partial void Case</param>
+    /// <param name="suppress">null の検査で maybe-null になった引数の flow の状態を ! で戻すか。null の検査の後に呼ぶ C# 8 以上の生成で true</param>
+    /// <returns>呼び出しの文</returns>
+    internal static string CaseCall(IMethodSymbol declaration, bool suppress = false) =>
+        $"{UnionDeclarationShape.CaseMethodName}({Escape(declaration.Parameters[0].Name)}{(suppress ? "!" : "")});";
+
+    /// <summary>利用者の書いた partial void Case への空の実装の追記</summary>
+    /// <param name="builder">source の書き込み先</param>
+    /// <param name="declaration">case 型を宣言する partial void Case</param>
+    /// <remarks>
+    /// 実装の修飾子は宣言と同じでなければならないので、宣言の修飾子(partial、readonly、アクセシビリティ)を写す
+    /// 文書化 comment は書かない。partial method の実装の文書化 comment は宣言の comment に代わる
+    /// </remarks>
+    private static void AppendCaseBody(StringBuilder builder, IMethodSymbol declaration)
+    {
+        var modifiers = declaration.DeclaringSyntaxReferences[0].GetSyntax() is MethodDeclarationSyntax syntax
+            ? syntax.Modifiers.ToString()
+            : "partial";
+        builder.AppendLine();
+        builder.AppendLine($"    {modifiers} void {UnionDeclarationShape.CaseMethodName}({Parameter(declaration)}) {{ }}");
+    }
+
+    /// <summary>case の引数の宣言</summary>
+    /// <param name="declaration">case 型を宣言する partial void Case</param>
+    /// <returns>in の修飾子、nullable の注釈を保つ型、名前</returns>
+    private static string Parameter(IMethodSymbol declaration)
     {
         var parameter = declaration.Parameters[0];
         var modifier = parameter.RefKind == RefKind.In ? "in " : "";
-        var head = declaration.MethodKind == MethodKind.Constructor ? $"{Accessibility(declaration)} partial" : "public";
-        return $"{head} {Escape(type.Name)}({modifier}{parameter.Type.ToDisplayString(ParameterTypeFormat)} {Escape(parameter.Name)})";
+        return $"{modifier}{parameter.Type.ToDisplayString(ParameterTypeFormat)} {Escape(parameter.Name)}";
     }
 
     /// <summary>case 型からの暗黙の変換を宣言できるかの判定</summary>
@@ -119,11 +153,6 @@ internal static class UnionDeclarationSource
         caseType.SpecialType is not (SpecialType.System_Object or SpecialType.System_ValueType) &&
         !SymbolEqualityComparer.Default.Equals(caseType, union) &&
         !declared.Contains(caseType);
-
-    /// <summary>コンストラクタの宣言のアクセシビリティ</summary>
-    /// <param name="constructor">コンストラクタ</param>
-    /// <returns>宣言に書くアクセシビリティの keyword</returns>
-    private static string Accessibility(IMethodSymbol constructor) => SyntaxFacts.GetText(constructor.DeclaredAccessibility);
 }
 
 /// <summary>生成する source が使える言語の機能</summary>

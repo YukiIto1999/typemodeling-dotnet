@@ -12,7 +12,7 @@ internal abstract record CellExpectation
     /// <param name="Prints">Probe.Run の期待の戻り値。null なら実行しない</param>
     /// <param name="Allowed">
     /// 期待に無くても error でなければ出てよい TypeModeling の診断の ID。仕様のモデルから導く。
-    /// セルの版と実行時で後の形を提供する移行の code fix が直す診断、その版と実行時を覆う提供できない帯の検出の診断、廃止を予告中の形の節の予告の診断
+    /// セルの版と実行時で後の形を提供する移行の code fix が直す診断と、その版と実行時を覆う提供できない帯の検出の診断
     /// </param>
     public sealed record Semantics(IReadOnlyList<Expectation> Diagnostics, string? Prints, IReadOnlySet<string> Allowed) : CellExpectation;
 

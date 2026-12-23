@@ -9,7 +9,7 @@ internal sealed partial class UnionStorage
     /// <summary>case の値を持つ union のコンストラクタの追記</summary>
     /// <param name="builder">source の書き込み先</param>
     /// <param name="type">union 型</param>
-    /// <param name="declaration">case 型を宣言する実装の無い partial コンストラクタか partial void Case</param>
+    /// <param name="declaration">case 型を宣言する partial void Case</param>
     /// <remarks>
     /// struct の全ての field の既定値での初期化と判別子と case の値の一つの field だけの代入
     /// 理由: case 型の数に比例するコンストラクタごとの代入の回避
@@ -55,6 +55,7 @@ internal sealed partial class UnionStorage
 
         builder.AppendLine($"        {Tag} = {tag};");
         builder.AppendLine($"        {held}");
+        builder.AppendLine($"        {UnionDeclarationSource.CaseCall(declaration, _annotations)}");
         builder.AppendLine("    }");
     }
 }

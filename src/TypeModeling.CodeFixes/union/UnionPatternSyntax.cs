@@ -2,6 +2,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using TypeModeling.Analyzers.Diagnostics.Migration;
 using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.CodeFixes.Union;
@@ -35,10 +36,10 @@ internal static class UnionPatternSyntax
             : Property(type.WithoutTrivia().WithTrailingTrivia(SyntaxFactory.Space), member, pattern.WithoutTrivia(), designation);
 
     /// <summary><c>E.Value</c> から Value を外した式</summary>
-    /// <param name="access">照合の対象の <c>E.Value</c></param>
-    /// <returns>E。後ろの trivia は <c>E.Value</c> のもの</returns>
-    internal static ExpressionSyntax WithoutValue(MemberAccessExpressionSyntax access) =>
-        access.Expression.WithTrailingTrivia(access.GetTrailingTrivia());
+    /// <param name="subject">照合の対象の Value</param>
+    /// <returns>E か member provider への cast の対象。前後の trivia は <c>E.Value</c> のもの</returns>
+    internal static ExpressionSyntax WithoutValue(UnionValueSubject subject) =>
+        subject.Operand.WithLeadingTrivia(subject.Access.GetLeadingTrivia()).WithTrailingTrivia(subject.Access.GetTrailingTrivia());
 
     /// <summary>行頭の字下げを浅くした構文</summary>
     /// <param name="node">元の tree の構文</param>

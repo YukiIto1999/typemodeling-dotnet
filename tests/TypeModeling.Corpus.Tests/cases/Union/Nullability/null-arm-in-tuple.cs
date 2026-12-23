@@ -1,6 +1,5 @@
 // 組の要素で照合する union の Value の null を扱う照合の警告の無さ(plan.md A5 の 1 つ目)
 //@ requires CSharp8
-//@ no-migration 組の要素の Value への照合は TYPMOD302 の対象でないので、TYPMOD302 は報告しない
 //@ prints cat,number,none
 //# shared
 using System.Runtime.CompilerServices;

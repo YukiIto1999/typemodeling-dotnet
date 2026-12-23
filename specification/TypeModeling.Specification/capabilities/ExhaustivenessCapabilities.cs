@@ -55,7 +55,19 @@ public static partial class ExhaustivenessCapabilities
             Spans.Between(CSharp73, CSharp14, Library(ExhaustiveStatement, Diagnostics.ClosedSwitchStatementNotExhaustive)),
             Spans.Between(CSharp15, CSharp15, Library(LanguageExhaustiveStatement, Diagnostics.ClosedSwitchStatementNotExhaustive)),
         ],
-        Migrations = [new Migration(ExhaustiveStatement, LanguageExhaustiveStatement, CodeFixes.MigrateUnionMatching)],
+        Migrations =
+        [
+            new Migration(ExhaustiveStatement, LanguageExhaustiveStatement, CodeFixes.MigrateUnionMatching)
+            {
+                Exclusions =
+                [
+                    new(
+                        "NonUnionValueSubject",
+                        "照合の対象が union の Value でなければ(閉じた class、閉じた enum、閉じていない型、Value を写した局所変数)、switch 文は前の形のまま C# 15 でも同じ意味になる。書き換える Value への照合が無いので、code fix は書き換えない。"
+                    ),
+                ],
+            },
+        ],
         CodeFixes = [CodeFixes.AddMissingCases],
         Verifications = [Verification.Corpus],
     };

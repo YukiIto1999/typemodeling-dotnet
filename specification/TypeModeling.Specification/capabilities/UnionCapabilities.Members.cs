@@ -31,6 +31,22 @@ public static partial class UnionCapabilities
             Spans.Between(CSharp73, CSharp14, Library(CustomForm, Diagnostics.UnionWithoutCreationMember, Diagnostics.UnionWithoutValue)),
             Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(CustomForm)),
         ],
+        RetiredForms =
+        [
+            new(
+                new(
+                    new(
+                        "PartialConstructorWithConstructorAttribute",
+                        "[Union] public partial struct Pet { [JsonConstructor] public partial Pet(Cat value); partial void Case(Dog value); }",
+                        CSharp14
+                    ),
+                    CustomForm,
+                    CodeFixes.MigrateUnionPartialConstructorForm
+                ),
+                Diagnostics.UnionPartialConstructorFormRetired,
+                "0.6.0"
+            ),
+        ],
         Verifications = [Verification.Corpus, Verification.RuntimeLaws],
     };
 
@@ -41,7 +57,8 @@ public static partial class UnionCapabilities
         Aspect = Aspect.Declaration,
         References = [Unions("union-member-providers"), Unions("union-creation-members")],
         Semantics =
-            "union の型が直接含み実装する公開の interface IUnionMembers は member provider で、union の member はその上だけで探し、作成の member は union の型を返す引数一つの static の Create である。",
+            "union の型が直接含み実装する公開の interface IUnionMembers は member provider で、union の member はその上だけで探し、作成の member は union の型を返す引数一つの static の Create である。" +
+            "C# 8〜14 は provider への cast の Value を照合し、C# 15 は union の値をそのまま照合する。",
         Bands =
         [
             .. Spans.LanguageLacks(CSharp73, CSharp8, ProviderForm, "C# 7.3 は interface に static の member を書けない。代わりに union の型そのものにコンストラクタと Value を置く。"),
@@ -49,9 +66,10 @@ public static partial class UnionCapabilities
             {
                 Runtimes = [Runtime.Net10, Runtime.Net11],
             },
-            Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(ProviderForm)),
+            Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(ProviderMatchingForm)),
             .. ProviderWithoutDefaultImplementation(),
         ],
+        Migrations = [new(ProviderForm, ProviderMatchingForm, CodeFixes.MigrateUnionMatching)],
         Verifications = [Verification.Corpus],
     };
 
@@ -127,9 +145,12 @@ public static partial class UnionCapabilities
     private static Form ProviderForm =>
         new(
             "MemberProvider",
-            "[Union] public sealed class Outcome<T> : Outcome<T>.IUnionMembers { public interface IUnionMembers { static Outcome<T> Create(T value) => …; object? Value { get; } } … }",
+            "[Union] public sealed class Outcome<T> : Outcome<T>.IUnionMembers { public interface IUnionMembers { static Outcome<T> Create(T value) => …; object? Value { get; } } … } "
+                + "((Outcome<int>.IUnionMembers)outcome).Value is int number",
             CSharp8
         );
+
+    private static Form ProviderMatchingForm => new("ProviderMatching", "outcome is int number(member provider を持つ union の値への照合)", CSharp15);
 
     private static Form TryGetValueForm =>
         new(

@@ -7,21 +7,21 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Diagnostics.Migration;
 
-/// <summary>廃止を予告中の、[ValueObject&lt;T&gt;] を付けた record の値オブジェクトの形の報告</summary>
+/// <summary>撤去した、[ValueObject&lt;T&gt;] を付けた record の値オブジェクトの形の報告</summary>
 /// <remarks>
 /// 同じ意味の [ValueObject] の sealed partial class は C# 7.3 から書け、Parse が自身の型を返し、generator が等価と JSON の変換を足す。
-/// 予告は 0.6.0 の間続け、次の minor の版で形と診断を消す
+/// 0.6.0 で形の生成を撤去し、残った宣言を error にして code fix で移す
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ValueObjectRecordFormAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>廃止を予告中の形の診断</summary>
+    /// <summary>撤去した形の診断</summary>
     private static readonly DiagnosticDescriptor Rule = new(
         id: "TYPMOD305",
-        title: "廃止を予告中の [ValueObject<T>] の record の値オブジェクトの形",
-        messageFormat: "[ValueObject<T>] の record で値オブジェクト '{0}' を宣言する形は 0.6.0 から廃止を予告中で、次の minor の版で消える。[ValueObject] の sealed partial class に書き換える。",
+        title: "撤去した [ValueObject<T>] の record の値オブジェクトの形",
+        messageFormat: "[ValueObject<T>] の record で値オブジェクト '{0}' を宣言する形は 0.6.0 で撤去した。[ValueObject] の sealed partial class に書き換える。",
         category: "TypeModeling",
-        defaultSeverity: DiagnosticSeverity.Warning,
+        defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
     /// <summary>対応する診断規則</summary>

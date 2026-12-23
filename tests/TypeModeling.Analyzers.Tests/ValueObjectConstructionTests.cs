@@ -21,10 +21,10 @@ public sealed class ValueObjectConstructionTests
 
             public sealed record OrderIdFailure;
 
-            [ValueObject<System.Guid>]
-            public sealed partial record OrderId
+            [ValueObject]
+            public sealed partial class OrderId
             {
-                private static Result<System.Guid, OrderIdFailure> Parse(System.Guid raw) => throw null!;
+                public static Result<OrderId, OrderIdFailure> Parse(System.Guid raw) => throw null!;
 
                 public static class Defaults
                 {
@@ -92,7 +92,7 @@ public sealed class ValueObjectConstructionTests
             """
             namespace Probe;
 
-            public sealed partial record Positive
+            public sealed partial class Positive
             {
                 public static Positive Make(int raw) => new Positive(raw);
             }
@@ -102,7 +102,7 @@ public sealed class ValueObjectConstructionTests
         await Assert
             .That(
                 result.GeneratedSources.Any(generated =>
-                    generated.HintName == "Positive.ValueObject.g.cs"
+                    generated.HintName == "Probe.Positive.ValueObject.g.cs"
                 )
             )
             .IsTrue();

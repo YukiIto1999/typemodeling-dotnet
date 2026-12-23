@@ -68,6 +68,10 @@ public static partial class UnionCapabilities
                         "IncompatibleTypePattern",
                         "どの case 型とも互換でない型を確かめる pattern は、C# 15 の union への照合に書くと { Value: … } に包んでも error になる。Value への照合のままで後の形でも同じ意味なので、code fix は書き換えない。"
                     ),
+                    new(
+                        "TupleNotMatchedByPosition",
+                        "Value を要素に持つ組を、位置で照合せずに束縛するか型か property で照合する pattern は、要素を union にすると束縛した組の型が変わる。Value への照合のままで後の形でも同じ意味なので、code fix は書き換えない。"
+                    ),
                 ],
             },
         ],

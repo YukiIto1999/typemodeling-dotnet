@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
+using TypeModeling.Analyzers.Diagnostics.Migration;
 using TypeModeling.Analyzers.Facts;
 using TypeModeling.Analyzers.Generation.Union;
 
@@ -28,7 +29,8 @@ public sealed class UnionTypeAnalyzer : DiagnosticAnalyzer
     private static void Analyze(SymbolAnalysisContext context)
     {
         var type = (INamedTypeSymbol)context.Symbol;
-        if (!UnionTypeSet.IsUnion(type))
+        // 撤去した partial コンストラクタの形は TYPMOD304 だけが報告
+        if (!UnionTypeSet.IsUnion(type) || !UnionPartialConstructorFormAnalyzer.CaseConstructors(type).IsEmpty)
             return;
 
         var location = type.Locations.FirstOrDefault();

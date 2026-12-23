@@ -34,13 +34,11 @@ public sealed class ValueObjectConstructionAnalyzer : DiagnosticAnalyzer
         );
         context.RegisterCompilationStartAction(start =>
         {
-            var attribute = start.Compilation.GetTypeByMetadataName(ValueObjectContract.AttributeMetadataName);
-            var recordForm = start.Compilation.GetTypeByMetadataName(ValueObjectContract.RecordFormAttributeMetadataName);
-            if (attribute is null && recordForm is null)
+            if (start.Compilation.GetTypeByMetadataName(ValueObjectContract.AttributeMetadataName) is not { } attribute)
                 return;
 
             start.RegisterOperationAction(
-                operation => AnalyzeCreation(operation, attribute, recordForm),
+                operation => AnalyzeCreation(operation, attribute),
                 OperationKind.ObjectCreation
             );
         });
@@ -48,19 +46,17 @@ public sealed class ValueObjectConstructionAnalyzer : DiagnosticAnalyzer
 
     /// <summary>値オブジェクト自身の member の外で値オブジェクトを構築する new 式の報告</summary>
     /// <param name="context">operation 解析 context</param>
-    /// <param name="attribute">ValueObject 属性の定義。compilation が解決できなければ null</param>
-    /// <param name="recordForm">旧形の ValueObject 属性の定義。compilation が解決できなければ null</param>
+    /// <param name="attribute">ValueObject 属性の定義</param>
     private static void AnalyzeCreation(
         OperationAnalysisContext context,
-        INamedTypeSymbol? attribute,
-        INamedTypeSymbol? recordForm
+        INamedTypeSymbol attribute
     )
     {
         if (
             context.Operation
                 is not IObjectCreationOperation { Type: INamedTypeSymbol type } creation
             || (type.IsValueType && creation.Arguments.IsEmpty)
-            || !IsValueObject(type, attribute, recordForm)
+            || ValueObjectContract.Application(type.OriginalDefinition, attribute) is null
             || SymbolEqualityComparer.Default.Equals(
                 context.ContainingSymbol.ContainingType?.OriginalDefinition,
                 type.OriginalDefinition
@@ -72,13 +68,4 @@ public sealed class ValueObjectConstructionAnalyzer : DiagnosticAnalyzer
 
         context.ReportDiagnostic(Diagnostic.Create(Rule, creation.Syntax.GetLocation(), type.Name));
     }
-
-    /// <summary>値オブジェクトの型かの判定</summary>
-    /// <param name="type">構築する型</param>
-    /// <param name="attribute">ValueObject 属性の定義。compilation が解決できなければ null</param>
-    /// <param name="recordForm">旧形の ValueObject 属性の定義。compilation が解決できなければ null</param>
-    /// <returns>どちらかの ValueObject 属性を持つなら true</returns>
-    private static bool IsValueObject(INamedTypeSymbol type, INamedTypeSymbol? attribute, INamedTypeSymbol? recordForm) =>
-        ValueObjectContract.Application(type.OriginalDefinition, attribute) is not null
-        || (recordForm is not null && ValueObjectContract.Marker(type, recordForm) is not null);
 }

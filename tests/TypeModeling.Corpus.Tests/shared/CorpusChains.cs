@@ -148,7 +148,7 @@ internal static class CorpusChains
         CellExpectation.Semantics? expected = null;
         if (!last.Excluded)
         {
-            var final = CorpusCells.Semantics(capability, @case, @case.SectionFor(last.Migration.To.Id, last.Version), last.Migration.To.Id, last.Version, chain.Runtime, nullable);
+            var final = CorpusCells.Semantics(@case, @case.SectionFor(last.Migration.To.Id, last.Version), last.Version, chain.Runtime, nullable);
             var fixedIds = chain.Steps.SelectMany(step => step.Migration.Fix.Fixes.Select(diagnostic => diagnostic.Id)).ToHashSet(StringComparer.Ordinal);
             expected = final with { Allowed = final.Allowed.Where(id => !fixedIds.Contains(id)).ToHashSet(StringComparer.Ordinal) };
         }

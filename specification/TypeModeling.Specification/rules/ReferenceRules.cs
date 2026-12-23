@@ -110,7 +110,7 @@ public static class ReferenceRules
     private static IEnumerable<DiagnosticSpec> DiagnosticsUsedBy(Capability capability) =>
         capability
             .Bands.SelectMany(band => DiagnosticsUsedBy(band.Provision))
-            .Concat(capability.RetiredForms.Select(retired => retired.Notice))
+            .Concat(capability.RetiredForms.Select(retired => retired.Diagnostic))
             .Concat(CodeFixesUsedBy(capability).SelectMany(fix => fix.Fixes));
 
     private static IEnumerable<DiagnosticSpec> DiagnosticsUsedBy(Provision provision) =>

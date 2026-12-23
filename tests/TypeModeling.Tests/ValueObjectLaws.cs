@@ -15,7 +15,7 @@ public sealed class ValueObjectLaws
             ValueObjectLawAssertions.SucceedsWith(
                 raw,
                 raw,
-                SampleIdentifier.Create,
+                SampleIdentifier.Parse,
                 value => value.Value
             )
         );
@@ -27,7 +27,7 @@ public sealed class ValueObjectLaws
             ValueObjectLawAssertions.FailsWith(
                 raw,
                 new SampleIdentifierFailure.Empty(),
-                SampleIdentifier.Create
+                SampleIdentifier.Parse
             )
         );
 
@@ -38,7 +38,7 @@ public sealed class ValueObjectLaws
             ValueObjectLawAssertions.SucceedsWith(
                 raw,
                 raw.Trim(),
-                SampleName.Create,
+                SampleName.Parse,
                 value => value.Value
             )
         );
@@ -50,7 +50,7 @@ public sealed class ValueObjectLaws
             ValueObjectLawAssertions.FailsWith(
                 raw,
                 new SampleNameFailure.Blank(),
-                SampleName.Create
+                SampleName.Parse
             )
         );
 
@@ -61,7 +61,7 @@ public sealed class ValueObjectLaws
             ValueObjectLawAssertions.SucceedsWith(
                 raw,
                 raw,
-                SampleQuantity.Create,
+                SampleQuantity.Parse,
                 value => value.Value
             )
         );
@@ -73,7 +73,7 @@ public sealed class ValueObjectLaws
             ValueObjectLawAssertions.FailsWith(
                 raw,
                 new SampleQuantityFailure.NotPositive(raw),
-                SampleQuantity.Create
+                SampleQuantity.Parse
             )
         );
 
@@ -84,21 +84,21 @@ public sealed class ValueObjectLaws
         ValueObjectGenerators.ValidIdentifier.Sample(raw =>
             ValueObjectLawAssertions.RebuildsIdempotently(
                 raw,
-                SampleIdentifier.Create,
+                SampleIdentifier.Parse,
                 value => value.Value
             )
         );
         ValueObjectGenerators.ValidName.Sample(raw =>
             ValueObjectLawAssertions.RebuildsIdempotently(
                 raw,
-                SampleName.Create,
+                SampleName.Parse,
                 value => value.Value
             )
         );
         ValueObjectGenerators.ValidQuantity.Sample(raw =>
             ValueObjectLawAssertions.RebuildsIdempotently(
                 raw,
-                SampleQuantity.Create,
+                SampleQuantity.Parse,
                 value => value.Value
             )
         );
@@ -108,7 +108,7 @@ public sealed class ValueObjectLaws
     [Test]
     public void Sample_identifiers_with_the_same_value_are_equal() =>
         ValueObjectGenerators.ValidIdentifier.Sample(raw =>
-            ValueObjectLawAssertions.EqualCreations(raw, raw, SampleIdentifier.Create)
+            ValueObjectLawAssertions.EqualCreations(raw, raw, SampleIdentifier.Parse)
         );
 
     /// <summary>同じ正規化済み値を持つ名前の等価性</summary>
@@ -120,7 +120,7 @@ public sealed class ValueObjectLaws
             return ValueObjectLawAssertions.EqualCreations(
                 normalized,
                 $" {normalized} ",
-                SampleName.Create
+                SampleName.Parse
             );
         });
 
@@ -128,7 +128,7 @@ public sealed class ValueObjectLaws
     [Test]
     public void Sample_quantities_with_the_same_value_are_equal() =>
         ValueObjectGenerators.ValidQuantity.Sample(raw =>
-            ValueObjectLawAssertions.EqualCreations(raw, raw, SampleQuantity.Create)
+            ValueObjectLawAssertions.EqualCreations(raw, raw, SampleQuantity.Parse)
         );
 
     /// <summary>異なる値を持つ値オブジェクトの非等価性</summary>
@@ -139,7 +139,7 @@ public sealed class ValueObjectLaws
             ValueObjectLawAssertions.UnequalCreations(
                 pair.First,
                 pair.Second,
-                SampleIdentifier.Create
+                SampleIdentifier.Parse
             )
         );
         ValueObjectGenerators.ValidName.Sample(raw =>
@@ -148,11 +148,11 @@ public sealed class ValueObjectLaws
             return ValueObjectLawAssertions.UnequalCreations(
                 normalized,
                 normalized + "a",
-                SampleName.Create
+                SampleName.Parse
             );
         });
         ValueObjectGenerators.IncrementableQuantity.Sample(raw =>
-            ValueObjectLawAssertions.UnequalCreations(raw, raw + 1, SampleQuantity.Create)
+            ValueObjectLawAssertions.UnequalCreations(raw, raw + 1, SampleQuantity.Parse)
         );
     }
 
@@ -161,13 +161,13 @@ public sealed class ValueObjectLaws
     public void Equal_value_objects_have_equal_hash_codes()
     {
         ValueObjectGenerators.ValidIdentifier.Sample(raw =>
-            ValueObjectLawAssertions.EqualCreationsHaveEqualHashes(raw, SampleIdentifier.Create)
+            ValueObjectLawAssertions.EqualCreationsHaveEqualHashes(raw, SampleIdentifier.Parse)
         );
         ValueObjectGenerators.ValidName.Sample(raw =>
-            ValueObjectLawAssertions.EqualCreationsHaveEqualHashes(raw, SampleName.Create)
+            ValueObjectLawAssertions.EqualCreationsHaveEqualHashes(raw, SampleName.Parse)
         );
         ValueObjectGenerators.ValidQuantity.Sample(raw =>
-            ValueObjectLawAssertions.EqualCreationsHaveEqualHashes(raw, SampleQuantity.Create)
+            ValueObjectLawAssertions.EqualCreationsHaveEqualHashes(raw, SampleQuantity.Parse)
         );
     }
 
@@ -178,21 +178,21 @@ public sealed class ValueObjectLaws
         ValueObjectGenerators.ValidIdentifier.Sample(raw =>
             ValueObjectLawAssertions.StringifiesAsUnderlying(
                 raw,
-                SampleIdentifier.Create,
+                SampleIdentifier.Parse,
                 value => value.Value
             )
         );
         ValueObjectGenerators.ValidName.Sample(raw =>
             ValueObjectLawAssertions.StringifiesAsUnderlying(
                 raw,
-                SampleName.Create,
+                SampleName.Parse,
                 value => value.Value
             )
         );
         ValueObjectGenerators.ValidQuantity.Sample(raw =>
             ValueObjectLawAssertions.StringifiesAsUnderlying(
                 raw,
-                SampleQuantity.Create,
+                SampleQuantity.Parse,
                 value => value.Value
             )
         );

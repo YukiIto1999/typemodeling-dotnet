@@ -28,13 +28,13 @@ public sealed class UnionSourceTests
             [Union]
             public readonly partial struct Pet
             {
-                public partial Pet(Cat value);
-                public partial Pet(in Dog? @event);
+                partial void Case(Cat value);
+                partial void Case(in Dog? @event);
             }
         }
         """;
 
-    /// <summary>C# 14 で足す、Value、union 構築子の本体、暗黙の変換の source</summary>
+    /// <summary>C# 14 で足す、Value、union 構築子の本体、Case の空の実装、暗黙の変換の source</summary>
     [Test]
     public async Task The_generator_adds_the_members_of_the_csharp_15_lowering()
     {
@@ -53,12 +53,24 @@ public sealed class UnionSourceTests
                 /// <summary>case の値を持つ union の構築</summary>
                 /// <param name="value">union が持つ case の値</param>
                 [global::System.Runtime.CompilerServices.CompilerGenerated]
-                public partial Pet(global::Probe.Cat value) => this.Value = value;
+                public Pet(global::Probe.Cat value)
+                {
+                    this.Value = value;
+                    Case(value);
+                }
 
                 /// <summary>case の値を持つ union の構築</summary>
                 /// <param name="event">union が持つ case の値</param>
                 [global::System.Runtime.CompilerServices.CompilerGenerated]
-                public partial Pet(in global::Probe.Dog? @event) => this.Value = @event;
+                public Pet(in global::Probe.Dog? @event)
+                {
+                    this.Value = @event;
+                    Case(@event);
+                }
+
+                partial void Case(global::Probe.Cat value) { }
+
+                partial void Case(in global::Probe.Dog? @event) { }
 
                 /// <summary>C# 15 の union 変換に当たる case の値からの暗黙の変換</summary>
                 /// <param name="value">union が持つ case の値</param>
@@ -90,7 +102,7 @@ public sealed class UnionSourceTests
                         [Union]
                         public readonly partial struct Pet
                         {
-                            public partial Pet(Cat value);
+                            partial void Case(Cat value);
                         }
                     }
                 }
@@ -108,7 +120,7 @@ public sealed class UnionSourceTests
     {
         var generated = GeneratedSource(Nested, LanguageVersion.Preview);
 
-        await Assert.That(generated).Contains("public partial Pet(global::Probe.Cat value) => this.Value = value;");
+        await Assert.That(generated).Contains("public Pet(global::Probe.Cat value)");
         await Assert.That(generated).DoesNotContain("implicit operator");
     }
 
@@ -120,7 +132,7 @@ public sealed class UnionSourceTests
             [Union]
             public readonly partial struct Box<T>
             {
-                public partial Box(T value);
+                partial void Case(T value);
             }
             """);
 
@@ -128,39 +140,50 @@ public sealed class UnionSourceTests
         await Assert.That(names).Contains("Probe.Box[T].Union.g.cs");
     }
 
-    /// <summary>仕様の Value の型の決まりに一致する、C# 14 の生成の Value の型</summary>
+    /// <summary>仕様の宣言の帯ごとの Value の型の決まりに一致する、生成の Value の型</summary>
     /// <param name="declaration">union 宣言の型の名前と制約</param>
-    /// <param name="cases">union 構築子の引数</param>
+    /// <param name="cases">partial void Case の引数</param>
+    /// <param name="version">union 型を宣言する言語版</param>
     /// <param name="caseCanBeNull">null を取りうる case 型を持つか</param>
     [Test]
-    [Arguments("Box", "Cat value|Dog value", false)]
-    [Arguments("Box", "int value|string value", false)]
-    [Arguments("Box", "int? value|string value", true)]
-    [Arguments("Box", "Cat value|Dog? value", true)]
-    [Arguments("Box<T>", "T value", true)]
-    [Arguments("Box<T> where T : notnull", "T value", false)]
-    [Arguments("Box<T> where T : struct", "T value", false)]
-    [Arguments("Box", "int value|long value", false)]
-    [Arguments("Box", "int value|Cat value", false)]
-    [Arguments("Box<T> where T : unmanaged", "T value|Cat value", false)]
-    [Arguments("Box<T> where T : notnull", "T value|int? value", true)]
-    public async Task Value_type_follows_the_specified_rule(string declaration, string cases, bool caseCanBeNull)
+    [Arguments("Box", "Cat value|Dog value", LanguageVersion.CSharp14, false)]
+    [Arguments("Box", "int value|string value", LanguageVersion.CSharp14, false)]
+    [Arguments("Box", "int? value|string value", LanguageVersion.CSharp14, true)]
+    [Arguments("Box", "Cat value|Dog? value", LanguageVersion.CSharp14, true)]
+    [Arguments("Box<T>", "T value", LanguageVersion.CSharp14, true)]
+    [Arguments("Box<T> where T : notnull", "T value", LanguageVersion.CSharp14, false)]
+    [Arguments("Box<T> where T : struct", "T value", LanguageVersion.CSharp8, false)]
+    [Arguments("Box", "int value|long value", LanguageVersion.CSharp14, false)]
+    [Arguments("Box", "int value|Cat value", LanguageVersion.CSharp8, false)]
+    [Arguments("Box<T> where T : unmanaged", "T value|Cat value", LanguageVersion.CSharp14, false)]
+    [Arguments("Box<T> where T : notnull", "T value|int? value", LanguageVersion.CSharp14, true)]
+    [Arguments("Box", "int value|long value", LanguageVersion.CSharp7_3, false)]
+    [Arguments("Box", "Cat value|Dog value", LanguageVersion.CSharp7_3, false)]
+    [Arguments("Box", "int? value|string value", LanguageVersion.CSharp7_3, true)]
+    public async Task Value_type_follows_the_specified_rule_of_each_band(string declaration, string cases, LanguageVersion version, bool caseCanBeNull)
     {
         var value = UnionCapabilities.ValueTypes
-            .Where(rule => (int)rule.From <= (int)LanguageVersion.CSharp14 && rule.CaseCanBeNull == caseCanBeNull)
+            .Where(rule => (int)rule.From <= (int)version && rule.CaseCanBeNull == caseCanBeNull)
             .MaxBy(rule => rule.From)!
             .Type;
-        var name = new string([.. declaration.TakeWhile(char.IsLetter)]);
-        var constructors = cases.Split('|').Aggregate("", (text, parameter) => text + $"public partial {name}({parameter});\n");
-        var generated = GeneratedSource(Cases + $$"""
+        var declarations = cases.Split('|').Aggregate("", (text, parameter) => text + $"partial void Case({parameter});\n");
+        var nullable = version >= LanguageVersion.CSharp8 ? "#nullable enable\n" : "";
+        var source = $$"""
+            {{nullable}}using System.Runtime.CompilerServices;
+
+            public sealed class Cat { }
+            public sealed class Dog { }
+
             [Union]
-            public readonly partial struct {{declaration}}
+            public partial struct {{declaration}}
             {
-                {{constructors}}
+                {{declarations}}
             }
-            """).ReplaceLineEndings("\n");
+            """;
+        var generated = GeneratedSource(source, version).ReplaceLineEndings("\n");
 
         await Assert.That(generated).Contains($"public {value} Value");
+        await Assert.That(Errors(await Run(source, version))).IsEmpty();
     }
 
     /// <summary>参照型の case だけの union への、C# 15 の union 宣言と同じ object の Value だけの形</summary>

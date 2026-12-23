@@ -72,14 +72,9 @@ public sealed class DerivationAnalyzer : DiagnosticAnalyzer
             method.Parameters.Length == 1 && SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type, type)
             && !method.GetAttributes().Any(data => Comparability.FullName(data.AttributeClass) == "System.CodeDom.Compiler.GeneratedCodeAttribute"));
 
-    /// <summary>旧形には順序の生成がなく、新しい形は Parse が受け取る型を引数の順に比べる</summary>
+    /// <summary>Parse が受け取る型を引数の順に比べる</summary>
     private static void CheckValueObject(SymbolAnalysisContext context, INamedTypeSymbol type)
     {
-        if (Has(type, RecordFormAttributeMetadataName))
-        {
-            Report(context, type, "旧形の record ではなく、[ValueObject] の class か struct にする。");
-            return;
-        }
         var parse = Parse(type, context.Compilation.GetTypeByMetadataName(ResultMetadataName));
         if (parse is null)
             return;

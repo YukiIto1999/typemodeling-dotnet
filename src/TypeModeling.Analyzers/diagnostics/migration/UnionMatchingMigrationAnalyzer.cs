@@ -59,7 +59,7 @@ public sealed class UnionMatchingMigrationAnalyzer : DiagnosticAnalyzer
 
         var location = match.Access.GetLocation();
         context.ReportDiagnostic(Diagnostic.Create(MatchingRule, location, match.Union.Name));
-        if (!LayeredUnionMatching.Of(context.Node, context.SemanticModel, context.CancellationToken).IsEmpty)
+        if (match.Direct && !LayeredUnionMatching.Of(context.Node, context.SemanticModel, context.CancellationToken).IsEmpty)
             context.ReportDiagnostic(Diagnostic.Create(NestedRule, location, match.Union.Name));
     }
 }

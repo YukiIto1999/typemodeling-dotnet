@@ -31,8 +31,8 @@ public sealed class UnionRuleTests
             [Union]
             public readonly partial struct Pet
             {
-                public partial Pet(Cat value);
-                public partial Pet(Dog value);
+                partial void Case(Cat value);
+                partial void Case(Dog value);
                 {{members}}
             }
             """);
@@ -48,8 +48,8 @@ public sealed class UnionRuleTests
             [Union]
             public readonly partial struct Pet
             {
-                public partial Pet(Cat value);
-                public partial Pet(Dog value);
+                partial void Case(Cat value);
+                partial void Case(Dog value);
                 internal Pet(string catName, int unused) : this(new Cat(catName)) { }
             }
             """);
@@ -65,7 +65,7 @@ public sealed class UnionRuleTests
             [Union]
             public partial class ClassPet
             {
-                public partial ClassPet(Cat value);
+                partial void Case(Cat value);
             }
 
             public static class Outer
@@ -73,7 +73,7 @@ public sealed class UnionRuleTests
                 [Union]
                 public readonly partial struct Nested
                 {
-                    public partial Nested(Cat value);
+                    partial void Case(Cat value);
                 }
             }
             """);
@@ -126,8 +126,8 @@ public sealed class UnionRuleTests
             [Union]
             public readonly partial struct Pet
             {
-                public partial Pet(Cat value);
-                public partial Pet(IAnimal value);
+                partial void Case(Cat value);
+                partial void Case(IAnimal value);
             }
             """;
 

@@ -29,6 +29,7 @@ TypeModeling は、C# 15 の型機能、C# 16 で予定されている閉じた 
 | 空でない並び | `NonEmptyList<T>` | なし | なし |
 | Unit と Never | `Unit`、`Never` | なし | なし |
 | 使う必要のある値 | `[MustUse]` | なし | なし |
+| 後から足せる型 | `[Closed, NonExhaustive] public abstract class Event` | なし | なし |
 
 ### 範囲
 
@@ -45,7 +46,6 @@ TypeModeling が提供するのは F# と Rust の型機能の一部である。
 | `ClosedClass.ForeignDerivation` | C# | 代替(C# 7.3–C# 14)、言語(C# 15) |
 | `DataTypeShape.CopyAndUpdate` | F# | 代替(C# 7.3–C# 15) |
 | `DataTypeShape.Derivation` | Rust | 代替(C# 7.3–C# 15) |
-| `DataTypeShape.NonExhaustive` | Rust | 代替(C# 7.3–C# 15) |
 | `Exhaustiveness.ActivePattern` | F# | 代替(C# 7.3–C# 15) |
 | `Exhaustiveness.Deconstruction` | F#, Rust | 不可能(C# 7.3)、ライブラリ(C# 8–C# 15) |
 | `Exhaustiveness.OrPattern` | C#, F#, Rust | 代替(C# 7.3–C# 15) |
@@ -235,7 +235,8 @@ string name = pet.Value switch
 
 `partial void Case(T value);` の一つ一つが C# 7.3 から書ける case 型の宣言であり、この宣言は C# 15 の union 宣言 `public union Pet(Cat, Dog);` に対応する。
 generator は、case ごとのコンストラクタ、`Value` property、`IUnion` という C# 15 の lowering の member を足す。
-生成する `Value` は、nullable の注釈が有効で case 型が `null` を取りうるときは `object?`、それ以外では `object` であり、C# 15 の lowering は常に `object?` を宣言する。
+生成する `Value` は、C# 8 からは、どれかの case 型が null を取りうるときだけ `object?` で、そうでなければ `object` であり、C# 15 が `Value` に与える既定の null 状態と一致する。
+nullable の注釈を書けない C# 7.3 では `object` である。
 `int` や `int?` のような値型の case を持つ union には、C# 15 の boxing しない読み出しの member に当たる `HasValue` と case 型ごとの `TryGetValue(out T value)` も足し、`int?` の case は `int` で読む。
 値型の case は case ごとの field に保持するので、`TryGetValue`、`HasValue`、C# 15 の union への pattern は case を box せずに読み、box するのは `Value` を読むときだけである。
 この union は C# 15 でも custom union のままであり、値型の case を box する union 宣言への書き換えを TYPMOD301 は提示しない。
@@ -250,6 +251,40 @@ TYPMOD028 は、case 型が `null` を取りうるのに `null` を扱わない�
 `default` の union の `Value` は `null` なので、全ての case 型の arm の後の `null` の arm は到達できるまま残り、C# 15 が受け入れるのと同じく TYPMOD006 は報告しない。
 `Case` か C# 15 の `union` で宣言した union は、case 型が `null` を取らなければ `default` がどの case も持たないので、TYPMOD015 がその `default` と `new Pet()` を拒否し、そのような union は case の値から作る。
 C# 15 では同じ宣言と同じ照合が同じ意味で compile でき、case が全て参照型の union には TYPMOD301 が、照合には TYPMOD302 が書き換えを提示する。
+
+### 後から足せる型
+
+```csharp
+using TypeModeling.Domain;
+
+[Closed, NonExhaustive]
+public abstract class Event { }
+public sealed class Started : Event { }
+public sealed class Stopped : Event { }
+
+[NonExhaustive]
+public sealed class Options
+{
+    private Options(string name) { Name = name; }
+
+    public static Options Default { get; } = new("default");
+
+    public string Name { get; }
+}
+
+// 別の assembly
+string text = @event switch
+{
+    Started _ => "started",
+    Stopped _ => "stopped",
+    _ => "unknown",
+};
+```
+
+`[NonExhaustive]` は Rust の `#[non_exhaustive]` に当たり、公開する型にこれを付けたライブラリは、他の assembly を壊さずに後から case と member を足せる。
+宣言した assembly の外では、`[NonExhaustive]` を付けた閉じた class、閉じた enum、union 型への照合は、今の case を全て挙げても `_ => ...` や `default` 節のような全ての値を受ける arm が要り、無ければ TYPMOD034 が拒否する。
+宣言した assembly の外では、`[NonExhaustive]` を付けた class と struct を `new` や `with` で作ること、`Deconstruct` や位置の pattern で分解すること、派生することを TYPMOD035 が拒否するので、他の assembly はその型が宣言する member で値を作る。
+宣言した assembly の中では、この属性は何も変えない。
 
 ### Result
 
@@ -441,6 +476,8 @@ TYPMOD055 は、順序を持たない member を持つ型や、閉じた class �
 | TYPMOD031 | Warning | 閉じた型と union の case の record が参照で比べる member を持つこと | なし |
 | TYPMOD032 | Error | struct の値オブジェクトの `default` と引数なしの構築の禁止 | なし |
 | TYPMOD033 | Error | `default` 節の無い閉じた型の値の switch 文で、扱わない case を残すこと | Rust の E0004 |
+| TYPMOD034 | Error | 外の assembly で `[NonExhaustive]` を付けた型の、残りの arm の無い照合の禁止 | Rust の E0004 |
+| TYPMOD035 | Error | 外の assembly で `[NonExhaustive]` を付けた class と struct の構築と分解の禁止 | Rust の E0639 |
 | TYPMOD040 | Error | 閉じた階層のどの型も実装しない interface への変換の禁止 | CS0030 |
 | TYPMOD050 | Error | 比較できない型引数を持つ `Result` と `Option` の順序の比較 | なし |
 | TYPMOD051 | Error | 複数 field の値オブジェクトの、property の名前にならない `Parse` の引数 | なし |
@@ -459,8 +496,8 @@ TYPMOD055 は、順序を持たない member を持つ型や、閉じた class �
 | TYPMOD301 | Info | C# 15 の union 宣言に書き換えられる `[Union]` の宣言 | union 宣言 |
 | TYPMOD302 | Info | C# 15 の union の照合に書き換えられる `Value` への照合 | union の照合 |
 | TYPMOD303 | Info | C# 15 の `closed` に書き換えられる `[Closed]` `abstract` の宣言 | `closed` 修飾子 |
-| TYPMOD304 | Error | 取り除いた `partial` コンストラクタの union 宣言の形 | なし |
-| TYPMOD305 | Error | 取り除いた `[ValueObject<T>]` の record の値オブジェクトの形 | なし |
+| TYPMOD304 | Error | 撤去した `partial` コンストラクタの union 宣言の形 | なし |
+| TYPMOD305 | Error | 撤去した `[ValueObject<T>]` の record の値オブジェクトの形 | なし |
 | TYPMOD306 | Info | C# 15 の一つの pattern に書き換えられる入れ子の `Value` への照合 | union の照合 |
 | TYPMOD307 | Info | C# 15 の union 変換に書き換えられる interface の case からの `new` による構築 | union 変換 |
 | TYPMOD325 | Info | C# 9 の record に書き換えられる `[Equatable]` の class | 位置引数の record |
@@ -544,7 +581,7 @@ Error の診断は、0.6.0 が取り除いた 0.5 の形を報告し、その書
 
 | ID | 言語の版 | 前 | 後 |
 |---|---|---|---|
-| TYPMOD304 | C# 7.3 | `public partial Pet(Cat value);` を持つ `[Union]` | `partial void Case(Cat value);` |
+| TYPMOD304 | C# 7.3 | `public partial Pet(Cat value);` を持つ `[Union]`(`partial void Case(Dog value);` との混在や、`[JsonConstructor]` のようにコンストラクタにだけ付く属性を含む) | `partial void Case(Cat value);`。そのような属性を持つ型は、`Case` の宣言を含む全ての case を `public Pet(Cat value) => this.Value = value;` のような公開のコンストラクタ(C# 15 より前では case ごとの暗黙の変換を伴う)にし、`public object? Value { get; }` と `IUnion` を持つ custom union になる |
 | TYPMOD305 | C# 7.3 | `private static Result<Guid, OrderIdFailure> Parse(Guid raw)` を持つ `[ValueObject<Guid>] public sealed partial record OrderId` | `Validate` に名を変えた旧い `Parse` の結果を包む `public static Result<OrderId, OrderIdFailure> Parse(Guid raw) => Validate(raw).Map(validated => new OrderId(validated));` を持つ `[ValueObject] public sealed partial class OrderId`。`Create` の呼び出しは `Parse` の呼び出しになる |
 | TYPMOD325 | C# 9 | get だけの property とコンストラクタを持つ `[Equatable] public sealed partial class Line` | `public sealed record Line(string Code, int Quantity);`。`line.WithQuantity(2)` は `line with { Quantity = 2 }` になる |
 | TYPMOD301 | C# 15 | `[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }` | `public partial union Pet(Cat, Dog);` |
@@ -552,6 +589,13 @@ Error の診断は、0.6.0 が取り除いた 0.5 の形を報告し、その書
 | TYPMOD306 | C# 15 | `outcome.Value switch { Adopted adopted => adopted.Pet.Value switch { Cat cat => ..., Dog dog => ... }, Error error => ... }` | `outcome switch { Adopted(Cat cat) => ..., Adopted(Dog dog) => ..., Error error => ... }` |
 | TYPMOD307 | C# 15 | `new Pet(animal)` | `animal` |
 | TYPMOD303 | C# 15 | `[Closed] public abstract record Shape` | `public closed record Shape` |
+
+書き換えると意味が変わるコードと、そもそも compile できないコードは、形を変えずに残す。
+
+- `int`、`int?`、`class` 制約の無い型引数のような値型の case を持つ `[Union]` の struct は、union 宣言が全ての case を一つの `object` に box するので、C# 15 でも custom union のまま残し、TYPMOD301 は報告しない。
+- private の field、手書きの `Equals`、基底の class、引数を代入するだけでないコンストラクタを持つ class のように、record にすると等価、表示、複製が変わる `[Equatable]` の class には TYPMOD325 を報告しない。
+- `abstract` でない `[Closed]` の class(TYPMOD003)や instance の field を持つ `[Union]` の struct(TYPMOD008)のように、すでに error のある宣言は書き換えない。
+- どの case 型とも互換でない型の pattern、`var pair` のように `Value` の組全体を束縛する pattern、合わない値が外側の switch の後の節に進むことになる内側の `switch` 文のように、union の pattern にすると意味が変わる照合は `Value` への照合のまま残す。位置で照合する組は、`(pet.Value, light.Value) switch { (Cat c, On) => ... }` を `(pet, light) switch { (Cat c, On) => ... }` に書き換える。
 
 `dotnet format` は、診断の全ての fix を solution 全体に適用する。
 TYPMOD306 は単独で先に実行する。

@@ -38,7 +38,7 @@ public sealed class DependencyDirectionTests
     [Test]
     public async Task Every_layer_project_declares_the_references_it_may_make()
     {
-        var layers = SolutionClosureConformance.RepoProjectPaths(RepoRoot())
+        var layers = (await SolutionClosureConformance.RepoProjectPathsAsync(RepoRoot(), CancellationToken.None))
             .Where(path => path.StartsWith("src/", StringComparison.Ordinal)
                 || path.StartsWith("specification/", StringComparison.Ordinal))
             .ToHashSet(StringComparer.Ordinal);

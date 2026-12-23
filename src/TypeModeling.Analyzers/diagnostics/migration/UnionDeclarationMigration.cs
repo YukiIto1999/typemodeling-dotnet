@@ -13,19 +13,21 @@ namespace TypeModeling.Analyzers.Diagnostics.Migration;
 /// <summary>C# 15 の union 宣言に書き換えられる、[Union] と partial void Case の宣言の形</summary>
 /// <remarks>
 /// union 宣言は record でも ref でもない struct を作り、union 宣言の member の制約(TYPMOD007 から TYPMOD011、TYPMOD014)を持つ。
-/// partial コンストラクタの case を持つ型は TYPMOD304 の書き換えを先に済ませるので扱わない
+/// partial コンストラクタの case を持つ型は TYPMOD304 の書き換えを先に済ませるので扱わない。
+/// 値型の case を持つ型は扱わない。生成の形は値型の case を boxing せずに持ち、union 宣言は object 一つに boxing するので、C# 15 でも生成の形が最終形
 /// </remarks>
 internal static class UnionDeclarationMigration
 {
-    /// <summary>union 宣言に書き換えられる型の、Case の宣言を並べる partial の宣言</summary>
+    /// <summary>union 宣言に書き換えられる型の、case 型の並びを置く partial の宣言と Case の宣言</summary>
     /// <param name="type">判定する型</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>全ての Case の宣言を持つ型の宣言と、その Case の宣言。書き換えられないなら null</returns>
+    /// <returns>最初の Case の宣言を持つ型の宣言と、全ての partial の宣言の Case の宣言(case 型の順)。書き換えられないなら null</returns>
     internal static (TypeDeclarationSyntax Declaration, ImmutableArray<MethodDeclarationSyntax> Cases)? Migratable(INamedTypeSymbol type, CancellationToken cancellationToken)
     {
         if (type is not { TypeKind: TypeKind.Struct, IsRecord: false, IsRefLikeType: false } ||
             !UnionTypeSet.IsUnion(type) ||
-            !UnionDeclarationShape.CaseConstructors(type).IsEmpty)
+            !UnionPartialConstructorFormAnalyzer.CaseConstructors(type).IsEmpty ||
+            UnionDeclarationShape.HasValueTypeCase(type))
             return null;
 
         var cases = UnionDeclarationShape.CaseMethods(type)
@@ -34,8 +36,7 @@ internal static class UnionDeclarationMigration
             .ToImmutableArray();
         if (cases.IsEmpty ||
             cases[0].Parent is not TypeDeclarationSyntax declaration ||
-            cases.Any(method => method.Parent != declaration) ||
-            !CSharp15.HasUnions(declaration.SyntaxTree) ||
+            cases.Any(method => method.Parent is not TypeDeclarationSyntax || !CSharp15.HasUnions(method.SyntaxTree)) ||
             UnionDeclarationRules.Violations(type, null, cancellationToken).Any(violation => !IsGenerated(violation.Location, cancellationToken)))
             return null;
 

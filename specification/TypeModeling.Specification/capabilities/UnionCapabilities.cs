@@ -42,7 +42,7 @@ public static partial class UnionCapabilities
             + "Value の型は ValueTypes の決まりに従い、C# 8 からは null を取りうる case 型を持つときだけ object? で他は object、nullable の注釈の無い C# 7.3 では object で、C# 15 の Value の既定の null 状態と一致する。"
             + "case 型は object に変換できる任意の型で、重なり、入れ子、null を許す。",
         Bands = [Spans.Between(CSharp73, CSharp14, Library(CaseForm)), Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(UnionForm))],
-        Migrations = [new(CaseForm, UnionForm, CodeFixes.MigrateUnionDeclaration)],
+        Migrations = [ToUnionForm],
         RetiredForms =
         [
             new(
@@ -125,6 +125,18 @@ public static partial class UnionCapabilities
         );
 
     private static Form UnionForm => new("UnionDeclaration", "public union Pet(Cat, Dog);", CSharp15);
+
+    private static Migration ToUnionForm =>
+        new(CaseForm, UnionForm, CodeFixes.MigrateUnionDeclaration)
+        {
+            Exclusions =
+            [
+                new(
+                    "ValueTypeCase",
+                    "値型(Nullable<T> と class 制約の無い型引数を含む)の case を持つ型。生成の形は値型の case を boxing せずに持ち、union の宣言は Value の object 一つに boxing するので、C# 15 でも生成の形が最終形"
+                ),
+            ],
+        };
 
     private static Form ConstructorForm => new("PartialConstructorDeclaration", "[Union] public partial struct Pet { public partial Pet(Cat value); public partial Pet(Dog value); }", CSharp14);
 

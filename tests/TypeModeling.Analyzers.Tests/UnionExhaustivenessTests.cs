@@ -20,8 +20,8 @@ public sealed class UnionExhaustivenessTests
         [Union]
         public readonly partial struct Pet
         {
-            public partial Pet(Cat value);
-            public partial Pet(Dog value);
+            partial void Case(Cat value);
+            partial void Case(Dog value);
         }
         """;
 
@@ -97,8 +97,8 @@ public sealed class UnionExhaustivenessTests
             [Union]
             public readonly partial struct Either<TLeft, TRight>
             {
-                public partial Either(Left<TLeft> value);
-                public partial Either(Right<TRight> value);
+                partial void Case(Left<TLeft> value);
+                partial void Case(Right<TRight> value);
             }
 
             internal static class Use

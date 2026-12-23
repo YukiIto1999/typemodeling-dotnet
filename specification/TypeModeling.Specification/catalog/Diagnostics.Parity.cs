@@ -2,7 +2,7 @@ namespace TypeModeling.Specification;
 
 /// <summary>TypeModeling の診断の一覧。C# 15、F#、Rust との対応の検査と、C# 15 への移行の診断(0.6.0 で出荷)</summary>
 /// <remarks>
-/// 番号の帯: 0xx は analyzer と generator、1xx は suppressor、2xx は build、3xx は移行の提案と廃止の予告。
+/// 番号の帯: 0xx は analyzer と generator、1xx は suppressor、2xx は build、3xx は移行の提案と撤去した形。
 /// 0xx の 040〜059 と 3xx の 310〜329 は群の担当が足す分に空けてある
 /// </remarks>
 public static partial class Diagnostics
@@ -159,8 +159,8 @@ public static partial class Diagnostics
     /// <summary>TYPMOD304</summary>
     public static readonly DiagnosticSpec UnionPartialConstructorFormRetired = Analyzer(
         "TYPMOD304",
-        "廃止を予告中の partial コンストラクタの union 宣言の形",
-        DiagnosticLevel.Warning
+        "撤去した partial コンストラクタの union 宣言の形",
+        DiagnosticLevel.Error
     ) with
     {
         Lifecycle = new Lifecycle.Shipped("0.6.0"),
@@ -169,8 +169,8 @@ public static partial class Diagnostics
     /// <summary>TYPMOD305</summary>
     public static readonly DiagnosticSpec ValueObjectRecordFormRetired = Analyzer(
         "TYPMOD305",
-        "廃止を予告中の [ValueObject<T>] の record の値オブジェクトの形",
-        DiagnosticLevel.Warning
+        "撤去した [ValueObject<T>] の record の値オブジェクトの形",
+        DiagnosticLevel.Error
     ) with
     {
         Lifecycle = new Lifecycle.Shipped("0.6.0"),

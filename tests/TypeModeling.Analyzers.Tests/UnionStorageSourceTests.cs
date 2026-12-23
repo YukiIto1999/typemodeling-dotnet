@@ -64,17 +64,14 @@ public sealed partial class UnionStorageSourceTests
     }
 
     /// <summary>値型の case を持つ union の生成 source が、警告もエラーも出さずに compile できる言語版と case 型の組</summary>
-    /// <remarks>C# 14 より前は partial void Case、C# 14 以上は partial コンストラクタで case 型を宣言する</remarks>
     /// <param name="languageVersion">検査対象の言語版</param>
     /// <param name="declaration">union 宣言の型の名前と制約</param>
-    /// <param name="cases">union 構築子の引数</param>
+    /// <param name="cases">partial void Case の引数</param>
     [Test]
     [MethodDataSource(nameof(CompilingShapes))]
     public async Task Value_type_case_unions_compile_cleanly(LanguageVersion languageVersion, string declaration, string cases)
     {
-        var name = new string([.. declaration.TakeWhile(char.IsLetter)]);
-        var head = languageVersion >= LanguageVersion.CSharp14 ? $"public partial {name}" : "partial void Case";
-        var constructors = cases.Split('|').Aggregate("", (text, parameter) => text + $"{head}({parameter});\n");
+        var constructors = cases.Split('|').Aggregate("", (text, parameter) => text + $"partial void Case({parameter});\n");
         var compilation = Generate($$"""
             using System.Runtime.CompilerServices;
 
@@ -96,7 +93,7 @@ public sealed partial class UnionStorageSourceTests
     }
 
     /// <summary>compile を確かめる言語版と case 型の組</summary>
-    /// <returns>言語版、union 宣言の型の名前と制約、union 構築子の引数</returns>
+    /// <returns>言語版、union 宣言の型の名前と制約、partial void Case の引数</returns>
     public static IEnumerable<Func<(LanguageVersion, string, string)>> CompilingShapes()
     {
         string[][] shapes =

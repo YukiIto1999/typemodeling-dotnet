@@ -16,16 +16,10 @@ internal static partial class ValueObjectShape
     /// <param name="type">値オブジェクト型</param>
     /// <param name="fields">値オブジェクトの基底型か field の型の列。Parse が定まらなければ null</param>
     /// <param name="generated">generator が出力する公開の property の名前</param>
-    /// <param name="recordForm">旧形の ValueObject&lt;T&gt; を付けた record の形なら true</param>
     /// <returns>禁じる経路ごとの理由の連結であり適合する宣言では空文字列</returns>
-    internal static string Violations(
-        INamedTypeSymbol type,
-        IReadOnlyList<ITypeSymbol>? fields,
-        IEnumerable<string> generated,
-        bool recordForm
-    ) =>
+    internal static string Violations(INamedTypeSymbol type, IReadOnlyList<ITypeSymbol>? fields, IEnumerable<string> generated) =>
         string.Concat(
-            (recordForm ? RecordKindViolations(type) : KindViolations(type))
+            KindViolations(type)
                 .Concat(ContainerViolations(type))
                 .Concat(InheritanceViolations(type))
                 .Concat(PrimaryConstructorViolations(type))
@@ -47,21 +41,6 @@ internal static partial class ValueObjectShape
 
         if (type.IsValueType ? !type.IsReadOnly : !type.IsSealed)
             yield return type.IsValueType ? "readonly ではない。" : "sealed ではない。";
-    }
-
-    /// <summary>旧形の、partial の sealed な record でない宣言の理由</summary>
-    /// <param name="type">値オブジェクト型</param>
-    /// <returns>宣言の種類に関する理由</returns>
-    private static IEnumerable<string> RecordKindViolations(INamedTypeSymbol type)
-    {
-        if (!type.IsRecord)
-            yield return "record ではない。";
-
-        if (!IsPartial(type))
-            yield return "partial ではない。";
-
-        if (!type.IsSealed)
-            yield return "sealed ではない。";
     }
 
     /// <summary>partial でない外側の型を持つ宣言の理由</summary>

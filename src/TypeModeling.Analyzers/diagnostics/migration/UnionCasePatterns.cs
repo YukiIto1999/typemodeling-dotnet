@@ -88,7 +88,7 @@ internal sealed class UnionCasePatterns
     /// <param name="pattern">元の tree の pattern</param>
     /// <returns>Value に当たる型を確かめる pattern の型が全て case 型と互換なら true</returns>
     /// <remarks>and の左が case の値に当たり型を絞るなら、右は絞った値に当たるので問わない</remarks>
-    private bool Expressible(PatternSyntax pattern) =>
+    internal bool Expressible(PatternSyntax pattern) =>
         pattern switch
         {
             ParenthesizedPatternSyntax parenthesized => Expressible(parenthesized.Pattern),
