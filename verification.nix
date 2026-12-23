@@ -59,6 +59,52 @@ let
   # 受入の中身を変えたら、verify-push が最後に書く山から同じ計算で見直す
   acceptMemory = "3";
 
+  # TypeModeling.Testing.Tests のうち、repository の構成(project の棚卸し、閉じた階層、layer の参照の向き)を検査する構造の静的検査の class。
+  # 落ちる原因が TypeModeling.Testing の振る舞いのテストと違うので、受入は二つを別の区分で走らせる
+  structureTestClasses = [
+    "SelfAuditTests"
+    "DependencyDirectionTests"
+  ];
+  structureTestFilter = "/*/*/${pkgs.lib.concatMapStringsSep "|" (name: "(${name})") structureTestClasses}/*";
+  functionalTestFilter = "/*/*/${pkgs.lib.concatMapStringsSep "&" (name: "(!${name})") structureTestClasses}/*";
+
+  # 要求で名乗る名前と運用者への連絡先。照合の相手が、この検証と問い合わせ先を識別できるようにする
+  userAgent = "typemodeling-dotnet-verification (+https://github.com/YukiIto1999/typemodeling-dotnet/issues)";
+  # OSV の NuGet のデータベース(all.zip)の受け取りの上限。2026-12-23 の版(generation 1797969848177900)は
+  # 2945748 バイト、展開後 13623620 バイト、2089 ファイルで、その 16 倍ほどを超えたら照合せずに失敗する
+  osvArchiveMaxBytes = "50331648";
+  osvArchiveMaxExpandedBytes = "268435456";
+  osvArchiveMaxEntries = "32768";
+  # OSV の NuGet のデータベースの取得の試行の上限(初回を含む)と、最初の再試行の前の待ちの基準(秒)。
+  # 再試行は一時的な失敗だけに行い、待ちは試行ごとに倍にした基準にそれ未満の乱数を足し、相手が Retry-After で示した待ちより短くしない。
+  # 全ての試行と待ちの期限(秒)。待ちが残りの期限に収まらなければ再試行せずに止まる。
+  # 期限は osv-scheduled.yml の 30 分の上限から、環境の準備と照合の時間を除いて決める
+  osvFetchAttempts = "4";
+  osvFetchBackoffSeconds = "5";
+  osvFetchDeadlineSeconds = "1200";
+
+  # 公開した版のタグ(origin の vX.Y.Z)を版の新しい順に一行ずつ書く。利用者は origin のリリースタグを参照するので、origin を公開の正本にする。
+  # プレリリースのタグは公開した版に数えない。手元のタグは比較元と照合の対象の木を読むためだけに使う。
+  # origin を読めないか、公開したタグが手元に無いか origin と別の object を指すときは、公開した履歴を確かめられないので失敗する。
+  # 引数は失敗の出力に付ける入口の名前
+  publishedReleases = pkgs.writeShellScript "published-releases" ''
+    set -euo pipefail
+    name=$1
+    if ! remote=$(git ls-remote --tags --refs origin 'refs/tags/v*'); then
+      echo "$name: 不成立。origin のタグを読めず、公開した版を確かめられない" >&2
+      exit 1
+    fi
+    tags=$(${pkgs.gawk}/bin/awk '{ sub(/^refs\/tags\//, "", $2) } $2 ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ { print $2 }' <<<"$remote" | sort -rV)
+    for tag in $tags; do
+      published=$(${pkgs.gawk}/bin/awk -v ref="refs/tags/$tag" '$2 == ref { print $1 }' <<<"$remote")
+      if [ "$(git rev-parse -q --verify "refs/tags/$tag" || true)" != "$published" ]; then
+        echo "$name: 不成立。origin が公開した $tag が手元に無いか、origin と別の object を指す。git fetch --tags origin で取り込む" >&2
+        exit 1
+      fi
+    done
+    [ -z "$tags" ] || printf '%s\n' "$tags"
+  '';
+
   # build と analyzer の検査、in-process のテスト
   verifySteps = pkgs.writeShellScript "verify-steps" ''
     set -euo pipefail
@@ -83,22 +129,112 @@ let
 
   # lock file の依存を OSV の既知脆弱性と照合する。検出があれば非零で終わる。
   # OSV の NuGet のデータベースは版を固定しない入力なので、実行の初めに一度だけ取得して一つの版(GCS の generation)へ解決し、
-  # 照合はその写しだけを読む(--offline-vulnerabilities)。取得できないか版を読めない実行は照合せずに失敗する。
-  # 照合する lock file は、引数の commit(既定は HEAD)の木で git が追跡するものを一時の置き場へ取り出して読み、作業木を読まない。
+  # 照合はその写しだけを読む(--offline-vulnerabilities)。取得できないか、上限を超えるか、版を読めない実行は照合せずに失敗する。
+  # 照合する lock file は、引数の commit(既定は HEAD、--latest-release は公開した最新の版のタグ)の木で git が追跡するものを
+  # 一時の置き場へ取り出して読み、作業木を読まず、restore で解決し直さない。lock file の無い木(lock file を commit する前の版)は照合せずに失敗する。
   # 最後の行に、終了状態と照合した版(generation と sha256)を書く
   scanDependencies = pkgs.writeShellScript "scan-dependencies" ''
     set -euo pipefail
-    commit=$(git rev-parse --verify "''${1:-HEAD}^{commit}")
+    case ''${1:-HEAD} in
+    -h | --help)
+      echo "使い方: scan-dependencies [commit | --latest-release]"
+      echo "  commit            その commit の木の lock file を照合する(既定は HEAD)"
+      echo "  --latest-release  origin が公開した最新の版(vX.Y.Z のタグ)の木の lock file を照合する"
+      exit 0
+      ;;
+    --latest-release)
+      latest=$(${publishedReleases} scan-dependencies | head -n 1)
+      if [ -z "$latest" ]; then
+        echo "scan-dependencies: 不成立。origin に公開した版のタグが無い" >&2
+        exit 1
+      fi
+      echo "scan-dependencies: 公開した最新の版 $latest を照合する" >&2
+      commit=$(git rev-parse --verify "$latest^{commit}")
+      ;;
+    -*)
+      echo "使い方: scan-dependencies [commit | --latest-release]" >&2
+      exit 2
+      ;;
+    *) commit=$(git rev-parse --verify "''${1:-HEAD}^{commit}") ;;
+    esac
     work=$(mktemp -d)
     trap 'rm -rf "$work"' EXIT
     db=$work/db
     tree=$work/tree
+
+    args=()
+    while IFS= read -r -d "" lockfile; do
+      mkdir -p "$tree/$(dirname "$lockfile")"
+      git show "$commit:$lockfile" >"$tree/$lockfile"
+      args+=(--lockfile "$lockfile")
+    done < <(git ls-tree -r -z --full-tree --name-only "$commit" | grep -z 'packages\.lock\.json$')
+    if [ "''${#args[@]}" -eq 0 ]; then
+      echo "scan-dependencies: 不成立。$commit の木に packages.lock.json が無い。lock file を commit する前の版は、解決を固定した照合ができない" >&2
+      exit 1
+    fi
+
     # osv-scanner 2.7 は OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY の osv-scalibr/<ecosystem>/all.zip を読む。置き場が外れると照合は非零で終わる
     archive="$db/osv-scalibr/NuGet/all.zip"
     mkdir -p "''${archive%/*}"
-    ${pkgs.curl}/bin/curl --fail --silent --show-error --retry 3 \
-      --dump-header "$db/headers" --output "$archive" \
-      https://osv-vulnerabilities.storage.googleapis.com/NuGet/all.zip
+    # Retry-After の求める待ち(秒)を出力する。値は全体を秒か HTTP 日時(RFC 9110 §5.6.7 の IMF-fixdate)として読み、
+    # 過ぎた日時は 0 とし、読めない値と無いときは何も出力しない
+    retry_after_seconds() {
+      local value target
+      value=$(${pkgs.gawk}/bin/awk 'tolower($1) == "retry-after:" { sub(/^[^:]*:[ \t]*/, ""); sub(/[ \t\r]*$/, ""); print }' "$1" 2>/dev/null | tail -n 1)
+      if [[ $value =~ ^[0-9]+$ ]]; then
+        echo "$value"
+      elif [[ $value =~ ^(Mon|Tue|Wed|Thu|Fri|Sat|Sun),\ [0-9]{2}\ [A-Z][a-z]{2}\ [0-9]{4}\ [0-9]{2}:[0-9]{2}:[0-9]{2}\ GMT$ ]] \
+        && target=$(${pkgs.coreutils}/bin/date -u -d "$value" +%s 2>/dev/null); then
+        target=$((target - $(${pkgs.coreutils}/bin/date -u +%s)))
+        echo $((target > 0 ? target : 0))
+      fi
+    }
+    # 再試行はこの一か所だけが持ち、curl の再試行は使わない。一時的な失敗は、接続の失敗、時間切れ、途中で切れた転送と、
+    # 408、429、500、502、503、504 の応答とし、上限を超えた本文(curl の 63)とそれ以外の応答は恒久的な失敗として再試行しない。
+    # 一回ごとの時間の上限は、全ての試行と待ちの期限 osvFetchDeadlineSeconds の残りに切り詰める
+    attempt=1
+    backoff=${osvFetchBackoffSeconds}
+    deadline=$(($(${pkgs.coreutils}/bin/date -u +%s) + ${osvFetchDeadlineSeconds}))
+    while :; do
+      status=0
+      remaining=$((deadline - $(${pkgs.coreutils}/bin/date -u +%s)))
+      code=$(${pkgs.curl}/bin/curl --silent --show-error --user-agent "${userAgent}" \
+        --max-filesize ${osvArchiveMaxBytes} --connect-timeout 30 --max-time $((remaining < 300 ? remaining : 300)) \
+        --dump-header "$db/headers" --output "$archive" --write-out '%{http_code}' \
+        https://osv-vulnerabilities.storage.googleapis.com/NuGet/all.zip) || status=$?
+      if [ "$status" -eq 0 ] && [ "$code" = 200 ]; then
+        break
+      fi
+      case $status:$code in
+      0:408 | 0:429 | 0:500 | 0:502 | 0:503 | 0:504 | 5:* | 6:* | 7:* | 18:* | 28:* | 35:* | 52:* | 55:* | 56:* | 92:*) transient=1 ;;
+      *) transient=0 ;;
+      esac
+      reason="curl の終了状態 $status、HTTP の状態 $code"
+      [ "$status" -ne 63 ] || reason="本文が上限の ${osvArchiveMaxBytes} バイトを超える"
+      if [ "$transient" -eq 0 ] || [ "$attempt" -ge ${osvFetchAttempts} ]; then
+        echo "scan-dependencies: 未確認。OSV の NuGet のデータベースを取得できない($reason、$attempt 回目の試行)" >&2
+        exit 1
+      fi
+      wait=$((backoff + RANDOM % backoff))
+      retry_after=$(retry_after_seconds "$db/headers")
+      if [ -n "$retry_after" ] && [ "$retry_after" -gt "$wait" ]; then
+        wait=$retry_after
+      fi
+      remaining=$((deadline - $(${pkgs.coreutils}/bin/date -u +%s)))
+      if [ "$wait" -ge "$remaining" ]; then
+        echo "scan-dependencies: 未確認。OSV の NuGet のデータベースを取得できない($reason、$attempt 回目の試行)。再試行の前の待ち $wait 秒が期限の残りの $remaining 秒に収まらない" >&2
+        exit 1
+      fi
+      echo "scan-dependencies: OSV の NuGet のデータベースの取得が一時的に失敗した($reason)。$wait 秒後に再試行する" >&2
+      sleep "$wait"
+      attempt=$((attempt + 1))
+      backoff=$((backoff * 2))
+    done
+    read -r entries expanded < <(${pkgs.unzip}/bin/zipinfo -t "$archive" | ${pkgs.gawk}/bin/awk '{ print $1, $3 }')
+    if [ "$entries" -gt ${osvArchiveMaxEntries} ] || [ "$expanded" -gt ${osvArchiveMaxExpandedBytes} ]; then
+      echo "scan-dependencies: 未確認。OSV の NuGet のデータベースが展開の上限(${osvArchiveMaxEntries} ファイル、${osvArchiveMaxExpandedBytes} バイト)を超える($entries ファイル、$expanded バイト)" >&2
+      exit 1
+    fi
     generation=$(${pkgs.gawk}/bin/awk 'tolower($1) == "x-goog-generation:" { sub(/\r$/, "", $2); print $2 }' "$db/headers")
     if [ -z "$generation" ]; then
       echo "scan-dependencies: 未確認。取得した OSV の NuGet のデータベースの版(x-goog-generation)を読めない" >&2
@@ -106,12 +242,6 @@ let
     fi
     sha256=$(${pkgs.coreutils}/bin/sha256sum "$archive" | ${pkgs.coreutils}/bin/cut -d " " -f 1)
     echo "scan-dependencies: OSV の NuGet のデータベースを generation $generation (sha256 $sha256) に解決した" >&2
-    args=()
-    while IFS= read -r -d "" lockfile; do
-      mkdir -p "$tree/$(dirname "$lockfile")"
-      git show "$commit:$lockfile" >"$tree/$lockfile"
-      args+=(--lockfile "$lockfile")
-    done < <(git ls-tree -r -z --full-tree --name-only "$commit" | grep -z 'packages\.lock\.json$')
     status=0
     (cd "$tree" && OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY="$db" \
       ${pkgs.osv-scanner}/bin/osv-scanner scan source --offline-vulnerabilities "''${args[@]}") || status=$?
@@ -121,17 +251,27 @@ let
 
   # 利用者の床のコンパイラで、利用者が ProjectReference で参照する src を TFM ごとに build する。
   # netstandard2.0 の床は Roslyn 4.14(VS 17.14、SDK 9.0.300)。net10.0 は SDK 10 の参照 pack の generator が Roslyn 5.0 を要るので、
-  # SDK 10 の最初の版の Roslyn 5.0 が床になる。SDK は 10 のまま、コンパイラを Microsoft.Net.Compilers.Toolset の版に差し替え、
-  # 出力と lock file は作業場所に置いて作業木を変えない
+  # SDK 10 の最初の版の Roslyn 5.0 が床になる。SDK は 10 のまま、コンパイラを Microsoft.Net.Compilers.Toolset の版に差し替え、出力は作業場所に置く。
+  # 差し替えた依存の解決は floor-locks/<コンパイラの版>/<project>/packages.lock.json に commit し、restore はそれと食い違えば失敗する(locked mode)。
+  # --update-locks は locked mode を外して lock file を書き直す。依存か床の版を変えたときに走らせ、書き直した lock file を同じ commit に含める
   checkFloor = pkgs.writeShellScript "check-floor" ''
     set -euo pipefail
 
+    locked=true
+    case ''${1:-} in
+    "") ;;
+    --update-locks) locked=false ;;
+    *)
+      echo "使い方: check-floor [--update-locks]" >&2
+      exit 2
+      ;;
+    esac
     work=$(mktemp -d)
     trap 'rm -rf "$work"' EXIT
     floor() {
       local compiler=$1 project=$2 framework=$3 output
       if ! output=$(${pkgs.dotnetCorePackages.sdk_10_0}/bin/dotnet build "src/$project/$project.csproj" --framework "$framework" \
-        --artifacts-path "$work/$compiler" -p:TypeModelingFloorCompiler="$compiler" -p:TypeModelingFloorLockDirectory="$work/$compiler" \
+        --artifacts-path "$work/$compiler" -p:TypeModelingFloorCompiler="$compiler" -p:RestoreLockedMode="$locked" \
         --nologo -v normal 2>&1); then
         printf '%s\n' "$output" >&2
         echo "check-floor: $project の $framework を Roslyn $compiler で build できない" >&2
@@ -165,9 +305,12 @@ let
     candidate 開始時
 
     ${verifySteps}
-    # 自リポジトリへの検査の適用(ADR 0004)と、fixture の solution を組む SolutionClosureConformance の検査
+    # TypeModeling.Testing の振る舞い(solution の閉包の loader、fixture の solution を組む SolutionClosureConformance の検査)
     dotnet tests/TypeModeling.Testing.Tests/bin/Debug/net10.0/TypeModeling.Testing.Tests.dll \
-      --no-ansi --disable-logo --no-progress
+      --treenode-filter '${functionalTestFilter}' --no-ansi --disable-logo --no-progress
+    # 構造の静的検査。自リポジトリへの検査の適用(ADR 0004)と、layer の project の参照の向き
+    dotnet tests/TypeModeling.Testing.Tests/bin/Debug/net10.0/TypeModeling.Testing.Tests.dll \
+      --treenode-filter '${structureTestFilter}' --no-ansi --disable-logo --no-progress
     # props の取り込みと診断を弱める設定の拒否を、利用側を模した repository の build で確かめる
     dotnet tests/TypeModeling.Analysis.Tests/bin/Debug/net10.0/TypeModeling.Analysis.Tests.dll \
       --no-ansi --disable-logo --no-progress
@@ -219,7 +362,8 @@ let
     Seq.append suppressions builds |> Seq.distinct |> Seq.sort |> Seq.iter (printfn "%s")
   '';
 
-  # 前回公開した版(版の順で最新の v* のタグ)と今の木の公開の契約を比べる。引数に次の版を渡すと、破壊に見合う上げ方かも照らす。
+  # 前回公開した版(origin が公開した版の順で最新の vX.Y.Z のタグ)と今の木の公開の契約を比べる。引数に次の版を渡すと、破壊に見合う上げ方かも照らす。
+  # 公開した版を確かめられない実行は比べずに失敗する。比べる版の無い初回の公開だけ、--first-release で非適用として通す。
   # 利用者は checkout を ProjectReference で参照し package を経ないので、公開 API は assembly の検証(ApiCompat)で、
   # 診断 ID は AnalyzerReleases の照合(architecture-standard means/csharp/publication の四つのうち機械で取れる三つ)で比べる。
   # AnalyzerReleases に載らない抑止と build の診断の ID は、タグと今の木の実装から取り出して比べる。
@@ -228,11 +372,13 @@ let
     set -euo pipefail
 
     usage() {
-      echo "使い方: check-contract-changes [--accept-breaking] [次の版]"
+      echo "使い方: check-contract-changes [--accept-breaking | --first-release] [次の版]"
       echo "  次の版             渡すと、破壊に見合う版の上げ方かも照らす(X.Y.Z の形、例 0.6.0)"
       echo "  --accept-breaking  ApiCompat が見つけた公開 API の破壊を意図したものとして、project の CompatibilitySuppressions.<TFM>.xml に抑制を書き出す"
+      echo "  --first-release    origin に公開した版がまだ無い初回の公開として、比較を非適用で通す。公開した版があれば失敗する"
     }
     accept=0
+    first=0
     next=
     for arg in "$@"; do
       case $arg in
@@ -241,6 +387,7 @@ let
         exit 0
         ;;
       --accept-breaking) accept=1 ;;
+      --first-release) first=1 ;;
       *)
         if [[ $arg == -* || -n $next || ! $arg =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
           usage >&2
@@ -254,11 +401,17 @@ let
     projects=(TypeModeling TypeModeling.Testing)
     releases=src/TypeModeling.Analyzers
 
-    # プレリリースのタグは公開した版に数えない。版の順の sort は v0.6.0-rc.1 を v0.6.0 より後に並べるので、X.Y.Z のタグだけを取る
-    previous=$(git tag -l 'v[0-9]*' --sort=-v:refname | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/ && !found { print; found = 1 }')
-    if [ -z "$previous" ]; then
-      echo "check-contract-changes: 公開した版のタグが無いので、比較は非適用"
+    published=$(${publishedReleases} check-contract-changes)
+    previous=$(head -n 1 <<<"$published")
+    if [ -z "$previous" ] && [ "$first" -eq 1 ]; then
+      echo "check-contract-changes: origin に公開した版のタグが無い初回の公開なので、比較は非適用"
       exit 0
+    elif [ -z "$previous" ]; then
+      echo "check-contract-changes: 不成立。origin に公開した版のタグが無い。初回の公開なら --first-release を付ける" >&2
+      exit 1
+    elif [ "$first" -eq 1 ]; then
+      echo "check-contract-changes: 不成立。--first-release を付けたが、origin は $previous を公開している" >&2
+      exit 1
     fi
     work=$(mktemp -d)
     base=$work/base
@@ -286,10 +439,10 @@ let
     records "$releases/AnalyzerReleases.Shipped.md" "" >"$work/shipped"
     records "$releases/AnalyzerReleases.Unshipped.md" Unshipped >"$work/unshipped"
 
-    # 一. タグの Shipped の版の節が書き換わっていない。タグの無い版の節は公開していないので比べない
+    # 一. タグの Shipped の版の節が書き換わっていない。origin が公開していない版の節は比べない
     while IFS= read -r section; do
-      if ! git rev-parse -q --verify "refs/tags/v$section" >/dev/null; then
-        echo "check-contract-changes: $previous の Shipped の $section の節は、タグ v$section が無く公開していないので比べない"
+      if ! grep -qxF "v$section" <<<"$published"; then
+        echo "check-contract-changes: $previous の Shipped の $section の節は、origin がタグ v$section を公開していないので比べない"
         continue
       fi
       if ! cmp -s <(awk -F '\t' -v s="$section" '$1 == s' "$work/tag-shipped") <(awk -F '\t' -v s="$section" '$1 == s' "$work/shipped"); then
@@ -508,18 +661,21 @@ in
     exec ${verifyPushSteps}
   '';
 
-  # 前回公開した版との公開の契約の照合。リリースの前に次の版を渡して走らせる(check-contract-changes 0.6.0)
+  # 前回公開した版との公開の契約の照合。リリースの前に次の版を渡して走らせる(check-contract-changes 0.6.0)。
+  # 公開した版は origin のタグで確かめるので、origin に届く場所で走らせる
   scripts.check-contract-changes.exec = ''
     exec ${limit 1200} ${checkContractChanges} "$@"
   '';
 
-  # 床のコンパイラ(netstandard2.0 は Roslyn 4.14、net10.0 は Roslyn 5.0)での src の build。verify-push も走らせる。床に関わる変更の作業中に使う
+  # 床のコンパイラ(netstandard2.0 は Roslyn 4.14、net10.0 は Roslyn 5.0)での src の build。verify-push も走らせる。床に関わる変更の作業中に使う。
+  # --update-locks を渡すと、floor-locks の lock file を書き直す
   scripts.check-floor.exec = ''
-    exec ${limit 600} ${checkFloor}
+    exec ${limit 600} ${checkFloor} "$@"
   '';
 
   # lock file の依存の既知脆弱性の照合。依存を変えた候補では verify-push も走らせる。リリースの前に走らせる。
-  # 引数に commit を渡すとその木の lock file を、渡さなければ HEAD の lock file を照合する
+  # 引数に commit を渡すとその木の lock file を、渡さなければ HEAD の lock file を照合する。
+  # --latest-release を渡すと、公開した最新の版の lock file を照合する(定期の .github/workflows/osv-scheduled.yml)
   scripts.scan-dependencies.exec = ''
     exec ${limit 600} ${scanDependencies} "$@"
   '';

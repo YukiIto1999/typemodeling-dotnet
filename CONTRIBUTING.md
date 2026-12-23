@@ -52,14 +52,28 @@ commit の件名は `型: 要約` の一行で書き、型はブランチの pre
 formatter は `devenv.lock` が固定する Nixpkgs から供給し、個人の global install を前提にしない。
 ignore file はこの repository のものを明示し、別 repository の無視対象 directory 内に置いた worktree まで祖先の設定で除外しない。
 
-| 入口                     | 目的         | 実行する時点                                       | 中身                                                                                                                                                                         |
-| ------------------------ | ------------ | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `verify`                 | 作業中の確認 | 触れた性質が build と in-process のテストに収まるとき | analyzer の警告をエラー扱いにした build(S3776 の認知的複雑度 15 を含む)、TypeModeling.Tests、TypeModeling.Analyzers.Tests                                                 |
-| `verify-push`            | 受入         | 送る候補(`develop` への統合、リリース)に一度       | `verify`、TypeModeling.Testing.Tests の全件(自リポジトリへの検査の適用を含む)、TypeModeling.Analysis.Tests(利用側を模した repository の build で、props の取り込みと診断を弱める設定の拒否を確かめる)、`packages.lock.json` を変えた候補での `scan-dependencies` |
-| `scan-dependencies [commit]` | 受入     | 依存を変えた候補(`verify-push` が走らせる)とリリースの前 | `packages.lock.json` の依存と OSV の既知脆弱性の照合。lock file は渡した commit(既定は `HEAD`、`verify-push` は送る候補)の木から読み、作業木を読まない。実行の初めに OSV の NuGet のデータベースを一つの版へ解決してその写しだけを読み、最後の行に終了状態と照合した版(generation と sha256)を書く |
-| `check-contract-changes [次の版]` | 受入 | リリースの前                              | 前回のリリースタグとの公開の契約の照合。TypeModeling と TypeModeling.Testing の公開 API を TFM ごとに ApiCompat のアセンブリの検証で比べ、AnalyzerReleases の出荷した節の書換えと公開した診断 ID の欠落を拒み、AnalyzerReleases に載らない抑止(TYPMOD101〜103)と build の診断(TYPMOD2xx)の ID の削除と、抑止する診断か MSBuild の task(Error か Warning)の変更を破壊に数え、破壊があるのに次の版の上げ方(1.0 未満は minor、以後は major)が足りなければ失敗する |
-| `mutation-changed-lines` | 分析         | 作業の終わりに一度                                 | 統合先との分岐点から変更した行の mutation                                                                                                                                  |
-| `mutation-full <問い>`   | 分析         | 全量で答える問いがあるときだけ                     | 五つの source project 全量の mutation と、未検出 mutant の記録                                                                                                              |
+| 入口                                                   | 目的         | 実行する時点                                             |
+| ------------------------------------------------------ | ------------ | -------------------------------------------------------- |
+| `verify`                                               | 作業中の確認 | 触れた性質が build と in-process のテストに収まるとき    |
+| `verify-push`                                          | 受入         | 送る候補(`develop` への統合、リリース)に一度             |
+| `scan-dependencies [commit \| --latest-release]`       | 受入         | 依存を変えた候補(`verify-push` が走らせる)とリリースの前 |
+| `check-contract-changes [--first-release] [次の版]`    | 受入         | リリースの前                                             |
+| `check-floor [--update-locks]`                         | 受入         | 送る候補に一度(`verify-push` が走らせる)                 |
+| `mutation-changed-lines`                               | 分析         | 作業の終わりに一度                                       |
+| `mutation-full <問い>`                                 | 分析         | 全量で答える問いがあるときだけ                           |
+
+各入口の中身(走らせる build とテスト、照合の相手、取得の上限、一走行の上限)の正本は `verification.nix` で、この表は目的と時点だけを持つ。
+入口の中身を変えたときは `verification.nix` の定義とその注釈を直し、この表に中身を写さない。
+mutation の対象の project とそれを検査するテスト project の対の正本は、`verification.nix` の `mutationPairs` である。
+`verify-push` は、TypeModeling.Testing の振る舞いのテストと、構造の静的検査(自リポジトリへの検査の適用と、layer の project の参照の向き)を別の区分で走らせる。
+layer の project が参照してよいリポジトリの assembly は、`tests/TypeModeling.Testing.Tests/root/DependencyDirectionTests.cs` が宣言する。
+`src` か `specification` に project を足すか参照を変えるときは、この宣言を同じ変更で直す。
+`scan-dependencies` は OSV の NuGet のデータベースの大きさと再試行の回数に上限を持ち、上限を超えたら照合せずに失敗する。
+`scan-dependencies --latest-release` は、`origin` が公開した最新のリリースの lock file を照合する。
+`check-contract-changes` は、`origin` が公開したリリースタグを比較元にし、`origin` を読めないか公開した版が無ければ失敗する。
+初回の公開だけは `--first-release` で比較元なしの照合を許し、公開した版があるときの `--first-release` は失敗する。
+`check-floor` は床のコンパイラに差し替えた build の依存を `floor-locks/` の lock file と照合し、食い違えば失敗する。
+依存か床のコンパイラの版を変えたときは `check-floor --update-locks` で `floor-locks/` を書き直し、同じ commit に含める。
 
 受入は `verify-push` が決める。
 受入は送る内容と同じ状態で走らせ、同じ内容で繰り返さない。
@@ -78,14 +92,14 @@ commit は、その単位が触れた性質の検査が通った内容で作り�
 package を足すか版を変えたときは、`dotnet restore` が書き換えた `packages.lock.json` を同じ commit に含める。
 受入は `--locked-mode` で restore し、食い違う lock file を受け入れない。
 配布中の版に後から公開された既知脆弱性は、GitHub Actions の定時の workflow(`.github/workflows/osv-scheduled.yml`、毎週月曜)が見つける。
-workflow は最新のリリースタグを取り出して `dotnet restore --use-lock-file` で依存を解決し、その版の `packages.lock.json` を OSV と照合する。
-lock file を commit していない版も、restore が書き出す解決の結果で照合する。
+workflow は devenv で `scan-dependencies --latest-release` を走らせ、受入と同じ入口で照合する。
+lock file を commit していない版(0.5.0 より前)は、依存を解決し直さずに照合を失敗にする。
 この照合は変更を止めず、検出は修正の版のリリースで返す。
 各入口は一走行の上限を入口のコマンドに持つ。
 上限は終わらない走行と資源の占有を止めるためだけの値で、上限で取り消された走行は合格として扱わない。
 上限に届いた走行は、所要が延びた原因(build の固定費、同じ内容の重複、資源の競合)を道具の出力で確かめて直し、上限の延長で済ませない。
 
-テストの置き場(`tests/`)の外にある判定器(analyzer の規則と severity の設定、禁止 API の一覧、自リポジトリの solution に届かない project の検出を適用する `Directory.Solution.targets`、検証の入口の定義)は、root の `.gitattributes` に `judge` 属性で宣言する。
+テストの置き場(`tests/`)の外にある判定器(analyzer の規則と severity の設定、禁止 API の一覧、自リポジトリの solution に届かない project の検出を適用する `Directory.Solution.targets`、検証の入口の定義、公開 API の記録 `PublicAPI.*.txt` と `CompatibilitySuppressions`、診断の出荷の記録 `AnalyzerReleases.*.md`)は、root の `.gitattributes` に `judge` 属性で宣言する。
 変えた判定器は、統合先との分岐点 `$base` の版の宣言で `git --attr-source="$base" diff --name-status "$base" -- ':(attr:judge)'` から挙げ、`tests/` と `.gitattributes` の変更と合わせて、期待値の出所を添えて報告する。
 配布する検査(`TypeModeling.Analysis.props`、`TypeModeling.Solution.targets`)と、build の設定と判定器の設定が同じ file にある `Directory.Build.props` は宣言しない。
 これらを変えたときは、その差分を判定器の変更として挙げ、出所を添えて報告する。
