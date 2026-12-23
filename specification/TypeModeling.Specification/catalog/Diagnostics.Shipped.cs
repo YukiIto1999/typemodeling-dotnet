@@ -88,7 +88,7 @@ public static partial class Diagnostics
     public static readonly DiagnosticSpec ValueObjectConstructedOutside = Shipped("TYPMOD024", "値オブジェクトの宣言の外での new による構築の禁止", "0.5.0");
 
     /// <summary>TYPMOD101</summary>
-    public static readonly DiagnosticSpec ClosedSwitchNotExhaustive = Suppression("TYPMOD101", "閉じた型の全ての値を扱う switch 式への CS8509 の抑止", "CS8509", "0.1.0");
+    public static readonly DiagnosticSpec ClosedSwitchNotExhaustive = Suppression("TYPMOD101", "閉じた型の全ての値を扱う switch 式への CS8509 の抑止", "CS8509", "0.3.0");
 
     /// <summary>TYPMOD102</summary>
     public static readonly DiagnosticSpec ClosedEnumUnnamedValue = Suppression("TYPMOD102", "閉じた enum の全ての member を扱う switch 式への CS8524 の抑止", "CS8524", "0.3.0");
