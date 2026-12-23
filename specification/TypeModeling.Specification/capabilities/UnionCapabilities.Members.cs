@@ -108,6 +108,10 @@ public static partial class UnionCapabilities
                         "ExplicitNonBoxingCall",
                         "HasValue と TryGetValue の明示の呼び出しは、C# 15 の直接の型の pattern が下ろす呼び出しと同じで、後の形でも同じ意味で boxing しない。照合の書き方を選ぶのは利用者なので、code fix は書き換えない。"
                     ),
+                    new(
+                        "RejectedValueCast",
+                        "Value の case 型への cast は前の形で error(TYPMOD016)になり、後の形でも同じ error になるので、移行で保つ意味が無い。cast は照合でないので、code fix は書き換えない。"
+                    ),
                 ],
             },
         ],
