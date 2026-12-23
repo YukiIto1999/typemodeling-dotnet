@@ -547,7 +547,7 @@ A switch expression arm with a `when` clause that is not the constant `true` is 
 A switch statement has no such compiler check, so a guarded catch-all label is rejected too.
 A protected position inside `not` or inside a list pattern, and a list pattern on a protected position, cannot be verified, so they are rejected whenever the switch branches on that position.
 Write such cases positively, outside `not` and list patterns.
-The diagnostic does not examine `is` expressions and `if` chains, and it recognizes a union only when the switch input is its `Value` expression itself or, with C# 15, the union value itself.
+The diagnostic does not examine `is` expressions and `if` chains, and it recognizes a union only when the switch input is its `Value` expression itself, with C# 15 the union value itself, or a local that is initialized with one of them and is never assigned again or passed by `ref` or `out`.
 
 ## Migration
 

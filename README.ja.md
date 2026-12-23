@@ -578,7 +578,7 @@ case を挙げる pattern は、`A or B`、`A and { ... }`、`Settled(var at)`�
 switch 文には compiler のその検査がないので、guard を持つ catch-all の label も拒否される。
 `not` の内側と list pattern の内側にある守る位置、および守る位置に当てた list pattern は、受け取る範囲を確かめられないので、switch がその位置で分岐するときは拒否される。
 そのような case は、`not` と list pattern の外で肯定形に書く。
-この診断は `is` 式と `if` の連なりを検査せず、union は switch の入力が `Value` の式そのものか、C# 15 では union の値そのものであるときだけ認識する。
+この診断は `is` 式と `if` の連なりを検査せず、union は switch の入力が `Value` の式そのものか、C# 15 では union の値そのもの、またはそのどちらかで初期化し、再代入も `ref` と `out` での受け渡しもしない局所変数であるときだけ認識する。
 
 ## 移行
 
