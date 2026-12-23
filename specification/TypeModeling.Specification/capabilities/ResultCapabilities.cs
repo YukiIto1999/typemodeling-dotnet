@@ -81,15 +81,25 @@ public static partial class ResultCapabilities
         Group = Group.Result,
         Aspect = Aspect.DeclarationConstraint,
         LibraryRationale =
-            "Rust の Result は Default を持たず、全ての値が Ok か Err である。C# の struct は default と引数なしの構築で case を持たない値を作れるので、その構築を診断で禁じ、実行時に観測したら例外にする。",
+            "Rust の Result は Default を持たず、全ての値が Ok か Err である。C# の struct は default で case を持たない値を作れるので、"
+            + "default 式と引数なしの構築を診断で禁じ、診断で拒めない default の値は実行時に観測したら例外にする。",
         Semantics =
-            "Result の値は必ず Succeeded か Failed のどちらかを持ち、どちらも持たない値は作れない。"
+            "Result の値は Succeeded か Failed のどちらかを持つ。どちらも持たない default の値は、作る式を診断で拒み、拒めずに作られた値の観測は欠陥として送出する。"
             + "どちらも持たない値への問い合わせで送出しないのは HasValue だけで、C# 15 の null pattern(r is null と null の arm)は HasValue を読んでその値に一致する。"
             + "case の pattern と、case の arm を持つ switch は、_ の arm の有無によらず InvalidOperationException を投げる。",
-        Bands = Library(
-            "InitializedResult",
-            "Result<int, string> parsed = Result.Succeeded(0); // default(Result<int, string>) と new Result<int, string>() は TYPMOD015。観測すると InvalidOperationException",
-            Diagnostics.UninitializedUnion
+        Bands = Spans.Everywhere(
+            new Provision.ByAlternative(
+                new Form(
+                    "InitializedResult",
+                    "Result<int, string> parsed = Result.Succeeded(0); // default(Result<int, string>) と new Result<int, string>() は TYPMOD015",
+                    LanguageVersion.CSharp73
+                ),
+                "default 式と引数なしの構築は 015 が禁じるが、配列の要素と初期化子の無い field の default は検出できず、HasValue 以外の観測が InvalidOperationException を投げる",
+                "C# の struct は全ての型に case を持たない default の値があり、言語はそれを禁じられない"
+            )
+            {
+                EnforcedBy = [Diagnostics.UninitializedUnion],
+            }
         ),
         Verifications = [Verification.Corpus, Verification.RuntimeLaws],
     };

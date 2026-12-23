@@ -221,6 +221,9 @@ payload や case の取り出しと意味的な観測（`Value`、両方の `Try
 等価比較は case が違っても両辺の初期化を確認し、未初期化の結果は `null` や無関係な型の object との比較も拒否する。
 型が許す `null` payload で構築した成功や失敗は初期化済みであり、それぞれの case を保つ。
 TYPMOD015 は `Result` の `default` と引数なしの構築を拒否し、TYPMOD016 は他方の case で例外を投げる、`Value` の case 型への cast を拒否する。
+C# は配列の要素と初期化しない field の `default` を禁じられないので、TYPMOD015 はそれらを報告せず、そのような結果の観測は上と同じく例外を投げる。
+C# 15 の `null` の pattern（`result is null` と `null` の arm）は `HasValue` を読んで未初期化の結果に一致し、case の pattern と case の arm を持つ `switch` は `_` の arm の有無によらず例外を投げる。
+case の pattern は型が `Result` の式にだけ当たるので、`object` に入れた結果への `boxed is Succeeded<int>` は `false` になる。
 
 ### Option
 
