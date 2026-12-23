@@ -13,6 +13,10 @@ public static class SolutionClosureLoader
     /// AssemblyName の重複、宣言された閉包とロード結果の食い違い。
     /// 呼び出し側が回復できず検査を続けられないので、原因の出力を message に持たせて止める
     /// </exception>
+    /// <exception cref="TimeoutException">
+    /// restore か build が 30 分以内に、MSBuild の評価が 1 分以内に終わらない。
+    /// dotnet の process の木を止めてから投げる
+    /// </exception>
     public static async Task<LoadedSolutionClosure> LoadAsync(
         SolutionClosureScan scan,
         CancellationToken cancellationToken)
