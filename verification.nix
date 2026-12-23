@@ -41,8 +41,19 @@ let
     exit "$status"
   '';
   limit = seconds: "${runLimited} ${toString seconds}";
-  # 分析は受入と作業中の確認より低い優先度で走らせる
-  lowPriority = "${pkgs.coreutils}/bin/nice -n 19";
+  # 分析は受入と作業中の確認に譲る。開発機では heavy-run analysis の scope(空いた CPU だけを使う slice)に置き、
+  # heavy-run の無い環境では nice で優先度を下げる。scope の時間の上限は、limit の取り消しが先に効くよう limit より長くする
+  analysisRun = pkgs.writeShellScript "analysis-run" ''
+    seconds=$1
+    shift
+    if command -v heavy-run >/dev/null; then
+      exec heavy-run analysis --runtime "$seconds" -- "$@"
+    fi
+    exec ${pkgs.coreutils}/bin/nice -n 19 "$@"
+  '';
+  analysis = seconds: "${limit seconds} ${analysisRun} ${toString (seconds + 60)}";
+  # 受入の scope のメモリの上限(GB)。heavy-run accept の MemoryMax
+  acceptMemory = "32";
 
   # build と analyzer の検査、in-process のテスト
   verifySteps = pkgs.writeShellScript "verify-steps" ''
@@ -132,8 +143,8 @@ let
   verifyPushSteps = pkgs.writeShellScript "verify-push-steps" ''
     set -euo pipefail
 
-    # 判定を送る候補(HEAD)のものにするため、開始時と終了時に作業木が HEAD と同じで、HEAD の tree が開始時から変わっていないことを確かめる
-    tree=$(git rev-parse 'HEAD^{tree}')
+    # 判定を送る候補のものにするため、開始時と終了時に、作業木が HEAD と同じで、HEAD の tree が verify-push が受け入れた候補の tree と同じことを確かめる
+    tree=''${VERIFY_PUSH_TREE:?verify-push-candidate は verify-push から呼ぶ}
     candidate() {
       local dirty
       dirty=$(git status --porcelain --untracked-files=normal) \
@@ -146,12 +157,6 @@ let
     }
     candidate 開始時
 
-    # 依存を変えた候補だけ、lock file を既知脆弱性と照合する。リリースの前は scan-dependencies を直に走らせる
-    base=$(git merge-base HEAD origin/develop)
-    if [ -n "$(git diff --name-only "$base" -- '*packages.lock.json')" ]; then
-      ${scanDependencies}
-    fi
-
     ${verifySteps}
     # 自リポジトリへの検査の適用(ADR 0004)と、fixture の solution を組む SolutionClosureConformance の検査
     dotnet tests/TypeModeling.Testing.Tests/bin/Debug/net10.0/TypeModeling.Testing.Tests.dll \
@@ -162,6 +167,11 @@ let
     ${checkFloor}
 
     candidate 終了時
+    # heavy-run の scope では、acceptMemory を見直す根拠として scope のメモリの山を書く
+    if [ -n "''${HEAVY_RUN_SCOPE:-}" ]; then
+      peak=$(cat "/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)/memory.peak")
+      echo "verify-push: この受入の scope のメモリの山は $((peak / 1024 / 1024)) MiB" >&2
+    fi
   '';
 
   # 前回公開した版(版の順で最新の v* のタグ)と今の木の公開の契約を比べる。引数に次の版を渡すと、破壊に見合う上げ方かも照らす。
@@ -370,22 +380,34 @@ let
   acceptCandidate = pkgs.writeShellScript "accept-candidate" ''
     set -euo pipefail
 
+    # 判定を送る候補(HEAD の commit)のものにするため、作業木が HEAD と同じことを確かめ、HEAD の tree を受入の本体へ渡す
+    dirty=$(git status --porcelain --untracked-files=normal)
+    if [ -n "$dirty" ]; then
+      echo "verify-push: 不成立。作業木が送る候補(HEAD)と違う。変更を commit か stash して、送る候補の木で走らせる" >&2
+      printf '%s\n' "$dirty" >&2
+      exit 1
+    fi
     candidate=$(git rev-parse --verify 'HEAD^{commit}')
-    accept="$DEVENV_STATE/accept"
-    tree="$accept/typemodeling-dotnet"
-    mkdir -p "$accept"
-    exec 9>"$accept/lock"
-    ${pkgs.util-linux}/bin/flock 9
-    git worktree prune
-    [ -e "$tree/.git" ] || git worktree add --quiet --detach "$tree" "$candidate"
-    git -C "$tree" checkout --quiet --detach --force "$candidate"
-    git -C "$tree" clean -ffdq
-    echo "verify-push: 送る候補 $candidate を $tree で受け入れる" >&2
-    cd "$tree"
-    # 外側の shell の devenv の変数を外し、候補の木の devenv.nix を評価させる
-    env -u DEVENV_ROOT -u DEVENV_DOTFILE -u DEVENV_STATE -u DEVENV_PROFILE -u DEVENV_RUNTIME \
-      -u DEVENV_TASK_FILE -u DEVENV_TASKS -u DEVENV_CMDLINE \
-      devenv shell -- bash -c 'dotnet restore TypeModeling.slnx --locked-mode && verify-push-candidate' 9>&- </dev/null
+    tree=$(git rev-parse 'HEAD^{tree}')
+
+    # 依存を変えた候補だけ、候補の commit の lock file を既知脆弱性と照合する。照合は版を固定しない OSV のデータベースを読むので、
+    # 合格を内容で再利用する受入の外で毎回走らせる。リリースの前は scan-dependencies を直に走らせる
+    base=$(git merge-base "$candidate" origin/develop)
+    if [ -n "$(git diff --name-only "$base" "$candidate" -- '*packages.lock.json')" ]; then
+      ${scanDependencies} "$candidate"
+    fi
+
+    echo "verify-push: 送る候補 $candidate を受け入れる" >&2
+    # 外側の shell の devenv の変数を外し、受入の木の devenv.nix を評価させる
+    accept=(env -u DEVENV_ROOT -u DEVENV_DOTFILE -u DEVENV_STATE -u DEVENV_PROFILE -u DEVENV_RUNTIME
+      -u DEVENV_TASK_FILE -u DEVENV_TASKS -u DEVENV_CMDLINE VERIFY_PUSH_TREE="$tree"
+      devenv shell -- bash -c 'dotnet restore TypeModeling.slnx --locked-mode && verify-push-candidate')
+    # 開発機では heavy-run accept が受入を自分の scope に置き、作業木の兄弟の一時の worktree に取り出して走らせ、
+    # 同じ内容の合格を再利用する。heavy-run の無い環境(CI など)では、この作業木で走らせる
+    if command -v heavy-run >/dev/null; then
+      exec heavy-run accept --memory ${acceptMemory} -- "''${accept[@]}" </dev/null
+    fi
+    exec "''${accept[@]}" </dev/null
   '';
 in
 {
@@ -395,14 +417,13 @@ in
   '';
 
   # この入口が受入を決める。送る候補(develop への統合、リリース)に対して一度走らせ、同じ内容で繰り返さない。
-  # 送る候補(HEAD の commit)を $DEVENV_STATE/accept/typemodeling-dotnet に detach した worktree へ取り出し、
-  # その木の devenv で候補自身の verify-push-candidate を走らせる。作業木の未コミットの変更は候補に混ざらない。
-  # 長く走るコマンドには錠の fd を渡さない
+  # 作業木が送る候補(HEAD の commit)と同じときだけ走り、その木の devenv で候補自身の verify-push-candidate を走らせる。
+  # 開発機では heavy-run accept の一時の worktree と scope で走らせ、外から heavy-run で包まない
   scripts.verify-push.exec = ''
     exec ${limit 1800} ${acceptCandidate}
   '';
 
-  # 受入の本体。verify-push が候補の worktree の中で呼ぶ
+  # 受入の本体。verify-push が受入の木の中で呼ぶ
   scripts.verify-push-candidate.exec = ''
     exec ${verifyPushSteps}
   '';
@@ -485,7 +506,7 @@ in
     # SIGHUP、SIGINT、SIGTERM で中断すると部分の報告を書いてから 129、130、143 で終わる。
     # この入口の 3 はテストだけを変えた対の未分析なので、run の 3 は報告を判定した後に 4 へ読み替え、中断は報告を判定せずにその状態で終わる
     status=0
-    ${limit 3600} ${lowPriority} mutation-dotnet run \
+    ${analysis 3600} mutation-dotnet run \
       --project "$(IFS=,; echo "''${projects[*]}")" \
       --test-project "$(IFS=,; echo "''${test_projects[*]}")" \
       --since "$base" --changed-lines --omit-ignored '${mutationOmittedIgnored}' \
@@ -559,7 +580,7 @@ in
 
     # 上限で取り消した走行の報告は使わず、終了状態を残して失敗にする
     status=0
-    ${limit 14400} ${lowPriority} mutation-dotnet run \
+    ${analysis 14400} mutation-dotnet run \
       --project "$(IFS=,; echo "''${projects[*]}")" \
       --test-project "$(IFS=,; echo "''${test_projects[*]}")" \
       --omit-ignored '${mutationOmittedIgnored}' \

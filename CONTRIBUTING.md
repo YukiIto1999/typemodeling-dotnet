@@ -62,8 +62,12 @@ ignore file はこの repository のものを明示し、別 repository の無�
 
 受入は `verify-push` が決める。
 受入は送る内容と同じ状態で走らせ、同じ内容で繰り返さない。
-`verify-push` は送る候補(HEAD の commit)を `.devenv/state/accept/typemodeling-dotnet` の専用の worktree に取り出し、その木の devenv で候補自身の受入の定義を走らせる。作業木の未コミットの変更や未追跡 file は受入に混ざらない。
-受入の本体は、開始時と終了時に index・作業ツリー・未追跡 file(無視した file は数えない)に差分が無く、HEAD の tree が開始時と同じことを確かめ、外れたら受入を不成立にする。
+`verify-push` は、index・作業ツリー・未追跡 file(無視した file は数えない)が送る候補(HEAD の commit)と同じときだけ走り、その木の devenv で候補自身の受入の定義を走らせる。
+開発機では `heavy-run accept` が受入を自分の scope(メモリの上限つき)に置き、作業木の兄弟の一時の worktree に取り出して走らせ、同じ内容の合格を再利用する。
+`verify-push` は自分で `heavy-run` を呼ぶので、外から `heavy-run` で包まない。
+`heavy-run` の無い環境では、その作業木で走らせる。
+受入の本体は、開始時と終了時に受入の木に差分が無く、HEAD の tree が `verify-push` が受け入れた候補の tree と同じことを確かめ、外れたら受入を不成立にする。
+`scan-dependencies` は版を固定しない OSV のデータベースを読むので、`verify-push` は合格を再利用する受入の外で毎回走らせる。
 commit は、その単位が触れた性質の検査が通った内容で作り、commit ごとに `verify-push` を待たない。
 公開 API の追加と削除は、PublicApiAnalyzers が `src/<project>/PublicAPI.Unshipped.txt` に記録を求め、レビューで人が判断する。
 意図した公開 API の破壊は、`check-contract-changes --accept-breaking` が書き出す `src/<project>/CompatibilitySuppressions.<TFM>.xml` を同じ変更に含める。
@@ -86,7 +90,7 @@ lock file を commit していない版も、restore が書き出す解決の結
 これらを変えたときは、その差分を判定器の変更として挙げ、出所を添えて報告する。
 
 分析は受入と別の走行で、受入より低い優先度で走らせる。
-入口は mutation を `nice -n 19` で起動し、開発機では利用者の環境の低優先度の枠で入口を起動する。
+入口は、開発機では mutation を `heavy-run analysis` の scope(空いた CPU だけを使う枠)で起動し、`heavy-run` の無い環境では `nice -n 19` で起動する。
 分析の未完了と結果で commit、push、merge、release を止めない。
 比較の基点は、upstream を持つ枝では upstream との分岐点とし、持たない枝では `origin/develop` との分岐点とする。
 基点や差分を取れない実行は、失敗とする。
