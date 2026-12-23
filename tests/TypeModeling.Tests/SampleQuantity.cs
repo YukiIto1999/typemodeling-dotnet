@@ -4,16 +4,16 @@ namespace TypeModeling.Tests.Samples;
 
 /// <summary>正であることを検証したテスト専用の数量</summary>
 /// <remarks>int を基底値に持つ値オブジェクト生成の検証対象</remarks>
-[ValueObject<int>]
-public sealed partial record SampleQuantity
+[ValueObject]
+public sealed partial class SampleQuantity
 {
     /// <summary>外部表現が正であることの検証</summary>
     /// <param name="raw">検証していない外部表現</param>
     /// <returns>正の数量または正でない値を持つ失敗</returns>
-    private static Result<int, SampleQuantityFailure> Parse(int raw) =>
+    public static Result<SampleQuantity, SampleQuantityFailure> Parse(int raw) =>
         raw <= 0
             ? Result.Failed<SampleQuantityFailure>(new SampleQuantityFailure.NotPositive(raw))
-            : Result.Succeeded(raw);
+            : Result.Succeeded(new SampleQuantity(raw));
 }
 
 /// <summary>テスト専用の数量の検証に失敗した理由を表す閉じた階層</summary>

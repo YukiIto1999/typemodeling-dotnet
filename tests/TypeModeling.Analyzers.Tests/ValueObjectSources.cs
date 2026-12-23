@@ -4,7 +4,7 @@ namespace TypeModeling.Analyzers.Tests;
 internal static class ValueObjectSources
 {
     /// <summary>適合する型宣言の頭</summary>
-    internal const string SealedPositive = "public sealed partial record Positive";
+    internal const string SealedPositive = "public sealed partial class Positive";
 
     /// <summary>Parse を持つ Positive の宣言を含む source の構築</summary>
     /// <param name="declaration">属性の直後に置く型宣言の頭</param>
@@ -18,14 +18,14 @@ internal static class ValueObjectSources
 
             public sealed record ValidationFailure;
 
-            public record Base;
+            public class Base;
 
-            [ValueObject<int>]
+            [ValueObject]
             {{declaration}}
             {
                 {{members}}
 
-                private static Result<int, ValidationFailure> Parse(int raw) => throw null!;
+                public static Result<Positive, ValidationFailure> Parse(int raw) => throw null!;
             }
             """;
 }

@@ -8,11 +8,6 @@
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <RootNamespace>TypeModeling.Tests</RootNamespace>
-    <!--
-      旧い形の [ValueObject<T>] の record の generator は廃止まで出荷するので、その実行時の法則を確かめる sample は旧い形のまま残し、
-      TYPMOD305 の廃止の予告を受ける。予告は警告として表示したまま、build を止める error にはしない。
-    -->
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);TYPMOD305</WarningsNotAsErrors>
     <_RuntimeLawSourceDirectory>$(MSBuildThisFileDirectory)</_RuntimeLawSourceDirectory>
   </PropertyGroup>
 

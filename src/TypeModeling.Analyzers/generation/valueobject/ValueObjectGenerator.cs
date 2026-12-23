@@ -12,6 +12,17 @@ namespace TypeModeling.Analyzers.Generation.ValueObject;
 [Generator]
 public sealed class ValueObjectGenerator : IIncrementalGenerator
 {
+    /// <summary>ValueObject の Parse 署名診断</summary>
+    /// <remarks>generator の診断は SupportedDiagnostics に現れないので、診断の照合が読めるよう public の field に置く</remarks>
+    public static readonly DiagnosticDescriptor ParseRule = new(
+        id: "TYPMOD002",
+        title: "ValueObject の Parse 署名が不適合",
+        messageFormat: "型 {0} には {1} が必要。{2}",
+        category: "TypeModeling",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true
+    );
+
     /// <summary>属性付き宣言を生成 source へ変換する pipeline の登録</summary>
     /// <param name="context">incremental generator の初期化 context</param>
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -75,7 +86,7 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
         if (output.Source is null)
         {
             production.ReportDiagnostic(
-                Diagnostic.Create(ValueObjectDescriptionBuilder.ParseRule, output.Location, output.MessageArguments)
+                Diagnostic.Create(ParseRule, output.Location, output.MessageArguments)
             );
             return;
         }

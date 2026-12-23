@@ -8,33 +8,6 @@ namespace TypeModeling.Analyzers.Tests;
 /// <remarks>通常の出力は ValueObject の generator の入力にならないので、最終の compilation を見る analyzer だけが検出できる</remarks>
 public sealed class Typmod023GeneratedMemberTests
 {
-    /// <summary>別の generator の複製コンストラクタが、new を使わない with の複製で検証を迂回する経路の遮断</summary>
-    [Test]
-    public async Task Typmod023_blocks_a_copy_constructor_that_another_generator_adds_for_with()
-    {
-        var analysis = await Observe(
-            Declare(SealedPositive)
-                + """
-
-                public static class Consumer
-                {
-                    public static Positive Copy(Positive valid) => valid with { };
-                }
-                """,
-            """
-            namespace Probe;
-
-            public sealed partial record Positive
-            {
-                private Positive(Positive original) { Value = 0; }
-            }
-            """
-        );
-
-        await AssertCompiles(analysis);
-        await AssertTypmod023(analysis, "コンストラクタ Positive(Positive) を宣言している。");
-    }
-
     /// <summary>別の generator が足した、コンストラクタと書き込める状態の診断</summary>
     /// <param name="members">別の generator が型の本体へ足す member</param>
     /// <param name="reasons">期待する不適合理由</param>
@@ -60,7 +33,7 @@ public sealed class Typmod023GeneratedMemberTests
             $$"""
             namespace Probe;
 
-            public sealed partial record Positive
+            public sealed partial class Positive
             {
                 {{members}}
             }
@@ -84,7 +57,7 @@ public sealed class Typmod023GeneratedMemberTests
                 int this[int index] { get; set; }
             }
 
-            public sealed partial record Positive : ISlots
+            public sealed partial class Positive : ISlots
             {
                 int ISlots.this[int index] { get => 0; set { } }
             }

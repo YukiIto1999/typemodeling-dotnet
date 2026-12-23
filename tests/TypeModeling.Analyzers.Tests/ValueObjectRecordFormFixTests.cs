@@ -18,7 +18,7 @@ public sealed class ValueObjectRecordFormFixTests
         new CSharpParseOptions(LanguageVersion.CSharp14),
         new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable),
         [.. CompilationReferences.Platform, MetadataReference.CreateFromFile(typeof(TypeModeling.Domain.ResultMapping).Assembly.Location)],
-        [new ValueObjectGenerator().AsSourceGenerator(), new ValueObjectRecordGenerator().AsSourceGenerator()],
+        [new ValueObjectGenerator().AsSourceGenerator()],
         [new ValueObjectRecordFormAnalyzer()],
         [new MigrateValueObjectRecordFormFix()]
     );
