@@ -4,7 +4,6 @@ using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
-using Microsoft.CodeAnalysis.Operations;
 using TypeModeling.Analyzers.Diagnostics.UnreachableArm;
 using TypeModeling.Analyzers.Exhaustiveness;
 
@@ -14,7 +13,8 @@ namespace TypeModeling.Analyzers.Diagnostics.ExhaustiveStatement;
 /// <remarks>
 /// C# は switch 文の網羅を判定しないので、case のラベルを arm に写した switch 式の判定を使う。
 /// default 節の無い文と default 節が throw だけの文を網羅の意図とみなして扱わない値を報告し、throw でない default 節は一部の case だけを扱う意図として報告しない。
-/// 到達できないラベルは switch 式の arm と同じ規則で報告する
+/// 到達できないラベルは switch 式の arm と同じ規則で報告する。
+/// 入れ子か部分 pattern の数の上限を超えて判定できない閉じた型の値の文は、扱わない値を残すものとして扱う。既定で error の網羅の判定を、判定できない文が素通りしないようにするため
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ExhaustiveStatementAnalyzer : DiagnosticAnalyzer
@@ -28,7 +28,7 @@ public sealed class ExhaustiveStatementAnalyzer : DiagnosticAnalyzer
         title: "default 節が throw だけの switch 文で、閉じた型の扱わない値を残すこと",
         messageFormat: "default 節が throw だけの switch 文は全ての case を扱う意図だが、閉じた型の扱わない値が残る。",
         category: "TypeModeling",
-        defaultSeverity: DiagnosticSeverity.Warning,
+        defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
     /// <summary>default 節の無い switch 文が閉じた型の case を残すことの診断</summary>
@@ -64,8 +64,19 @@ public sealed class ExhaustiveStatementAnalyzer : DiagnosticAnalyzer
         var model = context.SemanticModel;
         var statements = model.SyntaxTree.GetRoot(context.CancellationToken)
             .DescendantNodes()
-            .OfType<SwitchStatementSyntax>();
+            .OfType<SwitchStatementSyntax>()
+            .ToArray();
         var plans = ExhaustivenessPlans.For(statements, model, context.CancellationToken);
+        foreach (var statement in statements)
+        {
+            if (
+                !plans.ContainsKey(statement)
+                && PositionCollector.IsClosedStatement(model.GetOperation(statement, context.CancellationToken))
+                && MissedCaseRule(statement, model, context.CancellationToken) is { } rule
+            )
+                context.ReportDiagnostic(Diagnostic.Create(rule, statement.SwitchKeyword.GetLocation()));
+        }
+
         var outcomes = StatementProbe.Run(probeCompilation, model.SyntaxTree, plans, context.CancellationToken);
         var opened = StatementProbe.Run(
             probeCompilation,
@@ -99,9 +110,7 @@ public sealed class ExhaustiveStatementAnalyzer : DiagnosticAnalyzer
         if (fallback is not null)
             return fallback.Statements is { Count: 1 } statements && IsSingleThrow(statements[0]) ? MissesCaseRule : null;
 
-        return model.GetOperation(statement, cancellationToken) is ISwitchOperation { Value: var value } && PositionCollector.IsClosedScrutinee(value)
-            ? NotExhaustiveRule
-            : null;
+        return PositionCollector.IsClosedStatement(model.GetOperation(statement, cancellationToken)) ? NotExhaustiveRule : null;
     }
 
     /// <summary>throw の文一つかの判定</summary>

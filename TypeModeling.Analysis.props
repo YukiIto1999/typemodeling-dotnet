@@ -16,6 +16,14 @@
     <_TypeModelingAnalysisApplies Condition="'$(MSBuildProjectExtension)' == '.csproj' And '$(MSBuildProjectFullPath)' != '$(TypeModelingAnalyzerProject)' And '$(MSBuildProjectFullPath)' != '$(TypeModelingCodeFixProject)'">true</_TypeModelingAnalysisApplies>
   </PropertyGroup>
 
+  <!--
+    値を取りこぼす switch 式への compiler の CS8509・CS8524・CS8846 の既定の error（Rust の網羅しない match の E0004 に対応）
+    利用側の project の後の WarningsAsErrors の設定での上書きは可
+  -->
+  <PropertyGroup Condition="'$(_TypeModelingAnalysisApplies)' == 'true'">
+    <WarningsAsErrors>$(WarningsAsErrors);CS8509;CS8524;CS8846</WarningsAsErrors>
+  </PropertyGroup>
+
   <ItemGroup Condition="'$(_TypeModelingAnalysisApplies)' == 'true'">
     <ProjectReference Include="$(TypeModelingAnalyzerProject);$(TypeModelingCodeFixProject)"
                       OutputItemType="Analyzer"

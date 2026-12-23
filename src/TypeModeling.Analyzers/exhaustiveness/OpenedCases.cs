@@ -20,7 +20,8 @@ internal static class OpenedCases
     /// <summary>switch の arm と case のラベルで、書き換える部分 pattern と、外の非網羅の型の名前</summary>
     /// <param name="operation">switch 式か switch 文</param>
     /// <param name="assembly">解析する compilation の assembly</param>
-    /// <returns>書き換える構文と型の名前で外の非網羅の型の位置が無いか入れ子が NestingLimit.Depth を超えれば型の名前は空</returns>
+    /// <returns>書き換える構文と型の名前
+    /// 外の非網羅の型の位置が無いか入れ子が NestingLimit.Depth を超えるか部分 pattern の数が PatternBudget.Elements を超えれば型の名前は空</returns>
     internal static (ImmutableArray<SyntaxNode> Nodes, ImmutableArray<string> Types) Find(IOperation? operation, IAssemblySymbol assembly)
     {
         var (value, patterns) = operation switch
@@ -35,7 +36,7 @@ internal static class OpenedCases
             return ([], []);
 
         var unionMatching = CSharp15.HasUnions(value.Syntax.SyntaxTree);
-        var scan = new Scan(PositionCollector.UnionOfValue(value), unionMatching, assembly, [], new(SymbolEqualityComparer.Default));
+        var scan = new Scan(PositionCollector.UnionOfValue(value), unionMatching, assembly, [], new(SymbolEqualityComparer.Default), new());
         if (!patterns.All(pattern => Collect(pattern, scan)))
             return ([], []);
 
@@ -51,7 +52,7 @@ internal static class OpenedCases
     /// <summary>一つの arm か case のラベルの pattern の記録</summary>
     /// <param name="pattern">switch の入力に当てた pattern</param>
     /// <param name="scan">記録する探索の状態</param>
-    /// <returns>全ての部分 pattern を記録したら true で入れ子が NestingLimit.Depth を超えたら false</returns>
+    /// <returns>全ての部分 pattern を記録したら true で入れ子か部分 pattern の数が上限を超えたら false</returns>
     private static bool Collect(IPatternOperation pattern, Scan scan) =>
         PatternWalk.Run(
             pattern,
@@ -68,7 +69,8 @@ internal static class OpenedCases
 
                 scan.Types.Add(root);
                 scan.Nodes.AddRange(CaseNames(visit.Pattern, root, 0).Select(Target));
-            });
+            },
+            scan.Budget);
 
     /// <summary>case を挙げる部分 pattern を、null にだけ当たる pattern にした構文</summary>
     /// <param name="node">pattern か、型を挙げる定数の case のラベル</param>
@@ -158,12 +160,14 @@ internal static class OpenedCases
     /// <param name="Assembly">解析する compilation の assembly</param>
     /// <param name="Nodes">書き換える構文</param>
     /// <param name="Types">外の非網羅の型</param>
+    /// <param name="Budget">全ての arm と case のラベルの巡回で分け合う部分 pattern の数の予算</param>
     private sealed record Scan(
         INamedTypeSymbol? ScrutineeUnion,
         bool UnionMatching,
         IAssemblySymbol Assembly,
         List<SyntaxNode> Nodes,
-        HashSet<INamedTypeSymbol> Types
+        HashSet<INamedTypeSymbol> Types,
+        PatternBudget Budget
     );
 
     /// <summary>型が位置の case を挙げるかの判定</summary>

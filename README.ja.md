@@ -92,7 +92,7 @@ repository の全ての project を覆う `Directory.Build.props` から、analy
 
 この import は、その `Directory.Build.props` の下にある全ての C# project に analyzer を届けるので、project ごとに analyzer への参照を書かない。
 網羅の判定、生成、全ての診断は analyzer で動く。
-props は、値を取りこぼす switch 式に compiler が報告する CS8509、CS8524、CS8846 と、TYPMOD025 を error に上げるので、Rust で網羅しない `match` が error(E0004)になるのと同じく、扱わない case があると build が失敗する。
+props は、値を取りこぼす switch 式に compiler が報告する CS8509、CS8524、CS8846 を error に上げ、switch 文の TYPMOD025 と TYPMOD033 も error なので、Rust で網羅しない `match` が error(E0004)になるのと同じく、扱わない case があると build が失敗する。
 ライブラリを使う project は、実行時のライブラリを従来どおり参照する。
 
 ```xml
@@ -468,7 +468,7 @@ TYPMOD055 は、順序を持たない member を持つ型や、閉じた class �
 | TYPMOD022 | Error | TypeModeling の診断を設定、`#pragma`、`SuppressMessage` で弱めることの禁止 | なし |
 | TYPMOD023 | Error | `Parse` を経ない構築と書込の経路を持つ値オブジェクトの宣言の禁止 | なし |
 | TYPMOD024 | Error | 値オブジェクトの宣言の外での `new` による構築の禁止 | なし |
-| TYPMOD025 | Warning | `default` 節が `throw` だけの switch 文で、閉じた型の扱わない値を残すこと | CS8509 |
+| TYPMOD025 | Error | `default` 節が `throw` だけの switch 文で、閉じた型の扱わない値を残すこと | CS8509 |
 | TYPMOD026 | Error | C# 15 より前の版での union の値への型の pattern の禁止 | なし |
 | TYPMOD027 | Warning | C# 15 より前の版での union への `Value` の property pattern | なし |
 | TYPMOD028 | Warning | `null` を取りうる case 型を持つ union の照合で `null` を扱わないこと | CS8655 |

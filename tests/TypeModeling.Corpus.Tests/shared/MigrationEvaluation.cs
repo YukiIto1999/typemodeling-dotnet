@@ -19,7 +19,7 @@ internal static class MigrationEvaluation
         var trail = new List<string>();
         foreach (var step in chain.Steps)
         {
-            var (parseOptions, options) = CellCompilation.Options(step.Version, cell.Runtime, cell.Case.Enabled, cell.Nullable);
+            var (parseOptions, options) = CellCompilation.Options(step.Version, cell.Runtime, cell.Case.Enabled, cell.Nullable, Tooling.Library);
             var environment = new FixEnvironment(parseOptions, options, references, CorpusHost.Generators, CorpusHost.Analyzers, CorpusHost.CodeFixes);
             var fix = step.Migration.Fix;
             var where = $"{step.Migration.From.Id} → {step.Migration.To.Id} の {fix.Id}({step.Version})";

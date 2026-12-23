@@ -14,7 +14,7 @@ public static class PositionCollector
 {
     /// <summary>switch 式か switch 文の入力と、全ての arm か case のラベルの pattern から集めた位置</summary>
     /// <param name="operation">位置を集める switch 式か switch 文</param>
-    /// <returns>pattern が型を調べる部分値の位置。重複は足す pattern の段階で除く。switch でなければ空で入れ子が NestingLimit.Depth を超えれば null</returns>
+    /// <returns>pattern が型を調べる部分値の位置。重複は足す pattern の段階で除く。switch でなければ空で、入れ子が NestingLimit.Depth を超えるか部分 pattern の数が PatternBudget.Elements を超えれば null</returns>
     /// <remarks>
     /// 閉じた型の値を絞る部分 pattern は、その位置の型を入力の型に持つので、絞った後の型は位置に数えない。
     /// not の内側だけに現れる位置は他の arm が調べないので、そこに存在しない値を足しても網羅の判定は変わらない。
@@ -41,7 +41,8 @@ public static class PositionCollector
     /// <summary>switch の入力と arm の pattern から集めた位置</summary>
     /// <param name="value">switch の入力の式</param>
     /// <param name="patterns">全ての arm か case のラベルの pattern</param>
-    /// <returns>pattern が型を調べる部分値の位置で入れ子が NestingLimit.Depth を超えれば null</returns>
+    /// <returns>pattern が型を調べる部分値の位置
+    /// 入れ子が NestingLimit.Depth を超えるか全ての pattern の部分 pattern の数が PatternBudget.Elements を超えれば null</returns>
     private static ImmutableArray<PatternPosition>? Collect(
         IOperation value,
         IEnumerable<IPatternOperation> patterns
@@ -52,13 +53,15 @@ public static class PositionCollector
         if (!AddTupleElements(positions, value, PatternPath.Root, unionMatching, 0))
             return null;
 
+        var budget = new PatternBudget();
         foreach (var pattern in patterns)
         {
             var complete = PatternWalk.Run(
                 pattern,
                 PatternPath.Root,
                 intoOpaque: false,
-                visit => positions.Add(At(visit.Path, visit.Pattern.InputType, null, unionMatching))
+                visit => positions.Add(At(visit.Path, visit.Pattern.InputType, null, unionMatching)),
+                budget
             );
             if (!complete)
                 return null;
@@ -129,13 +132,16 @@ public static class PositionCollector
     public static INamedTypeSymbol? MatchedUnion(ITypeSymbol? type, bool unionMatching) =>
         unionMatching && type is INamedTypeSymbol named && UnionTypeSet.IsUnion(named) ? named : null;
 
-    /// <summary>switch の入力が閉じた型の値か union の値かの判定</summary>
-    /// <param name="value">switch の入力の operation</param>
-    /// <returns>union の Value の参照、言語が照合する union 型、閉じた型、閉じた class に制約された型引数のいずれかなら true</returns>
-    internal static bool IsClosedScrutinee(IOperation value) =>
-        UnionOfValue(value) is not null
-        || MatchedUnion(value.Type, CSharp15.HasUnions(value.Syntax.SyntaxTree)) is not null
-        || ClosedTypeSet.EffectiveClosedType(value.Type) is not null;
+    /// <summary>閉じた型の値か union の値を照合する switch 文かの判定</summary>
+    /// <param name="operation">判定する operation</param>
+    /// <returns>switch 文の入力が union の Value の参照、言語が照合する union 型、閉じた型、閉じた class に制約された型引数のいずれかなら true</returns>
+    internal static bool IsClosedStatement(IOperation? operation) =>
+        operation is ISwitchOperation { Value: var value }
+        && (
+            UnionOfValue(value) is not null
+            || MatchedUnion(value.Type, CSharp15.HasUnions(value.Syntax.SyntaxTree)) is not null
+            || ClosedTypeSet.EffectiveClosedType(value.Type) is not null
+        );
 
     /// <summary>union 型の Value を参照する operation の union 型</summary>
     /// <param name="operation">参照を調べる operation。式が分からなければ null</param>

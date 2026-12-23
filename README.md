@@ -91,7 +91,7 @@ Import the analysis props once, from the `Directory.Build.props` that covers eve
 
 The import attaches the analyzer to every C# project under that `Directory.Build.props`, so no project declares an analyzer reference of its own.
 Exhaustiveness, generation, and every diagnostic run in the analyzer.
-The props also raise CS8509, CS8524, and CS8846, which the compiler reports for a switch expression that misses a value, and TYPMOD025 to errors, so a missing case fails the build as a non-exhaustive `match` does in Rust (E0004).
+The props also raise CS8509, CS8524, and CS8846, which the compiler reports for a switch expression that misses a value, to errors, and TYPMOD025 and TYPMOD033 on `switch` statements are errors, so a missing case fails the build as a non-exhaustive `match` does in Rust (E0004).
 A project that uses the library references the runtime library as usual:
 
 ```xml
@@ -449,7 +449,7 @@ A `switch` needs no arm for a case that holds `Never`, such as `Failed<Never>` i
 | TYPMOD022 | Error | No setting lowers the severity of a TypeModeling diagnostic or suppresses it | None |
 | TYPMOD023 | Error | A value object is a `sealed partial class` or a `readonly partial struct` without a base type, inside `partial` types, that declares no constructor, no member named like the generated `Value` or a field property, and no writable field, property, or indexer | None |
 | TYPMOD024 | Error | A value object is built with `new` only inside its own members; other code uses `Parse` | None |
-| TYPMOD025 | Warning | A `switch` statement over a closed type whose `default` section only throws handles every case | CS8509 |
+| TYPMOD025 | Error | A `switch` statement over a closed type whose `default` section only throws handles every case | CS8509 |
 | TYPMOD026 | Error | Before C# 15, a type pattern or an `is` type test does not apply to a union value itself, because C# 15 applies it to the `Value` | None |
 | TYPMOD027 | Warning | Before C# 15, a union is not matched with a `{ Value: p }` property pattern, which Roslyn 5.12 rejects | None |
 | TYPMOD028 | Warning | A switch expression over the `Value` of a union whose case type can be `null` handles `null` | CS8655 |

@@ -47,6 +47,14 @@ internal static partial class CellCompilation
 
     private const string LibraryName = "Library";
 
+    /// <summary>TypeModeling.Analysis.props が利用者の build で error に上げる、値を取りこぼす switch 式への compiler の診断</summary>
+    private static readonly KeyValuePair<string, ReportDiagnostic>[] RaisedByAnalysisProps =
+    [
+        KeyValuePair.Create("CS8509", ReportDiagnostic.Error),
+        KeyValuePair.Create("CS8524", ReportDiagnostic.Error),
+        KeyValuePair.Create("CS8846", ReportDiagnostic.Error),
+    ];
+
     /// <summary>source を言語の版と実行時で compile する</summary>
     /// <param name="source">source</param>
     /// <param name="library">source が参照する assembly「Library」の source。null なら参照しない</param>
@@ -72,7 +80,7 @@ internal static partial class CellCompilation
             return (null, missing);
         }
 
-        var (parseOptions, options) = Options(version, runtime, enabled, nullable);
+        var (parseOptions, options) = Options(version, runtime, enabled, nullable, tooling);
         var labels = new Dictionary<string, string?[]>(StringComparer.Ordinal) { [SourcePath] = Labels(source) };
         Observed[] libraryObserved = [];
         byte[]? libraryImage = null;
@@ -81,7 +89,7 @@ internal static partial class CellCompilation
             labels[LibraryPath] = Labels(library);
             var (libraryCompilation, observed) = await CompileOne(LibraryName, CSharpSyntaxTree.ParseText(library, parseOptions, LibraryPath), references, options, parseOptions, tooling, labels).ConfigureAwait(false);
             using var image = new MemoryStream();
-            if (!libraryCompilation.Emit(image).Success)
+            if (!ForEmit(libraryCompilation).Emit(image).Success)
             {
                 return (new(libraryCompilation, observed, null), null);
             }
@@ -100,14 +108,37 @@ internal static partial class CellCompilation
     /// <param name="runtime">実行時</param>
     /// <param name="enabled">既定で無効のうち有効にする診断の ID</param>
     /// <param name="nullable">nullable の文脈を有効にするか</param>
+    /// <param name="tooling">TypeModeling を加えるか。加えるなら props が上げる compiler の診断も error にする</param>
     /// <returns>parse の設定と compile の設定</returns>
-    public static (CSharpParseOptions Parse, CSharpCompilationOptions Compilation) Options(LanguageVersion version, Runtime runtime, IReadOnlyList<string> enabled, bool nullable) =>
+    public static (CSharpParseOptions Parse, CSharpCompilationOptions Compilation) Options(
+        LanguageVersion version,
+        Runtime runtime,
+        IReadOnlyList<string> enabled,
+        bool nullable,
+        Tooling tooling
+    ) =>
         (
             new CSharpParseOptions((RoslynVersion)(int)version, preprocessorSymbols: CorpusHost.PreprocessorSymbols(runtime)),
             new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: nullable ? NullableContextOptions.Enable : NullableContextOptions.Disable,
-                specificDiagnosticOptions: enabled.Select(id => KeyValuePair.Create(id, ReportDiagnostic.Warn))
+                specificDiagnosticOptions: enabled
+                    .Select(id => KeyValuePair.Create(id, ReportDiagnostic.Warn))
+                    .Concat(tooling == Tooling.Library ? RaisedByAnalysisProps : [])
+            )
+        );
+
+    /// <summary>emit に渡す compilation。props が上げた診断を compiler の既定の重大度に戻す</summary>
+    /// <param name="compilation">compile の設定を持つ compilation</param>
+    /// <returns>props が上げた診断の設定を除いた compilation</returns>
+    /// <remarks>
+    /// emit は suppressor を通さないので、上げたままでは suppressor が抑える網羅の switch 式でも失敗する。
+    /// 抑止されない分は、emit の前の analyzer と suppressor を通した観測が error として拾う
+    /// </remarks>
+    private static Compilation ForEmit(Compilation compilation) =>
+        compilation.WithOptions(
+            compilation.Options.WithSpecificDiagnosticOptions(
+                compilation.Options.SpecificDiagnosticOptions.RemoveRange(RaisedByAnalysisProps.Select(raised => raised.Key))
             )
         );
 
@@ -150,7 +181,7 @@ internal static partial class CellCompilation
     public static async Task<string> Run(Compiled compiled, Runtime runtime, Tooling tooling)
     {
         using var image = new MemoryStream();
-        var emitted = compiled.Compilation.Emit(image);
+        var emitted = ForEmit(compiled.Compilation).Emit(image);
         if (!emitted.Success)
         {
             return $"(emit の失敗: {string.Join(", ", emitted.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).Select(diagnostic => diagnostic.Id))})";

@@ -24,13 +24,14 @@ public static partial class ExhaustivenessCapabilities
             FSharpMatch("remarks"),
             new(FSharpSources.IncompleteMatches, "fs0025-incomplete-pattern-match"),
         ],
-        Semantics = "閉じた型の値の switch 式は、全ての case を扱えば網羅で警告を出さず、扱わない case があれば警告し、実行時はその値で例外を投げる。",
+        Semantics =
+            "閉じた型の値の switch 式は、全ての case を扱えば網羅で警告を出さず、扱わない case があればコンパイル時の error になり(TypeModeling.Analysis.props が compiler の CS8509、CS8524、CS8846 を error に上げる)、実行時はその値で例外を投げる。",
         Bands =
         [
             .. Spans.LanguageLacks(CSharp73, CSharp8, SwitchArms, "C# 7.3 に switch 式が無い。網羅は default 節の無い switch 文か、default 節が throw だけの switch 文で書く。"),
             Spans.Between(CSharp8, CSharp15, Library(SwitchArms, Diagnostics.ClosedSwitchNotExhaustive, Diagnostics.ClosedSwitchGuardedRemainder)),
         ],
-        Verifications = [Verification.Corpus],
+        Verifications = [Verification.Corpus, Verification.BuildIntegration],
     };
 
     /// <summary>default 節の無い閉じた型の値の switch 文の網羅</summary>
@@ -49,7 +50,7 @@ public static partial class ExhaustivenessCapabilities
             Unions("union-exhaustiveness"),
         ],
         Semantics =
-            "C# の switch 文は網羅を確かめないが、F# と Rust の match と同じく、閉じた型(閉じた class、閉じた enum、union の Value、C# 15 の union と closed の class)の値の switch 文は、default 節が無ければ全ての case を扱い、扱わない case があればコンパイル時の error になる。一部の case だけを扱う意図は default 節で明示する(Rust の _ => {} に当たる)。default 節が throw だけの文は ThrowingDefaultStatement が扱い、二つの診断は重ならない。",
+            "C# の switch 文は網羅を確かめないが、F# と Rust の match と同じく、閉じた型(閉じた class、閉じた enum、union の Value、C# 15 の union と closed の class)の値の switch 文は、default 節が無ければ全ての case を扱い、扱わない case があればコンパイル時の error になる。一部の case だけを扱う意図は default 節で明示する(Rust の _ => {} に当たる)。文の位置から名指せない派生(外側から見た private の派生など)は節を書けなくても値として届くので扱わない case に数え、default 節が要る。pattern の入れ子の深さか switch 全体の部分 pattern の数が判定の上限を超える文は、判定できないまま通さず、扱わない case を残す文として error にする。default 節が throw だけの文は ThrowingDefaultStatement が扱い、二つの診断は重ならない。",
         Bands =
         [
             Spans.Between(CSharp73, CSharp14, Library(ExhaustiveStatement, Diagnostics.ClosedSwitchStatementNotExhaustive)),
@@ -85,10 +86,10 @@ public static partial class ExhaustivenessCapabilities
             ClosedEnums("exhaustiveness-in-switches"),
         ],
         Semantics =
-            "default 節が throw だけの閉じた型の値の switch 文は全ての case を扱う意図で、扱わない case があればコンパイル時に知らせる。値を返す method で、C# が網羅を知らずに求める文の後の到達を throw で閉じる形。default 節が throw でない文は一部の case だけを扱う意図として知らせない。",
+            "default 節が throw だけの閉じた型の値の switch 文は全ての case を扱う意図で、扱わない case があればコンパイル時の error になる。文の位置から名指せない派生と、判定の上限を超えて判定できない文も、扱わない case を残すものとして error にする。値を返す method で、C# が網羅を知らずに求める文の後の到達を throw で閉じる形。default 節が throw でない文は一部の case だけを扱う意図として知らせない。",
         Bands = Spans.Everywhere(Library(ThrowingDefault, Diagnostics.ExhaustiveStatementMissesCase)),
         CodeFixes = [CodeFixes.AddMissingCases],
-        Verifications = [Verification.Corpus],
+        Verifications = [Verification.Corpus, Verification.BuildIntegration],
     };
 
     /// <summary>先の arm が扱った値だけを受ける arm の到達の判定</summary>

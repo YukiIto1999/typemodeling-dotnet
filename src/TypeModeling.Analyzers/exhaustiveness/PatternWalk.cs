@@ -11,6 +11,7 @@ namespace TypeModeling.Analyzers.Exhaustiveness;
 /// not と list pattern の内側は、位置が当たる値の範囲を経路から決められないので、求めたときだけ Opaque として訪れる。
 /// 入れ子が NestingLimit.Depth を超える pattern での深い部分 pattern を訪れない巡回の打ち切り
 /// and と or の枝も一段と数える上限による受け取った側の再帰の深さの抑え
+/// 訪問ごとの PatternBudget の減算と使い切った時点での兄弟を含む全ての枝の打ち切り
 /// </remarks>
 internal sealed class PatternWalk
 {
@@ -20,16 +21,21 @@ internal sealed class PatternWalk
     /// <summary>訪れた pattern の受け取り</summary>
     private readonly Action<PatternVisit> _visit;
 
-    /// <summary>入れ子の深さの上限を超えて巡回を打ち切ったか</summary>
+    /// <summary>訪れる部分 pattern の数の予算</summary>
+    private readonly PatternBudget _budget;
+
+    /// <summary>入れ子の深さか部分 pattern の数の上限を超えて巡回を打ち切ったか</summary>
     private bool _truncated;
 
     /// <summary>巡回の設定による初期化</summary>
     /// <param name="intoOpaque">not と list pattern の内側も訪れる場合に true</param>
     /// <param name="visit">訪れた pattern の受け取り</param>
-    private PatternWalk(bool intoOpaque, Action<PatternVisit> visit)
+    /// <param name="budget">訪れる部分 pattern の数の予算</param>
+    private PatternWalk(bool intoOpaque, Action<PatternVisit> visit, PatternBudget budget)
     {
         _intoOpaque = intoOpaque;
         _visit = visit;
+        _budget = budget;
     }
 
     /// <summary>pattern とその部分 pattern の巡回</summary>
@@ -37,16 +43,18 @@ internal sealed class PatternWalk
     /// <param name="path">pattern が当たる部分値への経路</param>
     /// <param name="intoOpaque">not と list pattern の内側も訪れる場合に true</param>
     /// <param name="visit">訪れた pattern の受け取り</param>
-    /// <returns>全ての部分 pattern を訪れたら true で入れ子の深さの上限で巡回を打ち切ったら false</returns>
-    /// <remarks>false の巡回で訪れた pattern は木の一部だけなので、受け取った側はその pattern の判定を捨てる</remarks>
+    /// <param name="budget">同じ switch の他の pattern の巡回と分け合う部分 pattern の数の予算。省略時はこの pattern だけの予算</param>
+    /// <returns>全ての部分 pattern を訪れたら true で入れ子の深さか予算の上限で巡回を打ち切ったら false</returns>
+    /// <remarks>false の巡回で訪れた pattern は木の一部だけなので、受け取った側はその pattern の判定を捨てて未判定として扱う</remarks>
     internal static bool Run(
         IPatternOperation pattern,
         PatternPath path,
         bool intoOpaque,
-        Action<PatternVisit> visit
+        Action<PatternVisit> visit,
+        PatternBudget? budget = null
     )
     {
-        var walk = new PatternWalk(intoOpaque, visit);
+        var walk = new PatternWalk(intoOpaque, visit, budget ?? new PatternBudget());
         walk.Visit(pattern, path, true, false, 0);
         return !walk._truncated;
     }
@@ -59,7 +67,10 @@ internal sealed class PatternWalk
     /// <param name="depth">入力に当てた pattern からの入れ子の深さ</param>
     private void Visit(IPatternOperation pattern, PatternPath path, bool isPosition, bool opaque, int depth)
     {
-        if (depth > NestingLimit.Depth)
+        if (_truncated)
+            return;
+
+        if (depth > NestingLimit.Depth || !_budget.TrySpend())
         {
             _truncated = true;
             return;
@@ -97,11 +108,14 @@ internal sealed class PatternWalk
     {
         var narrowing = Narrowing(recursive);
         var elements = recursive.DeconstructionSubpatterns;
-        for (var index = 0; index < elements.Length; index++)
+        for (var index = 0; index < elements.Length && !_truncated; index++)
             Visit(elements[index], path.Element(narrowing, index, elements.Length), true, opaque, depth);
 
         foreach (var property in recursive.PropertySubpatterns)
         {
+            if (_truncated)
+                return;
+
             if (MemberPath(property.Member, path, narrowing) is { } memberPath)
                 Visit(property.Pattern, memberPath, true, opaque, depth);
         }
@@ -115,7 +129,7 @@ internal sealed class PatternWalk
     private void VisitList(IListPatternOperation list, PatternPath path, int depth)
     {
         var elements = list.Patterns;
-        for (var index = 0; index < elements.Length; index++)
+        for (var index = 0; index < elements.Length && !_truncated; index++)
             Visit(elements[index], path.Element(null, index, elements.Length), true, true, depth);
     }
 

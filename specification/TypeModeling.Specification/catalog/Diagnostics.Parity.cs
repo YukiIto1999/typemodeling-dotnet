@@ -11,7 +11,7 @@ public static partial class Diagnostics
     public static readonly DiagnosticSpec ExhaustiveStatementMissesCase = Analyzer(
         "TYPMOD025",
         "default 節が throw だけの switch 文で、閉じた型の扱わない値を残すこと",
-        DiagnosticLevel.Warning,
+        DiagnosticLevel.Error,
         "CS8509"
     ) with
     {
