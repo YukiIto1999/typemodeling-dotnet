@@ -93,6 +93,7 @@ internal static class ClosureMsBuildQuery
     /// <param name="queryArguments">評価の条件と、問う property や item の引数</param>
     /// <param name="cancellationToken">処理中止 token</param>
     /// <returns>MSBuild 評価 JSON の非同期取得</returns>
+    /// <exception cref="InvalidOperationException">評価の失敗か、問うた property の欠けた出力</exception>
     private static async Task<JsonDocument> QueryAsync(
         string repoRoot,
         string projectPath,
@@ -116,6 +117,20 @@ internal static class ClosureMsBuildQuery
                 result.StandardOutput + "\n" + result.StandardError);
         }
 
-        return MsBuildJson.Parse(result.StandardOutput);
+        return MsBuildJson.Parse(
+            result.StandardOutput,
+            projectPath,
+            AskedNames(queryArguments, "-getProperty:"),
+            AskedNames(queryArguments, "-getItem:"));
     }
+
+    /// <summary>query の引数からの、問うた名前の取り出し</summary>
+    /// <param name="queryArguments">評価の条件と、問う property や item の引数</param>
+    /// <param name="prefix">問いの種類を表す引数の接頭辞</param>
+    /// <returns>接頭辞を持つ引数の、接頭辞より後ろの名前</returns>
+    private static string[] AskedNames(IReadOnlyList<string> queryArguments, string prefix) =>
+        queryArguments
+            .Where(argument => argument.StartsWith(prefix, StringComparison.Ordinal))
+            .Select(argument => argument[prefix.Length..])
+            .ToArray();
 }

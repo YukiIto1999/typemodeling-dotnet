@@ -23,7 +23,9 @@ internal static partial class SolutionBuildGraph
         string configuration,
         CancellationToken cancellationToken)
     {
-        var queue = new Queue<string>(SolutionProjectPaths(repoRoot, solutionFileName));
+        var queue = new Queue<string>(
+            await SolutionProjectPathsAsync(repoRoot, solutionFileName, cancellationToken)
+                .ConfigureAwait(false));
         var projectPaths = new HashSet<string>(StringComparer.Ordinal);
 
         while (queue.TryDequeue(out var projectPath))
@@ -58,7 +60,9 @@ internal static partial class SolutionBuildGraph
         string configuration,
         CancellationToken cancellationToken)
     {
-        var declaredReferences = XDocument.Load(Path.Combine(repoRoot, projectPath))
+        var project = await LoadXmlAsync(Path.Combine(repoRoot, projectPath), cancellationToken)
+            .ConfigureAwait(false);
+        var declaredReferences = project
             .Descendants()
             .Where(element => element.Name.LocalName == "ProjectReference"
                 && element.Attribute("OutputItemType")?.Value != "Analyzer")
@@ -128,12 +132,16 @@ internal static partial class SolutionBuildGraph
     /// <summary>solution からの managed project 列挙</summary>
     /// <param name="repoRoot">solution root の絶対パス</param>
     /// <param name="solutionFileName">solution ファイル名</param>
-    /// <returns>solution が宣言する project パス</returns>
-    internal static string[] SolutionProjectPaths(
+    /// <param name="cancellationToken">処理中止 token</param>
+    /// <returns>solution が宣言する project パスの非同期取得</returns>
+    internal static async Task<string[]> SolutionProjectPathsAsync(
         string repoRoot,
-        string solutionFileName)
+        string solutionFileName,
+        CancellationToken cancellationToken)
     {
-        var projectPaths = XDocument.Load(Path.Combine(repoRoot, solutionFileName))
+        var solution = await LoadXmlAsync(Path.Combine(repoRoot, solutionFileName), cancellationToken)
+            .ConfigureAwait(false);
+        var projectPaths = solution
             .Descendants()
             .Where(element => element.Name.LocalName == "Project")
             .Select(project => project.Attribute("Path")?.Value.Replace('\\', '/'))
@@ -147,6 +155,26 @@ internal static partial class SolutionBuildGraph
         }
 
         return projectPaths;
+    }
+
+    /// <summary>XML の file の、呼び出し元の thread を止めない読み込み</summary>
+    /// <param name="path">読む file の絶対パス</param>
+    /// <param name="cancellationToken">処理中止 token</param>
+    /// <returns>読んだ XML 文書の非同期取得</returns>
+    private static async Task<XDocument> LoadXmlAsync(string path, CancellationToken cancellationToken)
+    {
+        var stream = new FileStream(
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read,
+            bufferSize: 4096,
+            FileOptions.Asynchronous | FileOptions.SequentialScan);
+        await using (stream.ConfigureAwait(false))
+        {
+            return await XDocument.LoadAsync(stream, LoadOptions.None, cancellationToken)
+                .ConfigureAwait(false);
+        }
     }
 
     /// <summary>solution root 相対 project path への正規化</summary>

@@ -20,7 +20,8 @@ internal static class SolutionProjectClosureEvaluator
         CancellationToken cancellationToken)
     {
         var queue = new Queue<string>(
-            SolutionBuildGraph.SolutionProjectPaths(repoRoot, solutionFileName));
+            await SolutionBuildGraph.SolutionProjectPathsAsync(repoRoot, solutionFileName, cancellationToken)
+                .ConfigureAwait(false));
         var visited = new HashSet<string>(StringComparer.Ordinal);
         var projects = new List<EvaluatedSolutionProject>();
 
@@ -30,18 +31,15 @@ internal static class SolutionProjectClosureEvaluator
             if (!visited.Add(projectPath))
                 continue;
 
-            using var evaluation = await EvaluateRuntimeOutputAsync(
+            var (project, references) = await EvaluateRuntimeOutputAsync(
                     repoRoot,
                     projectPath,
                     configuration,
                     outputRoot,
                     cancellationToken)
                 .ConfigureAwait(false);
-            projects.Add(new EvaluatedSolutionProject(
-                projectPath,
-                ClosureMsBuildQuery.Property(evaluation, "AssemblyName"),
-                ClosureMsBuildQuery.Property(evaluation, "TargetPath")));
-            foreach (var reference in ClosureMsBuildQuery.ProjectReferences(evaluation))
+            projects.Add(project);
+            foreach (var reference in references)
                 queue.Enqueue(reference);
         }
 
@@ -55,34 +53,38 @@ internal static class SolutionProjectClosureEvaluator
     /// <remarks>
     /// 複数の target framework を持つ project の外側の評価には TargetPath が無いので、
     /// runtime に最も近い target framework で評価し直す。
+    /// 評価の JSON は、値を読み終えるか読む途中で失敗した時点で解放する。
     /// </remarks>
     /// <param name="repoRoot">repository root の絶対パス</param>
     /// <param name="projectPath">repository root からの project 相対パス</param>
     /// <param name="configuration">build configuration</param>
     /// <param name="outputRoot">隔離した build output root</param>
     /// <param name="cancellationToken">処理中止 token</param>
-    /// <returns>runtime で読む出力の MSBuild 評価 JSON の非同期取得</returns>
-    private static async Task<JsonDocument> EvaluateRuntimeOutputAsync(
+    /// <returns>runtime で読む出力と、評価済み ProjectReference の絶対パスの非同期取得</returns>
+    private static async Task<(EvaluatedSolutionProject Project, string[] References)> EvaluateRuntimeOutputAsync(
         string repoRoot,
         string projectPath,
         string configuration,
         string outputRoot,
         CancellationToken cancellationToken)
     {
-        var evaluation = await ClosureMsBuildQuery.EvaluateAsync(
-                repoRoot,
-                projectPath,
-                configuration,
-                outputRoot,
-                targetFramework: null,
-                cancellationToken)
-            .ConfigureAwait(false);
-        if (ClosureMsBuildQuery.Property(evaluation, "TargetFramework").Length > 0)
-            return evaluation;
+        string targetFrameworks;
+        using (var evaluation = await ClosureMsBuildQuery.EvaluateAsync(
+                       repoRoot,
+                       projectPath,
+                       configuration,
+                       outputRoot,
+                       targetFramework: null,
+                       cancellationToken)
+                   .ConfigureAwait(false))
+        {
+            if (ClosureMsBuildQuery.Property(evaluation, "TargetFramework").Length > 0)
+                return Read(projectPath, evaluation);
 
-        var targetFrameworks = ClosureMsBuildQuery.Property(evaluation, "TargetFrameworks");
-        evaluation.Dispose();
-        return await ClosureMsBuildQuery.EvaluateAsync(
+            targetFrameworks = ClosureMsBuildQuery.Property(evaluation, "TargetFrameworks");
+        }
+
+        using var nearest = await ClosureMsBuildQuery.EvaluateAsync(
                 repoRoot,
                 projectPath,
                 configuration,
@@ -90,7 +92,21 @@ internal static class SolutionProjectClosureEvaluator
                 RuntimeTargetFramework.Nearest(projectPath, targetFrameworks, Environment.Version),
                 cancellationToken)
             .ConfigureAwait(false);
+        return Read(projectPath, nearest);
     }
+
+    /// <summary>評価の JSON からの、runtime で読む出力と ProjectReference の読み取り</summary>
+    /// <param name="projectPath">repository root からの project 相対パス</param>
+    /// <param name="evaluation">target framework を一つに定めた MSBuild 評価 JSON</param>
+    /// <returns>runtime で読む出力と、評価済み ProjectReference の絶対パス</returns>
+    private static (EvaluatedSolutionProject Project, string[] References) Read(
+        string projectPath,
+        JsonDocument evaluation) =>
+        (new EvaluatedSolutionProject(
+                projectPath,
+                ClosureMsBuildQuery.Property(evaluation, "AssemblyName"),
+                ClosureMsBuildQuery.Property(evaluation, "TargetPath")),
+            ClosureMsBuildQuery.ProjectReferences(evaluation).ToArray());
 
     /// <summary>AssemblyName 重複の拒否</summary>
     /// <param name="projects">評価済み managed project 出力</param>
