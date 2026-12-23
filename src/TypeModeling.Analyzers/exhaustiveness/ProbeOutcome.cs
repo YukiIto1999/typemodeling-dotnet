@@ -11,7 +11,7 @@ namespace TypeModeling.Analyzers.Exhaustiveness;
 /// <param name="Diagnostics">試験の switch 式の範囲の診断</param>
 /// <param name="LeadingCount">元の arm より前に足した arm の数</param>
 /// <param name="TrailingCount">元の arm より後に足した arm の数</param>
-internal sealed record ProbeOutcome(
+public sealed record ProbeOutcome(
     SwitchExpressionSyntax Probe,
     ImmutableArray<Diagnostic> Diagnostics,
     int LeadingCount,
@@ -44,7 +44,7 @@ internal sealed record ProbeOutcome(
     /// <summary>元の arm の位置ごとの到達の可否</summary>
     /// <param name="originalArmIndex">元の switch 式での arm の位置</param>
     /// <returns>試験で到達できないと判定された場合に true</returns>
-    internal bool IsUnreachable(int originalArmIndex)
+    public bool IsUnreachable(int originalArmIndex)
     {
         var pattern = Probe.Arms[LeadingCount + originalArmIndex].Pattern;
         return Diagnostics.Any(diagnostic =>

@@ -10,7 +10,7 @@ namespace TypeModeling.Analyzers.Exhaustiveness;
 /// 値を持たない型の arm は Rust と同じく書いてもよいので、元の arm を到達できないものにしないよう後に置く。
 /// 後に置いた pattern が元の arm で既に扱われて到達できないことは、網羅の判定に影響しない
 /// </remarks>
-internal sealed record FillerPlan(ImmutableArray<string> Leading, ImmutableArray<string> Trailing)
+public sealed record FillerPlan(ImmutableArray<string> Leading, ImmutableArray<string> Trailing)
 {
     /// <summary>足す pattern の無い計画</summary>
     internal static FillerPlan None { get; } = new([], []);

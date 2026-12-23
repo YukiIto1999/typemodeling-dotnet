@@ -16,13 +16,13 @@ namespace TypeModeling.Analyzers.Diagnostics.Migration;
 /// partial コンストラクタの case を持つ型は TYPMOD304 の書き換えを先に済ませるので扱わない。
 /// 値型の case を持つ型は扱わない。生成の形は値型の case を boxing せずに持ち、union 宣言は object 一つに boxing するので、C# 15 でも生成の形が最終形
 /// </remarks>
-internal static class UnionDeclarationMigration
+public static class UnionDeclarationMigration
 {
     /// <summary>union 宣言に書き換えられる型の、case 型の並びを置く partial の宣言と Case の宣言</summary>
     /// <param name="type">判定する型</param>
     /// <param name="cancellationToken">取り消しの token</param>
     /// <returns>最初の Case の宣言を持つ型の宣言と、全ての partial の宣言の Case の宣言(case 型の順)。書き換えられないなら null</returns>
-    internal static (TypeDeclarationSyntax Declaration, ImmutableArray<MethodDeclarationSyntax> Cases)? Migratable(INamedTypeSymbol type, CancellationToken cancellationToken)
+    public static (TypeDeclarationSyntax Declaration, ImmutableArray<MethodDeclarationSyntax> Cases)? Migratable(INamedTypeSymbol type, CancellationToken cancellationToken)
     {
         if (type is not { TypeKind: TypeKind.Struct, IsRecord: false, IsRefLikeType: false } ||
             !UnionTypeSet.IsUnion(type) ||

@@ -13,7 +13,7 @@ namespace TypeModeling.Analyzers.Diagnostics.Migration;
 /// 型を確かめる pattern で、型がどれかの case 型と pattern で互換なものはそのまま Value に当たる。
 /// 互換でない型を確かめる pattern は、<c>{ Value: P }</c> に包んでも C# 15 では誤りになるので書き換えられない
 /// </remarks>
-internal sealed class UnionCasePatterns
+public sealed class UnionCasePatterns
 {
     /// <summary>元の tree の semantic model</summary>
     private readonly SemanticModel model;
@@ -24,7 +24,7 @@ internal sealed class UnionCasePatterns
     /// <summary>union の case 型に照らす判定</summary>
     /// <param name="model">元の tree の semantic model</param>
     /// <param name="union">照合する union</param>
-    internal UnionCasePatterns(SemanticModel model, INamedTypeSymbol union)
+    public UnionCasePatterns(SemanticModel model, INamedTypeSymbol union)
     {
         this.model = model;
         cases = UnionTypeSet.CaseTypes(union);
@@ -47,7 +47,7 @@ internal sealed class UnionCasePatterns
     /// <param name="pattern">元の tree の pattern</param>
     /// <returns>型を確かめる pattern で、型が case 型と互換なら true</returns>
     /// <remarks>and は、左が case の値に当たり、左が型を絞るか右も case の値に当たるとき。絞った値に当てた右は書き換えない</remarks>
-    internal bool Keeps(PatternSyntax pattern) =>
+    public bool Keeps(PatternSyntax pattern) =>
         pattern switch
         {
             ParenthesizedPatternSyntax parenthesized => Keeps(parenthesized.Pattern),
@@ -65,13 +65,13 @@ internal sealed class UnionCasePatterns
     /// <summary>定数か型の式が case の値に当たるかの判定</summary>
     /// <param name="value">元の tree の定数か型の式</param>
     /// <returns>null はどれかの case 型が null を取るとき、他は式の型が case 型と互換なとき true</returns>
-    internal bool KeepsConstant(ExpressionSyntax value) =>
+    public bool KeepsConstant(ExpressionSyntax value) =>
         value.IsKind(SyntaxKind.NullLiteralExpression) ? cases.Any(UnionTypeSet.CanBeNull) : Compatible(model.GetTypeInfo(value).Type);
 
     /// <summary>型がどれかの case 型と pattern で互換かの判定</summary>
     /// <param name="type">元の tree の型</param>
     /// <returns>互換なら true</returns>
-    internal bool Compatible(TypeSyntax type) => Compatible(model.GetTypeInfo(type).Type);
+    public bool Compatible(TypeSyntax type) => Compatible(model.GetTypeInfo(type).Type);
 
     /// <summary>switch 文のラベルが書き換えられるかの判定</summary>
     /// <param name="label">元の tree のラベル</param>

@@ -10,12 +10,12 @@ namespace TypeModeling.Analyzers.Facts;
 /// struct の既定値と引数のない構築は TYPMOD029 が禁じるので、値を持つ経路に数えない。
 /// 参照型の引数は null を受けるので、Never でなければ値を持つとみなす
 /// </remarks>
-internal static class Uninhabited
+public static class Uninhabited
 {
     /// <summary>値を持たない型の判定</summary>
     /// <param name="type">判定対象の型。型のない式なら null</param>
     /// <returns>Never か、全ての constructor が値を持たない引数を持つ型なら true</returns>
-    internal static bool Is(ITypeSymbol? type) =>
+    public static bool Is(ITypeSymbol? type) =>
         Is(type, ImmutableHashSet.Create<INamedTypeSymbol>(SymbolEqualityComparer.Default));
 
     /// <summary>Never の判定</summary>

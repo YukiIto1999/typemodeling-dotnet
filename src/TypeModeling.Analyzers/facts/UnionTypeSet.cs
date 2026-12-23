@@ -9,16 +9,16 @@ namespace TypeModeling.Analyzers.Facts;
 /// C# 15 と同じく、UnionAttribute を持つ class と struct を union 型とし、union 構築子の引数の型を case 型とする。
 /// C# 15 の union 宣言は UnionAttribute を metadata にだけ出し、source の symbol では Value と構築子を暗黙に宣言する
 /// </remarks>
-internal static class UnionTypeSet
+public static class UnionTypeSet
 {
     /// <summary>union 型を示す属性の metadata 名</summary>
-    internal const string UnionAttributeMetadataName = "System.Runtime.CompilerServices.UnionAttribute";
+    public const string UnionAttributeMetadataName = "System.Runtime.CompilerServices.UnionAttribute";
 
     /// <summary>compiler や generator が作った member を示す属性の metadata 名</summary>
     internal const string CompilerGeneratedAttributeMetadataName = "System.Runtime.CompilerServices.CompilerGeneratedAttribute";
 
     /// <summary>union の内容を参照する property の名前</summary>
-    internal const string ValuePropertyName = "Value";
+    public const string ValuePropertyName = "Value";
 
     /// <summary>union 構築子の代わりを提供する入れ子の interface の名前</summary>
     internal const string MemberProviderName = "IUnionMembers";
@@ -29,7 +29,7 @@ internal static class UnionTypeSet
     /// <summary>union 型の判定</summary>
     /// <param name="type">判定対象の型</param>
     /// <returns>UnionAttribute を持つ class か struct なら true</returns>
-    internal static bool IsUnion(ITypeSymbol? type) =>
+    public static bool IsUnion(ITypeSymbol? type) =>
         type is INamedTypeSymbol { TypeKind: TypeKind.Struct or TypeKind.Class } named &&
         (named.OriginalDefinition.GetAttributes().Any(attribute =>
             attribute.AttributeClass?.ToDisplayString() == UnionAttributeMetadataName) ||
@@ -83,7 +83,7 @@ internal static class UnionTypeSet
     /// <summary>union 型の case 型</summary>
     /// <param name="union">union 型</param>
     /// <returns>union 構築子の引数の型</returns>
-    internal static ImmutableArray<ITypeSymbol> CaseTypes(INamedTypeSymbol union)
+    public static ImmutableArray<ITypeSymbol> CaseTypes(INamedTypeSymbol union)
     {
         if (MemberProvider(union) is { } provider)
         {

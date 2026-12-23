@@ -6,37 +6,37 @@ namespace TypeModeling.Analyzers.Facts;
 
 /// <summary>ValueObject の generator が出力する member の署名と、その署名を生成物として認める規則</summary>
 /// <remarks>analyzer が見る最終の compilation では、generator の出力と、手書きや別の generator が足した宣言を source の出どころで区別できない。区別の根拠は署名だけであり、同じ署名の member は同じ型に二つ宣言できず compile error になるので、署名に当たる宣言を認めても同じ経路をもう一つ足す宣言は残らない</remarks>
-internal static class ValueObjectContract
+public static class ValueObjectContract
 {
     /// <summary>sealed partial class と readonly partial struct に付ける ValueObject 属性の metadata 名</summary>
     internal const string AttributeMetadataName = "TypeModeling.Domain.ValueObjectAttribute";
 
     /// <summary>旧形の record に付ける、基底値の型を型引数に取る ValueObject 属性の metadata 名</summary>
-    internal const string RecordFormAttributeMetadataName = "TypeModeling.Domain.ValueObjectAttribute`1";
+    public const string RecordFormAttributeMetadataName = "TypeModeling.Domain.ValueObjectAttribute`1";
 
     /// <summary>順序の生成を求める Comparable 属性の metadata 名</summary>
-    internal const string ComparableAttributeMetadataName = "TypeModeling.Domain.ComparableAttribute";
+    public const string ComparableAttributeMetadataName = "TypeModeling.Domain.ComparableAttribute";
 
     /// <summary>単位の演算の生成を求める Quantity 属性の metadata 名</summary>
     internal const string QuantityAttributeMetadataName = "TypeModeling.Domain.QuantityAttribute";
 
     /// <summary>構造の等価の生成を求める Equatable 属性の metadata 名</summary>
-    internal const string EquatableAttributeMetadataName = "TypeModeling.Domain.EquatableAttribute";
+    public const string EquatableAttributeMetadataName = "TypeModeling.Domain.EquatableAttribute";
 
     /// <summary>Result 型の metadata 名</summary>
-    internal const string ResultMetadataName = "TypeModeling.Domain.Result`2";
+    public const string ResultMetadataName = "TypeModeling.Domain.Result`2";
 
     /// <summary>基底値一つの形で生成する検証済みの基底値を公開する property の名前</summary>
     internal const string ValueName = "Value";
 
     /// <summary>検証の入口の method の名前</summary>
-    internal const string ParseName = "Parse";
+    public const string ParseName = "Parse";
 
     /// <summary>型に付いた旧形の ValueObject 属性の適用と、その属性が指す基底型の取得</summary>
     /// <param name="type">属性を探す型</param>
     /// <param name="attribute">旧形の ValueObject 属性の定義</param>
     /// <returns>旧形の ValueObject 属性を持たない型では null の、属性の適用と基底型</returns>
-    internal static (AttributeData Application, ITypeSymbol Underlying)? Marker(
+    public static (AttributeData Application, ITypeSymbol Underlying)? Marker(
         INamedTypeSymbol type,
         INamedTypeSymbol attribute
     )

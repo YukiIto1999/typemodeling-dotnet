@@ -10,10 +10,10 @@ namespace TypeModeling.Analyzers.Facts;
 /// closed を理解する Roslyn は compiler が付ける IsClosedType 属性を属性の一覧から外し、ITypeSymbol.IsClosed で示す。
 /// それより前の Roslyn は metadata の IsClosedType 属性をそのまま一覧に出す。
 /// </remarks>
-internal static class ClosedTypeSet
+public static class ClosedTypeSet
 {
     /// <summary>TypeModeling の Closed 属性の metadata 名</summary>
-    internal const string ClosedAttributeMetadataName = "TypeModeling.Domain.ClosedAttribute";
+    public const string ClosedAttributeMetadataName = "TypeModeling.Domain.ClosedAttribute";
 
     /// <summary>C# 15 の compiler が closed の class に付ける属性の metadata 名</summary>
     internal const string IsClosedTypeAttributeMetadataName = "System.Runtime.CompilerServices.IsClosedTypeAttribute";
@@ -51,7 +51,7 @@ internal static class ClosedTypeSet
     /// C# 15 の「Exhaustiveness of type parameters constrained to closed type」に従う。
     /// 型引数が複数の閉じた class に制約される場合、それらは一つの派生の連鎖に並び、外側の class に足す pattern も内側の class の派生を扱うので、最初に見つかった制約を取る。
     /// </remarks>
-    internal static INamedTypeSymbol? EffectiveClosedType(ITypeSymbol? type)
+    public static INamedTypeSymbol? EffectiveClosedType(ITypeSymbol? type)
     {
         if (type is not ITypeParameterSymbol parameter)
             return type is INamedTypeSymbol named && IsClosedDefinition(named.OriginalDefinition) ? named : null;

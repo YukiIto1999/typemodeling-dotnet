@@ -10,7 +10,7 @@ namespace TypeModeling.Analyzers.Facts;
 /// preview の版の値は 1500 より大きいが、C# 15 を知らないコンパイラの preview は union も closed も持たない。
 /// コンパイラが機能を持つかは、その構文の SyntaxKind の名前で判定する(Roslyn 5.6 から union、5.9 から closed を preview で持つ)
 /// </remarks>
-internal static class CSharp15
+public static class CSharp15
 {
     /// <summary>C# 15 の言語の版の値</summary>
     private const int Version = 1500;
@@ -31,7 +31,7 @@ internal static class CSharp15
     /// <summary>tree の言語が C# 15 の union を持つかの判定</summary>
     /// <param name="tree">判定する tree</param>
     /// <returns>コンパイラが union を持ち、tree の言語の版が C# 15 以上なら true</returns>
-    internal static bool HasUnions(SyntaxTree tree) => CompilerHasUnions && Reaches(tree);
+    public static bool HasUnions(SyntaxTree tree) => CompilerHasUnions && Reaches(tree);
 
     /// <summary>tree の言語が C# 15 の closed を持つかの判定</summary>
     /// <param name="tree">判定する tree</param>

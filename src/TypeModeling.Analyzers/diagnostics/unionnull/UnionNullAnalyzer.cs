@@ -19,7 +19,7 @@ namespace TypeModeling.Analyzers.Diagnostics.UnionNull;
 public sealed class UnionNullAnalyzer : DiagnosticAnalyzer
 {
     /// <summary>扱わない null の値に当たる、入力全体への pattern を持つ診断の property の名前</summary>
-    internal const string NullPatternProperty = "NullPattern";
+    public const string NullPatternProperty = "NullPattern";
 
     /// <summary>null を扱わない union の Value の照合の診断</summary>
     private static readonly DiagnosticDescriptor Rule = new(

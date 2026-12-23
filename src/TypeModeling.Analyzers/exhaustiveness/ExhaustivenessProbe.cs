@@ -10,7 +10,7 @@ namespace TypeModeling.Analyzers.Exhaustiveness;
 
 /// <summary>存在しない値を覆う arm を足した switch 式を、同じ位置で compiler に再判定させる試験</summary>
 /// <remarks>pattern の網羅の判定そのものは compiler が行うので、位置、プロパティ、タプル、入れ子、when の扱いが C# と一致する</remarks>
-internal static class ExhaustivenessProbe
+public static class ExhaustivenessProbe
 {
     /// <summary>試験用の switch 式を探す annotation の種類</summary>
     private const string ProbeAnnotationKind = "TypeModeling.ExhaustivenessProbe";
@@ -76,7 +76,7 @@ internal static class ExhaustivenessProbe
     /// <param name="patterns">arm の pattern</param>
     /// <param name="body">arm の本体の式</param>
     /// <returns>pattern の順の arm</returns>
-    internal static SyntaxList<SwitchExpressionArmSyntax> Arms(ImmutableArray<string> patterns, string body)
+    public static SyntaxList<SwitchExpressionArmSyntax> Arms(ImmutableArray<string> patterns, string body)
     {
         if (patterns.IsEmpty)
             return default;

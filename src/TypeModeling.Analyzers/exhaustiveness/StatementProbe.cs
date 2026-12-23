@@ -14,7 +14,7 @@ namespace TypeModeling.Analyzers.Exhaustiveness;
 /// C# は switch 文の網羅を判定しないので、ラベルを arm にした switch 式を文の直前に置き、switch 式と同じ網羅と到達の判定を得る。
 /// default のラベルは arm にしない。元の文は残すので、入れ子の switch 文も一度の compile で判定する
 /// </remarks>
-internal static class StatementProbe
+public static class StatementProbe
 {
     /// <summary>試験用の switch 式を探す annotation の種類</summary>
     private const string ProbeAnnotationKind = "TypeModeling.StatementProbe";
@@ -25,7 +25,7 @@ internal static class StatementProbe
     /// <param name="plans">switch 文ごとに足す pattern と、null にだけ当たるものへ書き換える部分 pattern</param>
     /// <param name="cancellationToken">解析の cancellation token</param>
     /// <returns>元の switch 文ごとの、試験の switch 式とその範囲の診断</returns>
-    internal static ImmutableDictionary<SwitchStatementSyntax, ProbeOutcome> Run(
+    public static ImmutableDictionary<SwitchStatementSyntax, ProbeOutcome> Run(
         ProbeCompilation compilation,
         SyntaxTree tree,
         IReadOnlyDictionary<SwitchStatementSyntax, FillerPlan> plans,
@@ -69,7 +69,7 @@ internal static class StatementProbe
     /// <summary>arm に写すラベル</summary>
     /// <param name="statement">switch 文</param>
     /// <returns>default を除いた case のラベル。文の中の順に並べ、試験の switch 式の足した arm の後の arm と同じ順になる</returns>
-    internal static IEnumerable<SwitchLabelSyntax> Labels(SwitchStatementSyntax statement) =>
+    public static IEnumerable<SwitchLabelSyntax> Labels(SwitchStatementSyntax statement) =>
         statement.Sections.SelectMany(section => section.Labels).Where(label => label is not DefaultSwitchLabelSyntax);
 
     /// <summary>ラベルが値に当てる構文</summary>

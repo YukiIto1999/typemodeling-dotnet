@@ -15,7 +15,7 @@ namespace TypeModeling.Analyzers.Diagnostics.Migration;
 /// <param name="Member">内側の union を持つ property</param>
 /// <param name="Inner">内側の switch 式か switch 文</param>
 /// <param name="Union">内側の union</param>
-internal sealed record LayeredUnionMatch(
+public sealed record LayeredUnionMatch(
     SyntaxNode Outer,
     DeclarationPatternSyntax Pattern,
     ILocalSymbol Variable,
@@ -30,14 +30,14 @@ internal sealed record LayeredUnionMatch(
 /// 内側の switch 文が default も when の無い破棄の case も持たず、外側の後の節が T の値に合いうるものも層としない。
 /// 内側のどの節にも合わない値は外側の switch を抜けるが、一つの入れ子の pattern にすると外側の後の節に進むからである
 /// </remarks>
-internal static class LayeredUnionMatching
+public static class LayeredUnionMatching
 {
     /// <summary>switch 式か switch 文の、層になった arm と節</summary>
     /// <param name="node">外側の switch 式か switch 文</param>
     /// <param name="model">構文の semantic model</param>
     /// <param name="cancellationToken">取り消しの token</param>
     /// <returns>層。無ければ空</returns>
-    internal static ImmutableArray<LayeredUnionMatch> Of(SyntaxNode node, SemanticModel model, CancellationToken cancellationToken) =>
+    public static ImmutableArray<LayeredUnionMatch> Of(SyntaxNode node, SemanticModel model, CancellationToken cancellationToken) =>
         node switch
         {
             SwitchExpressionSyntax switchExpression =>
@@ -52,7 +52,7 @@ internal static class LayeredUnionMatching
     /// <param name="variable">外側の case を束縛した変数</param>
     /// <param name="model">構文の semantic model</param>
     /// <returns>変数を参照すれば true</returns>
-    internal static bool Uses(SyntaxNode? scope, ILocalSymbol variable, SemanticModel model) =>
+    public static bool Uses(SyntaxNode? scope, ILocalSymbol variable, SemanticModel model) =>
         scope is not null &&
         scope.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>().Any(name =>
             name.Identifier.ValueText == variable.Name &&

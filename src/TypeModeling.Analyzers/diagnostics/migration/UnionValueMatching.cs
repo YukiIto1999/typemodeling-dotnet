@@ -16,25 +16,25 @@ namespace TypeModeling.Analyzers.Diagnostics.Migration;
 /// <param name="Operand">Value を外した照合の対象の union 型の式。E か、member provider への cast <c>((U.IUnionMembers)u).Value</c> の u</param>
 /// <param name="Union">Operand の型の union</param>
 /// <param name="Position">組の要素なら要素の位置。照合の対象そのものなら null</param>
-internal sealed record UnionValueSubject(MemberAccessExpressionSyntax Access, ExpressionSyntax Operand, INamedTypeSymbol Union, int? Position);
+public sealed record UnionValueSubject(MemberAccessExpressionSyntax Access, ExpressionSyntax Operand, INamedTypeSymbol Union, int? Position);
 
 /// <summary>union の Value への照合</summary>
 /// <param name="Subjects">照合の対象の Value。組の要素なら位置の順</param>
-internal sealed record UnionValueMatch(ImmutableArray<UnionValueSubject> Subjects)
+public sealed record UnionValueMatch(ImmutableArray<UnionValueSubject> Subjects)
 {
     /// <summary>診断の位置にする、最初の Value</summary>
-    internal MemberAccessExpressionSyntax Access => Subjects[0].Access;
+    public MemberAccessExpressionSyntax Access => Subjects[0].Access;
 
     /// <summary>診断が名前を挙げる、最初の Value の union</summary>
-    internal INamedTypeSymbol Union => Subjects[0].Union;
+    public INamedTypeSymbol Union => Subjects[0].Union;
 
     /// <summary>照合の対象そのものが Value かの判定</summary>
-    internal bool Direct => Subjects[0].Position is null;
+    public bool Direct => Subjects[0].Position is null;
 }
 
 /// <summary>C# 15 の union への照合に書き換えられる、union の Value への照合の判定</summary>
 /// <remarks>移行の analyzer と code fix が同じ判定を使う</remarks>
-internal static class UnionValueMatching
+public static class UnionValueMatching
 {
     /// <summary>switch 式、switch 文、is の pattern か型の演算子が Value を照合する union</summary>
     /// <param name="node">照合の構文</param>
@@ -45,7 +45,7 @@ internal static class UnionValueMatching
     /// goto case を含む switch 文、case 型と互換でない型を確かめる pattern を持つもの、
     /// 組の要素を位置で照合しない pattern を持つもの、それ以外は null
     /// </returns>
-    internal static UnionValueMatch? Of(SyntaxNode node, SemanticModel model, CancellationToken cancellationToken)
+    public static UnionValueMatch? Of(SyntaxNode node, SemanticModel model, CancellationToken cancellationToken)
     {
         if (node is SwitchStatementSyntax statement && HasGotoCase(statement))
             return null;
@@ -65,7 +65,7 @@ internal static class UnionValueMatching
     /// <summary>診断の位置の Value を照合する構文</summary>
     /// <param name="access">診断の位置の <c>E.Value</c></param>
     /// <returns>組の要素なら組を対象にする構文、他は Value を対象にする構文</returns>
-    internal static SyntaxNode? Matching(MemberAccessExpressionSyntax access) =>
+    public static SyntaxNode? Matching(MemberAccessExpressionSyntax access) =>
         access.Parent is ArgumentSyntax { Parent: TupleExpressionSyntax tuple } ? tuple.Parent : access.Parent;
 
     /// <summary>式が参照する union の Value の union</summary>

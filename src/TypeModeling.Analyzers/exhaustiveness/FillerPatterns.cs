@@ -8,7 +8,7 @@ namespace TypeModeling.Analyzers.Exhaustiveness;
 
 /// <summary>閉じた型が取りえない値の領域を覆う pattern の生成</summary>
 /// <remarks>閉じた型の全ての派生や member を扱った arm に、この pattern を足すと compiler が網羅と判定する</remarks>
-internal static class FillerPatterns
+public static class FillerPatterns
 {
     /// <summary>位置ごとの、存在しない値の領域を覆う pattern</summary>
     /// <param name="positions">pattern が型を調べる部分値の位置</param>
@@ -161,7 +161,7 @@ internal static class FillerPatterns
     /// <param name="typeText">参照の可否を判定する switch の位置の文脈</param>
     /// <param name="compilation">派生を探す compilation</param>
     /// <returns>取りうる派生の構築形。全ての派生を名前で挙げられなければ空</returns>
-    internal static ImmutableArray<INamedTypeSymbol> PossibleSubtypes(
+    public static ImmutableArray<INamedTypeSymbol> PossibleSubtypes(
         INamedTypeSymbol closedClass,
         TypeText typeText,
         Compilation compilation

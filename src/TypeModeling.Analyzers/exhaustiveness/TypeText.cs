@@ -6,7 +6,7 @@ namespace TypeModeling.Analyzers.Exhaustiveness;
 /// <summary>試験の arm に書く型と member の名前と、switch の位置からの参照の可否</summary>
 /// <param name="model">switch を含む tree の semantic model</param>
 /// <param name="position">参照の可否を判定する switch の位置</param>
-internal sealed class TypeText(SemanticModel model, int position)
+public sealed class TypeText(SemanticModel model, int position)
 {
     /// <summary>型 pattern に書ける、global:: から完全に修飾し、nullable の注釈を除いた名前の書式</summary>
     /// <remarks>
@@ -32,7 +32,7 @@ internal sealed class TypeText(SemanticModel model, int position)
     /// <param name="type">名前にする型</param>
     /// <returns>global:: から修飾した、どの位置でも型に結ばれる名前</returns>
     /// <remarks>名前で書けない型の名前は足した arm の compile のエラーになり、試験はその switch 式を網羅とみなさない</remarks>
-    internal static string Render(ITypeSymbol type)
+    public static string Render(ITypeSymbol type)
     {
         if (
             type is INamedTypeSymbol

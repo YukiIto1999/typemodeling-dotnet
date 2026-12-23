@@ -22,11 +22,9 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
   </ItemGroup>
 
-  <!-- code fix は型の判定に analyzer の internal の部品を使う -->
-  <ItemGroup>
-    <InternalsVisibleTo Include="TypeModeling.CodeFixes" />
-  </ItemGroup>
-
+  <!-- public の型と member は TypeModeling.CodeFixes への契約（型の判定の部品）
+       利用側の compile への非公開（Analysis.props の参照は ReferenceOutputAssembly=false）
+       他は internal で、未使用の判定は S1144 の担当 -->
   <ItemGroup>
     <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
     <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />

@@ -11,7 +11,7 @@ namespace TypeModeling.Analyzers.Exhaustiveness;
 /// 試験の switch 式は C# 9 の pattern(and、not)を使い、C# 7.3 の switch 文の試験は switch 式そのものを使う。
 /// compilation の tree は全て同じ版でなければならないので、C# 9 より古い版の compilation では全ての tree の版を上げた写しを一度だけ作り、試験はその写しで行う
 /// </remarks>
-internal sealed class ProbeCompilation
+public sealed class ProbeCompilation
 {
     /// <summary>試験に要る最低の版</summary>
     private const LanguageVersion ProbeVersion = LanguageVersion.CSharp9;
@@ -24,7 +24,7 @@ internal sealed class ProbeCompilation
 
     /// <summary>元の compilation からの作成</summary>
     /// <param name="compilation">解析する compilation</param>
-    internal ProbeCompilation(Compilation compilation)
+    public ProbeCompilation(Compilation compilation)
     {
         this.compilation = compilation;
         raised = new Lazy<(Compilation, ImmutableDictionary<SyntaxTree, SyntaxTree>)>(Raise);

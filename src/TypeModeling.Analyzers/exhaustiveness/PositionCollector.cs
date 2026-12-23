@@ -10,7 +10,7 @@ using TypeModeling.Analyzers.Facts;
 namespace TypeModeling.Analyzers.Exhaustiveness;
 
 /// <summary>switch の arm の pattern が型を調べる部分値の位置の収集</summary>
-internal static class PositionCollector
+public static class PositionCollector
 {
     /// <summary>switch 式か switch 文の入力と、全ての arm か case のラベルの pattern から集めた位置</summary>
     /// <param name="operation">位置を集める switch 式か switch 文</param>
@@ -126,7 +126,7 @@ internal static class PositionCollector
     /// <param name="type">位置の型。型のない式なら null</param>
     /// <param name="unionMatching">言語が union 型の値への pattern を Value に当てるなら true</param>
     /// <returns>言語が union の照合を持ち、位置の型が union 型なら、その union 型。それ以外は null</returns>
-    internal static INamedTypeSymbol? MatchedUnion(ITypeSymbol? type, bool unionMatching) =>
+    public static INamedTypeSymbol? MatchedUnion(ITypeSymbol? type, bool unionMatching) =>
         unionMatching && type is INamedTypeSymbol named && UnionTypeSet.IsUnion(named) ? named : null;
 
     /// <summary>switch の入力が閉じた型の値か union の値かの判定</summary>
@@ -142,7 +142,7 @@ internal static class PositionCollector
     /// <returns>
     /// union 型か、その union member provider の Value の参照、または Value で初期化して以後書き込まないローカルの参照なら、その union 型。それ以外は null
     /// </returns>
-    internal static INamedTypeSymbol? UnionOfValue(IOperation? operation)
+    public static INamedTypeSymbol? UnionOfValue(IOperation? operation)
     {
         if (operation is ILocalReferenceOperation)
         {

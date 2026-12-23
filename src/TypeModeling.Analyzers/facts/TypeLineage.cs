@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis;
 namespace TypeModeling.Analyzers.Facts;
 
 /// <summary>型の継承と実装の関係の判定規則</summary>
-internal static class TypeLineage
+public static class TypeLineage
 {
     /// <summary>型が、ある型か、その派生か、その実装であるかの判定</summary>
     /// <param name="type">判定対象の型</param>
@@ -39,7 +39,7 @@ internal static class TypeLineage
     /// <summary>Nullable の包みを除いた型</summary>
     /// <param name="type">対象の型。型がなければ null</param>
     /// <returns>値型の Nullable なら包まれた型。それ以外は type そのもの</returns>
-    internal static ITypeSymbol? WithoutNullable(ITypeSymbol? type) =>
+    public static ITypeSymbol? WithoutNullable(ITypeSymbol? type) =>
         type
             is INamedTypeSymbol
             {

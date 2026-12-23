@@ -6,10 +6,10 @@ using static TypeModeling.Analyzers.Facts.ValueObjectContract;
 namespace TypeModeling.Analyzers.Facts;
 
 /// <summary>値オブジェクト以外で等価と順序を導く宣言と、導出に使う状態</summary>
-internal static class Derivation
+public static class Derivation
 {
     /// <summary>型に付けた生成の属性の判定。generic の属性は metadata 名で区別する</summary>
-    internal static bool Has(INamedTypeSymbol type, string attribute) =>
+    public static bool Has(INamedTypeSymbol type, string attribute) =>
         type.GetAttributes().Any(data => Comparability.FullName(data.AttributeClass) == attribute);
 
     /// <summary>値オブジェクトの generator に任せる宣言かの判定</summary>
