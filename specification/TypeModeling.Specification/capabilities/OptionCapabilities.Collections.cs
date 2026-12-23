@@ -81,23 +81,4 @@ public static partial class OptionCapabilities
         ),
         Verifications = [Verification.RuntimeLaws],
     };
-
-    /// <summary>非同期の Option の組み合わせ子</summary>
-    public static readonly Capability Async = new("Option.Async")
-    {
-        Group = Group.Option,
-        Aspect = Aspect.Api,
-        LibraryRationale =
-            "Rust と F# は非同期の中でも ? と computation expression で Option を連ねられる。C# の await と Option を組み合わせる操作は言語にも BCL にも無いので、Result と同じ名前の Task と ValueTask の組み合わせ子を TypeModeling が独自に持つ。",
-        Semantics = "非同期の組み合わせ子は、同期の組み合わせ子と同じ意味を、Option を返す Task と ValueTask と、Task と ValueTask を返す関数に与える。",
-        Bands = Library(
-            "AsyncCombinators",
-            "public static Task<Option<TResult>> MapAsync(this Task<Option<T>> option, Func<T, TResult> selector); "
-                + "public static Task<Option<TResult>> MapAsync(this Option<T> option, Func<T, Task<TResult>> selector); "
-                + "public static Task<Option<TResult>> BindAsync(this Task<Option<T>> option, Func<T, Task<Option<TResult>>> binder); "
-                + "OrElseAsync、FilterAsync、TapAsync、MatchAsync、ValueOrAsync、TraverseAsync と、query 式のための Task<Option> の Select と SelectMany も、Task と ValueTask の全ての組み合わせで同じ名前を持つ。netstandard2.0 は System.Threading.Tasks.Extensions の ValueTask を使う。"
-                + "var user = await FindUserAsync(id).BindAsync(LoadProfileAsync);"
-        ),
-        Verifications = [Verification.RuntimeLaws],
-    };
 }

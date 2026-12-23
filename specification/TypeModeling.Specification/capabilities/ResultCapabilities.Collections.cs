@@ -75,23 +75,4 @@ public static partial class ResultCapabilities
         ),
         Verifications = [Verification.RuntimeLaws],
     };
-
-    /// <summary>非同期の Result の組み合わせ子</summary>
-    public static readonly Capability Async = new("Result.Async")
-    {
-        Group = Group.Result,
-        Aspect = Aspect.Api,
-        LibraryRationale =
-            "Rust と F# は非同期の中でも ? と computation expression で Result を連ねられる。C# の await と Result を組み合わせる操作は言語にも BCL にも無いので、TypeModeling が Task と ValueTask の組み合わせ子を独自に持つ。",
-        Semantics = "非同期の組み合わせ子は、同期の組み合わせ子と同じ意味を、Result を返す Task と ValueTask と、Task と ValueTask を返す関数に与える。",
-        Bands = Library(
-            "AsyncCombinators",
-            "public static Task<Result<TResult, TFailure>> MapAsync(this Task<Result<TValue, TFailure>> result, Func<TValue, TResult> selector); "
-                + "public static Task<Result<TResult, TFailure>> MapAsync(this Result<TValue, TFailure> result, Func<TValue, Task<TResult>> selector); "
-                + "public static Task<Result<TResult, TFailure>> BindAsync(this Task<Result<TValue, TFailure>> result, Func<TValue, Task<Result<TResult, TFailure>>> binder); "
-                + "MapFailureAsync、OrElseAsync、TapAsync、MatchAsync、ValueOrAsync、TraverseAsync と、query 式のための Task<Result> の Select と SelectMany も、Task と ValueTask の全ての組み合わせで同じ名前を持つ。netstandard2.0 は System.Threading.Tasks.Extensions の ValueTask を使う。"
-                + "var saved = await ParseAsync(text).BindAsync(SaveAsync);"
-        ),
-        Verifications = [Verification.RuntimeLaws],
-    };
 }

@@ -132,13 +132,11 @@ public sealed class ResultAggregationLaws
         });
     }
 
-    /// <summary>Sequence、Traverse、Accumulate、TraverseAsync が返す成功値の並びは、書き換えられる collection の型へ cast しても書き換えられない</summary>
-    /// <returns>確認の完了</returns>
+    /// <summary>Sequence、Traverse、Accumulate が返す成功値の並びは、書き換えられる collection の型へ cast しても書き換えられない</summary>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Sequence))]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Accumulate))]
-    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Async))]
-    public async Task Collected_successes_cannot_be_written_through_a_cast()
+    public void Collected_successes_cannot_be_written_through_a_cast()
     {
         int[] values = [1, 2, 3];
         IReadOnlyList<int>[] collected =
@@ -147,8 +145,6 @@ public sealed class ResultAggregationLaws
             Successes(values.Traverse(Parse)),
             Successes(values.Select(Parse).Accumulate()),
             Successes(values.Accumulate(Parse)),
-            Successes(await values.TraverseAsync(value => AsyncSamples.Task(Parse(value)))),
-            Successes(await values.TraverseAsync(value => AsyncSamples.Value(Parse(value)))),
         ];
         foreach (var items in collected)
         {
