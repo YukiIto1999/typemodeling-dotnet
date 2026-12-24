@@ -1,12 +1,17 @@
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Specification;
 
 namespace TypeModeling.Analysis.Tests;
 
 /// <summary>analyzer を止める設定が build を失敗させること</summary>
-/// <remarks>旧 AnalyzerAttachmentExecutionDisableTests、AnalyzerAttachmentExecutionOverrideTests の性質に当たる</remarks>
+/// <remarks>旧 AnalyzerAttachmentExecutionDisableTests と AnalyzerAttachmentExecutionOverrideTests の性質に当たる部分</remarks>
 [NotInParallel]
+[Verifies(
+    typeof(AnalysisIntegrityCapabilities),
+    nameof(AnalysisIntegrityCapabilities.AnalyzerAttachment)
+)]
 public sealed class AnalyzerStopTests
 {
     /// <summary>RunAnalyzers か RunAnalyzersDuringBuild を false にした project の build が TYPMOD202 で失敗すること</summary>
@@ -24,7 +29,7 @@ public sealed class AnalyzerStopTests
         await Assert.That(result.Reports("TYPMOD202")).IsTrue().Because(result.Describe());
     }
 
-    /// <summary>Release 構成だけで analyzer を止める project は、Release の build だけが失敗すること</summary>
+    /// <summary>Release 構成だけで analyzer を止める project で Release の build だけが失敗すること</summary>
     /// <param name="property">analyzer の実行を制御する MSBuild property</param>
     [Test]
     [Arguments("RunAnalyzers")]
@@ -43,7 +48,7 @@ public sealed class AnalyzerStopTests
         await Assert.That(release.Reports("TYPMOD202")).IsTrue().Because(release.Describe());
     }
 
-    /// <summary>property が真のときだけ analyzer を止める記述は、その property を与えた build が失敗すること</summary>
+    /// <summary>property が真のときだけ analyzer を止める記述でのその property を与えた build の失敗</summary>
     /// <param name="property">analyzer の実行を制御する MSBuild property</param>
     [Test]
     [Arguments("RunAnalyzers")]
@@ -93,7 +98,8 @@ public sealed class AnalyzerStopTests
     }
 
     /// <summary>RunAnalyzers が true なら RunAnalyzersDuringBuild の false は analyzer を止めないので許すこと</summary>
-    /// <param name="runAnalyzers">RunAnalyzers に書く値。property 経由の真値を含む</param>
+    /// <param name="runAnalyzers">RunAnalyzers に書く値
+    /// property 経由の真値を含む値</param>
     [Test]
     [Arguments("true")]
     [Arguments("$(AlwaysRunAnalyzers)")]

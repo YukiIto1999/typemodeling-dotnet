@@ -21,12 +21,12 @@ public sealed class Typmod023MemberTests
 
             public sealed record ValidationFailure;
 
-            [ValueObject<System.Guid>]
-            public sealed partial record Positive
+            [ValueObject]
+            public sealed partial class Positive
             {
                 public Positive() { }
 
-                private static Result<System.Guid, ValidationFailure> Parse(System.Guid raw) => throw null!;
+                public static Result<Positive, ValidationFailure> Parse(System.Guid raw) => throw null!;
             }
 
             public static class Consumer
@@ -39,7 +39,8 @@ public sealed class Typmod023MemberTests
         await AssertTypmod023(analysis, "コンストラクタ Positive() を宣言している。");
     }
 
-    /// <summary>コンストラクタ、Value、書き込める状態のうち、迂回経路を足す member の診断</summary>
+    /// <summary>迂回経路を足す member の診断
+    /// 対象: コンストラクタ・生成する Value と field の property・書き込める状態</summary>
     /// <param name="members">型の本体へ足す member</param>
     /// <param name="reasons">期待する不適合理由</param>
     /// <returns>非同期 assertion</returns>
@@ -97,7 +98,7 @@ public sealed class Typmod023MemberTests
             Declare(SealedPositive)
                 + """
 
-                public partial record Positive
+                public partial class Positive
                 {
                     public Positive() { }
                 }
@@ -113,7 +114,7 @@ public sealed class Typmod023MemberTests
     {
         var analysis = await Observe(
             Declare(
-                "public sealed partial record Positive : System.IComparable<Positive>",
+                "public sealed partial class Positive : System.IComparable<Positive>",
                 "private const int Limit = 10; "
                     + "private static int created; "
                     + "static Positive() { } "

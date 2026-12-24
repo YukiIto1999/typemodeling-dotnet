@@ -2,12 +2,25 @@
   <Folder Name="/src/">
     <Project Path="src/TypeModeling/TypeModeling.csproj" />
     <Project Path="src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj" />
+    <Project Path="src/TypeModeling.CodeFixes/TypeModeling.CodeFixes.csproj" />
     <Project Path="src/TypeModeling.Testing/TypeModeling.Testing.csproj" />
+    <Project Path="src/TypeModeling.Testing.Host/TypeModeling.Testing.Host.csproj" />
+  </Folder>
+  <Folder Name="/specification/">
+    <Project Path="specification/TypeModeling.Specification/TypeModeling.Specification.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/TypeModeling.Analysis.Tests/TypeModeling.Analysis.Tests.csproj" />
+    <Project Path="tests/TypeModeling.Architecture.Tests/TypeModeling.Architecture.Tests.csproj" />
     <Project Path="tests/TypeModeling.Analyzers.Tests/TypeModeling.Analyzers.Tests.csproj" />
+    <Project Path="tests/TypeModeling.Corpus.Tests/NetStandard20Closure/TypeModeling.Corpus.NetStandard20Closure.csproj" />
+    <Project Path="tests/TypeModeling.Corpus.Tests/Roslyn414/TypeModeling.Corpus.Roslyn414.csproj" />
+    <Project Path="tests/TypeModeling.Corpus.Tests/Roslyn50/TypeModeling.Corpus.Roslyn50.csproj" />
+    <Project Path="tests/TypeModeling.Corpus.Tests/Roslyn512/TypeModeling.Corpus.Roslyn512.csproj" />
+    <Project Path="tests/TypeModeling.Specification.Tests/TypeModeling.Specification.Tests.csproj" />
+    <Project Path="tests/TypeModeling.TestNames/TypeModeling.TestNames.csproj" />
     <Project Path="tests/TypeModeling.Testing.Tests/TypeModeling.Testing.Tests.csproj" />
     <Project Path="tests/TypeModeling.Tests/TypeModeling.Tests.csproj" />
+    <Project Path="tests/TypeModeling.Tests.NetStandard20/TypeModeling.Tests.NetStandard20.csproj" />
   </Folder>
 </Solution>

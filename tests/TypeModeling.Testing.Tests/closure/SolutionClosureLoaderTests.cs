@@ -24,7 +24,7 @@ public sealed class SolutionClosureLoaderTests
 
         var closure = await SolutionClosureLoader.LoadAsync(scan, CancellationToken.None);
 
-        // 目録と project はどちらも project path の ordinal 順に並ぶ
+        // 目録と project のどちらも project path の ordinal 順の並び
         const string orderedProjectPaths =
             "../external/External.csproj, App/App.csproj, Library/Library.csproj";
         await Assert
@@ -59,6 +59,61 @@ public sealed class SolutionClosureLoaderTests
         }
     }
 
+    /// <summary>複数の target framework を持つ project の実行中の runtime に最も近い出力のロード</summary>
+    /// <returns>複数の target framework の project のロードの検証の完了</returns>
+    [Test]
+    public async Task A_multi_targeted_project_is_loaded_from_the_output_nearest_to_the_running_runtime()
+    {
+        using var fixture = new TemporarySolutionFixture();
+        fixture.UseMultiTargetedLibrary();
+
+        var closure = await SolutionClosureLoader.LoadAsync(Scan(fixture), CancellationToken.None);
+
+        // test host が net10.0 で走るための SDK 11 以降で net11.0 の出力があっても net10.0 の出力の読み込み
+        var library = closure.Projects.Single(project =>
+            project.ProjectPath == "Library/Library.csproj"
+        );
+        await Assert
+            .That(Path.GetFileName(Path.GetDirectoryName(library.TargetPath)))
+            .IsEqualTo("net10.0");
+        await Assert
+            .That(closure.ReflectionTypes.Select(type => type.FullName ?? type.Name))
+            .IsEquivalentTo([
+                "Fixture.App.AppType",
+                "Fixture.External.ExternalType",
+                "Fixture.Library.LibraryType",
+            ]);
+    }
+
+    /// <summary>.NET Standard だけを持つ project の runtime が読める最も新しい .NET Standard の出力のロード</summary>
+    /// <returns>.NET Standard の project のロードの検証の完了</returns>
+    [Test]
+    public async Task A_net_standard_only_project_is_loaded_from_its_highest_net_standard_output()
+    {
+        using var fixture = new TemporarySolutionFixture();
+        fixture.UseNetStandardLibrary();
+
+        var closure = await SolutionClosureLoader.LoadAsync(Scan(fixture), CancellationToken.None);
+
+        var library = closure.Projects.Single(project =>
+            project.ProjectPath == "Library/Library.csproj"
+        );
+        await Assert
+            .That(Path.GetFileName(Path.GetDirectoryName(library.TargetPath)))
+            .IsEqualTo("netstandard2.1");
+        // 理由: netstandard の出力には compiler が合成する internal の属性型も入ること
+        // fixture が宣言した型だけの比較
+        await Assert
+            .That(
+                closure
+                    .ReflectionTypes.Where(type =>
+                        type.Namespace?.StartsWith("Fixture.", StringComparison.Ordinal) == true
+                    )
+                    .Select(type => type.FullName ?? type.Name)
+            )
+            .IsEquivalentTo(["Fixture.App.AppType", "Fixture.Library.LibraryType"]);
+    }
+
     /// <summary>build より先行する静的解決不能 ProjectReference の拒否</summary>
     [Test]
     public async Task A_statically_unresolvable_project_reference_is_rejected_before_build()
@@ -80,7 +135,7 @@ public sealed class SolutionClosureLoaderTests
             );
     }
 
-    /// <summary>build に失敗した solution の、build の出力を添えた拒否</summary>
+    /// <summary>build に失敗した solution の build の出力を添えた拒否</summary>
     /// <returns>build の失敗の検証の完了</returns>
     [Test]
     public async Task A_solution_whose_build_fails_is_rejected_with_the_compiler_output()
@@ -117,9 +172,9 @@ public sealed class SolutionClosureLoaderTests
             .WithMessage("Fixture.slnx にmanaged .csprojがない");
     }
 
-    /// <summary>実行中の dotnet process を止める、呼び出し元の取り消し</summary>
+    /// <summary>実行中の dotnet process を止める呼び出し元の取り消し</summary>
     /// <returns>取り消しの検証の完了</returns>
-    /// <remarks>取り消しは時間切れと区別して、取り消しの例外として届く</remarks>
+    /// <remarks>時間切れと区別した取り消しの例外としての到達</remarks>
     [Test]
     public async Task Caller_cancellation_during_the_build_surfaces_as_cancellation()
     {
@@ -141,7 +196,7 @@ public sealed class SolutionClosureLoaderTests
             new Dictionary<string, string>(StringComparer.Ordinal)
         );
 
-    /// <summary>contract-generator が出す形の project の、Directory.Build.props の property による参照を閉包と台帳の検査が読むこと</summary>
+    /// <summary>contract-generator が出す形の project の Directory.Build.props の property による参照の閉包と台帳の検査による読み取り</summary>
     [Test]
     public async Task A_project_reference_through_a_property_of_Directory_Build_props_is_resolved()
     {
@@ -172,7 +227,10 @@ public sealed class SolutionClosureLoaderTests
             .That(
                 SolutionClosureConformance.InventoryViolations(
                     closure,
-                    SolutionClosureConformance.RepoProjectPaths(fixture.RepoRoot),
+                    await SolutionClosureConformance.RepoProjectPathsAsync(
+                        fixture.RepoRoot,
+                        CancellationToken.None
+                    ),
                     excluded
                 )
             )

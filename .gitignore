@@ -7,4 +7,5 @@ obj/
 .mcp.json
 CLAUDE.md
 .mutation-output/
+.coverage-output/
 work/

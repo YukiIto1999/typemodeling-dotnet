@@ -20,7 +20,8 @@ internal sealed class SolutionAssemblyLoadContext : AssemblyLoadContext
         _projectTargetPaths = projects.ToDictionary(
             project => project.AssemblyName,
             project => Path.GetFullPath(project.TargetPath),
-            StringComparer.OrdinalIgnoreCase);
+            StringComparer.OrdinalIgnoreCase
+        );
         _probeDirectories = projects
             .Select(project => Path.GetDirectoryName(project.TargetPath))
             .OfType<string>()
@@ -31,13 +32,18 @@ internal sealed class SolutionAssemblyLoadContext : AssemblyLoadContext
 
     /// <summary>project 出力と同じ出力 directory にある依存 assembly の解決</summary>
     /// <param name="assemblyName">解決する assembly identity</param>
-    /// <returns>一致した依存 assembly、見つからない場合は null</returns>
+    /// <returns>
+    /// 一致した依存 assembly
+    /// 見つからない場合は null
+    /// </returns>
     protected override Assembly? Load(AssemblyName assemblyName)
     {
         if (assemblyName.Name is null)
             return null;
-        if (_projectTargetPaths.TryGetValue(assemblyName.Name, out var projectTargetPath)
-            && Matches(projectTargetPath, assemblyName))
+        if (
+            _projectTargetPaths.TryGetValue(assemblyName.Name, out var projectTargetPath)
+            && Matches(projectTargetPath, assemblyName)
+        )
         {
             return LoadFromAssemblyPath(projectTargetPath);
         }

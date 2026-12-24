@@ -1,8 +1,24 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <AssemblyName>TypeModeling.Testing</AssemblyName>
     <RootNamespace>TypeModeling.Testing</RootNamespace>
   </PropertyGroup>
 
+  <!-- 公開 API の記録
+       追加と削除の記録先は PublicAPI.Unshipped.txt で出荷の版での Shipped への移動 -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- 環境変数の読み取りは HostExecutables に限定
+       この project は root の BannedSymbols.txt での全ての禁止のまま -->
+  <ItemGroup>
+    <ProjectReference Include="../TypeModeling.Testing.Host/TypeModeling.Testing.Host.csproj" />
+  </ItemGroup>
+
+  <!-- 子の process の実行の故障の注入（読み取りの失敗）と同じ実行の部品でのテストの git の起動
+       公開の入口からは起こせない失敗のための内部の見せ先 -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="TypeModeling.Testing.Tests" />
+  </ItemGroup>
 </Project>

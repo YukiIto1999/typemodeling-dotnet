@@ -8,11 +8,13 @@ using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Diagnostics.ExplicitCase;
 
-/// <summary>閉じた型への switch が、後から足す case を受け取る arm を持つことの検出</summary>
+/// <summary>閉じた型への switch が後から足す case を受け取る arm を持つことの検出</summary>
 /// <remarks>
-/// 既定では無効で、利用者の診断の設定で有効にしたときだけ、C# が許す catch-all の arm を拒否する。
-/// 閉じた class、閉じた enum、union 型の Value への switch 式と switch 文が対象になる。
-/// switch 式で compiler が網羅に数えない when 付きの arm は、足した case の欠落が compiler に報されるので拒否しない。
+/// 既定で無効
+/// 利用者の診断の設定で有効にしたときだけの C# が許す catch-all の arm の拒否
+/// 対象: 閉じた class・閉じた enum・union 型の Value への switch 式と switch 文
+/// 拒否しない arm: switch 式で compiler が網羅に数えない when 付きの arm
+/// 理由: 足した case の欠落の compiler による報せ
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ExplicitCaseAnalyzer : DiagnosticAnalyzer
@@ -80,7 +82,14 @@ public sealed class ExplicitCaseAnalyzer : DiagnosticAnalyzer
     )
     {
         var conversions = new TypeConversions(context.Compilation);
-        foreach (var catchAll in CatchAllArms.Find(value, arms, conversions))
+        foreach (
+            var catchAll in CatchAllArms.Find(
+                value,
+                arms,
+                conversions,
+                context.Compilation.Assembly
+            )
+        )
             context.ReportDiagnostic(
                 Diagnostic.Create(Rule, catchAll.Node.GetLocation(), catchAll.Family)
             );
@@ -88,8 +97,9 @@ public sealed class ExplicitCaseAnalyzer : DiagnosticAnalyzer
 
     /// <summary>switch 文の case の label</summary>
     /// <param name="clause">case の label の operation</param>
-    /// <returns>pattern の label と default の label。定数の label は case を挙げるだけなので null</returns>
-    /// <remarks>switch 文は compiler が case の欠落を報せないので、when があっても arm を数える</remarks>
+    /// <returns>pattern の label と default の label
+    /// case を挙げるだけの定数の label なら null</returns>
+    /// <remarks>compiler が case の欠落を報せない switch 文での when があっても数える arm</remarks>
     private static MatchArm? StatementArm(ICaseClauseOperation clause) =>
         clause switch
         {

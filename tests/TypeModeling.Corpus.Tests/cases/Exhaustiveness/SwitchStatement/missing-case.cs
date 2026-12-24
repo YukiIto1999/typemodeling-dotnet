@@ -1,0 +1,43 @@
+// default 節の無い閉じた class の値の switch 文が扱わない派生を残すときの TYPMOD033 の error の報告
+//@ no-migration NonUnionValueSubject 閉じた class の値の switch 文は Value を通さず前の形と後の形が同じ
+//@ expect TYPMOD033 #switch
+//# shared
+using TypeModeling.Domain;
+
+[Closed]
+public abstract class Shape { }
+
+public sealed class Circle : Shape
+{
+    public Circle(int radius) { Radius = radius; }
+
+    public int Radius { get; }
+}
+
+public sealed class Square : Shape
+{
+    public Square(int side) { Side = side; }
+
+    public int Side { get; }
+}
+
+public static partial class Probe
+{
+    public static string Run() => Describe(new Circle(2));
+}
+//# form ExhaustiveSwitchStatement
+public static partial class Probe
+{
+    private static string Describe(Shape shape)
+    {
+        var text = "";
+        switch (shape) // #switch
+        {
+            case Circle c:
+                text = "circle " + c.Radius;
+                break;
+        }
+
+        return text;
+    }
+}

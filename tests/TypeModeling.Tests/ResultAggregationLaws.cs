@@ -1,70 +1,171 @@
 using CsCheck;
-using TypeModeling.Domain;
 using TUnit.Core;
+using TypeModeling.Domain;
+using TypeModeling.Specification;
 
 namespace TypeModeling.Tests;
 
-/// <summary>query 式と、結果の並びの束ねの property 検証</summary>
-public sealed class ResultAggregationLaws
+/// <summary>query 式と結果の並びの束ねの property 検証</summary>
+public sealed partial class ResultAggregationLaws
 {
     private static Result<int, string> Parse(int value) =>
         value >= 0 ? Result.Succeeded(value) : Result.Failed($"negative {value}");
 
-    /// <summary>query 式の成功の連結と、最初の失敗の伝播</summary>
+    /// <summary>query 式の成功の連結と最初の失敗の伝播</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.EarlyReturn))]
     public void Query_expressions_combine_successes_and_stop_at_the_first_failure()
     {
-        Gen.Int.Select(Gen.Int).Sample((first, second) =>
-        {
-            var combined = from left in Parse(first)
-                           from right in Parse(second)
-                           select (long)left + right;
-            var firstFailure = first < 0 ? $"negative {first}" : null;
-            var failure = firstFailure ?? (second < 0 ? $"negative {second}" : null);
-            Result<long, string> expected = failure is null ? Result.Succeeded((long)first + second) : Result.Failed(failure);
-            return combined == expected;
-        });
+        Gen.Int.Select(Gen.Int)
+            .Sample(
+                (first, second) =>
+                {
+                    var combined =
+                        from left in Parse(first)
+                        from right in Parse(second)
+                        select (long)left + right;
+                    var firstFailure = first < 0 ? $"negative {first}" : null;
+                    var failure = firstFailure ?? (second < 0 ? $"negative {second}" : null);
+                    Result<long, string> expected = failure is null
+                        ? Result.Succeeded((long)first + second)
+                        : Result.Failed(failure);
+                    return combined == expected;
+                }
+            );
     }
 
-    /// <summary>Sequence の全ての成功の保持と、最初の失敗での停止</summary>
+    /// <summary>Sequence の全ての成功の保持と最初の失敗での停止</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Sequence))]
     public void Sequence_keeps_every_success_or_returns_the_first_failure()
     {
-        Gen.Int[-3, 3].Array[0, 6].Sample(values =>
-        {
-            var sequenced = values.Select(Parse).Sequence();
-            var firstNegative = values.FirstOrDefault(value => value < 0, 0);
-            return values.All(value => value >= 0)
-                ? sequenced.Value is Succeeded<IReadOnlyList<int>> { Value: var kept } && kept.SequenceEqual(values)
-                : sequenced.Value is Failed<string> { Failure: var failure } && failure == $"negative {firstNegative}";
-        });
+        Gen.Int[-3, 3]
+            .Array[0, 6]
+            .Sample(values =>
+            {
+                var sequenced = values.Select(Parse).Sequence();
+                var firstNegative = values.FirstOrDefault(value => value < 0, 0);
+                return values.All(value => value >= 0)
+                    ? sequenced.Value is Succeeded<IReadOnlyList<int>> { Value: var kept }
+                        && kept.SequenceEqual(values)
+                    : sequenced.Value is Failed<string> { Failure: var failure }
+                        && failure == $"negative {firstNegative}";
+            });
+    }
+
+    /// <summary>Traverse と Sequence の要素の Sequence と同じ束ねと最初の失敗の後の要素の評価の省略</summary>
+    [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Sequence))]
+    public void Traverse_and_Sequence_do_not_evaluate_after_the_first_failure()
+    {
+        Gen.Int[-3, 3]
+            .Array[0, 6]
+            .Sample(values =>
+            {
+                var traversedVisits = new List<int>();
+                var sequencedVisits = new List<int>();
+                var traversed = values.Traverse(value =>
+                {
+                    traversedVisits.Add(value);
+                    return Parse(value);
+                });
+                var sequenced = values
+                    .Select(value =>
+                    {
+                        sequencedVisits.Add(value);
+                        return Parse(value);
+                    })
+                    .Sequence();
+                var failedAt = Array.FindIndex(values, value => value < 0);
+                var expectedVisits = failedAt < 0 ? values : values.Take(failedAt + 1);
+                return traversedVisits.SequenceEqual(expectedVisits)
+                    && sequencedVisits.SequenceEqual(expectedVisits)
+                    && traversed.Match(
+                        kept => sequenced.Exists(other => other.SequenceEqual(kept)),
+                        failure => sequenced.ExistsFailure(other => other == failure)
+                    );
+            });
     }
 
     /// <summary>Accumulate による全ての失敗の収集</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Accumulate))]
     public void Accumulate_collects_every_failure_in_order()
     {
-        Gen.Int[-3, 3].Array[0, 6].Sample(values =>
-        {
-            var accumulated = values.Select(Parse).Accumulate();
-            var failures = values.Where(value => value < 0).Select(value => $"negative {value}").ToArray();
-            return failures.Length == 0
-                ? accumulated.Value is Succeeded<IReadOnlyList<int>> { Value: var kept } && kept.SequenceEqual(values)
-                : accumulated.Value is Failed<NonEmptyList<string>> { Failure: var collected } && collected.SequenceEqual(failures);
-        });
+        Gen.Int[-3, 3]
+            .Array[0, 6]
+            .Sample(values =>
+            {
+                var accumulated = values.Select(Parse).Accumulate();
+                var failures = values
+                    .Where(value => value < 0)
+                    .Select(value => $"negative {value}")
+                    .ToArray();
+                return failures.Length == 0
+                    ? accumulated.Value is Succeeded<IReadOnlyList<int>> { Value: var kept }
+                        && kept.SequenceEqual(values)
+                    : accumulated.Value is Failed<NonEmptyList<string>> { Failure: var collected }
+                        && collected.SequenceEqual(failures);
+            });
     }
 
-    /// <summary>Zip の成功値の組合せと、両方の失敗の収集</summary>
+    /// <summary>selector の Accumulate による全ての要素の評価と起きた順の全ての失敗の収集</summary>
     [Test]
-    public void Zip_combines_successes_and_collects_both_failures()
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Accumulate))]
+    public void Accumulate_with_a_selector_evaluates_every_element_and_collects_every_failure_in_order()
     {
-        Gen.Int[-3, 3].Select(Gen.Int[-3, 3]).Sample((first, second) =>
-        {
-            var zipped = Parse(first).Zip(Parse(second), (left, right) => left * right);
-            var failures = new[] { first, second }.Where(value => value < 0).Select(value => $"negative {value}").ToArray();
-            return failures.Length == 0
-                ? zipped == Result.Succeeded(first * second)
-                : zipped.Value is Failed<NonEmptyList<string>> { Failure: var collected } && collected.SequenceEqual(failures);
-        });
+        Gen.Int[-3, 3]
+            .Array[0, 6]
+            .Sample(values =>
+            {
+                var visits = new List<int>();
+                var accumulated = values.Accumulate(value =>
+                {
+                    visits.Add(value);
+                    return Parse(value);
+                });
+                var failures = values
+                    .Where(value => value < 0)
+                    .Select(value => $"negative {value}")
+                    .ToArray();
+                return visits.SequenceEqual(values)
+                    && (
+                        failures.Length == 0
+                            ? accumulated.Value is Succeeded<IReadOnlyList<int>> { Value: var kept }
+                                && kept.SequenceEqual(values)
+                            : accumulated.Value
+                                is Failed<NonEmptyList<string>> { Failure: var collected }
+                                && collected.SequenceEqual(failures)
+                    );
+            });
     }
+
+    /// <summary>Sequence・Traverse・Accumulate が返す成功値の並びの書き換えられる collection の型への cast での書き換えの拒否</summary>
+    [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Sequence))]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Accumulate))]
+    public void Collected_successes_cannot_be_written_through_a_cast()
+    {
+        int[] values = [1, 2, 3];
+        IReadOnlyList<int>[] collected =
+        [
+            Successes(values.Select(Parse).Sequence()),
+            Successes(values.Traverse(Parse)),
+            Successes(values.Select(Parse).Accumulate()),
+            Successes(values.Accumulate(Parse)),
+        ];
+        foreach (var items in collected)
+        {
+            _ = ReadOnlyView.RejectsWrites(items);
+            if (!items.SequenceEqual(values))
+                throw new InvalidOperationException("束ねた成功値の並びが書き換えられた。");
+        }
+    }
+
+    private static IReadOnlyList<int> Successes<TFailure>(
+        Result<IReadOnlyList<int>, TFailure> result
+    ) =>
+        result.IsFailed(out _, out var items)
+            ? throw new InvalidOperationException("成功だけの並びの束ねが失敗を返した。")
+            : items;
 }

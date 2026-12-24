@@ -1,0 +1,11 @@
+# F# の option の節の一覧。specification/refresh-references.cs が書き、手で書き換えない
+# location: https://github.com/dotnet/docs/blob/8cea5d1f841b33bd33929aa21af49a21c508eaf0/docs/fsharp/language-reference/options.md
+# revision: 8cea5d1f841b33bd33929aa21af49a21c508eaf0
+options	Options
+remarks	Remarks
+using-options	Using Options
+option-properties-and-methods	Option Properties and Methods
+option-module	Option Module
+converting-to-other-types	Converting to Other Types
+converting-options-with-default-values	Converting Options with Default Values
+see-also	See also

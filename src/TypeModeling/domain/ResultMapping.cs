@@ -11,7 +11,9 @@ public static class ResultMapping
     /// <param name="selector">成功値を変換する純粋な関数</param>
     /// <returns>成功値を変換した結果</returns>
     public static Result<TResult, TFailure> Map<TFailure, TValue, TResult>(
-        this Result<TValue, TFailure> result, Func<TValue, TResult> selector) =>
+        this Result<TValue, TFailure> result,
+        Func<TValue, TResult> selector
+    ) =>
         result.IsFailed(out var failed, out var value) ? failed : Result.Succeeded(selector(value));
 
     /// <summary>query 式の select に当たる成功値の変換</summary>
@@ -22,6 +24,7 @@ public static class ResultMapping
     /// <param name="selector">成功値を変換する純粋な関数</param>
     /// <returns>成功値を変換した結果</returns>
     public static Result<TResult, TFailure> Select<TFailure, TValue, TResult>(
-        this Result<TValue, TFailure> result, Func<TValue, TResult> selector) =>
-        result.Map(selector);
+        this Result<TValue, TFailure> result,
+        Func<TValue, TResult> selector
+    ) => result.Map(selector);
 }

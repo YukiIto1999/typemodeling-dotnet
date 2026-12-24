@@ -1,9 +1,9 @@
 namespace TypeModeling.Analysis.Tests;
 
-/// <summary>build の出力を持たない、analyzer だけの TypeModeling の checkout の写し</summary>
+/// <summary>build の出力を持たない analyzer だけの TypeModeling の checkout の写し</summary>
 internal static class CheckoutCopy
 {
-    /// <summary>checkout の root にある、analyzer の build が読む file</summary>
+    /// <summary>checkout の root にある analyzer の build が読む file</summary>
     private static readonly string[] RootFiles =
     [
         "TypeModeling.Analysis.props",
@@ -15,19 +15,21 @@ internal static class CheckoutCopy
         ".editorconfig",
     ];
 
-    /// <summary>analyzer を build できる最小の checkout を、build の出力なしで写す</summary>
+    /// <summary>analyzer を build できる最小の checkout の build の出力なしの写し</summary>
     /// <param name="source">写し元の checkout の root</param>
-    /// <param name="destination">写し先の root。無ければ作る</param>
+    /// <param name="destination">写し先の root
+    /// 無いときの作成</param>
     internal static void Create(string source, string destination)
     {
         Directory.CreateDirectory(destination);
         foreach (var file in RootFiles)
             File.Copy(Path.Combine(source, file), Path.Combine(destination, file));
 
-        CopyDirectory(
-            Path.Combine(source, "src", "TypeModeling.Analyzers"),
-            Path.Combine(destination, "src", "TypeModeling.Analyzers")
-        );
+        foreach (var project in new[] { "TypeModeling.Analyzers", "TypeModeling.CodeFixes" })
+            CopyDirectory(
+                Path.Combine(source, "src", project),
+                Path.Combine(destination, "src", project)
+            );
     }
 
     /// <summary>bin と obj を除いた directory の再帰的な写し</summary>

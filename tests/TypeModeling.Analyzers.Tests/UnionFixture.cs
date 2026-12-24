@@ -15,7 +15,7 @@ internal static class UnionFixture
     /// <summary>union の generator を通した compilation への analyzer と suppressor の適用</summary>
     /// <param name="source">検査対象の C# source</param>
     /// <param name="languageVersion">検査対象の言語版</param>
-    /// <returns>compiler と analyzer の全ての診断、抑止された診断を含む</returns>
+    /// <returns>compiler と analyzer の全ての診断と抑止された診断</returns>
     internal static async Task<ImmutableArray<Diagnostic>> Run(
         string source,
         LanguageVersion languageVersion = LanguageVersion.CSharp14
@@ -60,6 +60,19 @@ internal static class UnionFixture
             .SyntaxTrees.Skip(1)
             .Select(tree => Path.GetFileName(tree.FilePath));
 
+    /// <summary>compiler が UnionAttribute を持つ型を言語の版を問わず union 型として検査するか</summary>
+    /// <remarks>C# 15 を知る Roslyn(5.12 で観測)の CS9385 と CS9386
+    /// そのときの analyzer の同じ規則の TYPMOD012 と TYPMOD013 の不出力</remarks>
+    internal static bool CompilerChecksUnionTypes { get; } =
+        Enum.IsDefined(typeof(LanguageVersion), (LanguageVersion)1500);
+
+    /// <summary>union 構築子の欠落を報告する診断の ID</summary>
+    internal static string MissingCreationMemberId =>
+        CompilerChecksUnionTypes ? "CS9385" : "TYPMOD012";
+
+    /// <summary>union の Value の欠落を報告する診断の ID</summary>
+    internal static string MissingValueId => CompilerChecksUnionTypes ? "CS9386" : "TYPMOD013";
+
     /// <summary>エラーの重大度の診断</summary>
     /// <param name="diagnostics">検査結果の診断</param>
     /// <returns>エラーの診断</returns>
@@ -79,7 +92,9 @@ internal static class UnionFixture
             CompilationReferences.Platform,
             new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
-                nullableContextOptions: NullableContextOptions.Enable
+                nullableContextOptions: languageVersion >= LanguageVersion.CSharp8
+                    ? NullableContextOptions.Enable
+                    : NullableContextOptions.Disable
             )
         );
         CSharpGeneratorDriver

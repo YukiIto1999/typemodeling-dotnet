@@ -5,10 +5,10 @@ using static TypeModeling.Analyzers.Tests.ExplicitCaseFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>閉じた enum への switch が、後から足す member を受け取る arm を持たないことを、診断の設定で求めること</summary>
+/// <summary>後から足す member を受け取る arm を持たない閉じた enum への switch の診断の設定での要求</summary>
 public sealed class ExplicitCaseClosedEnumTests
 {
-    /// <summary>閉じた enum と、閉じていない enum の宣言</summary>
+    /// <summary>閉じた enum と閉じていない enum の宣言</summary>
     private const string Colors = """
         using TypeModeling.Domain;
 
@@ -29,7 +29,7 @@ public sealed class ExplicitCaseClosedEnumTests
         }
         """;
 
-    /// <summary>member を一つ挙げた後の、他の全ての member を受け取る arm の拒否</summary>
+    /// <summary>member を一つ挙げた後の他の全ての member を受け取る arm の拒否</summary>
     /// <param name="arm">member を挙げた後に置く arm</param>
     /// <param name="flagged">拒否される pattern の source</param>
     [Test]
@@ -59,7 +59,8 @@ public sealed class ExplicitCaseClosedEnumTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>member を一つずつ挙げる arm、or、null の許可と、閉じていない enum の fallback の許可</summary>
+    /// <summary>member を一つずつ挙げる arm と or と null の許可
+    /// 閉じていない enum の fallback の許可</summary>
     [Test]
     public async Task Named_members_are_accepted_and_open_enums_keep_their_fallback()
     {
@@ -103,7 +104,7 @@ public sealed class ExplicitCaseClosedEnumTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>switch 文の default と、全ての member を挙げた case の区別</summary>
+    /// <summary>switch 文の default と全ての member を挙げた case の区別</summary>
     [Test]
     public async Task A_default_label_on_a_closed_enum_is_rejected()
     {

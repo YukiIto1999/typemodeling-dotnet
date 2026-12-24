@@ -1,0 +1,85 @@
+# Rust の core の Option の節の一覧。specification/refresh-references.cs が書き、手で書き換えない
+# location: https://doc.rust-lang.org/1.100.1/core/option/enum.Option.html
+# revision: 1.100.1
+variant.None	None
+variant.Some	Some
+method.is_some	is_some (impl Option<T>)
+method.is_some_and	is_some_and (impl Option<T>)
+method.is_none	is_none (impl Option<T>)
+method.is_none_or	is_none_or (impl Option<T>)
+method.as_ref	as_ref (impl Option<T>)
+method.as_mut	as_mut (impl Option<T>)
+method.as_pin_ref	as_pin_ref (impl Option<T>)
+method.as_pin_mut	as_pin_mut (impl Option<T>)
+method.as_slice	as_slice (impl Option<T>)
+method.as_mut_slice	as_mut_slice (impl Option<T>)
+method.expect	expect (impl Option<T>)
+method.unwrap	unwrap (impl Option<T>)
+method.unwrap_or	unwrap_or (impl Option<T>)
+method.unwrap_or_else	unwrap_or_else (impl Option<T>)
+method.unwrap_or_default	unwrap_or_default (impl Option<T>)
+method.unwrap_unchecked	unwrap_unchecked (impl Option<T>)
+method.map	map (impl Option<T>)
+method.inspect	inspect (impl Option<T>)
+method.map_or	map_or (impl Option<T>)
+method.map_or_else	map_or_else (impl Option<T>)
+method.map_or_default	map_or_default (impl Option<T>)
+method.ok_or	ok_or (impl Option<T>)
+method.ok_or_else	ok_or_else (impl Option<T>)
+method.as_deref	as_deref (impl Option<T>)
+method.as_deref_mut	as_deref_mut (impl Option<T>)
+method.iter	iter (impl Option<T>)
+method.iter_mut	iter_mut (impl Option<T>)
+method.and	and (impl Option<T>)
+method.and_then	and_then (impl Option<T>)
+method.filter	filter (impl Option<T>)
+method.or	or (impl Option<T>)
+method.or_else	or_else (impl Option<T>)
+method.xor	xor (impl Option<T>)
+method.insert	insert (impl Option<T>)
+method.get_or_insert	get_or_insert (impl Option<T>)
+method.get_or_insert_default	get_or_insert_default (impl Option<T>)
+method.get_or_insert_with	get_or_insert_with (impl Option<T>)
+method.get_or_try_insert_with	get_or_try_insert_with (impl Option<T>) [unstable]
+method.take	take (impl Option<T>)
+method.take_if	take_if (impl Option<T>)
+method.replace	replace (impl Option<T>)
+method.zip	zip (impl Option<T>)
+method.zip_with	zip_with (impl Option<T>) [unstable]
+method.reduce	reduce (impl Option<T>) [unstable]
+method.into_flat_iter	into_flat_iter (impl Option<T>) [unstable]
+method.unzip	unzip (impl Option<(T, U)>)
+method.copied	copied (impl Option<&T>)
+method.cloned	cloned (impl Option<&T>)
+method.copied-1	copied (impl Option<&mut T>)
+method.cloned-1	cloned (impl Option<&mut T>)
+method.transpose	transpose (impl Option<Result<T, E>>)
+method.flatten	flatten (impl Option<Option<T>>)
+method.flatten_ref	flatten_ref (impl Option<&Option<T>>) [unstable]
+method.flatten_ref-1	flatten_ref (impl Option<&mut Option<T>>) [unstable]
+method.flatten_mut	flatten_mut (impl Option<&mut Option<T>>) [unstable]
+impl-Clone-for-Option%3CT%3E	impl Clone for Option<T>
+impl-CloneFromCell-for-Option%3CT%3E	impl CloneFromCell for Option<T> [unstable]
+impl-Copy-for-Option%3CT%3E	impl Copy for Option<T>
+impl-Debug-for-Option%3CT%3E	impl Debug for Option<T>
+impl-Default-for-Option%3CT%3E	impl Default for Option<T>
+impl-Eq-for-Option%3CT%3E	impl Eq for Option<T>
+impl-From%3C%26Option%3CT%3E%3E-for-Option%3C%26T%3E	impl From<&Option<T>> for Option<&T>
+impl-From%3C%26mut+Option%3CT%3E%3E-for-Option%3C%26mut+T%3E	impl From<&mut Option<T>> for Option<&mut T>
+impl-From%3CT%3E-for-Option%3CT%3E	impl From<T> for Option<T>
+impl-FromIterator%3COption%3CT%3E%3E-for-Option%3CV%3E	impl FromIterator<Option<T>> for Option<V>
+impl-FromResidual%3COption%3C!%3E%3E-for-Option%3CT%3E	impl FromResidual<Option<!>> for Option<T> [unstable]
+impl-FromResidual%3CYeet%3C()%3E%3E-for-Option%3CT%3E	impl FromResidual<Yeet<()>> for Option<T> [unstable]
+impl-Hash-for-Option%3CT%3E	impl Hash for Option<T>
+impl-IntoIterator-for-Option%3CT%3E	impl IntoIterator for Option<T>
+impl-IntoIterator-for-%26Option%3CT%3E	impl IntoIterator for &Option<T>
+impl-IntoIterator-for-%26mut+Option%3CT%3E	impl IntoIterator for &mut Option<T>
+impl-Ord-for-Option%3CT%3E	impl Ord for Option<T>
+impl-PartialEq-for-Option%3CT%3E	impl PartialEq for Option<T>
+impl-PartialOrd-for-Option%3CT%3E	impl PartialOrd for Option<T>
+impl-Product%3COption%3CU%3E%3E-for-Option%3CT%3E	impl Product<Option<U>> for Option<T>
+impl-Residual%3CT%3E-for-Option%3C!%3E	impl Residual<T> for Option<!> [unstable]
+impl-StructuralPartialEq-for-Option%3CT%3E	impl StructuralPartialEq for Option<T>
+impl-Sum%3COption%3CU%3E%3E-for-Option%3CT%3E	impl Sum<Option<U>> for Option<T>
+impl-Try-for-Option%3CT%3E	impl Try for Option<T> [unstable]
+impl-UseCloned-for-Option%3CT%3E	impl UseCloned for Option<T> [unstable]

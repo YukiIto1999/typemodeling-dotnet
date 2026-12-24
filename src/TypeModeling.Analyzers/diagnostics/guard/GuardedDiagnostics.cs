@@ -5,8 +5,8 @@ using Microsoft.CodeAnalysis;
 
 namespace TypeModeling.Analyzers.Diagnostics.Guard;
 
-/// <summary>設定で弱めてはならない TypeModeling の診断と、重大度の比較</summary>
-/// <remarks>既定で無効な TYPMOD021 は、利用側が有効にしていないだけなので守らない</remarks>
+/// <summary>設定で弱めてはならない TypeModeling の診断と重大度の比較</summary>
+/// <remarks>守らない診断: 利用側が有効にしていないだけの既定で無効な TYPMOD021</remarks>
 internal static class GuardedDiagnostics
 {
     /// <summary>TypeModeling の診断 ID の接頭辞</summary>
@@ -15,23 +15,25 @@ internal static class GuardedDiagnostics
     /// <summary>既定で無効な診断の ID</summary>
     private const string OptInId = "TYPMOD021";
 
-    /// <summary>守る診断の ID と、その既定の重大度。抑止規則は warning として数える</summary>
+    /// <summary>守る診断の ID とその既定の重大度
+    /// 抑止規則の warning としての数え方</summary>
     private static readonly ImmutableDictionary<string, DiagnosticSeverity> Defaults = Build();
 
     /// <summary>守る診断の ID</summary>
     internal static IEnumerable<string> Ids => Defaults.Keys;
 
     /// <summary>診断の ID が設定で弱めてはならない対象かの判定</summary>
-    /// <param name="id">診断の ID か、末尾に * を付けた接頭辞</param>
-    /// <returns>TypeModeling の診断で、既定で有効な場合に true</returns>
+    /// <param name="id">診断の ID か末尾に * を付けた接頭辞</param>
+    /// <returns>TypeModeling の診断で既定で有効な場合に true</returns>
     internal static bool IsGuarded(string id) =>
         id.StartsWith(IdPrefix, StringComparison.OrdinalIgnoreCase)
         && !string.Equals(id, OptInId, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>設定された報告が、診断の既定より下げているかの判定</summary>
-    /// <param name="id">診断の ID か、末尾に * を付けた接頭辞</param>
+    /// <summary>設定された報告が診断の既定より下げているかの判定</summary>
+    /// <param name="id">診断の ID か末尾に * を付けた接頭辞</param>
     /// <param name="configured">設定された報告</param>
-    /// <returns>既定より下げている場合に true。既定の報告に戻す設定と、守らない診断は false</returns>
+    /// <returns>既定より下げている場合に true
+    /// 既定の報告に戻す設定と守らない診断は false</returns>
     internal static bool IsLowered(string id, ReportDiagnostic configured)
     {
         if (configured == ReportDiagnostic.Default || !IsGuarded(id))
@@ -43,15 +45,16 @@ internal static class GuardedDiagnostics
         return Rank(configured) < floor;
     }
 
-    /// <summary>一括の重大度の設定値が、診断を表示しないものかの判定</summary>
+    /// <summary>一括の重大度の設定値が診断を表示しないものかの判定</summary>
     /// <param name="value">editorconfig の重大度の値</param>
-    /// <returns>none、silent、suggestion のいずれかである場合に true</returns>
+    /// <returns>none・silent・suggestion のいずれかである場合に true</returns>
     internal static bool HidesDiagnostics(string value) =>
         value.Trim().ToLowerInvariant() is "none" or "silent" or "suggestion";
 
-    /// <summary>既定より下げた報告を editorconfig の重大度の表記にする</summary>
-    /// <param name="report">IsLowered が true を返した報告。error と既定は下げた先にならない</param>
-    /// <returns>none、silent、suggestion、warning のいずれか</returns>
+    /// <summary>既定より下げた報告の editorconfig の重大度の表記</summary>
+    /// <param name="report">IsLowered が true を返した報告
+    /// 下げた先にならない error と既定</param>
+    /// <returns>none・silent・suggestion・warning のいずれか</returns>
     internal static string Display(ReportDiagnostic report) =>
         report switch
         {
@@ -61,7 +64,8 @@ internal static class GuardedDiagnostics
             _ => "warning",
         };
 
-    /// <summary>報告の強さ。大きいほど利用者に強く見える</summary>
+    /// <summary>報告の強さ
+    /// 大きいほど利用者に強く見える度合い</summary>
     /// <param name="report">compiler の報告</param>
     /// <returns>0 から 4 の強さ</returns>
     private static int Rank(ReportDiagnostic report) =>
@@ -93,38 +97,78 @@ internal static class GuardedDiagnostics
         var table = ImmutableDictionary.CreateBuilder<string, DiagnosticSeverity>(
             StringComparer.Ordinal
         );
-        foreach (
-            var number in new[]
-            {
-                2,
-                3,
-                4,
-                5,
-                6,
-                7,
-                8,
-                9,
-                10,
-                11,
-                12,
-                13,
-                14,
-                15,
-                16,
-                18,
-                19,
-                20,
-                22,
-                23,
-                24,
-            }
-        )
+        foreach (var number in ErrorNumbers())
             table[
                 IdPrefix + number.ToString("000", System.Globalization.CultureInfo.InvariantCulture)
             ] = DiagnosticSeverity.Error;
-        table["TYPMOD017"] = DiagnosticSeverity.Warning;
+        foreach (
+            var id in new[]
+            {
+                "TYPMOD017",
+                "TYPMOD027",
+                "TYPMOD028",
+                "TYPMOD030",
+                "TYPMOD031",
+                "TYPMOD057",
+            }
+        )
+            table[id] = DiagnosticSeverity.Warning;
+        foreach (
+            var id in new[]
+            {
+                "TYPMOD301",
+                "TYPMOD302",
+                "TYPMOD303",
+                "TYPMOD306",
+                "TYPMOD307",
+                "TYPMOD325",
+            }
+        )
+            table[id] = DiagnosticSeverity.Info;
         foreach (var id in new[] { "TYPMOD101", "TYPMOD102", "TYPMOD103" })
             table[id] = DiagnosticSeverity.Warning;
         return table.ToImmutable();
     }
+
+    /// <summary>既定の重大度が error の診断の番号</summary>
+    /// <returns>TYPMOD に続く 3 桁の番号</returns>
+    private static int[] ErrorNumbers() =>
+        [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            18,
+            19,
+            20,
+            22,
+            23,
+            24,
+            25,
+            26,
+            29,
+            32,
+            33,
+            34,
+            35,
+            40,
+            50,
+            51,
+            55,
+            56,
+            59,
+            304,
+            305,
+        ];
 }

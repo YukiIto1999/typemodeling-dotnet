@@ -6,7 +6,7 @@ namespace TypeModeling.Testing.Tests.Closure;
 /// <summary>git による repo project の棚卸しの失敗の検証</summary>
 public sealed class SolutionClosureConformanceGitFailureTests
 {
-    /// <summary>git が読めない repository の棚卸しを、空の一覧でなく失敗にすること</summary>
+    /// <summary>git が読めない repository の棚卸しの空の一覧でない失敗</summary>
     /// <returns>git の失敗の検証の完了</returns>
     [Test]
     public async Task Repo_project_paths_fail_when_git_cannot_read_the_repository()
@@ -21,7 +21,12 @@ public sealed class SolutionClosureConformanceGitFailureTests
             );
 
             await Assert
-                .That(() => SolutionClosureConformance.RepoProjectPaths(root))
+                .That(async () =>
+                    await SolutionClosureConformance.RepoProjectPathsAsync(
+                        root,
+                        CancellationToken.None
+                    )
+                )
                 .ThrowsExactly<InvalidOperationException>()
                 .WithMessageContaining("git による project 棚卸しに失敗した: fatal:");
         }

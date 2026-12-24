@@ -1,5 +1,6 @@
 using System.Reflection;
 using TUnit.Core;
+using TypeModeling.Specification;
 using TypeModeling.Testing.Closure;
 
 namespace TypeModeling.Testing.Tests.Closure;
@@ -9,6 +10,7 @@ public sealed class SolutionClosureConformanceHierarchyTests
 {
     /// <summary>未登録の JSON polymorphic 派生型の違反報告</summary>
     [Test]
+    [Verifies(typeof(TestingCapabilities), nameof(TestingCapabilities.JsonDerivedTypeRegistration))]
     public async Task An_unregistered_json_polymorphic_subtype_is_reported()
     {
         const string assemblyName = "JsonHierarchyViolationFixture";
@@ -42,6 +44,7 @@ public sealed class SolutionClosureConformanceHierarchyTests
 
     /// <summary>全派生型を登録した JSON polymorphic 階層の規約成立</summary>
     [Test]
+    [Verifies(typeof(TestingCapabilities), nameof(TestingCapabilities.JsonDerivedTypeRegistration))]
     public async Task Fully_registered_json_polymorphic_subtypes_have_no_violations()
     {
         const string assemblyName = "JsonHierarchyConformingFixture";
@@ -67,6 +70,10 @@ public sealed class SolutionClosureConformanceHierarchyTests
 
     /// <summary>同じ assembly の直接の派生は形を問わない規約成立</summary>
     [Test]
+    [Verifies(
+        typeof(TestingCapabilities),
+        nameof(TestingCapabilities.ClosedHierarchyAcrossAssemblies)
+    )]
     public async Task Same_assembly_subtypes_of_a_closed_class_have_no_violations_whatever_their_shape()
     {
         const string assemblyName = "ClosedSameAssemblyFixture";
@@ -101,6 +108,10 @@ public sealed class SolutionClosureConformanceHierarchyTests
 
     /// <summary>別の assembly の直接の派生の違反報告</summary>
     [Test]
+    [Verifies(
+        typeof(TestingCapabilities),
+        nameof(TestingCapabilities.ClosedHierarchyAcrossAssemblies)
+    )]
     public async Task A_direct_subtype_in_another_assembly_is_reported()
     {
         const string baseName = "ClosedBaseFixture";
@@ -158,8 +169,7 @@ public sealed class SolutionClosureConformanceHierarchyTests
     {
         var projects = assemblies.Select(assembly =>
         {
-            var assemblyName =
-                assembly.GetName().Name
+            var assemblyName = assembly.GetName().Name
                 ?? throw new InvalidOperationException("fixture assembly has no name");
             return new LoadedSolutionProject(
                 $"fixtures/{assemblyName}.csproj",

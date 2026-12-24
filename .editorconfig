@@ -5,10 +5,10 @@ dotnet_diagnostic.S104.severity = error
 dotnet_diagnostic.S138.severity = error
 dotnet_diagnostic.S134.severity = error
 dotnet_diagnostic.S3776.severity = error
-# コメントの要否はレビューで決める。書いたコメントの形は GenerateDocumentationFile の他の診断が検査する
+# 所有する閉じた型への switch の残りの arm の禁止（後から足す case の取りこぼしの防止）
+dotnet_diagnostic.TYPMOD021.severity = error
+# コメントの要否の判断はレビューの担当
+# 書いたコメントの形の検査は GenerateDocumentationFile の他の診断の担当
 dotnet_diagnostic.CS1591.severity = none
-
-# 構築不能が機能の bottom 型。private ctor の不使用と非公開はこの型の目的。
-[src/TypeModeling/domain/Never.cs]
-dotnet_diagnostic.S3453.severity = none
-dotnet_diagnostic.S1144.severity = none
+# コレクションの規則を所有する型の内部の反復はその型の判断（LINQ への書き換えの要求は無し）
+dotnet_diagnostic.S3267.severity = none

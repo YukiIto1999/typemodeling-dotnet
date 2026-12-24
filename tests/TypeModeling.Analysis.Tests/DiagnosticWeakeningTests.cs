@@ -1,15 +1,20 @@
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Specification;
 
 namespace TypeModeling.Analysis.Tests;
 
-/// <summary>NoWarn と editorconfig で TypeModeling の診断を弱めても、build が TYPMOD022 で失敗すること</summary>
-/// <remarks>旧 AnalyzerAttachmentNoWarnTests、AnalyzerAttachmentEditorConfigTests の性質に当たる</remarks>
+/// <summary>NoWarn と editorconfig で TypeModeling の診断を弱めたときの build の TYPMOD022 の失敗</summary>
+/// <remarks>旧 AnalyzerAttachmentNoWarnTests と AnalyzerAttachmentEditorConfigTests の性質に当たる部分</remarks>
 [NotInParallel]
+[Verifies(
+    typeof(AnalysisIntegrityCapabilities),
+    nameof(AnalysisIntegrityCapabilities.UnweakenedDiagnostics)
+)]
 public sealed class DiagnosticWeakeningTests
 {
-    /// <summary>Release 構成だけの NoWarn が、その構成の build を TYPMOD022 で失敗させること</summary>
+    /// <summary>Release 構成だけの NoWarn によるその構成の build の TYPMOD022 の失敗</summary>
     /// <param name="id">NoWarn に足す診断の ID</param>
     [Test]
     [Arguments("TYPMOD002")]
@@ -29,7 +34,7 @@ public sealed class DiagnosticWeakeningTests
         await Assert.That(release.Reports("TYPMOD022")).IsTrue().Because(release.Describe());
     }
 
-    /// <summary>property を間接に参照して足した NoWarn も、TYPMOD022 で失敗すること</summary>
+    /// <summary>property を間接に参照して足した NoWarn の TYPMOD022 の失敗</summary>
     [Test]
     public async Task An_indirect_NoWarn_fails_the_build()
     {
@@ -49,7 +54,7 @@ public sealed class DiagnosticWeakeningTests
         await Assert.That(disabled.Reports("TYPMOD022")).IsTrue().Because(disabled.Describe());
     }
 
-    /// <summary>NoWarn の wildcard は compiler が解釈しないので、違反の診断が error のまま build が失敗すること</summary>
+    /// <summary>NoWarn の wildcard を compiler が解釈しないことによる違反の診断が error のままの build の失敗</summary>
     [Test]
     public async Task A_NoWarn_wildcard_does_not_hide_a_violation()
     {
@@ -62,7 +67,7 @@ public sealed class DiagnosticWeakeningTests
         await Assert.That(result.Reports("TYPMOD003")).IsTrue().Because(result.Describe());
     }
 
-    /// <summary>editorconfig が診断の重大度を既定より下げると、build が TYPMOD022 で失敗すること</summary>
+    /// <summary>editorconfig が診断の重大度を既定より下げたときの build の TYPMOD022 の失敗</summary>
     /// <param name="severity">editorconfig の重大度</param>
     [Test]
     [Arguments("none")]
@@ -83,7 +88,7 @@ public sealed class DiagnosticWeakeningTests
         await Assert.That(result.Reports("TYPMOD022")).IsTrue().Because(result.Describe());
     }
 
-    /// <summary>global config が診断の重大度を下げても、build が TYPMOD022 で失敗すること</summary>
+    /// <summary>global config が診断の重大度を下げたときの build の TYPMOD022 の失敗</summary>
     [Test]
     public async Task A_global_config_that_lowers_a_diagnostic_fails_the_build()
     {
@@ -102,7 +107,7 @@ public sealed class DiagnosticWeakeningTests
         await Assert.That(result.Reports("TYPMOD022")).IsTrue().Because(result.Describe());
     }
 
-    /// <summary>editorconfig の一括の重大度が診断を隠すと、build が TYPMOD022 で失敗すること</summary>
+    /// <summary>editorconfig の一括の重大度が診断を隠したときの build の TYPMOD022 の失敗</summary>
     /// <param name="key">一括の重大度の key</param>
     [Test]
     [Arguments("dotnet_analyzer_diagnostic.severity")]
@@ -118,7 +123,7 @@ public sealed class DiagnosticWeakeningTests
         await Assert.That(result.Reports("TYPMOD022")).IsTrue().Because(result.Describe());
     }
 
-    /// <summary>editorconfig の診断 ID の wildcard は compiler が解釈しないので、違反の診断が error のまま失敗すること</summary>
+    /// <summary>editorconfig の診断 ID の wildcard を compiler が解釈しないことによる違反の診断が error のままの失敗</summary>
     [Test]
     public async Task An_editorconfig_wildcard_does_not_hide_a_violation()
     {
@@ -134,7 +139,7 @@ public sealed class DiagnosticWeakeningTests
         await Assert.That(result.Reports("TYPMOD003")).IsTrue().Because(result.Describe());
     }
 
-    /// <summary>TypeModeling と無関係な一括の重大度は許し、規則に従う project が build できること</summary>
+    /// <summary>TypeModeling と無関係な一括の重大度の許容と規則に従う project の build の成功</summary>
     [Test]
     public async Task An_unrelated_bulk_severity_is_accepted()
     {

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -7,22 +8,28 @@ using TUnit.Assertions.Extensions;
 using TUnit.Core;
 using TypeModeling.Analyzers.Diagnostics.MustUse;
 using TypeModeling.Analyzers.Diagnostics.ResultUsage;
+using TypeModeling.Analyzers.Diagnostics.UninitializedUnion;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>Result の未初期化の構築、case 型への cast、使わずに捨てた値の検出</summary>
+/// <summary>Result の未初期化の構築・case 型への cast・使わずに捨てた値の検出</summary>
 public sealed class ResultUsageTests
 {
-    // analyzer は metadata 名で判定するため、実 assembly を参照しない同名の型の合成
+    // 実 assembly を参照しない同名の型の合成
+    // 理由: analyzer の metadata 名での判定
     private const string Domain = """
         namespace TypeModeling.Domain
         {
             [System.AttributeUsage(System.AttributeTargets.All)]
-            public sealed class MustUseAttribute : System.Attribute;
+            public sealed class MustUseAttribute : System.Attribute
+            {
+                public MustUseAttribute() { }
+                public MustUseAttribute(string reason) { }
+            }
 
             public readonly record struct Succeeded<TValue>(TValue Value);
 
-            [MustUse]
+            [MustUse("失敗を見落とす。")]
             public readonly struct Result<TValue, TFailure>
             {
                 public Result(Succeeded<TValue> value) => Value = value;
@@ -87,7 +94,7 @@ public sealed class ResultUsageTests
         await Assert.That(ids.Count(id => id == "TYPMOD016")).IsEqualTo(1);
     }
 
-    /// <summary>式文で捨てた MustUse の値の TYPMOD017 と、discard への代入の許可</summary>
+    /// <summary>式文で捨てた MustUse の値の TYPMOD017 と discard への代入の許可</summary>
     [Test]
     public async Task Discarding_a_must_use_value_is_reported()
     {
@@ -112,7 +119,35 @@ public sealed class ResultUsageTests
         await Assert.That(ids.Count(id => id == "TYPMOD017")).IsEqualTo(2);
     }
 
-    /// <summary>生成 code の source には、未初期化の Result と捨てた MustUse の値の規則を当てない</summary>
+    /// <summary>TYPMOD017 の文での一度だけ句点で閉じた MustUse の理由の文
+    /// 理由の無い属性での理由の省略</summary>
+    [Test]
+    public async Task Discarded_value_message_states_the_reason()
+    {
+        var messages = await Messages(
+            """
+            using Probe;
+
+            internal static class Use
+            {
+                internal static void Discard()
+                {
+                    Source.Parse("x");
+                    Source.Count("x");
+                }
+            }
+            """
+        );
+
+        await Assert
+            .That(messages)
+            .IsEquivalentTo([
+                "'Parse' の値は使う必要がある。理由: 失敗を見落とす。捨てる場合は discard に代入して明示する。",
+                "'Count' の値は使う必要がある。捨てる場合は discard に代入して明示する。",
+            ]);
+    }
+
+    /// <summary>生成 code の source への未初期化の Result と捨てた MustUse の値の規則の不適用</summary>
     [Test]
     public async Task Generated_code_is_not_checked()
     {
@@ -141,7 +176,23 @@ public sealed class ResultUsageTests
     /// <summary>Result の analyzer を当てた診断の ID</summary>
     /// <param name="source">検査対象の C# source</param>
     /// <returns>診断の ID</returns>
-    private static async Task<ImmutableArray<string>> Ids(string source)
+    private static async Task<ImmutableArray<string>> Ids(string source) =>
+        [.. (await Diagnostics(source)).Select(diagnostic => diagnostic.Id)];
+
+    /// <summary>Result の analyzer を当てた診断の文</summary>
+    /// <param name="source">検査対象の C# source</param>
+    /// <returns>診断の文</returns>
+    private static async Task<ImmutableArray<string>> Messages(string source) =>
+        [
+            .. (await Diagnostics(source)).Select(diagnostic =>
+                diagnostic.GetMessage(CultureInfo.InvariantCulture)
+            ),
+        ];
+
+    /// <summary>Result の analyzer を当てた診断</summary>
+    /// <param name="source">検査対象の C# source</param>
+    /// <returns>診断</returns>
+    private static async Task<ImmutableArray<Diagnostic>> Diagnostics(string source)
     {
         var compilation = CSharpCompilation.Create(
             $"result-usage-{Guid.NewGuid():N}",
@@ -152,10 +203,13 @@ public sealed class ResultUsageTests
                 nullableContextOptions: NullableContextOptions.Enable
             )
         );
-        var diagnostics = await compilation
-            .WithAnalyzers([new ResultUsageAnalyzer(), new MustUseAnalyzer()])
+        return await compilation
+            .WithAnalyzers([
+                new ResultUsageAnalyzer(),
+                new UninitializedUnionAnalyzer(),
+                new MustUseAnalyzer(),
+            ])
             .GetAnalyzerDiagnosticsAsync()
             .WithoutAnalyzerFailures();
-        return [.. diagnostics.Select(diagnostic => diagnostic.Id)];
     }
 }

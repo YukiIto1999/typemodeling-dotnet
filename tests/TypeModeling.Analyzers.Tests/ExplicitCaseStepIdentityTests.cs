@@ -7,10 +7,10 @@ using static TypeModeling.Analyzers.Tests.ExplicitCaseFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>部分値を取り出す段の同一視による、別の case が挙げた payload の保護</summary>
+/// <summary>部分値を取り出す段の同一視による別の case が挙げた payload の保護</summary>
 public sealed class ExplicitCaseStepIdentityTests
 {
-    /// <summary>組の要素、手書きの Deconstruct、隠蔽した property を持つ宣言の組</summary>
+    /// <summary>組の要素・手書きの Deconstruct・隠蔽した property を持つ宣言の組</summary>
     private const string Declarations = """
 
         internal record Base(PaymentState State);
@@ -96,7 +96,7 @@ public sealed class ExplicitCaseStepIdentityTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>重なりうる別の型から読んだ組の要素も、同じ親の組の要素と同じく位置で同一視すること</summary>
+    /// <summary>重なりうる別の型から読んだ組の要素の同じ親の組の要素と同じ位置での同一視</summary>
     /// <param name="reader">挙げた case と同じ要素を受け取る case</param>
     /// <returns>組の要素の同一視の一貫性の検証の完了</returns>
     [Test]
@@ -117,10 +117,11 @@ public sealed class ExplicitCaseStepIdentityTests
     }
 
     /// <summary>同じ Deconstruct の引数だけを同じ値とする判定</summary>
-    /// <param name="reader">挙げた case の後の、引数を受け取る case</param>
+    /// <param name="reader">挙げた case の後の引数を受け取る case</param>
     /// <param name="flagged">報告される pattern</param>
     /// <returns>Deconstruct の overload の分離の検証の完了</returns>
-    /// <remarks>別の overload の引数は別の位置なので、その case は挙げた位置を明示せず全体で受け取る case として報告される</remarks>
+    /// <remarks>挙げた位置を明示せず全体で受け取る case としてのその case の報告
+    /// 理由: 別の overload の引数が別の位置であること</remarks>
     [Test]
     [Arguments("case (var state, _)", new[] { "var state" })]
     [Arguments("case (var state, _, _)", new[] { "(var state, _, _)" })]
@@ -150,7 +151,7 @@ public sealed class ExplicitCaseStepIdentityTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>八要素の組の Rest を、要素でない member として読むこと</summary>
+    /// <summary>八要素の組の Rest の要素でない member としての読み取り</summary>
     /// <returns>組の要素に対応しない field の検証の完了</returns>
     [Test]
     public async Task The_Rest_field_of_a_long_tuple_is_read_as_a_member()
@@ -162,12 +163,12 @@ public sealed class ExplicitCaseStepIdentityTests
             "case { H: var h }"
         );
 
-        // Rest を組の要素として探し続けると、要素の範囲の外を読んで analyzer が失敗する
+        // Rest を組の要素として探し続けたときの要素の範囲の外の読み取りによる analyzer の失敗
         await Assert.That(Flagged(diagnostics)).Contains("var h");
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>record の位置の pattern が、基底の property でなく自動生成 Deconstruct が読む property を指すこと</summary>
+    /// <summary>基底の property でなく自動生成 Deconstruct が読む property を指す record の位置の pattern</summary>
     /// <returns>隠蔽した property への対応の検証の完了</returns>
     [Test]
     public async Task A_positional_record_pattern_reads_the_hiding_property()
@@ -182,7 +183,7 @@ public sealed class ExplicitCaseStepIdentityTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>not の内側で挙げた case を、別の case が明示した同じ位置の保護として default に及ぼすこと</summary>
+    /// <summary>not の内側で挙げた case の別の case が明示した同じ位置の保護としての default への波及</summary>
     /// <returns>同じ位置を一つの節にまとめる判定の検証の完了</returns>
     [Test]
     public async Task A_case_named_under_not_protects_the_position_that_another_case_reveals()

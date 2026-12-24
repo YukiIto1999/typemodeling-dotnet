@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <AssemblyName>TypeModeling.Analyzers</AssemblyName>
@@ -16,15 +15,18 @@
     <None Remove="tests/**" />
   </ItemGroup>
 
-  <!-- typemodeling パッケージに同梱する compile-time engine。
-       [ValueObject] の検証付き構築の生成と [Closed] の網羅抑止を担う。 -->
+  <!-- typemodeling パッケージに同梱する compile-time engine
+       担当は [ValueObject] の検証付き構築の生成と [Closed] の網羅抑止 -->
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
   </ItemGroup>
 
+  <!-- public の型と member は TypeModeling.CodeFixes への契約（型の判定の部品）
+       利用側の compile への非公開（Analysis.props の参照は ReferenceOutputAssembly=false）
+       他は internal
+       未使用の判定は S1144 の担当 -->
   <ItemGroup>
     <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
     <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
   </ItemGroup>
-
 </Project>

@@ -32,12 +32,45 @@ internal static class ClosedTypeDiagnosticFixture
     /// <param name="source">検査対象の C# source</param>
     /// <param name="references">追加で参照する assembly</param>
     /// <returns>抑止された診断を含む全ての診断</returns>
-    internal static async Task<ImmutableArray<Diagnostic>> Run(
+    internal static Task<ImmutableArray<Diagnostic>> Run(
         string source,
         params MetadataReference[] references
+    ) => Analyze(ClosedCompilation(source, references));
+
+    /// <summary>指定した言語の版で compiler の診断を抑止した suppressor の抑止規則の ID</summary>
+    /// <param name="source">検査対象の C# source</param>
+    /// <param name="languageVersion">検査対象の言語の版</param>
+    /// <param name="diagnosticId">抑止された compiler の診断の ID</param>
+    /// <returns>その ID の抑止された診断ごとの抑止規則の ID</returns>
+    internal static async Task<ImmutableArray<string>> SuppressionIds(
+        string source,
+        LanguageVersion languageVersion,
+        string diagnosticId
     )
     {
-        var compilation = ClosedCompilation(source, references);
+        var compilation = Compilation(
+            ProbeAssemblyName,
+            [source, ClosedAttributeSource],
+            [],
+            languageVersion
+        );
+        var diagnostics = await Analyze(compilation);
+        return
+        [
+            .. diagnostics
+                .Where(diagnostic => diagnostic.Id == diagnosticId && diagnostic.IsSuppressed)
+                .SelectMany(diagnostic =>
+                    diagnostic.GetSuppressionInfo(compilation)!.ProgrammaticSuppressions
+                )
+                .Select(suppression => suppression.Descriptor.Id),
+        ];
+    }
+
+    /// <summary>compilation への閉じた型の analyzer と suppressor の適用</summary>
+    /// <param name="compilation">検査対象の compilation</param>
+    /// <returns>抑止された診断を含む全ての診断</returns>
+    private static async Task<ImmutableArray<Diagnostic>> Analyze(CSharpCompilation compilation)
+    {
         var options = new CompilationWithAnalyzersOptions(
             new AnalyzerOptions([]),
             onAnalyzerException: null,
@@ -59,7 +92,7 @@ internal static class ClosedTypeDiagnosticFixture
     }
 
     /// <summary>検査対象の assembly 名</summary>
-    /// <remarks>別 assembly が InternalsVisibleTo で検査対象を friend に指定できるよう、名前を固定する</remarks>
+    /// <remarks>別 assembly が InternalsVisibleTo で検査対象を friend に指定できるための固定の名前</remarks>
     internal const string ProbeAssemblyName = "closed-type-probe";
 
     /// <summary>閉じた型の attribute を足した compilation の構築</summary>
@@ -69,7 +102,13 @@ internal static class ClosedTypeDiagnosticFixture
     internal static CSharpCompilation ClosedCompilation(
         string source,
         MetadataReference[] references
-    ) => Compilation(ProbeAssemblyName, [source, ClosedAttributeSource], references);
+    ) =>
+        Compilation(
+            ProbeAssemblyName,
+            [source, ClosedAttributeSource],
+            references,
+            LanguageVersion.Latest
+        );
 
     /// <summary>閉じた型を宣言する別 assembly の構築</summary>
     /// <param name="source">別 assembly の C# source</param>
@@ -80,7 +119,8 @@ internal static class ClosedTypeDiagnosticFixture
         Compilation compilation = Compilation(
             LibraryAssemblyName(),
             [source, ClosedAttributeSource],
-            []
+            [],
+            LanguageVersion.Latest
         );
         if (recordSubtypeCounts)
         {
@@ -107,7 +147,8 @@ internal static class ClosedTypeDiagnosticFixture
         Compilation compilation = Compilation(
             LibraryAssemblyName(),
             [source, ClosedAttributeSource],
-            []
+            [],
+            LanguageVersion.Latest
         );
         var result = CSharpGeneratorDriver
             .Create(new ClosedSubtypeCountGenerator())
@@ -116,7 +157,7 @@ internal static class ClosedTypeDiagnosticFixture
         return result.GeneratedTrees.Single().ToString();
     }
 
-    /// <summary>指定した ID の、抑止されていない診断</summary>
+    /// <summary>指定した ID の抑止されていない診断</summary>
     /// <param name="diagnostics">検査結果の診断</param>
     /// <param name="id">探す診断の ID</param>
     /// <returns>抑止されていない診断</returns>
@@ -125,7 +166,7 @@ internal static class ClosedTypeDiagnosticFixture
         string id
     ) => [.. diagnostics.Where(diagnostic => diagnostic.Id == id && !diagnostic.IsSuppressed)];
 
-    /// <summary>指定した ID の、抑止された診断</summary>
+    /// <summary>指定した ID の抑止された診断</summary>
     /// <param name="diagnostics">検査結果の診断</param>
     /// <param name="id">探す診断の ID</param>
     /// <returns>抑止された診断</returns>
@@ -142,14 +183,16 @@ internal static class ClosedTypeDiagnosticFixture
     /// <param name="name">assembly 名</param>
     /// <param name="sources">C# source</param>
     /// <param name="references">追加で参照する assembly</param>
+    /// <param name="languageVersion">source の言語の版</param>
     /// <returns>構築した compilation</returns>
     private static CSharpCompilation Compilation(
         string name,
         string[] sources,
-        MetadataReference[] references
+        MetadataReference[] references,
+        LanguageVersion languageVersion
     )
     {
-        var parseOptions = new CSharpParseOptions(LanguageVersion.Latest);
+        var parseOptions = new CSharpParseOptions(languageVersion);
         return CSharpCompilation.Create(
             name,
             [.. sources.Select(source => CSharpSyntaxTree.ParseText(source, parseOptions))],

@@ -9,22 +9,18 @@ internal static class SolutionAssemblyLoader
     /// <param name="projects">MSBuild 評価済みの managed project 出力</param>
     /// <returns>ロード済み managed project</returns>
     internal static LoadedSolutionProject[] LoadProjects(
-        IReadOnlyList<EvaluatedSolutionProject> projects)
+        IReadOnlyList<EvaluatedSolutionProject> projects
+    )
     {
         var loadContext = new SolutionAssemblyLoadContext(projects);
-        return projects
-            .Select(project => LoadProjectAssembly(project, loadContext))
-            .ToArray();
+        return projects.Select(project => LoadProjectAssembly(project, loadContext)).ToArray();
     }
 
     /// <summary>ロード済み project からの CLR 型取得</summary>
     /// <param name="projects">ロード済み managed project</param>
     /// <returns>重複を除いた CLR 型</returns>
     internal static Type[] GetReflectionTypes(IReadOnlyList<LoadedSolutionProject> projects) =>
-        projects
-            .SelectMany(GetProjectTypes)
-            .Distinct()
-            .ToArray();
+        projects.SelectMany(GetProjectTypes).Distinct().ToArray();
 
     /// <summary>project assembly のロード結果生成</summary>
     /// <param name="project">MSBuild 評価済みの managed project 出力</param>
@@ -32,7 +28,8 @@ internal static class SolutionAssemblyLoader
     /// <returns>ロード済み managed project</returns>
     private static LoadedSolutionProject LoadProjectAssembly(
         EvaluatedSolutionProject project,
-        SolutionAssemblyLoadContext loadContext)
+        SolutionAssemblyLoadContext loadContext
+    )
     {
         var assembly = loadContext.LoadFromAssemblyPath(Path.GetFullPath(project.TargetPath));
         return new LoadedSolutionProject(
@@ -40,7 +37,8 @@ internal static class SolutionAssemblyLoader
             project.AssemblyName,
             project.TargetPath,
             assembly.ManifestModule.ModuleVersionId,
-            assembly);
+            assembly
+        );
     }
 
     /// <summary>project が宣言する CLR 型取得</summary>
@@ -56,15 +54,18 @@ internal static class SolutionAssemblyLoader
         {
             var loaderExceptions = string.Join(
                 "\n  ",
-                exception.LoaderExceptions
-                    .Where(loaderException => loaderException is not null)
+                exception
+                    .LoaderExceptions.Where(loaderException => loaderException is not null)
                     .Select(loaderException =>
-                        $"{loaderException!.GetType().Name}: {loaderException.Message}"));
+                        $"{loaderException!.GetType().Name}: {loaderException.Message}"
+                    )
+            );
             throw new InvalidOperationException(
-                $"{project.ProjectPath} (assembly {project.AssemblyName}, " +
-                $"TargetPath {project.TargetPath}) の型ロードに失敗した。LoaderExceptions:\n  " +
-                loaderExceptions,
-                exception);
+                $"{project.ProjectPath} (assembly {project.AssemblyName}, "
+                    + $"TargetPath {project.TargetPath}) の型ロードに失敗した。LoaderExceptions:\n  "
+                    + loaderExceptions,
+                exception
+            );
         }
     }
 }

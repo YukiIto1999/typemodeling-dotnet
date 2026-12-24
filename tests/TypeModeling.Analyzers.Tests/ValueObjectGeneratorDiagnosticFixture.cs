@@ -14,12 +14,16 @@ internal static class ValueObjectGeneratorDiagnosticFixture
     private const string DomainSource = """
         namespace TypeModeling.Domain
         {
-            [System.AttributeUsage(System.AttributeTargets.Class, Inherited = false, AllowMultiple = false)]
-            public sealed class ValueObjectAttribute<T> : System.Attribute;
+            [System.AttributeUsage(System.AttributeTargets.Class | System.AttributeTargets.Struct, Inherited = false, AllowMultiple = false)]
+            public sealed class ValueObjectAttribute : System.Attribute;
+
+            public sealed record Failed<TFailure>(TFailure Failure);
 
             public abstract record Result<TValue, TFailure>
             {
                 public Result<TNext, TFailure> Map<TNext>(System.Func<TValue, TNext> selector) => throw null!;
+
+                public bool IsFailed(out Failed<TFailure> failed, out TValue value) => throw null!;
             }
         }
         """;
@@ -76,23 +80,28 @@ internal static class ValueObjectGeneratorDiagnosticFixture
 
     /// <summary>決めた source を通常の source 出力で compilation へ追加するだけの別の generator</summary>
     /// <param name="source">追加する source</param>
-    /// <remarks>通常の出力は他の generator の入力にならないので、ValueObject の generator はこの source を見られない</remarks>
+    /// <remarks>ValueObject の generator からこの source が見えないこと
+    /// 理由: 通常の出力が他の generator の入力にならないこと</remarks>
     private sealed class SourceAddingGenerator(string source) : IIncrementalGenerator
     {
         /// <summary>追加する source の登録</summary>
         /// <param name="context">incremental generator の初期化 context</param>
         public void Initialize(IncrementalGeneratorInitializationContext context) =>
-            context.RegisterSourceOutput(
-                context.CompilationProvider,
-                (production, _) => production.AddSource("OtherGenerator.g.cs", source)
+            context.RegisterSourceOutput(context.CompilationProvider, (production, _) =>
+                production.AddSource("OtherGenerator.g.cs", source)
             );
     }
 
     /// <summary>TYPMOD002 の内容検証</summary>
     /// <param name="result">generator 実行結果</param>
     /// <param name="reason">期待する不適合理由</param>
+    /// <param name="required">期待する必要な Parse の署名</param>
     /// <returns>非同期 assertion</returns>
-    internal static async Task AssertTypmod002(ValueObjectGeneratorResult result, string reason)
+    internal static async Task AssertTypmod002(
+        ValueObjectGeneratorResult result,
+        string reason,
+        string required
+    )
     {
         var diagnostic = result.GeneratorDiagnostics.Single(item => item.Id == "TYPMOD002");
         await Assert.That(diagnostic.Severity).IsEqualTo(DiagnosticSeverity.Error);
@@ -104,8 +113,7 @@ internal static class ValueObjectGeneratorDiagnosticFixture
             )
             .IsEqualTo("ValueObject の Parse 署名が不適合");
         await Assert.That(diagnostic.Descriptor.Category).IsEqualTo("TypeModeling");
-        var sourceTree =
-            diagnostic.Location.SourceTree
+        var sourceTree = diagnostic.Location.SourceTree
             ?? throw new InvalidOperationException("TYPMOD002 diagnostic has no source tree");
         var sourceText = await sourceTree.GetTextAsync(CancellationToken.None);
         await Assert
@@ -113,10 +121,7 @@ internal static class ValueObjectGeneratorDiagnosticFixture
             .IsEqualTo("Positive");
         await Assert
             .That(diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture))
-            .IsEqualTo(
-                "型 Positive には private static Result<int, TFailure> Parse(int raw) が必要。"
-                    + reason
-            );
+            .IsEqualTo($"型 Positive には {required} が必要。" + reason);
         await Assert.That(result.GeneratedSources).IsEmpty();
     }
 

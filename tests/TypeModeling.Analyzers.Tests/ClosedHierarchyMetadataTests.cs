@@ -4,10 +4,10 @@ using static TypeModeling.Analyzers.Tests.ExhaustivenessAssertions;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>別の assembly の閉じた class の派生を、C# 15 と同じく見える派生だけで数えること</summary>
+/// <summary>C# 15 と同じく見える派生だけでの別の assembly の閉じた class の派生の数え方</summary>
 public sealed class ClosedHierarchyMetadataTests
 {
-    /// <summary>別の assembly で宣言した閉じた class の、同じ形の他の assembly 属性に惑わされない網羅</summary>
+    /// <summary>別の assembly で宣言した閉じた class の同じ形の他の assembly 属性に惑わされない網羅</summary>
     [Test]
     public Task Closed_classes_from_referenced_assemblies_are_exhaustive() =>
         AssertExhaustive(
@@ -49,7 +49,7 @@ public sealed class ClosedHierarchyMetadataTests
             )
         );
 
-    /// <summary>別の assembly の非公開の派生と、派生の数の記録のない別の assembly の閉じた class の網羅の不成立</summary>
+    /// <summary>別の assembly の非公開の派生と派生の数の記録のない別の assembly の閉じた class の網羅の不成立</summary>
     [Test]
     public async Task Closed_classes_with_hidden_or_unrecorded_subtypes_are_not_exhaustive()
     {
@@ -91,7 +91,8 @@ public sealed class ClosedHierarchyMetadataTests
     }
 
     /// <summary>InternalsVisibleTo で見える別の assembly の internal な閉じた class の網羅</summary>
-    /// <remarks>friend でない assembly からは型そのものが見えないので、その assembly の判定は変わらない</remarks>
+    /// <remarks>friend でない assembly での判定の不変
+    /// 理由: その assembly から型そのものが見えないこと</remarks>
     [Test]
     public async Task Internal_closed_classes_are_exhaustive_in_friend_assemblies()
     {

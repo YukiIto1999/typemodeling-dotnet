@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
 namespace TypeModeling.Analysis.Tests;
@@ -8,7 +7,8 @@ namespace TypeModeling.Analysis.Tests;
 /// <summary>TypeModeling.Analysis.props を Directory.Build.props から取り込む利用側 repository の一時 fixture</summary>
 internal sealed partial class ConsumerFixture : IDisposable
 {
-    /// <summary>fixture の build に共通の引数。node と compiler server を残さず、audit の通信を避ける</summary>
+    /// <summary>fixture の build に共通の引数
+    /// node と compiler server を残さず audit の通信を避ける引数</summary>
     private static readonly string[] BuildArguments =
     [
         "-nologo",
@@ -21,7 +21,7 @@ internal sealed partial class ConsumerFixture : IDisposable
     /// <summary>build の終了を待つ時間</summary>
     private static readonly TimeSpan BuildTimeout = TimeSpan.FromMinutes(5);
 
-    /// <summary>閉じた型の宣言と、規則に従う使い方</summary>
+    /// <summary>閉じた型の宣言と規則に従う使い方</summary>
     internal const string CleanSource = """
         namespace TypeModeling.Domain
         {
@@ -50,7 +50,8 @@ internal sealed partial class ConsumerFixture : IDisposable
         }
         """;
 
-    /// <summary>閉じた class を abstract で宣言しない違反。TYPMOD003 になる</summary>
+    /// <summary>閉じた class を abstract で宣言しない違反
+    /// TYPMOD003 の対象</summary>
     internal const string ViolatingSource =
         CleanSource
         + """
@@ -69,8 +70,9 @@ internal sealed partial class ConsumerFixture : IDisposable
         "typemodeling-analysis-" + Guid.NewGuid().ToString("N")
     );
 
-    /// <summary>利用側の repository を、取り込む props を指して構築する</summary>
-    /// <param name="checkout">取り込む TypeModeling の checkout。省略すると、この test が属する checkout</param>
+    /// <summary>取り込む props を指した利用側の repository の構築</summary>
+    /// <param name="checkout">取り込む TypeModeling の checkout
+    /// 省略時はこの test が属する checkout</param>
     internal ConsumerFixture(string? checkout = null)
     {
         Checkout = checkout ?? CurrentCheckout();
@@ -97,8 +99,9 @@ internal sealed partial class ConsumerFixture : IDisposable
     /// <summary>利用側の repository の root</summary>
     internal string Root => _root;
 
-    /// <summary>利用側の project を書く</summary>
-    /// <param name="body">PropertyGroup と ItemGroup などの本体。{Analyzer} は analyzer project の絶対 path に置き換える</param>
+    /// <summary>利用側の project の書き込み</summary>
+    /// <param name="body">PropertyGroup と ItemGroup などの本体
+    /// {Analyzer} は analyzer project の絶対 path への置き換えの対象</param>
     /// <param name="frameworks">TargetFramework か TargetFrameworks の宣言</param>
     internal void WriteProject(
         string body = "",
@@ -119,13 +122,14 @@ internal sealed partial class ConsumerFixture : IDisposable
             """
         );
 
-    /// <summary>利用側の source を書く</summary>
+    /// <summary>利用側の source の書き込み</summary>
     /// <param name="source">C# source</param>
     internal void WriteSource(string source) => WriteFile("consumer/Source.cs", source);
 
-    /// <summary>利用側の repository の中に file を書く</summary>
+    /// <summary>利用側の repository の中への file の書き込み</summary>
     /// <param name="relativePath">root からの相対 path</param>
-    /// <param name="content">file の内容。{Analyzer} は analyzer project の絶対 path に置き換える</param>
+    /// <param name="content">file の内容
+    /// {Analyzer} は analyzer project の絶対 path への置き換えの対象</param>
     internal void WriteFile(string relativePath, string content)
     {
         var path = Path.Combine(_root, relativePath);
@@ -136,9 +140,9 @@ internal sealed partial class ConsumerFixture : IDisposable
         );
     }
 
-    /// <summary>利用側の project を build する</summary>
+    /// <summary>利用側の project の build</summary>
     /// <param name="arguments">dotnet build に足す引数</param>
-    /// <returns>終了 code と、build が報告した error</returns>
+    /// <returns>終了 code と build が報告した error</returns>
     internal Task<BuildResult> BuildAsync(params string[] arguments) =>
         RunAsync(Path.Combine(_root, "consumer"), "Consumer.csproj", arguments);
 
@@ -149,22 +153,6 @@ internal sealed partial class ConsumerFixture : IDisposable
     /// <returns>error の ID と message を取る正規表現</returns>
     [GeneratedRegex(@"error [A-Za-z]+\d+: [^\[\r\n]*")]
     private static partial Regex ErrorPattern();
-
-    /// <summary>dotnet host の実行 path の解決</summary>
-    /// <returns>dotnet host の path。見つからなければ PATH で引く名前</returns>
-    private static string DotnetExecutable()
-    {
-        var configured = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");
-        if (!string.IsNullOrWhiteSpace(configured))
-            return configured;
-
-        var dotnetRoot = new DirectoryInfo(RuntimeEnvironment.GetRuntimeDirectory())
-            .Parent
-            ?.Parent
-            ?.Parent;
-        var host = dotnetRoot is null ? null : Path.Combine(dotnetRoot.FullName, "dotnet");
-        return host is not null && File.Exists(host) ? host : "dotnet";
-    }
 
     /// <summary>この test が属する TypeModeling の checkout の root</summary>
     /// <param name="sourcePath">呼び出し元 source の絶対 path</param>
@@ -187,7 +175,7 @@ internal sealed record BuildResult(int ExitCode, IReadOnlyList<string> Errors)
     internal bool Reports(string id) =>
         Errors.Any(error => error.StartsWith($"error {id}:", StringComparison.Ordinal));
 
-    /// <summary>失敗の説明に使う、error の一覧</summary>
+    /// <summary>失敗の説明に使う error の一覧</summary>
     /// <returns>改行で区切った error</returns>
     internal string Describe() => $"exit {ExitCode}\n" + string.Join("\n", Errors);
 }

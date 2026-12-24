@@ -5,7 +5,7 @@ using TUnit.Core;
 
 namespace TypeModeling.Testing.Tests.Closure;
 
-/// <summary>solution 閉包の build 出力が、それを読む process の後に残らないことの実 process 検証</summary>
+/// <summary>solution 閉包の build 出力がそれを読む process の後に残らないことの実 process 検証</summary>
 [NotInParallel]
 public sealed class SolutionClosureOutputCleanupTests
 {
@@ -16,7 +16,7 @@ public sealed class SolutionClosureOutputCleanupTests
     private static readonly TimeSpan ChildTimeout = TimeSpan.FromMinutes(20);
 
     /// <summary>
-    /// loader を呼んだ process の終了後には、その process の出力と、終了した process が残した出力が消え、
+    /// loader を呼んだ process の終了後のその process の出力と終了した process が残した出力の消去
     /// 動いている process の出力だけが残ること
     /// </summary>
     [Test]
@@ -24,19 +24,26 @@ public sealed class SolutionClosureOutputCleanupTests
     {
         var tempRoot = Path.Combine(
             Path.GetTempPath(),
-            "typemodeling-testing-tmpdir-" + Guid.NewGuid().ToString("N"));
+            "typemodeling-testing-tmpdir-" + Guid.NewGuid().ToString("N")
+        );
         Directory.CreateDirectory(tempRoot);
         try
         {
-            // int.MaxValue はどの OS でも動いている process ID にならない
-            Directory.CreateDirectory(Path.Combine(tempRoot, OutputPrefix + int.MaxValue + "-abandoned"));
-            var running = Directory.CreateDirectory(
-                Path.Combine(tempRoot, OutputPrefix + Environment.ProcessId + "-running")).FullName;
+            // どの OS でも動いている process ID にならない int.MaxValue
+            Directory.CreateDirectory(
+                Path.Combine(tempRoot, OutputPrefix + int.MaxValue + "-abandoned")
+            );
+            var running = Directory
+                .CreateDirectory(
+                    Path.Combine(tempRoot, OutputPrefix + Environment.ProcessId + "-running")
+                )
+                .FullName;
 
             var (exitCode, output) = await RunLoaderTestAsync(tempRoot);
 
             await Assert.That(exitCode).IsEqualTo(0).Because(output);
-            await Assert.That(Directory.EnumerateDirectories(tempRoot, OutputPrefix + "*"))
+            await Assert
+                .That(Directory.EnumerateDirectories(tempRoot, OutputPrefix + "*"))
                 .IsEquivalentTo([running]);
         }
         finally
@@ -58,22 +65,31 @@ public sealed class SolutionClosureOutputCleanupTests
             RedirectStandardError = true,
             UseShellExecute = false,
         };
-        if (string.Equals(Path.GetFileNameWithoutExtension(host), "dotnet", StringComparison.Ordinal))
+        if (
+            string.Equals(
+                Path.GetFileNameWithoutExtension(host),
+                "dotnet",
+                StringComparison.Ordinal
+            )
+        )
             start.ArgumentList.Add(typeof(SolutionClosureOutputCleanupTests).Assembly.Location);
-        foreach (var argument in (string[])[
-                     "--treenode-filter",
-                     "/*/*/SolutionClosureLoaderTests/A_transitive_project_reference_solution_is_built_evaluated_and_loaded",
-                     "--no-ansi",
-                     "--disable-logo",
-                     "--no-progress",
-                 ])
+        foreach (
+            var argument in (string[])
+                [
+                    "--treenode-filter",
+                    "/*/*/SolutionClosureLoaderTests/A_transitive_project_reference_solution_is_built_evaluated_and_loaded",
+                    "--no-ansi",
+                    "--disable-logo",
+                    "--no-progress",
+                ]
+        )
         {
             start.ArgumentList.Add(argument);
         }
 
         foreach (var variable in (string[])["TMPDIR", "TMP", "TEMP"])
             start.Environment[variable] = tempRoot;
-        // 差し替えた一時 directory に、process の後まで残る compiler server を立てない
+        // 差し替えた一時 directory での process の後まで残る compiler server の不起動
         start.Environment["UseSharedCompilation"] = "false";
 
         using var process = Process.Start(start)

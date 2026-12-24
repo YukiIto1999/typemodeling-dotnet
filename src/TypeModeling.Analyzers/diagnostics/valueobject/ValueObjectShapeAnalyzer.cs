@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
@@ -9,7 +10,9 @@ using TypeModeling.Analyzers.Facts;
 namespace TypeModeling.Analyzers.Diagnostics.ValueObject;
 
 /// <summary>ValueObject の型の宣言の形の検出</summary>
-/// <remarks>generator は別の generator の出力を見られないので、別の generator の出力と生成 code の印を付けた手書きの code を含む最終の compilation を解析し、generator が出力する private コンストラクタだけを署名で一意に許す検査範囲</remarks>
+/// <remarks>generator が別の generator の出力を見られないことによる最終の compilation の解析
+/// 解析の対象: 別の generator の出力と生成 code の印を付けた手書きの code を含む最終の compilation
+/// 検査範囲: generator が出力する private コンストラクタだけの署名による一意の許可</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ValueObjectShapeAnalyzer : DiagnosticAnalyzer
 {
@@ -17,7 +20,7 @@ public sealed class ValueObjectShapeAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rule = new(
         id: "TYPMOD023",
         title: "ValueObject の宣言の形が不適合",
-        messageFormat: "型 {0} は検証を経ずに構築も書込もできない宣言にする。基底型のない sealed partial record とし、コンストラクタ、Value、書き込める field、property、indexer を宣言しない。{1}",
+        messageFormat: "型 {0} は検証を経ずに構築も書込もできない宣言にする。基底型のない sealed partial class か readonly partial struct とし、外側の型も partial にし、コンストラクタ、生成する Value と field の property、書き込める field、property、indexer を宣言しない。{1}",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true
@@ -40,12 +43,13 @@ public sealed class ValueObjectShapeAnalyzer : DiagnosticAnalyzer
                 start.Compilation.GetTypeByMetadataName(ValueObjectContract.AttributeMetadataName)
                 is not { } attribute
             )
-            {
                 return;
-            }
 
+            var result = start.Compilation.GetTypeByMetadataName(
+                ValueObjectContract.ResultMetadataName
+            );
             start.RegisterSymbolAction(
-                symbol => AnalyzeType(symbol, attribute),
+                symbol => AnalyzeType(symbol, attribute, result),
                 SymbolKind.NamedType
             );
         });
@@ -54,24 +58,38 @@ public sealed class ValueObjectShapeAnalyzer : DiagnosticAnalyzer
     /// <summary>ValueObject 属性を付けた型の宣言の形の報告</summary>
     /// <param name="context">symbol 解析 context</param>
     /// <param name="attribute">ValueObject 属性の定義</param>
-    private static void AnalyzeType(SymbolAnalysisContext context, INamedTypeSymbol attribute)
+    /// <param name="result">Result の定義
+    /// compilation が解決できなければ null</param>
+    private static void AnalyzeType(
+        SymbolAnalysisContext context,
+        INamedTypeSymbol attribute,
+        INamedTypeSymbol? result
+    )
     {
         if (
-            context.Symbol is not INamedTypeSymbol { TypeKind: TypeKind.Class } type
-            || ValueObjectContract.Marker(type, attribute) is not { } marker
+            context.Symbol
+            is not INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } type
         )
-        {
             return;
-        }
 
-        var violations = ValueObjectShape.Violations(type, marker.Underlying);
+        if (ValueObjectContract.Application(type, attribute) is not { } application)
+            return;
+
+        var parse = ValueObjectContract.Parse(type, result);
+        var violations = parse is null
+            ? ValueObjectShape.Violations(type, null, [ValueObjectContract.ValueName])
+            : ValueObjectShape.Violations(
+                type,
+                [.. parse.Parameters.Select(static parameter => parameter.Type)],
+                ValueObjectContract.GeneratedPropertyNames(parse)
+            );
         if (violations.Length == 0)
             return;
 
         context.ReportDiagnostic(
             Diagnostic.Create(
                 Rule,
-                DeclarationLocation(type, marker.Application, context.CancellationToken),
+                DeclarationLocation(type, application, context.CancellationToken),
                 type.Name,
                 violations
             )
@@ -82,7 +100,7 @@ public sealed class ValueObjectShapeAnalyzer : DiagnosticAnalyzer
     /// <param name="type">値オブジェクト型</param>
     /// <param name="application">ValueObject 属性の適用</param>
     /// <param name="cancellationToken">取消の token</param>
-    /// <returns>属性を付けた宣言の型名の位置であり、見つからなければ型の最初の宣言の位置</returns>
+    /// <returns>属性を付けた宣言の型名の位置か見つからなければ型の最初の宣言の位置</returns>
     private static Location? DeclarationLocation(
         INamedTypeSymbol type,
         AttributeData application,

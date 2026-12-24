@@ -5,11 +5,11 @@ using TypeModeling.Testing.Closure;
 
 namespace TypeModeling.Testing.Tests.Closure;
 
-/// <summary>宣言された ProjectReference の graph と、MSBuild が評価した閉包の突き合わせの実 process 検証</summary>
+/// <summary>宣言された ProjectReference の graph と MSBuild が評価した閉包の突き合わせの実 process 検証</summary>
 [NotInParallel]
 public sealed class SolutionClosureGraphTests
 {
-    /// <summary>csproj に直接書いた、analyzer だけを届ける参照は、宣言された graph にも閉包にも入らないこと</summary>
+    /// <summary>csproj に直接書いた analyzer だけを届ける参照の宣言された graph と閉包からの除外</summary>
     /// <returns>analyzer 参照の検証の完了</returns>
     [Test]
     public async Task An_analyzer_only_reference_written_in_the_project_is_not_a_closure_member()
@@ -17,7 +17,8 @@ public sealed class SolutionClosureGraphTests
         using var fixture = new TemporarySolutionFixture();
         WriteAppWithReferences(
             fixture,
-            """<ProjectReference Include="../../external/Companion.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />""");
+            """<ProjectReference Include="../../external/Companion.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />"""
+        );
         WriteExternalProject(fixture, "Companion");
 
         var closure = await SolutionClosureLoader.LoadAsync(Scan(fixture), CancellationToken.None);
@@ -31,7 +32,7 @@ public sealed class SolutionClosureGraphTests
             ]);
     }
 
-    /// <summary>宣言された graph にあって MSBuild の評価が外した project を、全件の違反として拒否すること</summary>
+    /// <summary>宣言された graph にあって MSBuild の評価が外した project の全件の違反としての拒否</summary>
     /// <returns>ロードされない project の検証の完了</returns>
     [Test]
     public async Task Declared_projects_that_msbuild_does_not_evaluate_are_all_reported()
@@ -40,7 +41,8 @@ public sealed class SolutionClosureGraphTests
         WriteAppWithReferences(
             fixture,
             """<ProjectReference Include="../../external/Companion.csproj" Condition="false" />""",
-            """<ProjectReference Include="../../external/Extra.csproj" Condition="false" />""");
+            """<ProjectReference Include="../../external/Extra.csproj" Condition="false" />"""
+        );
         WriteExternalProject(fixture, "Companion");
         WriteExternalProject(fixture, "Extra");
 
@@ -57,7 +59,7 @@ public sealed class SolutionClosureGraphTests
             );
     }
 
-    /// <summary>AssemblyName が重なる project の組を、全件を挙げて拒否すること</summary>
+    /// <summary>AssemblyName が重なる project の組の全件を挙げた拒否</summary>
     /// <returns>AssemblyName の重複の検証の完了</returns>
     [Test]
     public async Task Projects_sharing_an_assembly_name_are_all_reported()
@@ -88,7 +90,7 @@ public sealed class SolutionClosureGraphTests
             );
     }
 
-    /// <summary>参照の property を解くための MSBuild の評価の失敗を、MSBuild の出力を添えて報告すること</summary>
+    /// <summary>参照の property を解くための MSBuild の評価の失敗の MSBuild の出力を添えた報告</summary>
     /// <returns>評価の失敗の検証の完了</returns>
     [Test]
     public async Task A_project_that_msbuild_cannot_evaluate_is_rejected_with_the_msbuild_output()
@@ -108,13 +110,16 @@ public sealed class SolutionClosureGraphTests
         await Assert.That(exception.Message).Contains("MSB4019");
     }
 
-    /// <summary>取り消し済みの token による load は、solution を読む前に取り消しとして止まること</summary>
+    /// <summary>取り消し済みの token による load の solution を読む前の取り消しとしての停止</summary>
     /// <returns>取り消し済みの token の検証の完了</returns>
     [Test]
     public async Task A_load_with_an_already_cancelled_token_stops_before_reading_the_solution()
     {
         var scan = new SolutionClosureScan(
-            Path.Combine(Path.GetTempPath(), "typemodeling-missing-" + Guid.NewGuid().ToString("N")),
+            Path.Combine(
+                Path.GetTempPath(),
+                "typemodeling-missing-" + Guid.NewGuid().ToString("N")
+            ),
             "Missing.slnx",
             "Debug",
             new Dictionary<string, string>(StringComparer.Ordinal)
@@ -150,7 +155,7 @@ public sealed class SolutionClosureGraphTests
             """
         );
 
-    /// <summary>repository 外の、参照を持たない project の書き込み</summary>
+    /// <summary>repository 外の参照を持たない project の書き込み</summary>
     /// <param name="fixture">変更する fixture</param>
     /// <param name="name">project 名</param>
     private static void WriteExternalProject(TemporarySolutionFixture fixture, string name) =>
@@ -159,8 +164,7 @@ public sealed class SolutionClosureGraphTests
     /// <summary>参照を持たない project の内容</summary>
     /// <param name="assemblyName">project の AssemblyName</param>
     /// <returns>csproj の内容</returns>
-    private static string Project(string assemblyName) =>
-        $"""
+    private static string Project(string assemblyName) => $"""
         <Project Sdk="Microsoft.NET.Sdk">
           <PropertyGroup>
             <TargetFramework>net10.0</TargetFramework>

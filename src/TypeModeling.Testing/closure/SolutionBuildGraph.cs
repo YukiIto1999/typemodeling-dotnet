@@ -8,9 +8,11 @@ internal static partial class SolutionBuildGraph
 {
     /// <summary>authored ProjectReference による静的 project 閉包</summary>
     /// <remarks>
-    /// csproj に書かれた ProjectReference だけをたどり、item の評価では props から足された参照を拾わない。
-    /// Include に書いた <c>$(Name)</c> は、その project を MSBuild が評価した property の値で置き換える。
-    /// 値が空の property と、property 関数のように置き換えられない記述は、閉包が欠けるので拒否する。
+    /// たどる対象は csproj に書かれた ProjectReference だけ
+    /// item の評価で props から足された参照は拾わない対象
+    /// Include に書いた <c>$(Name)</c> の置き換え先: その project を MSBuild が評価した property の値
+    /// 拒否の対象: 値が空の property と property 関数のように置き換えられない記述
+    /// 理由: 閉包の欠け
     /// </remarks>
     /// <param name="repoRoot">solution root の絶対パス</param>
     /// <param name="solutionFileName">solution ファイル名</param>
@@ -21,9 +23,13 @@ internal static partial class SolutionBuildGraph
         string repoRoot,
         string solutionFileName,
         string configuration,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        var queue = new Queue<string>(SolutionProjectPaths(repoRoot, solutionFileName));
+        var queue = new Queue<string>(
+            await SolutionProjectPathsAsync(repoRoot, solutionFileName, cancellationToken)
+                .ConfigureAwait(false)
+        );
         var projectPaths = new HashSet<string>(StringComparer.Ordinal);
 
         while (queue.TryDequeue(out var projectPath))
@@ -37,7 +43,8 @@ internal static partial class SolutionBuildGraph
                     repoRoot,
                     projectPath,
                     configuration,
-                    cancellationToken)
+                    cancellationToken
+                )
                 .ConfigureAwait(false);
             foreach (var resolvedReference in resolvedReferences)
                 queue.Enqueue(Path.Combine(projectDirectory, resolvedReference));
@@ -46,22 +53,27 @@ internal static partial class SolutionBuildGraph
         return projectPaths.Order(StringComparer.Ordinal).ToArray();
     }
 
-    /// <summary>csproj に書かれた ProjectReference の、property を解決した Include の列挙</summary>
+    /// <summary>csproj に書かれた ProjectReference の property を解決した Include の列挙</summary>
     /// <param name="repoRoot">solution root の絶対パス</param>
     /// <param name="projectPath">solution root からの project 相対パス</param>
     /// <param name="configuration">property の評価に使う build configuration</param>
     /// <param name="cancellationToken">処理中止 token</param>
-    /// <returns>参照先の、参照元 directory からの相対パスか絶対パスの非同期取得</returns>
+    /// <returns>参照先の参照元 directory からの相対パスか絶対パスの非同期取得</returns>
     private static async Task<IReadOnlyList<string>> ResolveReferencesAsync(
         string repoRoot,
         string projectPath,
         string configuration,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        var declaredReferences = XDocument.Load(Path.Combine(repoRoot, projectPath))
+        var project = await LoadXmlAsync(Path.Combine(repoRoot, projectPath), cancellationToken)
+            .ConfigureAwait(false);
+        var declaredReferences = project
             .Descendants()
-            .Where(element => element.Name.LocalName == "ProjectReference"
-                && element.Attribute("OutputItemType")?.Value != "Analyzer")
+            .Where(element =>
+                element.Name.LocalName == "ProjectReference"
+                && element.Attribute("OutputItemType")?.Value != "Analyzer"
+            )
             .Select(element => element.Attribute("Include")?.Value)
             .Where(include => !string.IsNullOrWhiteSpace(include))
             .Cast<string>()
@@ -78,12 +90,8 @@ internal static partial class SolutionBuildGraph
                 .ToArray();
         }
 
-        var properties = await ClosureMsBuildQuery.PropertiesAsync(
-                repoRoot,
-                projectPath,
-                configuration,
-                propertyNames,
-                cancellationToken)
+        var properties = await ClosureMsBuildQuery
+            .PropertiesAsync(repoRoot, projectPath, configuration, propertyNames, cancellationToken)
             .ConfigureAwait(false);
         return declaredReferences
             .Select(reference => Resolve(projectPath, reference, properties))
@@ -99,26 +107,29 @@ internal static partial class SolutionBuildGraph
     private static string Resolve(
         string projectPath,
         string reference,
-        IReadOnlyDictionary<string, string> properties)
+        IReadOnlyDictionary<string, string> properties
+    )
     {
-        var resolved = PropertyToken().Replace(
-            reference,
-            token => properties[token.Groups["name"].Value]);
-        var hasEmptyProperty = PropertyToken().Matches(reference)
+        var resolved = PropertyToken()
+            .Replace(reference, token => properties[token.Groups["name"].Value]);
+        var hasEmptyProperty = PropertyToken()
+            .Matches(reference)
             .Any(token => properties[token.Groups["name"].Value].Length == 0);
         if (hasEmptyProperty || resolved.Contains("$(", StringComparison.Ordinal))
         {
             throw new InvalidOperationException(
-                $"{projectPath}: inventoryが静的に解決できないProjectReference: " +
-                reference);
+                $"{projectPath}: inventoryが静的に解決できないProjectReference: " + reference
+            );
         }
 
         return resolved;
     }
 
     /// <summary>property を使わない project の評価済み property</summary>
-    private static readonly IReadOnlyDictionary<string, string> EmptyProperties =
-        new Dictionary<string, string>(StringComparer.Ordinal);
+    private static readonly IReadOnlyDictionary<string, string> EmptyProperties = new Dictionary<
+        string,
+        string
+    >(StringComparer.Ordinal);
 
     /// <summary>MSBuild の <c>$(Name)</c> の形の property 参照</summary>
     /// <returns>property 名を name の group に取る正規表現</returns>
@@ -128,12 +139,20 @@ internal static partial class SolutionBuildGraph
     /// <summary>solution からの managed project 列挙</summary>
     /// <param name="repoRoot">solution root の絶対パス</param>
     /// <param name="solutionFileName">solution ファイル名</param>
-    /// <returns>solution が宣言する project パス</returns>
-    internal static string[] SolutionProjectPaths(
+    /// <param name="cancellationToken">処理中止 token</param>
+    /// <returns>solution が宣言する project パスの非同期取得</returns>
+    internal static async Task<string[]> SolutionProjectPathsAsync(
         string repoRoot,
-        string solutionFileName)
+        string solutionFileName,
+        CancellationToken cancellationToken
+    )
     {
-        var projectPaths = XDocument.Load(Path.Combine(repoRoot, solutionFileName))
+        var solution = await LoadXmlAsync(
+                Path.Combine(repoRoot, solutionFileName),
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+        var projectPaths = solution
             .Descendants()
             .Where(element => element.Name.LocalName == "Project")
             .Select(project => project.Attribute("Path")?.Value.Replace('\\', '/'))
@@ -142,11 +161,35 @@ internal static partial class SolutionBuildGraph
             .ToArray();
         if (projectPaths.Length == 0)
         {
-            throw new InvalidOperationException(
-                $"{solutionFileName} にmanaged .csprojがない");
+            throw new InvalidOperationException($"{solutionFileName} にmanaged .csprojがない");
         }
 
         return projectPaths;
+    }
+
+    /// <summary>XML の file の呼び出し元の thread を止めない読み込み</summary>
+    /// <param name="path">読む file の絶対パス</param>
+    /// <param name="cancellationToken">処理中止 token</param>
+    /// <returns>読んだ XML 文書の非同期取得</returns>
+    private static async Task<XDocument> LoadXmlAsync(
+        string path,
+        CancellationToken cancellationToken
+    )
+    {
+        var stream = new FileStream(
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read,
+            bufferSize: 4096,
+            FileOptions.Asynchronous | FileOptions.SequentialScan
+        );
+        await using (stream.ConfigureAwait(false))
+        {
+            return await XDocument
+                .LoadAsync(stream, LoadOptions.None, cancellationToken)
+                .ConfigureAwait(false);
+        }
     }
 
     /// <summary>solution root 相対 project path への正規化</summary>

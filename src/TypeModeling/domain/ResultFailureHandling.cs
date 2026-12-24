@@ -11,7 +11,9 @@ public static class ResultFailureHandling
     /// <param name="selector">想定内の失敗を変換する関数</param>
     /// <returns>失敗の型を写した結果</returns>
     public static Result<TValue, TFailureMapped> MapFailure<TFailure, TFailureMapped, TValue>(
-        this Result<TValue, TFailure> result, Func<TFailure, TFailureMapped> selector) =>
+        this Result<TValue, TFailure> result,
+        Func<TFailure, TFailureMapped> selector
+    ) =>
         result.IsFailed(out var failed, out var value)
             ? Result.Failed(selector(failed.Failure))
             : Result.Succeeded(value);

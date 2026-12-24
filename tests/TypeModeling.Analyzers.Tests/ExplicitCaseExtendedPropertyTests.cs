@@ -5,7 +5,7 @@ using static TypeModeling.Analyzers.Tests.ExplicitCaseFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>extended property pattern と入れ子の property pattern を、同じ member の連なりとして同じ位置にすること</summary>
+/// <summary>extended property pattern と入れ子の property pattern の同じ member の連なりとしての同じ位置</summary>
 public sealed class ExplicitCaseExtendedPropertyTests
 {
     /// <summary>決済の状態を入れ子の property に持つ record の宣言</summary>
@@ -18,7 +18,7 @@ public sealed class ExplicitCaseExtendedPropertyTests
         internal sealed record Holder(Envelope Outer);
         """;
 
-    /// <summary>extended property pattern と入れ子の property pattern を書き分ける arm は、守る case を全て挙げれば順序によらず許可すること</summary>
+    /// <summary>extended property pattern と入れ子の property pattern を書き分ける arm の守る case を全て挙げたときの順序によらない許可</summary>
     [Test]
     public async Task An_extended_and_a_nested_property_pattern_name_one_position()
     {
@@ -54,7 +54,7 @@ public sealed class ExplicitCaseExtendedPropertyTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>入れ子の property pattern が case を挙げた位置への extended property pattern の catch-all は、書いた位置で拒否すること</summary>
+    /// <summary>入れ子の property pattern が case を挙げた位置への extended property pattern の catch-all の書いた位置での拒否</summary>
     [Test]
     public async Task A_catch_all_through_an_extended_property_pattern_is_rejected_where_it_is_written()
     {

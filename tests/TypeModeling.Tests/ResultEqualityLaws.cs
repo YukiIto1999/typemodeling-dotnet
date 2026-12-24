@@ -2,10 +2,11 @@ using System.Globalization;
 using CsCheck;
 using TUnit.Core;
 using TypeModeling.Domain;
+using TypeModeling.Specification;
 
 namespace TypeModeling.Tests;
 
-/// <summary>結果の等価、文字列表現、case の取り出しの property 検証</summary>
+/// <summary>結果の等価・文字列表現・case の取り出しの property 検証</summary>
 public sealed class ResultEqualityLaws
 {
     private static Result<int, string> Succeed(int value) => Result.Succeeded(value);
@@ -14,6 +15,7 @@ public sealed class ResultEqualityLaws
 
     /// <summary>同じ case と同じ値を持つ結果だけの等価</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Equality))]
     public void Only_results_with_the_same_case_and_value_are_equal()
     {
         Gen.Int.Select(Gen.String)
@@ -40,6 +42,7 @@ public sealed class ResultEqualityLaws
 
     /// <summary>辞書のキーとしての使用で有効な case の payload だけを観測するハッシュ</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.Equality))]
     public void Dictionary_keys_hash_only_the_active_case_payload()
     {
         Gen.Int.Select(value => value | 1)
@@ -88,6 +91,7 @@ public sealed class ResultEqualityLaws
 
     /// <summary>TryGetValue による持つ case だけの取り出し</summary>
     [Test]
+    [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.CaseAccess))]
     public void TryGetValue_takes_out_only_the_case_it_holds()
     {
         Gen.Int.Select(Gen.String)

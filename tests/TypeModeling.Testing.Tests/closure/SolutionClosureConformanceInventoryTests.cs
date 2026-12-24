@@ -1,9 +1,11 @@
 using TUnit.Core;
+using TypeModeling.Specification;
 using TypeModeling.Testing.Closure;
 
 namespace TypeModeling.Testing.Tests.Closure;
 
 /// <summary>solution 閉包に対する repo project inventory の対応検証</summary>
+[Verifies(typeof(TestingCapabilities), nameof(TestingCapabilities.ProjectInventory))]
 public sealed class SolutionClosureConformanceInventoryTests
 {
     /// <summary>bin と obj を除いた repo 全 project の相対パス列挙</summary>
@@ -32,7 +34,10 @@ public sealed class SolutionClosureConformanceInventoryTests
                 );
             }
 
-            var paths = SolutionClosureConformance.RepoProjectPaths(root);
+            var paths = await SolutionClosureConformance.RepoProjectPathsAsync(
+                root,
+                CancellationToken.None
+            );
 
             await Assert
                 .That(paths)
@@ -51,31 +56,7 @@ public sealed class SolutionClosureConformanceInventoryTests
         var root = Directory.CreateTempSubdirectory("typemodeling-git-projects-").FullName;
         try
         {
-            var gitPath = (Environment.GetEnvironmentVariable("PATH") ?? "")
-                .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-                .Select(directory =>
-                    Path.Combine(directory, OperatingSystem.IsWindows() ? "git.exe" : "git")
-                )
-                .First(File.Exists);
-            var start = new System.Diagnostics.ProcessStartInfo(gitPath)
-            {
-                WorkingDirectory = root,
-                ArgumentList = { "init", "-q" },
-                RedirectStandardError = true,
-            };
-            foreach (
-                var name in start
-                    .Environment.Keys.Where(name =>
-                        name.StartsWith("GIT_", StringComparison.Ordinal)
-                    )
-                    .ToArray()
-            )
-                start.Environment.Remove(name);
-            using (var git = System.Diagnostics.Process.Start(start)!)
-            {
-                await git.WaitForExitAsync();
-                await Assert.That(git.ExitCode).IsEqualTo(0);
-            }
+            await GitRepository.InitializeAsync(root);
 
             await File.WriteAllTextAsync(
                 Path.Combine(root, ".gitignore"),
@@ -97,7 +78,12 @@ public sealed class SolutionClosureConformanceInventoryTests
             }
 
             await Assert
-                .That(SolutionClosureConformance.RepoProjectPaths(root))
+                .That(
+                    await SolutionClosureConformance.RepoProjectPathsAsync(
+                        root,
+                        CancellationToken.None
+                    )
+                )
                 .IsEquivalentTo(["orphan/Orphan.csproj", "src/App/App.csproj"]);
         }
         finally

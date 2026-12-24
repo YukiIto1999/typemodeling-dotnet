@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>TypeModeling.Architecture.Tests</AssemblyName>
+    <RootNamespace>TypeModeling.Architecture.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- 層の規則の検査対象の src と specification の全ての project
+       出力への assembly の配置による ArchUnitNET の読み込み -->
+  <ItemGroup>
+    <ProjectReference Include="../../src/TypeModeling/TypeModeling.csproj" />
+    <ProjectReference Include="../../src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj" />
+    <ProjectReference Include="../../src/TypeModeling.CodeFixes/TypeModeling.CodeFixes.csproj" />
+    <ProjectReference Include="../../src/TypeModeling.Testing/TypeModeling.Testing.csproj" />
+    <ProjectReference Include="../../src/TypeModeling.Testing.Host/TypeModeling.Testing.Host.csproj" />
+    <ProjectReference Include="../../specification/TypeModeling.Specification/TypeModeling.Specification.csproj" />
+    <!-- テストメソッドの名前は仕様を表すスネークケースの文
+         抑止はその名前の CA1707 だけ -->
+    <ProjectReference
+      Include="../TypeModeling.TestNames/TypeModeling.TestNames.csproj"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+    />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TUnit.Engine" />
+    <PackageReference Include="TUnit.Assertions" />
+    <PackageReference Include="coverlet.MTP" />
+    <PackageReference Include="TngTech.ArchUnitNET" />
+    <PackageReference Include="TngTech.ArchUnitNET.TUnit" />
+    <!-- analyzer と code fix の参照する Roslyn の型の解決 -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+  </ItemGroup>
+</Project>

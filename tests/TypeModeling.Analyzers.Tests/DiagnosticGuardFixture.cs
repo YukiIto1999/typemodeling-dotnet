@@ -8,13 +8,14 @@ using TypeModeling.Analyzers.Diagnostics.Guard;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>診断の設定を compiler と同じ解析で与えて、診断を弱める設定の検出を走らせる実行基盤</summary>
+/// <summary>診断の設定を compiler と同じ解析で与えて診断を弱める設定の検出を走らせる実行基盤</summary>
 internal static class DiagnosticGuardFixture
 {
-    /// <summary>検査対象の source の path。editorconfig の section はこの path に適用される</summary>
+    /// <summary>検査対象の source の path
+    /// editorconfig の section の適用先の path</summary>
     private const string SourcePath = "/project/Source.cs";
 
-    /// <summary>設定を与えた compilation に診断を弱める設定の検出を当てた、その検出の診断の message</summary>
+    /// <summary>設定を与えた compilation に診断を弱める設定の検出を当てたときのその検出の診断の message</summary>
     /// <param name="source">検査対象の C# source</param>
     /// <param name="settings">compiler に与える診断の設定</param>
     /// <returns>検出した診断の message</returns>
@@ -82,18 +83,20 @@ internal static class DiagnosticGuardFixture
         /// <summary>source に適用する .editorconfig の内容</summary>
         internal string? EditorConfig { get; init; }
 
-        /// <summary>全ての source に適用する global config の内容。is_global = true を含める</summary>
+        /// <summary>全ての source に適用する global config の内容
+        /// is_global = true の記述を含む内容</summary>
         internal string? GlobalConfig { get; init; }
 
         /// <summary>NoWarn や WarningsAsErrors が compiler へ渡す診断ごとの報告</summary>
         internal ImmutableDictionary<string, ReportDiagnostic> Specific { get; init; } =
             ImmutableDictionary<string, ReportDiagnostic>.Empty;
 
-        /// <summary>compiler が syntax tree ごとの診断の重大度を渡すか。渡さない host では false</summary>
+        /// <summary>compiler が syntax tree ごとの診断の重大度を渡すかどうか
+        /// 渡さない host での false</summary>
         internal bool TreeOptions { get; init; } = true;
     }
 
-    /// <summary>AnalyzerConfigSet の解析結果を、compiler が analyzer へ渡す形で返す提供元</summary>
+    /// <summary>AnalyzerConfigSet の解析結果を compiler が analyzer へ渡す形で返す提供元</summary>
     private sealed class SetOptionsProvider : AnalyzerConfigOptionsProvider
     {
         /// <summary>解析済みの設定</summary>
@@ -138,7 +141,7 @@ internal static class DiagnosticGuardFixture
             _values.TryGetValue(key, out value);
     }
 
-    /// <summary>AnalyzerConfigSet の診断の重大度を、compiler が syntax tree ごとに渡す形で返す提供元</summary>
+    /// <summary>AnalyzerConfigSet の診断の重大度を compiler が syntax tree ごとに渡す形で返す提供元</summary>
     private sealed class SetTreeOptionsProvider : SyntaxTreeOptionsProvider
     {
         /// <summary>解析済みの設定</summary>

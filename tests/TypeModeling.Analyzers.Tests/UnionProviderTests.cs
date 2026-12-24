@@ -5,7 +5,7 @@ using static TypeModeling.Analyzers.Tests.UnionFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>手書きの union 型の union 構築子と Value を、C# 15 と同じ規則で探すこと</summary>
+/// <summary>C# 15 と同じ規則での手書きの union 型の union 構築子と Value の探索</summary>
 public sealed class UnionProviderTests
 {
     /// <summary>case 型の宣言</summary>
@@ -21,98 +21,125 @@ public sealed class UnionProviderTests
     [Test]
     public async Task Member_providers_supply_the_case_types_and_the_value()
     {
-        var diagnostics = await Run(Cases + """
-            [Union]
-            public readonly struct Provided : Provided.IUnionMembers
-            {
-                private readonly object _value;
-
-                private Provided(object value) => _value = value;
-
-                object Provided.IUnionMembers.Value => _value;
-
-                public interface IUnionMembers
+        var diagnostics = await Run(
+            Cases
+                + """
+                [Union]
+                public readonly struct Provided : Provided.IUnionMembers
                 {
-                    static Provided Create(Cat value) => new(value);
-                    static Provided Create(Dog value) => new(value);
-                    static object Create(Bird value) => value;
-                    Provided Create(string name) => default;
-                    object Value { get; }
+                    private readonly object _value;
+
+                    private Provided(object value) => _value = value;
+
+                    object Provided.IUnionMembers.Value => _value;
+
+                    public interface IUnionMembers
+                    {
+                        static Provided Create(Cat value) => new(value);
+                        static Provided Create(Dog value) => new(value);
+                        static object Create(Bird value) => value;
+                        Provided Create(string name) => default;
+                        object Value { get; }
+                    }
                 }
-            }
 
-            internal static class Use
-            {
-                internal static string Name(Provided pet) => ((Provided.IUnionMembers)pet).Value switch
+                internal static class Use
                 {
-                    Cat cat => cat.Name,
-                    Dog dog => dog.Name,
-                };
-            }
-            """);
+                    internal static string Name(Provided pet) => ((Provided.IUnionMembers)pet).Value switch
+                    {
+                        Cat cat => cat.Name,
+                        Dog dog => dog.Name,
+                    };
+                }
+                """
+        );
 
         await Assert.That(Errors(diagnostics)).IsEmpty();
-        await Assert.That(diagnostics.Where(diagnostic => diagnostic.Id == "CS8509" && !diagnostic.IsSuppressed)).IsEmpty();
+        await Assert
+            .That(
+                diagnostics.Where(diagnostic =>
+                    diagnostic.Id == "CS8509" && !diagnostic.IsSuppressed
+                )
+            )
+            .IsEmpty();
     }
 
     /// <summary>実装しない IUnionMembers を union member provider とみなさないこと</summary>
     [Test]
     public async Task Nested_interfaces_the_union_does_not_implement_are_not_providers()
     {
-        var diagnostics = await Run(Cases + """
-            [Union]
-            public readonly struct Pet
-            {
-                public Pet(Cat value) => Value = value;
-                public Pet(Dog value) => Value = value;
-                public object Value { get; }
-
-                public interface IUnionMembers
+        var diagnostics = await Run(
+            Cases
+                + """
+                [Union]
+                public readonly struct Pet
                 {
-                    static Pet Create(Bird value) => default;
+                    public Pet(Cat value) => Value = value;
+                    public Pet(Dog value) => Value = value;
+                    public object Value { get; }
+
+                    public interface IUnionMembers
+                    {
+                        static Pet Create(Bird value) => default;
+                    }
                 }
-            }
 
-            internal static class Use
-            {
-                internal static string Name(Pet pet) => pet.Value switch
+                internal static class Use
                 {
-                    Cat cat => cat.Name,
-                    Dog dog => dog.Name,
-                };
-            }
-            """);
+                    internal static string Name(Pet pet) => pet.Value switch
+                    {
+                        Cat cat => cat.Name,
+                        Dog dog => dog.Name,
+                    };
+                }
+                """
+        );
 
         await Assert.That(Errors(diagnostics)).IsEmpty();
-        await Assert.That(diagnostics.Where(diagnostic => diagnostic.Id == "CS8509" && !diagnostic.IsSuppressed)).IsEmpty();
+        await Assert
+            .That(
+                diagnostics.Where(diagnostic =>
+                    diagnostic.Id == "CS8509" && !diagnostic.IsSuppressed
+                )
+            )
+            .IsEmpty();
     }
 
     /// <summary>Union 属性のない型の Value を union として扱わないこと</summary>
     [Test]
     public async Task Types_without_the_union_attribute_are_not_unions()
     {
-        var diagnostics = await Run(Cases + """
-            public readonly struct Holder : Holder.IUnionMembers
-            {
-                object Holder.IUnionMembers.Value => null!;
-
-                public interface IUnionMembers
+        var diagnostics = await Run(
+            Cases
+                + """
+                public readonly struct Holder : Holder.IUnionMembers
                 {
-                    static Holder Create(Cat value) => default;
-                    object Value { get; }
+                    object Holder.IUnionMembers.Value => null!;
+
+                    public interface IUnionMembers
+                    {
+                        static Holder Create(Cat value) => default;
+                        object Value { get; }
+                    }
                 }
-            }
 
-            internal static class Use
-            {
-                internal static string Name(Holder holder) => ((Holder.IUnionMembers)holder).Value switch
+                internal static class Use
                 {
-                    Cat cat => cat.Name,
-                };
-            }
-            """);
+                    internal static string Name(Holder holder) => ((Holder.IUnionMembers)holder).Value switch
+                    {
+                        Cat cat => cat.Name,
+                    };
+                }
+                """
+        );
 
-        await Assert.That(diagnostics.Where(diagnostic => diagnostic.Id == "CS8509" && !diagnostic.IsSuppressed)).IsNotEmpty();
+        await Assert
+            .That(
+                diagnostics.Where(diagnostic =>
+                    diagnostic.Id == "CS8509" && !diagnostic.IsSuppressed
+                )
+            )
+            .IsNotEmpty();
     }
 
     /// <summary>object 型で公開の get を持つ instance の Value だけを union の Value とすること</summary>
@@ -123,51 +150,58 @@ public sealed class UnionProviderTests
     [Arguments("public static object Value => string.Empty;")]
     public async Task Value_must_be_a_public_instance_object_property(string value)
     {
-        var diagnostics = await Run(Cases + $$"""
-            [Union]
-            public readonly struct Pet
-            {
-                public Pet(Cat value) { }
-                {{value}}
-            }
-            """);
+        var diagnostics = await Run(
+            Cases
+                + $$"""
+                [Union]
+                public readonly struct Pet
+                {
+                    public Pet(Cat value) { }
+                    {{value}}
+                }
+                """
+        );
 
-        await Assert.That(diagnostics.Select(diagnostic => diagnostic.Id)).Contains("TYPMOD013");
+        await Assert.That(diagnostics.Select(diagnostic => diagnostic.Id)).Contains(MissingValueId);
     }
 
-    /// <summary>名前を解決できない case 型を持つ union の、網羅とみなさない判定と、同じ file の他の switch 式の抑止</summary>
+    /// <summary>名前を解決できない case 型を持つ union の網羅とみなさない判定
+    /// 同じ file の他の switch 式の抑止</summary>
     [Test]
     public async Task Unions_with_unresolved_case_types_are_not_exhaustive()
     {
-        var diagnostics = await Run(Cases + """
-            [Union]
-            public readonly partial struct Pet
-            {
-                public partial Pet(Cat value);
-                public partial Pet(Missing value);
-            }
-
-            [Union]
-            public readonly partial struct Animal
-            {
-                public partial Animal(Cat value);
-                public partial Animal(Dog value);
-            }
-
-            internal static class Use
-            {
-                internal static string Name(Pet pet) => pet.Value switch
+        var diagnostics = await Run(
+            Cases
+                + """
+                [Union]
+                public readonly partial struct Pet
                 {
-                    Cat cat => cat.Name,
-                };
+                    partial void Case(Cat value);
+                    partial void Case(Missing value);
+                }
 
-                internal static string Kind(Animal animal) => animal.Value switch
+                [Union]
+                public readonly partial struct Animal
                 {
-                    Cat cat => cat.Name,
-                    Dog dog => dog.Name,
-                };
-            }
-            """);
+                    partial void Case(Cat value);
+                    partial void Case(Dog value);
+                }
+
+                internal static class Use
+                {
+                    internal static string Name(Pet pet) => pet.Value switch
+                    {
+                        Cat cat => cat.Name,
+                    };
+
+                    internal static string Kind(Animal animal) => animal.Value switch
+                    {
+                        Cat cat => cat.Name,
+                        Dog dog => dog.Name,
+                    };
+                }
+                """
+        );
         var reported = diagnostics.Where(diagnostic => diagnostic.Id == "CS8509").ToArray();
 
         await Assert.That(diagnostics.Where(diagnostic => diagnostic.Id == "CS0246")).IsNotEmpty();

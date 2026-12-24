@@ -7,7 +7,7 @@ using TypeModeling.Testing.Closure;
 
 namespace TypeModeling.Testing.Tests.Closure;
 
-/// <summary>solution 閉包の restore の要否と、build 出力の置き場の実 process 検証</summary>
+/// <summary>solution 閉包の restore の要否と build 出力の置き場の実 process 検証</summary>
 [NotInParallel]
 public sealed class SolutionClosureRestoreTests
 {
@@ -17,7 +17,7 @@ public sealed class SolutionClosureRestoreTests
     /// <summary>restore を拒む target が出す error の文言</summary>
     private const string RefusalMarker = "typemodeling-fixture-restore-refused";
 
-    /// <summary>閉包の全 project の restore 結果があれば restore せずに build し、1 つでも欠ければ restore すること</summary>
+    /// <summary>閉包の全 project の restore 結果があるときの restore なしの build と 1 つでも欠けたときの restore</summary>
     /// <returns>restore の要否の検証の完了</returns>
     [Test]
     public async Task Restore_runs_only_when_a_closure_project_lacks_its_assets()
@@ -50,8 +50,8 @@ public sealed class SolutionClosureRestoreTests
     }
 
     /// <summary>
-    /// load は、終了した process が残した build 出力を消し、動いている process の出力を残し、
-    /// 自分の出力を process ID と GUID で名付けた directory に置くこと
+    /// load による終了した process が残した build 出力の消去と動いている process の出力の保持
+    /// process ID と予測できない末尾で名付けた所有者だけが使える directory への自分の出力の配置
     /// </summary>
     /// <returns>build 出力の置き場の検証の完了</returns>
     [Test]
@@ -60,13 +60,15 @@ public sealed class SolutionClosureRestoreTests
         using var fixture = new TemporarySolutionFixture();
         RefuseRestore(fixture);
         var processId = Environment.ProcessId.ToString(CultureInfo.InvariantCulture);
-        // int.MaxValue はどの OS でも動いている process ID にならない
+        // どの OS でも動いている process ID にならない int.MaxValue
         var abandoned = Path.Combine(
             Path.GetTempPath(),
-            OutputPrefix + int.MaxValue + "-" + Guid.NewGuid().ToString("N"));
+            OutputPrefix + int.MaxValue + "-" + Guid.NewGuid().ToString("N")
+        );
         var running = Path.Combine(
             Path.GetTempPath(),
-            OutputPrefix + processId + "-" + Guid.NewGuid().ToString("N"));
+            OutputPrefix + processId + "-" + Guid.NewGuid().ToString("N")
+        );
         foreach (var directory in (string[])[abandoned, running])
         {
             Directory.CreateDirectory(Path.Combine(directory, "Debug"));
@@ -89,16 +91,30 @@ public sealed class SolutionClosureRestoreTests
             await Assert.That(Directory.Exists(running)).IsTrue();
             await Assert.That(created.Length).IsEqualTo(1);
             await Assert
-                .That(Regex.IsMatch(
-                    Path.GetFileName(created[0]),
-                    "^" + OutputPrefix + processId + "-[0-9a-f]{32}$",
-                    RegexOptions.None,
-                    TimeSpan.FromSeconds(1)))
+                .That(
+                    Regex.IsMatch(
+                        Path.GetFileName(created[0]),
+                        "^" + OutputPrefix + processId + "-[0-9A-Za-z]+$",
+                        RegexOptions.None,
+                        TimeSpan.FromSeconds(1)
+                    )
+                )
                 .IsTrue();
+            // Windows の一時 directory は利用者ごとにあり Unix の file mode を持たないこと
+            if (!OperatingSystem.IsWindows())
+            {
+                await Assert
+                    .That(File.GetUnixFileMode(created[0]))
+                    .IsEqualTo(
+                        UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+                    );
+            }
         }
         finally
         {
-            foreach (var directory in created.Append(abandoned).Append(running).Where(Directory.Exists))
+            foreach (
+                var directory in created.Append(abandoned).Append(running).Where(Directory.Exists)
+            )
                 Directory.Delete(directory, recursive: true);
         }
     }
@@ -108,7 +124,8 @@ public sealed class SolutionClosureRestoreTests
     private static string[] OwnOutputs() =>
         Directory.GetDirectories(
             Path.GetTempPath(),
-            OutputPrefix + Environment.ProcessId.ToString(CultureInfo.InvariantCulture) + "*");
+            OutputPrefix + Environment.ProcessId.ToString(CultureInfo.InvariantCulture) + "*"
+        );
 
     /// <summary>solution の restore を error で止める target の書き込み</summary>
     /// <param name="fixture">restore を止める fixture</param>

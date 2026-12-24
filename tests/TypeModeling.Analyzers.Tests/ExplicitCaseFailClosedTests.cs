@@ -5,10 +5,12 @@ using static TypeModeling.Analyzers.Tests.ExplicitCaseFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>not と list pattern の内側の閉じた型の位置を、後から足す case を受け取らないと確かめられないものとして拒否すること</summary>
+/// <summary>後から足す case を受け取らないと確かめられないものとしての not と list pattern の内側の閉じた型の位置の拒否</summary>
 public sealed class ExplicitCaseFailClosedTests
 {
-    /// <summary>not の内側にある位置は、分岐する位置なら検証できないので挙げた派生も含めて拒否し、分岐しない位置は許すこと</summary>
+    /// <summary>not の内側の分岐する位置の挙げた派生も含めた拒否
+    /// 理由: 検証できないこと
+    /// not の内側の分岐しない位置の許可</summary>
     [Test]
     public async Task A_branched_position_beneath_not_cannot_be_verified_and_is_rejected()
     {
@@ -39,7 +41,8 @@ public sealed class ExplicitCaseFailClosedTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>list pattern の要素の閉じた型は、分岐する位置なら拒否し、閉じた型を含まない list は許すこと</summary>
+    /// <summary>list pattern の要素の閉じた型の分岐する位置での拒否
+    /// 閉じた型を含まない list の許可</summary>
     [Test]
     public async Task A_branched_list_element_cannot_be_verified_and_is_rejected()
     {
@@ -84,7 +87,7 @@ public sealed class ExplicitCaseFailClosedTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>閉じた型の位置に当てた list pattern を、case を挙げていないものとして拒否すること</summary>
+    /// <summary>case を挙げていないものとしての閉じた型の位置に当てた list pattern の拒否</summary>
     [Test]
     public async Task A_list_pattern_on_a_closed_position_is_rejected()
     {

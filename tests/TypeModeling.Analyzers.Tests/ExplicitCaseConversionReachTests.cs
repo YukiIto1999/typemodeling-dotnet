@@ -7,10 +7,10 @@ using static TypeModeling.Analyzers.Tests.ExplicitCaseFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>値を作り替える変換と否定の pattern を区別した、payload への到達の診断</summary>
+/// <summary>値を作り替える変換と否定の pattern を区別した payload への到達の診断</summary>
 public sealed class ExplicitCaseConversionReachTests
 {
-    /// <summary>派生、interface、利用者定義の変換を持つ宣言の組</summary>
+    /// <summary>派生・interface・利用者定義の変換を持つ宣言の組</summary>
     private const string Declarations = """
 
         internal record Base(PaymentState State);
@@ -72,7 +72,7 @@ public sealed class ExplicitCaseConversionReachTests
         );
     }
 
-    /// <summary>派生型を除く否定の case による payload の隠蔽の拒否と、null だけを受け取る否定の許可</summary>
+    /// <summary>派生型を除く否定の case による payload の隠蔽の拒否と null だけを受け取る否定の許可</summary>
     /// <returns>否定の受理範囲の検証の完了</returns>
     [Test]
     public async Task A_negated_derived_type_hides_the_payload_but_a_negated_input_type_does_not()
@@ -88,7 +88,7 @@ public sealed class ExplicitCaseConversionReachTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>否定の内側の論理積が payload を明示する場合の、否定全体の隠蔽としての不報告</summary>
+    /// <summary>否定の内側の論理積が payload を明示する場合の否定全体の隠蔽としての不報告</summary>
     /// <returns>否定の内側で明示した部分値の検証の完了</returns>
     [Test]
     public async Task A_negated_conjunction_that_names_the_payload_is_judged_by_the_named_payload()
@@ -103,7 +103,7 @@ public sealed class ExplicitCaseConversionReachTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>組の型の case と、利用者定義の変換先の型の case による、組でない値の payload の不到達</summary>
+    /// <summary>組の型の case と利用者定義の変換先の型の case による組でない値の payload の不到達</summary>
     /// <param name="branch">payload を持つ型の case</param>
     /// <param name="unrelated">payload を持つ型の値と同じ値になれない型の case</param>
     /// <returns>値を作り替える変換の除外の検証の完了</returns>
@@ -126,7 +126,7 @@ public sealed class ExplicitCaseConversionReachTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>型引数の位置での、制約から重ならない型の case も payload を隠しうるものとしての拒否</summary>
+    /// <summary>型引数の位置での制約から重ならない型の case も payload を隠しうるものとしての拒否</summary>
     /// <returns>型引数の保守的な重なりの検証の完了</returns>
     [Test]
     public async Task A_type_case_on_a_type_parameter_is_rejected_regardless_of_the_constraint()

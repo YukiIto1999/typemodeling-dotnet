@@ -1,0 +1,87 @@
+<Project>
+  <!-- Roslyn ごとの host が共有する runner と corpus
+       host の csproj が決めるのは Microsoft.CodeAnalysis.CSharp と Workspaces の版だけ -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>TypeModeling.Corpus.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile
+      Include="$(MSBuildThisFileDirectory)**/*.cs"
+      Link="shared/%(RecursiveDir)%(Filename)%(Extension)"
+    />
+    <!-- case の compile は runner による言語の版と実行時ごとの compile だけ -->
+    <EmbeddedResource
+      Include="$(MSBuildThisFileDirectory)../cases/**/*.cs"
+      LogicalName="cases/%(RecursiveDir)%(Filename)%(Extension)"
+    />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- generator と analyzer と suppressor の host の Roslyn での読み込み -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../../src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj" />
+    <!-- 移行のセルが適用する code fix の host の Roslyn の Workspaces での読み込み -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../../src/TypeModeling.CodeFixes/TypeModeling.CodeFixes.csproj" />
+    <!-- case が参照する net10.0 の実行時のライブラリ -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../../src/TypeModeling/TypeModeling.csproj" />
+    <!-- netstandard2.0 と net11.0 の build は参照でなく出力の typemodeling/<TFM>/ への写し
+         写しの利用者は case の参照に使う runner
+         netstandard2.0 での写しの元は依存の package の netstandard2.0 の assembly も集めた project の出力 -->
+    <ProjectReference
+      Include="$(MSBuildThisFileDirectory)../NetStandard20Closure/TypeModeling.Corpus.NetStandard20Closure.csproj"
+      ReferenceOutputAssembly="false"
+      OutputItemType="TypeModelingNetStandard20Closure"
+    />
+    <!-- net11.0 の build が在るのは SDK 11 以上だけ(TypeModeling.csproj と同じ条件)
+         無いときの runner の返す値はセルを作れない理由 -->
+    <ProjectReference
+      Include="$(MSBuildThisFileDirectory)../../../src/TypeModeling/TypeModeling.csproj"
+      SetTargetFramework="TargetFramework=net11.0"
+      ReferenceOutputAssembly="false"
+      OutputItemType="TypeModelingNet11Asset"
+      Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0'))"
+    />
+    <!-- セルを作る仕様のモデルと保留の台帳 -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../../specification/TypeModeling.Specification/TypeModeling.Specification.csproj" />
+    <!-- テストメソッドの名前は仕様を表すスネークケースの文
+         抑止はその名前の CA1707 だけ -->
+    <ProjectReference
+      Include="$(MSBuildThisFileDirectory)../../TypeModeling.TestNames/TypeModeling.TestNames.csproj"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+    />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TUnit.Engine" />
+    <PackageReference Include="TUnit.Assertions" />
+    <PackageReference Include="coverlet.MTP" />
+    <PackageReference Include="Basic.Reference.Assemblies.Net100" />
+    <PackageReference Include="Basic.Reference.Assemblies.Net110" />
+    <PackageReference Include="Basic.Reference.Assemblies.NetStandard20" />
+  </ItemGroup>
+
+  <!-- netstandard2.0 の build を host の process で実行するときに読み込む .NET の framework に無い依存 -->
+  <Import Project="$(MSBuildThisFileDirectory)../../../src/TypeModeling/NetStandard20Dependencies.props" />
+
+  <Target Name="CopyTypeModelingAssets" AfterTargets="CopyFilesToOutputDirectory">
+    <ItemGroup>
+      <_TypeModelingNetStandard20Asset
+        Include="%(TypeModelingNetStandard20Closure.RootDir)%(TypeModelingNetStandard20Closure.Directory)*.dll"
+        Exclude="@(TypeModelingNetStandard20Closure)"
+      />
+    </ItemGroup>
+    <Copy
+      SourceFiles="@(_TypeModelingNetStandard20Asset)"
+      DestinationFolder="$(OutDir)typemodeling/netstandard2.0"
+      SkipUnchangedFiles="true"
+    />
+    <Copy
+      SourceFiles="@(TypeModelingNet11Asset)"
+      DestinationFolder="$(OutDir)typemodeling/net11.0"
+      SkipUnchangedFiles="true"
+    />
+  </Target>
+</Project>

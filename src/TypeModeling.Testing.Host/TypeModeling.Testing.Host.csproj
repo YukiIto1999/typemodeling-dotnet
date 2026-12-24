@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>TypeModeling.Testing.Host</AssemblyName>
+    <RootNamespace>TypeModeling.Testing.Host</RootNamespace>
+  </PropertyGroup>
+
+  <!-- TypeModeling.Testing からの分離と internal のままの受け渡し
+       理由は環境変数の読み取りの許可のこの project の HostExecutables への限定
+       テストの project への非公開
+       テストの道具は TypeModeling.Testing の公開の振る舞いと自前の準備だけ -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="TypeModeling.Testing" />
+  </ItemGroup>
+</Project>

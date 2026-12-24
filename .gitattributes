@@ -1,8 +1,24 @@
-# テストの置き場(tests/)の外にある判定器。変えた判定器は比較元の版の宣言で
-# git --attr-source="$BASE" diff --name-status "$BASE" -- ':(attr:judge)' から挙げる
+# 改行の LF への統一（各人の core.autocrlf への非依存）
+# 追跡するファイルの全てが text で binary の型は無し
+* text=auto eol=lf
+
+# テストの置き場(tests/)の外にある判定器
+# 変えた判定器の列挙は比較元の版の宣言による次の command
+# git --attr-source="$BASE" diff --name-status "$BASE" -- ':(attr:judge)'
 .editorconfig judge
 BannedSymbols.txt judge
 BannedSymbols.TypeModeling.txt judge
 Directory.Solution.targets judge
 SonarLint.xml judge
 verification.nix judge
+# 仕様の正本
+# 完全性の規則と能力の帯の変更で変わるテストの期待
+specification/** judge
+# 公開 API の記録(PublicApiAnalyzers の期待値)
+# 意図した破壊の抑制(check-contract-changes の ApiCompat の例外)
+src/TypeModeling/PublicAPI.*.txt judge
+src/TypeModeling.Testing/PublicAPI.*.txt judge
+src/*/CompatibilitySuppressions.*.xml judge
+# 診断の記録
+# check-contract-changes と catalog の照合のテストの比較の対象
+src/TypeModeling.Analyzers/AnalyzerReleases.*.md judge

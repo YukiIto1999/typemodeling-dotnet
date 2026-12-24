@@ -7,7 +7,7 @@ using static TypeModeling.Analyzers.Tests.DiagnosticGuardFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>NoWarn などが compiler へ渡す設定による、TypeModeling の診断を弱める記述の検出</summary>
+/// <summary>NoWarn などが compiler へ渡す設定による TypeModeling の診断を弱める記述の検出</summary>
 public sealed class DiagnosticGuardCompilerSettingsTests
 {
     /// <summary>NoWarn などが compiler へ渡す診断の抑止の検出</summary>

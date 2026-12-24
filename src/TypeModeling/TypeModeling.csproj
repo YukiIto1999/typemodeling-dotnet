@@ -1,8 +1,46 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <AssemblyName>TypeModeling</AssemblyName>
     <RootNamespace>TypeModeling</RootNamespace>
+    <!-- netstandard2.0 は .NET Framework と古い実行時の利用者のための版
+         net10.0 は LTS
+         net11.0 は BCL の IUnion を実装する版
+         net10.0 の追加は SDK 10 以上だけ
+         net11.0 の追加は SDK 11 以上だけ
+         SDK 9 以前で source から build する利用者も通す条件 -->
+    <TargetFramework />
+    <TargetFrameworks>netstandard2.0</TargetFrameworks>
+    <TargetFrameworks
+      Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '10.0'))"
+      >$(TargetFrameworks);net10.0</TargetFrameworks>
+    <TargetFrameworks
+      Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0'))"
+      >$(TargetFrameworks);net11.0</TargetFrameworks>
+    <!-- ライブラリの source の言語の版の上限は Roslyn 4.14 で build できる版 -->
+    <LangVersion>13</LangVersion>
   </PropertyGroup>
 
+  <!-- SDK の版で変わる TFM の組ごとの lock file
+       packages.lock.json は SDK 11 以上の TFM の組の解決
+       SDK 11 未満で source から ProjectReference する利用者の locked mode の restore の照合先は sdk-locks/<SDK の主版>/TypeModeling/packages.lock.json
+       床の検査の lock file は Directory.Build.props の floor-locks -->
+  <PropertyGroup Condition="'$(TypeModelingFloorCompiler)' == ''">
+    <NuGetLockFilePath
+      Condition="!$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0'))"
+      >$(MSBuildThisFileDirectory)../../sdk-locks/10/TypeModeling/packages.lock.json</NuGetLockFilePath>
+    <NuGetLockFilePath
+      Condition="!$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '10.0'))"
+      >$(MSBuildThisFileDirectory)../../sdk-locks/9/TypeModeling/packages.lock.json</NuGetLockFilePath>
+  </PropertyGroup>
+
+  <!-- 公開 API の記録
+       追加と削除の記録先は PublicAPI.Unshipped.txt で出荷の版での Shipped への移動 -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+  </ItemGroup>
+
+  <Import
+    Project="NetStandard20Dependencies.props"
+    Condition="'$(TargetFramework)' == 'netstandard2.0'"
+  />
 </Project>

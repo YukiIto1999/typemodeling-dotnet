@@ -7,9 +7,10 @@ internal static class SolutionBuilder
 {
     /// <summary>restore と build の各プロセスの上限(30 分)</summary>
     /// <remarks>
-    /// build の時間は solution の大きさと機の負荷で変わる。
-    /// この上限は止まった build を止める守りであり、性能の予算ではない。
-    /// 実際の期限は呼び出し側の CancellationToken が持つ。
+    /// build の時間は solution の大きさと機の負荷で変わる量
+    /// この上限は止まった build を止める守り
+    /// 性能の予算ではない上限
+    /// 実際の期限の持ち手は呼び出し側の CancellationToken
     /// </remarks>
     private const int SolutionBuildTimeoutMilliseconds = 1_800_000;
 
@@ -23,17 +24,23 @@ internal static class SolutionBuilder
         string repoRoot,
         string solutionFileName,
         IReadOnlyList<string> projectPaths,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var allAssetsExist = projectPaths.All(projectPath =>
-            File.Exists(Path.Join(
-                Path.GetDirectoryName(Path.Combine(repoRoot, projectPath).AsSpan()),
-                "obj",
-                "project.assets.json")));
+            File.Exists(
+                Path.Join(
+                    Path.GetDirectoryName(Path.Combine(repoRoot, projectPath).AsSpan()),
+                    "obj",
+                    "project.assets.json"
+                )
+            )
+        );
         if (allAssetsExist)
             return;
 
-        var result = await DotnetProcess.RunAsync(
+        var result = await DotnetProcess
+            .RunAsync(
                 repoRoot,
                 [
                     "restore",
@@ -43,13 +50,17 @@ internal static class SolutionBuilder
                     "-nodeReuse:false",
                 ],
                 timeoutMilliseconds: SolutionBuildTimeoutMilliseconds,
-                cancellationToken)
+                cancellationToken
+            )
             .ConfigureAwait(false);
         if (result.ExitCode != 0)
         {
             throw new InvalidOperationException(
-                "closed hierarchy検査用のsolution restoreに失敗した。\n" +
-                result.StandardOutput + "\n" + result.StandardError);
+                "closed hierarchy検査用のsolution restoreに失敗した。\n"
+                    + result.StandardOutput
+                    + "\n"
+                    + result.StandardError
+            );
         }
     }
 
@@ -65,9 +76,11 @@ internal static class SolutionBuilder
         string solutionFileName,
         string configuration,
         string outputRoot,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        var result = await DotnetProcess.RunAsync(
+        var result = await DotnetProcess
+            .RunAsync(
                 repoRoot,
                 [
                     "build",
@@ -81,13 +94,17 @@ internal static class SolutionBuilder
                     "-property:BaseOutputPath=" + outputRoot + Path.DirectorySeparatorChar,
                 ],
                 timeoutMilliseconds: SolutionBuildTimeoutMilliseconds,
-                cancellationToken)
+                cancellationToken
+            )
             .ConfigureAwait(false);
         if (result.ExitCode != 0)
         {
             throw new InvalidOperationException(
-                "closed hierarchy検査用のsolution buildに失敗した。\n" +
-                result.StandardOutput + "\n" + result.StandardError);
+                "closed hierarchy検査用のsolution buildに失敗した。\n"
+                    + result.StandardOutput
+                    + "\n"
+                    + result.StandardError
+            );
         }
     }
 }

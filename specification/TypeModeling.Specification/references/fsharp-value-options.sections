@@ -1,0 +1,9 @@
+# F# の値の option の節の一覧。specification/refresh-references.cs が書き、手で書き換えない
+# location: https://github.com/dotnet/docs/blob/8cea5d1f841b33bd33929aa21af49a21c508eaf0/docs/fsharp/language-reference/value-options.md
+# revision: 8cea5d1f841b33bd33929aa21af49a21c508eaf0
+value-options	Value Options
+definition	Definition
+using-value-options	Using Value Options
+value-option-properties-and-methods	Value Option properties and methods
+value-option-functions	Value Option functions
+see-also	See also

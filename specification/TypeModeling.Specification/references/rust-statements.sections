@@ -1,0 +1,26 @@
+# Rust の文 の節の一覧。specification/refresh-references.cs が書き、手で書き換えない
+# location: https://github.com/rust-lang/reference/blob/e24eecf97b0c9a6dbac67191098204dc8a190aaa/src/statements.md
+# revision: 1.100.1
+r-statement	Statements
+r-statement.syntax	statement.syntax
+r-statement.intro	A statement is a component of a block, which is in turn a component of an outer expression or function.
+r-statement.kind	Rust has two kinds of statement: declaration statements and expression statements.
+r-statement.decl	Declaration statements
+r-statement.item	Item declarations
+r-statement.item.intro	An item declaration statement has a syntactic form identical to an item declaration within a module.
+r-statement.item.scope	Declaring an item within a statement block restricts its scope to the block containing the statement.
+r-statement.item.associated-scope	The exception to this is that associated items defined by implementations are still accessible in outer scopes as long as the item and, if applicable, trait are accessible.
+r-statement.item.outer-generics	There is no implicit capture of the containing function's generic parameters, parameters, and local variables.
+r-statement.let	let statements
+r-statement.let.syntax	statement.let.syntax
+r-statement.let.intro	A let statement introduces a new set of variables, given by a pattern.
+r-statement.let.inference	When no type annotation is given, the compiler will infer the type, or signal an error if insufficient type information is available for definite inference.
+r-statement.let.scope	Any variables introduced by a variable declaration are visible from the point of declaration until the end of the enclosing block scope, except when they are shadowed by another variable declaration.
+r-statement.let.constraint	If an else block is not present, the pattern must be irrefutable.
+r-statement.let.behavior	If the pattern does not match (this requires it to be refutable), the else block is executed.
+r-statement.expr	Expression statements
+r-statement.expr.syntax	statement.expr.syntax
+r-statement.expr.intro	An expression statement is one that evaluates an expression and ignores its result.
+r-statement.expr.restriction-semicolon	An expression that consists of only a block expression or control flow expression, if used in a context where a statement is permitted, can omit the trailing semicolon.
+r-statement.expr.constraint-block	The type of ExpressionWithBlock expressions when used as statements must be the unit type.
+r-statement.attribute	Attributes on statements

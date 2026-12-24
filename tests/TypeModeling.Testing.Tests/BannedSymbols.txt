@@ -1,6 +1,10 @@
-// root の BannedSymbols.txt から、名前を指定した環境変数の読み取りを許す。検証の対象が、呼び出し元の process の環境変数(DOTNET_HOST_PATH、PATH、GIT_DIR)を読む振る舞いである
+// root の BannedSymbols.txt からの名前を指定した環境変数の読み取りの許可
+// 検証の対象は呼び出し元の process の環境変数(DOTNET_HOST_PATH と PATH と GIT_DIR)を読む振る舞い
+// テストによるその変数の上書きと復元
+// 復元のための上書きの前の値の読み手は EnvironmentVariableOverride だけ
+// テストの準備で起動する git の PATH からの探索は製品の解決に依らない GitRepository
 // 許可: M:System.Environment.GetEnvironmentVariable(System.String)
-// 同期ブロックを避け、呼び出し元まで async を伝播する
+// 同期ブロックの回避と呼び出し元までの async の伝播
 M:System.Threading.Tasks.Task.Wait;同期ブロックを避け、await を使用する
 M:System.Threading.Tasks.Task.Wait(System.TimeSpan);同期ブロックを避け、await を使用する
 M:System.Threading.Tasks.Task.Wait(System.TimeSpan,System.Threading.CancellationToken);同期ブロックを避け、await を使用する
@@ -31,9 +35,10 @@ M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[],System.Threa
 M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[],System.Int32,System.Threading.CancellationToken);同期ブロックを避け、Task.WhenAny と await を使用する
 M:System.Threading.Tasks.Task.RunSynchronously;同期実行を避け、非同期のまま await する
 M:System.Threading.Tasks.Task.RunSynchronously(System.Threading.Tasks.TaskScheduler);同期実行を避け、非同期のまま await する
-// 設定は利用側の組立点が解決して渡す。ライブラリは環境変数を直接読まない
+// 設定の解決と受け渡しは利用側の組立点の担当
+// ライブラリによる環境変数の直接の読み取りの禁止
 M:System.Environment.GetEnvironmentVariable(System.String,System.EnvironmentVariableTarget);設定は呼び出し側から受け取る
 M:System.Environment.GetEnvironmentVariables;設定は呼び出し側から受け取る
 M:System.Environment.GetEnvironmentVariables(System.EnvironmentVariableTarget);設定は呼び出し側から受け取る
-// ライブラリは console へ自由文を書かず、結果を戻り値で返す
+// ライブラリによる console への自由文の書き込みの禁止（結果は戻り値）
 T:System.Console;結果は戻り値で返し、console へ書かない

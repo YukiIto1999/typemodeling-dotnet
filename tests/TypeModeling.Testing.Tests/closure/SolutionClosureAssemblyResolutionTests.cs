@@ -9,11 +9,11 @@ using TypeModeling.Testing.Closure;
 
 namespace TypeModeling.Testing.Tests.Closure;
 
-/// <summary>project 出力の横に置かれた、project でない依存 assembly の解決の実 process 検証</summary>
+/// <summary>project 出力の横に置かれた project でない依存 assembly の解決の実 process 検証</summary>
 [NotInParallel]
 public sealed class SolutionClosureAssemblyResolutionTests
 {
-    /// <summary>project の出力と同じ directory に複写された依存を、閉包の load context へロードすること</summary>
+    /// <summary>project の出力と同じ directory に複写された依存の閉包の load context へのロード</summary>
     /// <returns>依存の解決の検証の完了</returns>
     [Test]
     public async Task A_dependency_copied_beside_the_project_outputs_is_loaded_into_the_closure_context()
@@ -30,7 +30,7 @@ public sealed class SolutionClosureAssemblyResolutionTests
             .IsSameReferenceAs(AssemblyLoadContext.GetLoadContext(user.Assembly));
     }
 
-    /// <summary>出力に無い依存による型ロードの失敗を、project と全 loader 例外を添えて報告すること</summary>
+    /// <summary>出力に無い依存による型ロードの失敗の project と全 loader 例外を添えた報告</summary>
     /// <returns>型ロードの失敗の検証の完了</returns>
     [Test]
     public async Task A_dependency_missing_from_the_project_outputs_fails_with_every_loader_exception()
@@ -57,23 +57,31 @@ public sealed class SolutionClosureAssemblyResolutionTests
         }
     }
 
-    /// <summary>App が、project でなく build 済みの dll を参照し、その型から 2 つの型を派生させる変更</summary>
+    /// <summary>App が project でなく build 済みの dll を参照しその型から 2 つの型を派生させる変更</summary>
     /// <param name="fixture">変更する fixture</param>
     /// <param name="copied">dll を App の出力へ複写するか</param>
     private static void UsePrebuiltDependency(TemporarySolutionFixture fixture, bool copied)
     {
         var dll = Path.GetFullPath(
-            Path.Combine(fixture.RepoRoot, "..", "prebuilt", "Fixture.Prebuilt.dll"));
+            Path.Combine(fixture.RepoRoot, "..", "prebuilt", "Fixture.Prebuilt.dll")
+        );
         Directory.CreateDirectory(Path.GetDirectoryName(dll)!);
         var emitted = CSharpCompilation
             .Create(
                 "Fixture.Prebuilt",
-                [CSharpSyntaxTree.ParseText("namespace Fixture.Prebuilt; public class PrebuiltType;")],
+                [
+                    CSharpSyntaxTree.ParseText(
+                        "namespace Fixture.Prebuilt; public class PrebuiltType;"
+                    ),
+                ],
                 ReferenceAssemblies(),
-                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
+            )
             .Emit(dll);
         if (!emitted.Success)
-            throw new InvalidOperationException(string.Join(Environment.NewLine, emitted.Diagnostics));
+            throw new InvalidOperationException(
+                string.Join(Environment.NewLine, emitted.Diagnostics)
+            );
 
         fixture.WriteRepositoryFile(
             "App/App.csproj",
@@ -107,14 +115,18 @@ public sealed class SolutionClosureAssemblyResolutionTests
 
     /// <summary>実行中の runtime と同じ target framework の参照 assembly</summary>
     /// <remarks>
-    /// 実装の assembly を参照して作ると System.Private.CoreLib を参照する dll になり、
-    /// それを参照する SDK の build が解けないので、SDK の参照 pack で作る
+    /// 理由: 実装の assembly を参照して作ると System.Private.CoreLib を参照する dll になり
+    /// それを参照する SDK の build が解けないこと
+    /// SDK の参照 pack での作成
     /// </remarks>
-    /// <returns>runtime の横の SDK にある、最も新しい参照 pack の参照 assembly</returns>
+    /// <returns>runtime の横の SDK にある最も新しい参照 pack の参照 assembly</returns>
     private static IEnumerable<MetadataReference> ReferenceAssemblies()
     {
         var dotnetRoot = new DirectoryInfo(RuntimeEnvironment.GetRuntimeDirectory())
-            .Parent!.Parent!.Parent!.FullName;
+            .Parent!
+            .Parent!
+            .Parent!
+            .FullName;
         var framework = $"net{Environment.Version.Major}.{Environment.Version.Minor}";
         var referenceDirectory = Directory
             .GetDirectories(Path.Combine(dotnetRoot, "packs", "Microsoft.NETCore.App.Ref"))

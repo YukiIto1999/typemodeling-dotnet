@@ -1,0 +1,24 @@
+# C# 15 の閉じた class の階層の仕様 の節の一覧。specification/refresh-references.cs が書き、手で書き換えない
+# location: https://github.com/dotnet/csharplang/blob/a8849caba00c74e4fe1ac8763273ad4ef2d8dfca/proposals/csharp-15.0/closed-hierarchies.md
+# revision: a8849caba00c74e4fe1ac8763273ad4ef2d8dfca
+closed-hierarchies	Closed Hierarchies
+summary	Summary
+motivation	Motivation
+detailed-design	Detailed design
+syntax	Syntax
+same-assembly-restriction	Same-assembly restriction
+type-parameter-restriction	Type parameter restriction
+exhaustiveness-in-switches	Exhaustiveness in switches
+exhaustiveness-when-a-subtype-cant-be-used	Exhaustiveness when a subtype can't be used
+subtype-constraints-do-not-affect-exhaustiveness	Subtype constraints do not affect exhaustiveness
+exhaustiveness-when-no-subtypes-exist	Exhaustiveness when no subtypes exist
+exhaustiveness-of-type-parameters-constrained-to-closed-type	Exhaustiveness of type parameters constrained to closed type
+determining-subtypes-of-a-closed-class	Determining subtypes of a closed class
+interface-convertibility-of-closed-classes	Interface convertibility of closed classes
+lowering	Lowering
+blocking-subtyping-from-other-languagescompilers	Blocking subtyping from other languages/compilers
+multiple-compilerfeaturerequiredattributes	Multiple CompilerFeatureRequiredAttributes
+drawbacks	Drawbacks
+alternatives	Alternatives
+optional-features	Optional features
+open-questions	Open questions

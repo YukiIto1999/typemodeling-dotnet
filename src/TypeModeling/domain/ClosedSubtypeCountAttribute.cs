@@ -2,10 +2,11 @@ using System.ComponentModel;
 
 namespace TypeModeling.Domain;
 
-/// <summary>閉じた class の直接の派生の数を metadata に残す、generator が付ける assembly の標識</summary>
+/// <summary>閉じた class の直接の派生の数を metadata に残す generator が付ける assembly の標識</summary>
 /// <remarks>
-/// 別の assembly からは非公開の派生が見えないので、見える派生の数がこの数より少なければ網羅に数えない。
-/// C# 15 の compiler が IsClosedType 属性の DerivedTypes に派生を残すのと同じ役割を持つ。
+/// 見える派生の数がこの数より少ないときの網羅の不成立
+/// 理由: 別の assembly から見えない非公開の派生
+/// C# 15 の compiler が IsClosedType 属性の DerivedTypes に派生を残すのと同じ役割
 /// </remarks>
 /// <param name="closedType">閉じた class</param>
 /// <param name="directSubtypeCount">閉じた class の直接の派生の数</param>

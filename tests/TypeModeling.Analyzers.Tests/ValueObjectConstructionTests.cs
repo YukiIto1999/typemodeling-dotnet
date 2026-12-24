@@ -21,10 +21,10 @@ public sealed class ValueObjectConstructionTests
 
             public sealed record OrderIdFailure;
 
-            [ValueObject<System.Guid>]
-            public sealed partial record OrderId
+            [ValueObject]
+            public sealed partial class OrderId
             {
-                private static Result<System.Guid, OrderIdFailure> Parse(System.Guid raw) => throw null!;
+                public static Result<OrderId, OrderIdFailure> Parse(System.Guid raw) => throw null!;
 
                 public static class Defaults
                 {
@@ -38,7 +38,7 @@ public sealed class ValueObjectConstructionTests
         await Assert.That(flagged).IsEquivalentTo(["new(System.Guid.Empty)"]);
     }
 
-    /// <summary>値オブジェクト自身の初期化子、property、method、その中の lambda の new の受理</summary>
+    /// <summary>値オブジェクト自身の初期化子・property・method・その中の lambda の new の受理</summary>
     [Test]
     public async Task Constructions_inside_the_value_object_own_members_are_accepted()
     {
@@ -59,7 +59,7 @@ public sealed class ValueObjectConstructionTests
         await Assert.That(analysis.Diagnostics.Select(diagnostic => diagnostic.Id)).IsEmpty();
     }
 
-    /// <summary>入れ子の class と record、その中の lambda の new の検出</summary>
+    /// <summary>入れ子の class と record とその中の lambda の new の検出</summary>
     [Test]
     public async Task Constructions_inside_nested_types_are_rejected()
     {
@@ -92,7 +92,7 @@ public sealed class ValueObjectConstructionTests
             """
             namespace Probe;
 
-            public sealed partial record Positive
+            public sealed partial class Positive
             {
                 public static Positive Make(int raw) => new Positive(raw);
             }
@@ -102,7 +102,7 @@ public sealed class ValueObjectConstructionTests
         await Assert
             .That(
                 result.GeneratedSources.Any(generated =>
-                    generated.HintName == "Positive.ValueObject.g.cs"
+                    generated.HintName == "Probe.Positive.ValueObject.g.cs"
                 )
             )
             .IsTrue();

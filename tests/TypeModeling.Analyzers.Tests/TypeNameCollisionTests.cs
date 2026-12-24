@@ -3,11 +3,11 @@ using static TypeModeling.Analyzers.Tests.ExhaustivenessAssertions;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>型と同じ名前の member や局所変数がある位置での、閉じた型の網羅</summary>
-/// <remarks>型と同じ名前の property を持つ型(C# の Color Color)の中でも、型の名前は型に結ばれる</remarks>
+/// <summary>型と同じ名前の member や局所変数がある位置での閉じた型の網羅</summary>
+/// <remarks>型と同じ名前の property を持つ型(C# の Color Color)の中でも型に結ばれる型の名前</remarks>
 public sealed class TypeNameCollisionTests
 {
-    /// <summary>型と同じ名前の property を持つ型の中での、閉じた enum の網羅</summary>
+    /// <summary>型と同じ名前の property を持つ型の中での閉じた enum の網羅</summary>
     [Test]
     public Task A_closed_enum_is_exhaustive_next_to_a_property_of_the_same_name() =>
         AssertExhaustive(
@@ -32,7 +32,7 @@ public sealed class TypeNameCollisionTests
             """
         );
 
-    /// <summary>型と同じ名前の property を持つ型の中での、閉じた class の網羅</summary>
+    /// <summary>型と同じ名前の property を持つ型の中での閉じた class の網羅</summary>
     [Test]
     public Task A_closed_class_is_exhaustive_next_to_a_property_of_the_same_name() =>
         AssertExhaustive(
@@ -62,7 +62,7 @@ public sealed class TypeNameCollisionTests
             """
         );
 
-    /// <summary>型と同じ名前の field、parameter、局所変数がある位置での、閉じた型の網羅</summary>
+    /// <summary>型と同じ名前の field・parameter・局所変数がある位置での閉じた型の網羅</summary>
     [Test]
     public Task Closed_types_are_exhaustive_where_a_field_parameter_or_local_shares_their_name() =>
         AssertExhaustive(
@@ -113,7 +113,7 @@ public sealed class TypeNameCollisionTests
             """
         );
 
-    /// <summary>file に閉じた、型と同じ名前の property を持つ型の中での、閉じた型の網羅</summary>
+    /// <summary>file に閉じた型と同じ名前の property を持つ型の中での閉じた型の網羅</summary>
     [Test]
     public Task File_local_closed_types_are_exhaustive_next_to_a_property_of_the_same_name() =>
         AssertExhaustive(

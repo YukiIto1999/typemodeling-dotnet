@@ -1,15 +1,21 @@
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Specification;
 
 namespace TypeModeling.Analysis.Tests;
 
 /// <summary>取り込んだ analyzer を外す記述が build を失敗させること</summary>
-/// <remarks>旧 AnalyzerAttachmentMutationTests、AnalyzerAttachmentConditionalImportTests、AnalyzerAttachmentUnresolvedImportTests、AnalyzerAttachmentBuildDimensionTests の性質に当たる</remarks>
+/// <remarks>旧 AnalyzerAttachmentMutationTests・AnalyzerAttachmentConditionalImportTests・AnalyzerAttachmentUnresolvedImportTests・AnalyzerAttachmentBuildDimensionTests の性質に当たる部分</remarks>
 [NotInParallel]
+[Verifies(
+    typeof(AnalysisIntegrityCapabilities),
+    nameof(AnalysisIntegrityCapabilities.AnalyzerAttachment)
+)]
 public sealed class AnalyzerRemovalTests
 {
-    /// <summary>外す記述の本体。DisableTypeModelingAnalyzer が真のときだけ ProjectReference を外す</summary>
+    /// <summary>外す記述の本体
+    /// DisableTypeModelingAnalyzer が真のときだけの ProjectReference の除外</summary>
     private const string ConditionalRemoval = """
         <PropertyGroup>
           <DisableTypeModelingAnalyzer Condition="'$(DisableTypeModelingAnalyzer)' == ''">false</DisableTypeModelingAnalyzer>
@@ -19,7 +25,7 @@ public sealed class AnalyzerRemovalTests
         </ItemGroup>
         """;
 
-    /// <summary>property が真のときだけ analyzer を外す記述は、その property を与えた build が TYPMOD203 で失敗すること</summary>
+    /// <summary>property が真のときだけ analyzer を外す記述でのその property を与えた build の TYPMOD203 の失敗</summary>
     [Test]
     public async Task A_conditional_removal_fails_when_the_condition_holds()
     {
@@ -33,7 +39,7 @@ public sealed class AnalyzerRemovalTests
         await Assert.That(disabled.Reports("TYPMOD203")).IsTrue().Because(disabled.Describe());
     }
 
-    /// <summary>item の式に隠した Remove も、取り込んだ analyzer を外せば TYPMOD203 で失敗すること</summary>
+    /// <summary>item の式に隠した Remove で取り込んだ analyzer を外したときの TYPMOD203 の失敗</summary>
     [Test]
     public async Task A_removal_hidden_in_an_item_expression_fails()
     {
@@ -70,7 +76,7 @@ public sealed class AnalyzerRemovalTests
         await Assert.That(result.Reports("TYPMOD203")).IsTrue().Because(result.Describe());
     }
 
-    /// <summary>取り込みを外す記述を、条件付きの Import や property と glob で隠しても、成立した build は失敗すること</summary>
+    /// <summary>取り込みを外す記述を条件付きの Import や property と glob で隠しても成立した build が失敗すること</summary>
     /// <param name="import">Import の Project 属性</param>
     [Test]
     [Arguments("Policy.props")]
@@ -104,7 +110,7 @@ public sealed class AnalyzerRemovalTests
         await Assert.That(disabled.Reports("TYPMOD203")).IsTrue().Because(disabled.Describe());
     }
 
-    /// <summary>外部の Import が存在しない間は、無関係な policy file を読まず build が成功すること</summary>
+    /// <summary>外部の Import が存在しない間の無関係な policy file を読まない build の成功</summary>
     [Test]
     public async Task An_unresolved_external_import_does_not_pull_in_unrelated_policies()
     {
@@ -124,7 +130,7 @@ public sealed class AnalyzerRemovalTests
         await Assert.That(result.Succeeded).IsTrue().Because(result.Describe());
     }
 
-    /// <summary>Release 構成だけで analyzer を外す project は、Release の build だけが失敗すること</summary>
+    /// <summary>Release 構成だけで analyzer を外す project で Release の build だけが失敗すること</summary>
     [Test]
     public async Task A_removal_in_release_fails_the_release_build()
     {
@@ -144,7 +150,7 @@ public sealed class AnalyzerRemovalTests
         await Assert.That(release.Reports("TYPMOD203")).IsTrue().Because(release.Describe());
     }
 
-    /// <summary>Release 構成の Platform だけで analyzer を外す project が、その組の build で失敗すること</summary>
+    /// <summary>Release 構成の Platform だけで analyzer を外す project のその組の build の失敗</summary>
     [Test]
     public async Task A_removal_for_one_platform_fails_that_platform()
     {
@@ -165,7 +171,7 @@ public sealed class AnalyzerRemovalTests
         await Assert.That(x64.Reports("TYPMOD203")).IsTrue().Because(x64.Describe());
     }
 
-    /// <summary>複数 target framework のうち、RuntimeIdentifier を与えた net10.0 だけで外す記述が失敗すること</summary>
+    /// <summary>複数 target framework のうち RuntimeIdentifier を与えた net10.0 だけで外す記述の失敗</summary>
     [Test]
     public async Task A_removal_for_one_framework_and_runtime_fails_that_build()
     {

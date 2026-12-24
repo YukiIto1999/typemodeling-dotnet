@@ -1,24 +1,55 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>TypeModeling.Analyzers.Tests</AssemblyName>
     <RootNamespace>TypeModeling.Analyzers.Tests</RootNamespace>
     <IsPackable>false</IsPackable>
-    <!-- テスト名は仕様を表す一文。下線区切りを許し CA1707 を test だけ除外する。 -->
-    <NoWarn>$(NoWarn);CA1707</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="../../src/TypeModeling.Analyzers/TypeModeling.Analyzers.csproj" />
-    <!-- 実際の Result の Value を検査対象の source が参照する metadata として使う。 -->
+    <ProjectReference Include="../../src/TypeModeling.CodeFixes/TypeModeling.CodeFixes.csproj" />
+    <!-- 実際の Result の Value を検査対象の source が参照する metadata として利用 -->
     <ProjectReference Include="../../src/TypeModeling/TypeModeling.csproj" />
+    <!-- 診断の catalog と保留の台帳
+         CatalogContractTests による実装と release の表との照合 -->
+    <ProjectReference Include="../../specification/TypeModeling.Specification/TypeModeling.Specification.csproj" />
+    <!-- テストメソッドの名前は仕様を表すスネークケースの文
+         抑止はその名前の CA1707 だけ -->
+    <ProjectReference
+      Include="../TypeModeling.TestNames/TypeModeling.TestNames.csproj"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+    />
+  </ItemGroup>
+
+  <!-- 照合の対象の release の表と build の診断を出す MSBuild のファイル -->
+  <ItemGroup>
+    <EmbeddedResource
+      Include="../../src/TypeModeling.Analyzers/AnalyzerReleases.*.md"
+      LogicalName="releases/%(Filename)%(Extension)"
+    />
+    <EmbeddedResource
+      Include="../../TypeModeling.Analysis.props;../../TypeModeling.Solution.targets"
+      LogicalName="build/%(Filename)%(Extension)"
+    />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="TUnit" />
-    <!-- analyzer は利用側の SDK の compiler で動くよう 4.14 に置き、テストは C# 14 の partial コンストラクタを parse できる版で検証する -->
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.9.0" />
+    <PackageReference Include="TUnit.Engine" />
+    <PackageReference Include="TUnit.Assertions" />
+    <PackageReference Include="coverlet.MTP" />
+    <!-- analyzer の版は利用側の SDK の compiler で動く 4.14
+         テストの検証は C# 15 の union と closed を検査する compiler の版 -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.12.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" VersionOverride="5.12.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- corpus の移行のセルと同じ手順での code fix の適用 -->
+    <Compile
+      Include="../TypeModeling.Corpus.Tests/shared/CodeFixApplication*.cs"
+      Link="shared/%(Filename)%(Extension)"
+    />
+  </ItemGroup>
 </Project>

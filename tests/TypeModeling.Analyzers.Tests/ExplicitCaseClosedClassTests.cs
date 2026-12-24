@@ -5,7 +5,7 @@ using static TypeModeling.Analyzers.Tests.ExplicitCaseFixture;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>閉じた class への switch が、後から足す派生を受け取る arm を持たないことを、診断の設定で求めること</summary>
+/// <summary>後から足す派生を受け取る arm を持たない閉じた class への switch の診断の設定での要求</summary>
 public sealed class ExplicitCaseClosedClassTests
 {
     /// <summary>後から足す派生の宣言</summary>
@@ -15,7 +15,8 @@ public sealed class ExplicitCaseClosedClassTests
     private const string ExplicitArms =
         "PaymentState.Pending => 1, PaymentState.Settled => 2, PaymentState.Failed => 3,";
 
-    /// <summary>診断を設定しなければ C# の言語どおりに catch-all を許し、設定すれば同じ source を拒否すること</summary>
+    /// <summary>診断を設定しないときの C# の言語どおりの catch-all の許可
+    /// 設定したときの同じ source の拒否</summary>
     [Test]
     public async Task The_policy_applies_only_when_the_diagnostic_is_configured()
     {
@@ -30,7 +31,7 @@ public sealed class ExplicitCaseClosedClassTests
         await Assert.That(CompilerErrors(unconfigured)).IsEmpty();
     }
 
-    /// <summary>派生を挙げた後の、他の全ての派生を受け取る arm の拒否</summary>
+    /// <summary>派生を挙げた後の他の全ての派生を受け取る arm の拒否</summary>
     /// <param name="arm">挙げた派生の後に置く arm</param>
     /// <param name="flagged">拒否される pattern の source</param>
     [Test]
@@ -60,7 +61,7 @@ public sealed class ExplicitCaseClosedClassTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>派生を挙げる型、or、and、case の中の束縛と null の許可</summary>
+    /// <summary>派生を挙げる型・or・and・case の中の束縛と null の許可</summary>
     [Test]
     public async Task Explicit_cases_and_finite_patterns_are_accepted()
     {
@@ -121,7 +122,8 @@ public sealed class ExplicitCaseClosedClassTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>派生を足したとき、挙げた arm は compiler が報せ、catch-all は報せずに受け取ること</summary>
+    /// <summary>派生を足したときの挙げた arm への compiler の報せ
+    /// catch-all の報せの無い受け取り</summary>
     [Test]
     public async Task A_catch_all_absorbs_a_new_variant_that_explicit_arms_report()
     {
@@ -139,7 +141,7 @@ public sealed class ExplicitCaseClosedClassTests
         await Assert.That(Flagged(fallbackAfter)).IsEquivalentTo(["_"]);
     }
 
-    /// <summary>どの arm も派生を挙げない switch でも、switch の入力の位置を守ること</summary>
+    /// <summary>どの arm も派生を挙げない switch での switch の入力の位置の保護</summary>
     [Test]
     public async Task The_switch_input_is_protected_even_when_no_arm_names_a_case()
     {
@@ -179,7 +181,7 @@ public sealed class ExplicitCaseClosedClassTests
         await Assert.That(CompilerErrors(diagnostics)).IsEmpty();
     }
 
-    /// <summary>switch 式で compiler が数えない guard だけを許し、足した派生の報せを失わないこと</summary>
+    /// <summary>switch 式で compiler が数えない guard だけの許可と足した派生の報せの保持</summary>
     [Test]
     public async Task A_switch_expression_guard_is_exempt_only_where_the_compiler_still_reports_a_missing_case()
     {
@@ -199,7 +201,8 @@ public sealed class ExplicitCaseClosedClassTests
         await Assert.That(MissingCases(constantAfter)).IsEmpty();
     }
 
-    /// <summary>switch 文は compiler が case の欠落を報せないので、guard があっても catch-all を拒否すること</summary>
+    /// <summary>guard があっても switch 文の catch-all を拒否すること
+    /// 理由: switch 文で compiler が case の欠落を報せないこと</summary>
     [Test]
     public async Task A_switch_statement_catch_all_is_rejected_even_with_a_guard()
     {

@@ -4,7 +4,8 @@ using Microsoft.CodeAnalysis.Operations;
 namespace TypeModeling.Analyzers.Diagnostics.ExplicitCase;
 
 /// <summary>switch の arm</summary>
-/// <param name="Pattern">arm の pattern。switch 文の default の label なら null</param>
+/// <param name="Pattern">arm の pattern
+/// switch 文の default の label なら null</param>
 /// <param name="Syntax">arm を報告する位置の構文</param>
 internal readonly record struct MatchArm(IPatternOperation? Pattern, SyntaxNode Syntax)
 {

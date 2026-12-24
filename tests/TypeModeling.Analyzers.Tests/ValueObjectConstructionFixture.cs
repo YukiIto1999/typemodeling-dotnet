@@ -14,7 +14,7 @@ internal static class ValueObjectConstructionFixture
     /// <summary>generator を適用した compilation への値オブジェクトの analyzer の実行</summary>
     /// <param name="source">検査対象の C# source</param>
     /// <param name="otherGeneratorSource">追加しなければ null の別の generator が追加する source</param>
-    /// <returns>generator の実行結果と、analyzer が報告した診断</returns>
+    /// <returns>generator の実行結果と analyzer が報告した診断</returns>
     internal static async Task<ValueObjectAnalysis> Observe(
         string source,
         string? otherGeneratorSource = null
@@ -35,7 +35,7 @@ internal static class ValueObjectConstructionFixture
     /// <summary>generator を適用した compilation への analyzer の実行</summary>
     /// <param name="source">検査対象の C# source</param>
     /// <param name="otherGeneratorSource">追加しなければ null の別の generator が追加する source</param>
-    /// <returns>generator の実行結果と、TYPMOD024 が指す式の source 文字列</returns>
+    /// <returns>generator の実行結果と TYPMOD024 が指す式の source 文字列</returns>
     internal static async Task<(ValueObjectGeneratorResult Result, string[] Flagged)> Analyze(
         string source,
         string? otherGeneratorSource = null
@@ -63,8 +63,7 @@ internal static class ValueObjectConstructionFixture
             .Result.GeneratorDiagnostics.Concat(analysis.Diagnostics)
             .Single(item => item.Id == "TYPMOD023");
         await Assert.That(diagnostic.Severity).IsEqualTo(DiagnosticSeverity.Error);
-        var sourceTree =
-            diagnostic.Location.SourceTree
+        var sourceTree = diagnostic.Location.SourceTree
             ?? throw new InvalidOperationException("TYPMOD023 diagnostic has no source tree");
         var sourceText = await sourceTree.GetTextAsync(CancellationToken.None);
         await Assert
@@ -74,7 +73,7 @@ internal static class ValueObjectConstructionFixture
             .That(diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture))
             .IsEqualTo(
                 "型 Positive は検証を経ずに構築も書込もできない宣言にする。"
-                    + "基底型のない sealed partial record とし、コンストラクタ、Value、書き込める field、property、indexer を宣言しない。"
+                    + "基底型のない sealed partial class か readonly partial struct とし、外側の型も partial にし、コンストラクタ、生成する Value と field の property、書き込める field、property、indexer を宣言しない。"
                     + reasons
             );
     }

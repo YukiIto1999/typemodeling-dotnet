@@ -1,0 +1,4 @@
+# F# の FS0025(網羅しない照合) の節の一覧。specification/refresh-references.cs が書き、手で書き換えない
+# location: https://github.com/dotnet/docs/blob/8cea5d1f841b33bd33929aa21af49a21c508eaf0/docs/fsharp/language-reference/compiler-messages/fs0025.md
+# revision: 8cea5d1f841b33bd33929aa21af49a21c508eaf0
+fs0025-incomplete-pattern-match	FS0025: Incomplete pattern match
