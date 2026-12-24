@@ -188,7 +188,7 @@ public sealed partial class DiagnosticContractTests
         AssertDiagnostics(
             new UnreachableArmAnalyzer(),
             [
-                "TYPMOD006 | Error | 閉じた型の網羅で到達できない arm | 前の arm が閉じた型の全ての値を扱うので、この arm には到達できない。",
+                "TYPMOD006 | Error | 閉じた型の網羅で到達できない arm | ここに一致する値は、前の arm か case が全て扱うか、閉じた型に存在しないので、到達できない。",
             ]
         );
 

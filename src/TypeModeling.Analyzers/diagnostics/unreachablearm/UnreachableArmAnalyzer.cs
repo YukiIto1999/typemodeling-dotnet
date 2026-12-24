@@ -22,7 +22,7 @@ public sealed class UnreachableArmAnalyzer : DiagnosticAnalyzer
     internal static readonly DiagnosticDescriptor Rule = new(
         id: "TYPMOD006",
         title: "閉じた型の網羅で到達できない arm",
-        messageFormat: "前の arm が閉じた型の全ての値を扱うので、この arm には到達できない。",
+        messageFormat: "ここに一致する値は、前の arm か case が全て扱うか、閉じた型に存在しないので、到達できない。",
         category: "TypeModeling",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true
