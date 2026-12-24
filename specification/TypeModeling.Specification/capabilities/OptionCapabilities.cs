@@ -44,10 +44,11 @@ public static partial class OptionCapabilities
             CSharp("union-conversions"),
         ],
         Semantics =
-            "Some は値から値を持つ Option を、None は値を持たない Option を作り、case の値は Option へ暗黙に変換できる。",
+            "Some は値から値を持つ Option を、None は値を持たない Option を作り、case の値は Option へ暗黙に変換できる。"
+            + "Some の型は値だけから Option に決まるので、組み合わせの method をそのまま続けられ、一方が Some で他方が None の条件式と lambda の戻り値の型も推論できる。",
         Bands = Library(
             "CaseConversion",
-            "public static Some<T> Some<T>(T value); public static None None { get; } "
+            "public static Option<T> Some<T>(T value); public static None None { get; } "
                 + "Option<int> found = Option.Some(42); Option<int> missing = Option.None;"
         ),
         Verifications = [Verification.Corpus, Verification.RuntimeLaws],

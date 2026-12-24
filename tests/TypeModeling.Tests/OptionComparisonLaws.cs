@@ -91,7 +91,7 @@ public sealed class OptionComparisonLaws
                         values
                             .Where(value => value >= 0)
                             .OrderBy(value => value)
-                            .Select(value => (Option<int>)Option.Some(value))
+                            .Select(value => Option.Some(value))
                     );
                 return sorted.SequenceEqual(expected);
             });
@@ -103,8 +103,9 @@ public sealed class OptionComparisonLaws
     [Verifies(typeof(OptionCapabilities), nameof(OptionCapabilities.Ordering))]
     public async Task Comparing_incomparable_values_throws_ArgumentException()
     {
-        IComparable left = (Option<object>)Option.Some(new object());
-        Option<object> right = Option.Some(new object());
+        object boxed = Option.Some(new object());
+        var left = (IComparable)boxed;
+        var right = Option.Some(new object());
         await Assert.That(() => left.CompareTo(right)).Throws<ArgumentException>();
         await Assert.That(() => left.CompareTo("other")).Throws<ArgumentException>();
         await Assert.That(left.CompareTo(null) > 0).IsTrue();

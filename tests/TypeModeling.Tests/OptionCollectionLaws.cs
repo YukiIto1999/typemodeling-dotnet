@@ -91,9 +91,7 @@ public sealed class OptionCollectionLaws
                     var optionNone = option.IsNone(out var value);
                     var otherNone = other.IsNone(out var otherValue);
                     var both = !optionNone && !otherNone;
-                    var pair = both
-                        ? Option.Some((value, otherValue))
-                        : (Option<(int, int)>)Option.None;
+                    Option<(int, int)> pair = both ? Option.Some((value, otherValue)) : Option.None;
                     return option.Zip(other) == pair
                         && option.Zip(other, (left, right) => left - right)
                             == pair.Map(tuple => tuple.Item1 - tuple.Item2);

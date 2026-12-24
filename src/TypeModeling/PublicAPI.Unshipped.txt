@@ -1,1 +1,3 @@
 #nullable enable
+*REMOVED*static TypeModeling.Domain.Option.Some<T>(T value) -> TypeModeling.Domain.Some<T>
+static TypeModeling.Domain.Option.Some<T>(T value) -> TypeModeling.Domain.Option<T>

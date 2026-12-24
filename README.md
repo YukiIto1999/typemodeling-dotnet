@@ -317,6 +317,7 @@ string text = Place(cart).Value switch
 `Result<TValue, TFailure>` is a C# 15 union type whose case types are `Succeeded<TValue>` and `Failed<TFailure>`.
 `Failed<TFailure>` carries only the failure type, so `IsFailed` passes a failure to a result of another value type unchanged.
 `Result.Succeeded` and `Result.Failed` infer the type arguments, and a new failure of a closed hierarchy names its base type, as in `Result.Failed<OrderFailure>(...)`.
+C# cannot infer the type of the other side from a value of one case, so a lambda passed to `Bind` that returns both cases states its return type, as in `Result<int, string> (x) => x > 0 ? Result.Succeeded(x) : Result.Failed("negative")` (from C# 10), or a method with a stated return type is passed instead.
 `Map`, `Bind`, `MapFailure`, query expressions, and `Match` compose results.
 `Sequence` stops at the first failure, while `Accumulate` and `Zip` collect every failure in a `NonEmptyList<TFailure>`.
 The internal tag fixes 0 as uninitialized. `HasValue` is the only safe initialization-status query: it returns `false` for a `default` result, not a business failure or an absent payload. Every payload or case projection and semantic observation (`Value`, both `TryGetValue` overloads, `IsFailed`, `Match`, equality, hashing, and string conversion) throws `InvalidOperationException` on an uninitialized result. Equality checks both operands, even when their cases differ; an uninitialized result also rejects comparison with `null` or an unrelated object. A constructed success or failure with a permitted `null` payload remains initialized and keeps its distinct case.
@@ -342,6 +343,7 @@ string name = Find(id).Map(customer => customer.Name).ValueOr("guest");
 ```
 
 `Option<T>` is a C# 15 union type like `Result`, whose case types are `Some<T>` and `None`.
+`Option.Some(value)` returns `Option<T>`, so calls chain as in `Option.Some(5).Map(x => x + 1)`, and `found ? Option.Some(x) : Option.None` has the type `Option<T>`.
 `default(Option<T>)` holds `None`, so an option has no uninitialized state.
 `TryGetValue` and `IsNone(out var value)` read the value only after they check the case.
 The combinators follow `Result`: `Map`, `Bind`, `Filter`, `Or`, `ValueOr`, `Match`, `Zip`, `Traverse`, and query expressions.

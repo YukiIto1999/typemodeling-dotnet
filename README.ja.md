@@ -328,6 +328,7 @@ string text = Place(cart).Value switch
 `Result<TValue, TFailure>` は、`Succeeded<TValue>` と `Failed<TFailure>` を case 型に持つ C# 15 の union 型である。
 `Failed<TFailure>` は失敗の型だけを持つので、`IsFailed` は失敗を成功の型が違う結果へそのまま渡せる。
 `Result.Succeeded` と `Result.Failed` は型引数を推論し、閉じた階層の新しい失敗は `Result.Failed<OrderFailure>(...)` のように基底型を書いて作る。
+C# は片方の case の値から反対側の型を推論できないので、`Bind` に渡す lambda が両方の case を返すときは、`Result<int, string> (x) => x > 0 ? Result.Succeeded(x) : Result.Failed("negative")` のように戻り値の型を書く(C# 10 から)か、戻り値の型を書いた method を渡す。
 `Map`、`Bind`、`MapFailure`、query 式、`Match` が結果を組み合わせる。
 `Sequence` は最初の失敗で止まり、`Accumulate` と `Zip` は全ての失敗を `NonEmptyList<TFailure>` に集める。
 内部の tag は 0 を未初期化に固定する。
@@ -358,6 +359,7 @@ string name = Find(id).Map(customer => customer.Name).ValueOr("guest");
 ```
 
 `Option<T>` は `Result` と同じく C# 15 の union 型であり、`Some<T>` と `None` を case 型に持つ。
+`Option.Some(value)` は `Option<T>` を返すので、`Option.Some(5).Map(x => x + 1)` のように続けて書け、`found ? Option.Some(x) : Option.None` の型も `Option<T>` に決まる。
 `default(Option<T>)` は `None` を持つので、option に未初期化の状態はない。
 `TryGetValue` と `IsNone(out var value)` は、case を確かめてから値を読む。
 組み合わせの method は `Result` にならい、`Map`、`Bind`、`Filter`、`Or`、`ValueOr`、`Match`、`Zip`、`Traverse`、query 式がある。
