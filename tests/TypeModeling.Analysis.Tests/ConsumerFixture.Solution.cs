@@ -43,7 +43,11 @@ internal sealed partial class ConsumerFixture
         string[] arguments
     )
     {
-        var start = new ProcessStartInfo(DotnetHost.Path()) { WorkingDirectory = workingDirectory };
+        var start = new ProcessStartInfo(DotnetHost.Path())
+        {
+            WorkingDirectory = workingDirectory,
+            Environment = { ["DOTNET_CLI_UI_LANGUAGE"] = "en" },
+        };
         start.ArgumentList.Add("build");
         start.ArgumentList.Add(project);
         foreach (var argument in BuildArguments.Concat(arguments))
