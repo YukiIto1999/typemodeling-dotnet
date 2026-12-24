@@ -682,6 +682,7 @@ kill された process が残した directory は、どの process でも次の�
 ## 依存
 
 本体 `src/TypeModeling/` は、`net10.0` と `net11.0` では他のライブラリに依存しない。
+`netstandard2.0` 用の build は、依存する package が対応する .NET Framework 4.6.2 以降と、.NET 8 と 9 で使われる。
 `netstandard2.0` では、`netstandard2.0` に無い BCL の型を足す `System.Text.Json` と `Microsoft.Bcl.HashCode` に依存し、`System.Text.Json` は `System.Memory` や `Microsoft.Bcl.AsyncInterfaces` のような自身の依存を持ち込む。
 `src/TypeModeling.Testing/` が参照するのは、この repository の `src/TypeModeling.Testing.Host/` だけであり、環境変数を読むのはその project だけである。
 読むのは、起動する `git` と `dotnet` を探すための `PATH` と `DOTNET_HOST_PATH` である。

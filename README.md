@@ -649,6 +649,7 @@ A directory that a killed process left behind is deleted by the next load in any
 ## Dependencies
 
 The runtime `src/TypeModeling/` depends on no other library on `net10.0` and `net11.0`.
+The `netstandard2.0` build serves .NET Framework 4.6.2 and later and .NET 8 and 9, the range that its dependencies support.
 On `netstandard2.0` it depends on `System.Text.Json` and `Microsoft.Bcl.HashCode`, which add the BCL types that `netstandard2.0` lacks; `System.Text.Json` brings its own dependencies, such as `System.Memory` and `Microsoft.Bcl.AsyncInterfaces`.
 `src/TypeModeling.Testing/` references only `src/TypeModeling.Testing.Host/` of this repository, the only project that reads environment variables (`PATH` and `DOTNET_HOST_PATH`, to find the `git` and `dotnet` it starts).
 
