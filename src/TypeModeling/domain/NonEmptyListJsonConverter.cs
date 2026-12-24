@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 namespace TypeModeling.Domain;
 
@@ -58,9 +59,10 @@ internal sealed class NonEmptyListJsonConverter<T> : JsonConverter<NonEmptyList<
             throw new JsonException("空でない並びは JSON の配列で書く。");
 
         JsonDuplicateProperties.Reject(reader);
+        var itemInfo = ItemInfo(options);
         var items = new List<T>();
         while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
-            items.Add(JsonSerializer.Deserialize<T>(ref reader, options)!);
+            items.Add(JsonSerializer.Deserialize(ref reader, itemInfo)!);
 
         return items.Count == 0
             ? throw new JsonException("空の配列は空でない並びにならない。")
@@ -77,10 +79,23 @@ internal sealed class NonEmptyListJsonConverter<T> : JsonConverter<NonEmptyList<
         JsonSerializerOptions options
     )
     {
+        var itemInfo = ItemInfo(options);
         writer.WriteStartArray();
         for (var index = 0; index < value.Count; index++)
-            JsonSerializer.Serialize(writer, value[index], options);
+            JsonSerializer.Serialize(writer, value[index], itemInfo);
 
         writer.WriteEndArray();
     }
+
+    /// <summary>options が持つ要素の型の JSON の情報</summary>
+    /// <param name="options">JSON serializer 設定</param>
+    /// <returns>options の resolver が返した情報</returns>
+    /// <remarks>型の情報を渡す JsonSerializer の overload だけの使用
+    /// 理由: options を渡す overload の trim と AOT での警告(IL2026・IL3050)</remarks>
+    private static JsonTypeInfo<T> ItemInfo(JsonSerializerOptions options) =>
+#if NET11_0_OR_GREATER
+        options.GetTypeInfo<T>();
+#else
+        (JsonTypeInfo<T>)options.GetTypeInfo(typeof(T));
+#endif
 }

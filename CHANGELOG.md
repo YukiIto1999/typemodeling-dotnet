@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The JSON converters that `[ValueObject]` generates, and the one of `NonEmptyList<T>`, call only the `JsonSerializer` overloads that take a `JsonTypeInfo<T>`, which they get from the serializer options. A project that publishes trimmed or with native AOT and declares a value object no longer gets IL2026 and IL3050 from the generated code. Calling such a converter's `Read` or `Write` directly, without `JsonSerializer`, needs options that have a `TypeInfoResolver`.
+
 ## [0.6.0] - 2026-12-24
 
 ### Added

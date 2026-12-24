@@ -389,6 +389,7 @@ Result<OrderId, OrderIdFailure> id = OrderId.Parse(input);
 TYPMOD002 は、`Parse` の欠落と署名の不適合を理由とともに報告する。
 generator は、基底値からの private のコンストラクタ、get だけの `Value`、基底値による `IEquatable<T>`、`Equals`、`GetHashCode`、`==`、`!=` を足し、型が `ToString()` を宣言しなければそれも足す。
 project が System.Text.Json を参照し、型に `[JsonConverter]` がなければ、基底値をそのまま書き、`Parse` を通して読む JSON の converter も足す。
+converter は基底値の型の JSON の情報を serializer の options から引くので、trim と native AOT でも警告は出ない。source generator の `JsonSerializerContext` を使うときは、基底値の型も context に登録する。
 `Parse` は入力を検証してから private のコンストラクタを呼ぶので、入力を正規化してもよい。
 
 `Parse(int low, int high)` のように値で受け取る引数を二つ以上持つ `Parse` は、複数 field の値オブジェクトを作る。
