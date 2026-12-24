@@ -64,7 +64,9 @@ public sealed class DerivationAnalyzer : DiagnosticAnalyzer
 
         foreach (
             var field in Fields(type)
-                .Where(field => ReferenceEquality.ComparesByReference(field.Type))
+                .Where(field =>
+                    ReferenceEquality.ComparesByReference(field.Type, context.Compilation)
+                )
         )
         {
             var member = field.AssociatedSymbol ?? field;

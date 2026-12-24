@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `Option.Some(value)` returns `Option<T>` instead of its case type `Some<T>`, as `Some` does in F# and Rust, so `Option.Some(5).Map(x => x + 1)`, `option.Bind(x => x > 0 ? Option.Some(x) : Option.None)`, `var found = ok ? Option.Some(1) : Option.None;`, and `from y in Option.Some(2)` compile without writing the type; each was CS0411, CS0173, or CS1943 before. Code that needs the case value itself writes `new Some<T>(value)`, and an assembly built against 0.6.0 must be rebuilt. Comparing with `==` an `Option<(int, int)>` and `Option.Some((a, b))`, whose tuple takes the names `a` and `b`, is now CS9342, as it already was between two variables whose tuple names differ; write `Option.Some<(int, int)>((a, b))` or call `Equals`.
 - The mutation entries use mutation-dotnet `v0.15.0`, whose `--changed-lines` run does not build the test projects of a project without a changed line.
 
+### Fixed
+
+- TYPMOD057 and TYPMOD031 no longer report a member whose type is a closed class when every case compares by value, such as `[Equatable]` cases. Equality goes through the overridden `Equals(object)` of the case, so the comparison is by value.
+
 ## [0.6.0] - 2026-12-24
 
 ### Added
