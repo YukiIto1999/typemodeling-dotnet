@@ -10,6 +10,9 @@ namespace TypeModeling.Analyzers.Generation.NestedCase;
 [Generator]
 public sealed class NestedCaseGenerator : IIncrementalGenerator
 {
+    /// <summary>生成する source の名前の末尾</summary>
+    internal const string SourceSuffix = ".Case.g.cs";
+
     /// <summary>閉じた型の直下の partial の宣言から補う宣言を作る pipeline の登録</summary>
     /// <param name="context">incremental generator の初期化 context</param>
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -56,6 +59,6 @@ public sealed class NestedCaseGenerator : IIncrementalGenerator
         );
         builder.AppendLine("{").AppendLine("}");
         AppendClosing(builder, depth);
-        return new GeneratedSource(HintName(nested, ".Case.g.cs"), builder.ToString());
+        return new GeneratedSource(HintName(nested, SourceSuffix), builder.ToString());
     }
 }

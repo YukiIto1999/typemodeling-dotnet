@@ -1,212 +1,208 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using TypeModeling.Analyzers.Facts;
+using TypeModeling.Analyzers.Generation;
+using TypeModeling.Analyzers.Generation.Derivation;
+using TypeModeling.Analyzers.Generation.NestedCase;
+using static TypeModeling.Analyzers.Diagnostics.Migration.EquatableRecordMembers;
 using DerivationFacts = TypeModeling.Analyzers.Facts.Derivation;
 
 namespace TypeModeling.Analyzers.Diagnostics.Migration;
 
-/// <summary>位置引数の sealed record に書き換えられる [Equatable] の class の宣言</summary>
+/// <summary>record に書き換えられる class の宣言</summary>
+/// <param name="Type">[Equatable] の class か閉じた class</param>
 /// <param name="Declaration">利用者が書いた唯一の宣言</param>
 /// <param name="Properties">位置引数にする宣言の順の get だけの自動実装の property</param>
-/// <param name="Constructor">引数を property に順に代入するだけのコンストラクタ</param>
-public sealed record EquatableRecordCandidate(
+/// <param name="Constructor">引数を property に順に代入するだけのコンストラクタ
+/// 位置引数にする property が無いときの null</param>
+/// <param name="KeepPartial">他の宣言か partial の member が残るために partial を残すなら true</param>
+public sealed record EquatableRecordTarget(
+    INamedTypeSymbol Type,
     ClassDeclarationSyntax Declaration,
     ImmutableArray<IPropertySymbol> Properties,
-    ConstructorDeclarationSyntax Constructor
+    ConstructorDeclarationSyntax? Constructor,
+    bool KeepPartial
 );
 
-/// <summary>[Equatable] の class が等価・表示・複製を保って位置引数の sealed record に書き換えられるかの判定</summary>
+/// <summary>[Equatable] の class とそれを case に持つ閉じた class の等価・表示・複製を保つ record への書き換えの判定</summary>
 /// <remarks>
 /// instance の field の全てを EqualityComparer で比べる generator の等価と同じ record の等価
 /// 位置引数の property を先に並べる表示
 /// 位置引数でない公開の property が状態の property より前にあるときの順の変化
+/// record が class を基底型にできず class が record を基底型にできないための閉じた class と全ての case の一度の書き換え
 /// </remarks>
 public static class EquatableRecordShape
 {
-    /// <summary>record が合成し利用者が同じ署名で宣言できない member の名前</summary>
-    private static readonly ImmutableHashSet<string> Synthesized =
-    [
-        "EqualityContract",
-        "PrintMembers",
-        "Deconstruct",
-        "<Clone>$",
-    ];
-
-    /// <summary>書き換えられる宣言の取得</summary>
-    /// <param name="type">型</param>
+    /// <summary>一緒に書き換える宣言の取得</summary>
+    /// <param name="type">階層の根の型</param>
     /// <param name="compilation">型の compilation</param>
     /// <param name="cancellationToken">取消の token</param>
-    /// <returns>書き換えられる宣言
-    /// 書き換えで意味か compile の結果が変わる型なら null</returns>
-    public static EquatableRecordCandidate? Candidate(
+    /// <returns>根が先頭の閉じた class と全ての case の宣言か [Equatable] の class の一つの宣言
+    /// 書き換えで意味か compile の結果が変わる型か基底の class を持つ型なら空</returns>
+    public static ImmutableArray<EquatableRecordTarget> Targets(
         INamedTypeSymbol type,
         Compilation compilation,
         CancellationToken cancellationToken
     )
     {
+        var hierarchy = new List<INamedTypeSymbol>();
         if (
             type
                 is not {
                     TypeKind: TypeKind.Class,
                     IsStatic: false,
+                    IsRecord: false,
                     BaseType.SpecialType: SpecialType.System_Object
                 }
-            || !DerivationFacts.Has(type, ValueObjectContract.EquatableAttributeMetadataName)
-            || DerivationFacts.IsValueObject(type)
-            || !DerivationFacts.GeneratesEquality(type)
-            || !HasExternalInit(compilation)
+            || !Collect(type, compilation, hierarchy)
+            || !hierarchy.Any(IsEquatable)
         )
-            return null;
+            return [];
 
-        var declarations = type
-            .DeclaringSyntaxReferences.Select(reference => reference.GetSyntax(cancellationToken))
-            .Where(syntax => !IsGenerated(syntax.SyntaxTree))
+        var vanishing = hierarchy.SelectMany(VanishingSources).ToImmutableHashSet();
+        var targets = hierarchy
+            .Select(member => Target(member, vanishing, compilation, cancellationToken))
             .ToArray();
+        return targets.Contains(null) ? [] : [.. targets.OfType<EquatableRecordTarget>()];
+    }
+
+    /// <summary>閉じた class の下の全ての型の集め</summary>
+    /// <param name="type">型</param>
+    /// <param name="compilation">型の compilation</param>
+    /// <param name="hierarchy">型と閉じた class の下の型を足す並び</param>
+    /// <returns>全ての case が見えるなら true</returns>
+    private static bool Collect(
+        INamedTypeSymbol type,
+        Compilation compilation,
+        List<INamedTypeSymbol> hierarchy
+    )
+    {
+        hierarchy.Add(type);
+        return !ClosedTypeSet.IsClosedClass(type)
+            || (
+                ClosedSubtypes.TryGetDirectSubtypeDefinitions(type, compilation, out var cases)
+                && cases.All(nested => Collect(nested, compilation, hierarchy))
+            );
+    }
+
+    /// <summary>[Equatable] の付いた型かの判定</summary>
+    /// <param name="type">型</param>
+    /// <returns>[Equatable] が付いていれば true</returns>
+    private static bool IsEquatable(INamedTypeSymbol type) =>
+        DerivationFacts.Has(type, ValueObjectContract.EquatableAttributeMetadataName);
+
+    /// <summary>書き換えの後に生成されなくなる source の名前</summary>
+    /// <param name="type">書き換える型</param>
+    /// <returns>順序の無い型の等価の source と sealed と基底型を補う source の hint 名</returns>
+    private static IEnumerable<string> VanishingSources(INamedTypeSymbol type)
+    {
+        yield return PartialDeclaration.HintName(type, NestedCaseGenerator.SourceSuffix);
+        if (!DerivationFacts.Has(type, ValueObjectContract.ComparableAttributeMetadataName))
+            yield return PartialDeclaration.HintName(type, DerivationGenerator.SourceSuffix);
+    }
+
+    /// <summary>一つの型の書き換えられる宣言の取得</summary>
+    /// <param name="type">[Equatable] の class か閉じた class</param>
+    /// <param name="vanishing">書き換えの後に生成されなくなる source の名前</param>
+    /// <param name="compilation">型の compilation</param>
+    /// <param name="cancellationToken">取消の token</param>
+    /// <returns>書き換えられる宣言
+    /// 書き換えで意味か compile の結果が変わる型なら null</returns>
+    private static EquatableRecordTarget? Target(
+        INamedTypeSymbol type,
+        ImmutableHashSet<string> vanishing,
+        Compilation compilation,
+        CancellationToken cancellationToken
+    )
+    {
+        var closed = ClosedTypeSet.IsClosedClass(type);
         if (
-            declarations.Length != 1
-            || declarations[0] is not ClassDeclarationSyntax { ParameterList: null } declaration
-            || ((CSharpParseOptions)declaration.SyntaxTree.Options).LanguageVersion
-                < LanguageVersion.CSharp9
+            !IsClassForm(type, closed)
+            || Declaration(type, cancellationToken) is not { } declaration
         )
             return null;
 
         var members = type.GetMembers()
-            .Where(member => !member.IsImplicitlyDeclared && !IsGenerated(member))
-            .ToArray();
+            .Where(member =>
+                !member.IsImplicitlyDeclared
+                && !GeneratedSyntax.IsGenerated(member, cancellationToken)
+            )
+            .ToImmutableArray();
         var properties = members
             .OfType<IPropertySymbol>()
-            .Where(property => IsState(property, cancellationToken))
+            .Where(property => !closed && IsState(property, cancellationToken))
             .ToImmutableArray();
-        var constructors = members
-            .OfType<IMethodSymbol>()
-            .Where(method => method.MethodKind == MethodKind.Constructor)
-            .ToArray();
         if (
-            properties.IsEmpty
-            || constructors.Length != 1
-            || !DerivationFacts
+            !DerivationFacts
                 .Fields(type)
                 .All(field =>
                     field.AssociatedSymbol is IPropertySymbol property
                     && properties.Contains(property, SymbolEqualityComparer.Default)
                 )
             || members.Any(member => Conflicts(member, type))
-            || !PrintsStateFirst(members, properties)
+            || !(closed ? !members.Any(IsPrinted) : PrintsStateFirst(members, properties))
         )
             return null;
 
-        return
-            EquatableRecordConstructor.Assigns(
-                constructors[0],
-                properties,
-                type,
-                compilation,
-                cancellationToken
+        var constructor = EquatableRecordConstructor.Find(
+            members,
+            properties,
+            type,
+            compilation,
+            cancellationToken
+        );
+        if (constructor is null && !properties.IsEmpty)
+            return null;
+
+        return new EquatableRecordTarget(
+            type,
+            declaration,
+            properties,
+            constructor,
+            RemainingParts.NeedPartial(type, declaration, [], tree =>
+                vanishing.Contains(Path.GetFileName(tree.FilePath))
             )
-                is { } constructor
-            ? new EquatableRecordCandidate(declaration, properties, constructor)
-            : null;
+        );
     }
 
-    /// <summary>record の init の accessor が要る IsExternalInit を使えるかの判定</summary>
-    /// <param name="compilation">型の compilation</param>
-    /// <returns>IsExternalInit が解決でき compilation から見えれば true</returns>
-    private static bool HasExternalInit(Compilation compilation) =>
-        compilation.GetTypeByMetadataName("System.Runtime.CompilerServices.IsExternalInit")
-            is { } init
-        && compilation.IsSymbolAccessibleWithin(init, compilation.Assembly);
-
-    /// <summary>generator の出力した構文木かの判定</summary>
-    /// <param name="tree">構文木</param>
-    /// <returns>先頭の comment が auto-generated の印なら true</returns>
-    public static bool IsGenerated(SyntaxTree tree) =>
-        tree.GetRoot()
-            .GetLeadingTrivia()
-            .Any(trivia => trivia.ToString().Contains("<auto-generated"));
-
-    /// <summary>generator が出力した member かの判定</summary>
-    /// <param name="member">member</param>
-    /// <returns>全ての宣言が generator の出力の構文木にあれば true</returns>
-    private static bool IsGenerated(ISymbol member) =>
-        member.DeclaringSyntaxReferences.All(reference => IsGenerated(reference.SyntaxTree));
-
-    /// <summary>位置引数にする状態の property かの判定</summary>
-    /// <param name="property">property</param>
-    /// <param name="cancellationToken">取消の token</param>
-    /// <returns>初期化子の無い public で get だけの instance の自動実装の property なら true</returns>
-    private static bool IsState(IPropertySymbol property, CancellationToken cancellationToken) =>
-        property
-            is {
-                IsStatic: false,
-                IsIndexer: false,
-                IsVirtual: false,
-                IsOverride: false,
-                IsAbstract: false,
-                SetMethod: null,
-                RefKind: RefKind.None,
-                DeclaredAccessibility: Accessibility.Public,
-                ExplicitInterfaceImplementations.IsEmpty: true,
-                DeclaringSyntaxReferences.Length: 1
-            }
-        && property.DeclaringSyntaxReferences[0].GetSyntax(cancellationToken)
-            is PropertyDeclarationSyntax
-            {
-                Initializer: null,
-                ExpressionBody: null,
-                AccessorList.Accessors: { Count: 1 } accessors,
-            }
-        && accessors[0] is { Body: null, ExpressionBody: null, Modifiers.Count: 0 }
-        && accessors[0].IsKind(SyntaxKind.GetAccessorDeclaration);
-
-    /// <summary>record にすると意味か compile の結果が変わる member かの判定</summary>
-    /// <param name="member">利用者が書いた member</param>
+    /// <summary>生成した等価を使う case の class か状態の無い閉じた class かの判定</summary>
     /// <param name="type">型</param>
-    /// <returns>instance の event・record が合成する member と同じ名前の member・利用者が書いた等価の member なら true</returns>
-    /// <remarks>状態でない instance の field と自動実装の property の暗黙の field を含む field の判定による除外</remarks>
-    private static bool Conflicts(ISymbol member, INamedTypeSymbol type) =>
-        member switch
-        {
-            _ when Synthesized.Contains(member.Name) => true,
-            IEventSymbol { IsStatic: false } => true,
-            IMethodSymbol { Name: "Equals", Parameters.Length: 1 } equals => equals
-                .Parameters[0]
-                .Type
-                .SpecialType == SpecialType.System_Object
-                || SymbolEqualityComparer.Default.Equals(equals.Parameters[0].Type, type),
-            IMethodSymbol
-            {
-                MethodKind: MethodKind.UserDefinedOperator,
-                Name: "op_Equality" or "op_Inequality"
-            } => true,
-            _ => false,
-        };
+    /// <param name="closed">閉じた class なら true</param>
+    /// <returns>[Equatable] で等価を生成する class か [Equatable] を付けない abstract の閉じた class なら true</returns>
+    private static bool IsClassForm(INamedTypeSymbol type, bool closed) =>
+        !type.IsRecord
+        && !DerivationFacts.IsValueObject(type)
+        && IsEquatable(type) != closed
+        && (closed ? type.IsAbstract : DerivationFacts.GeneratesEquality(type));
 
-    /// <summary>表示の順が書き換えで変わらないかの判定</summary>
-    /// <param name="members">利用者が書いた member</param>
-    /// <param name="properties">状態の property</param>
-    /// <returns>表示に出る状態でない member がどれも最後の状態の property より後に宣言されていれば true</returns>
-    private static bool PrintsStateFirst(
-        IEnumerable<ISymbol> members,
-        ImmutableArray<IPropertySymbol> properties
+    /// <summary>利用者が書いた唯一の宣言の取得</summary>
+    /// <param name="type">型</param>
+    /// <param name="cancellationToken">取消の token</param>
+    /// <returns>record を使える版の位置引数の無い class の宣言
+    /// 宣言が分かれているか record を使えない版のときの null</returns>
+    private static ClassDeclarationSyntax? Declaration(
+        INamedTypeSymbol type,
+        CancellationToken cancellationToken
     )
     {
-        var last = properties.Max(property => property.Locations[0].SourceSpan.Start);
-        return !members.Any(member =>
-            member
-                is IPropertySymbol
-                {
-                    IsStatic: false,
-                    IsIndexer: false,
-                    DeclaredAccessibility: Accessibility.Public,
-                    GetMethod.DeclaredAccessibility: Accessibility.Public
-                } property
-            && !properties.Contains(property, SymbolEqualityComparer.Default)
-            && property.Locations[0].SourceSpan.Start < last
-        );
+        var declarations = type
+            .DeclaringSyntaxReferences.Where(reference =>
+                !GeneratedSyntax.IsGenerated(reference.SyntaxTree, cancellationToken)
+            )
+            .Select(reference => reference.GetSyntax(cancellationToken))
+            .ToArray();
+        return
+            declarations.Length == 1
+            && declarations[0] is ClassDeclarationSyntax { ParameterList: null } declaration
+            && ((CSharpParseOptions)declaration.SyntaxTree.Options).LanguageVersion
+                >= LanguageVersion.CSharp9
+            ? declaration
+            : null;
     }
 }

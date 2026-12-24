@@ -67,12 +67,14 @@ public static partial class DataTypeShapeCapabilities
         Verifications = [Verification.Corpus, Verification.RuntimeLaws],
     };
 
-    /// <summary>位置引数の sealed record にすると等価・表示・複製か compile の結果が変わる [Equatable] の class</summary>
+    /// <summary>位置引数の record にすると等価・表示・複製か compile の結果が変わる [Equatable] の class と閉じた class の階層</summary>
     private static MigrationExclusion RecordChangesMeaning =>
         new(
             "ChangesMeaning",
             "record の等価は instance の field の全てを比べ、表示は位置引数の property を先に並べ、with 式は位置引数の property を写すので、それと合わない [Equatable] の class は書き換えると等価、表示、複製か compile の結果が変わる。"
-                + "位置引数にならない状態(private の field、初期化子や set を持つ property)、手書きの Equals と等値演算子、record が合成する member と同じ名前の member(EqualityContract、PrintMembers、Deconstruct)、instance の event、引数を property に順に代入するだけでないコンストラクタ、状態の property より前に宣言した公開の property のどれかを持つ class、基底の class を持つ class、複数の宣言に分けた class がそれに当たり、code fix は書き換えない(TYPMOD325 を報告しない)。"
+                + "位置引数にならない状態(private の field、初期化子や set を持つ property)、手書きの Equals と等値演算子、record が合成する member と同じ名前の member(EqualityContract、PrintMembers、Deconstruct)、instance の event、引数を property に順に代入するだけでないコンストラクタ、状態の property より前に宣言した公開の property のどれかを持つ class、閉じた class でない基底の class を持つ class、複数の宣言に分けた class がそれに当たる。"
+                + "閉じた class の階層は record と class を混ぜられないので、全ての case がそれに当たらない [Equatable] の class で、閉じた class 自身が状態も公開の property も手書きの Equals も持たないときだけ、一度に書き換える。"
+                + "code fix は、それ以外を書き換えない(TYPMOD325 を報告しない)。"
         );
 
     /// <summary>構造の順序</summary>

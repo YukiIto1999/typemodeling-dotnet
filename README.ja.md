@@ -442,7 +442,7 @@ Line more = line.WithQuantity(line.Quantity + 1);
 ```
 
 具象の `partial class` に付けた `[Equatable]` は、F# の record と同じく、その class を sealed にし、member による等価、record と同じ形の `ToString()`、private でない get だけの自動実装 property ごとの複製 `WithX(value)` を導く。
-C# 9 からは位置引数の `record` が同じものを与え、TYPMOD325 はそのような class を record へ書き換える。
+C# 9 からは位置引数の `record` が同じものを与え、TYPMOD325 はそのような class を、それを case に持つ閉じた class と他の case と一緒に record へ書き換える。
 TYPMOD057 は、配列のように、導いた等価が参照で比べる member を報告する。
 その member がどれも要素を値で比べる 1 次元の配列か list なら、TYPMOD057 と、閉じた class と union の case の `record` への TYPMOD031 の code fix は、要素を順に比べる `Equals` と `GetHashCode` を書く。
 `partial` の class、struct、閉じた class、union に付けた `[Comparable]` は、`IComparable<T>`、`IComparable`、四つの順序の演算子を導き、`[Equatable]` のない class と struct には同じ構造の等価も与える。
@@ -520,7 +520,7 @@ TYPMOD055 は、順序を持たない member を持つ型や、閉じた class �
 | TYPMOD305 | Error | 撤去した `[ValueObject<T>]` の record の値オブジェクトの形 | なし |
 | TYPMOD306 | Info | C# 15 の一つの pattern に書き換えられる入れ子の `Value` への照合 | union の照合 |
 | TYPMOD307 | Info | C# 15 の union 変換に書き換えられる interface の case からの `new` による構築 | union 変換 |
-| TYPMOD325 | Info | C# 9 の record に書き換えられる `[Equatable]` の class | 位置引数の record |
+| TYPMOD325 | Info | C# 9 の record に書き換えられる `[Equatable]` の class とそれを case に持つ閉じた class | 位置引数の record |
 
 TYPMOD101、TYPMOD102、TYPMOD103 は抑止であり、C# 15 が網羅と判定する switch 式から compiler の警告を外し、自分では何も報告しない。
 
@@ -603,7 +603,7 @@ Error の診断は、0.6.0 が取り除いた 0.5 の形を報告し、その書
 |---|---|---|---|
 | TYPMOD304 | C# 7.3 | `public partial Pet(Cat value);` を持つ `[Union]`(`partial void Case(Dog value);` との混在や、`[JsonConstructor]` のようにコンストラクタにだけ付く属性を含む) | `partial void Case(Cat value);`。そのような属性を持つ型は、`Case` の宣言を含む全ての case を `public Pet(Cat value) => this.Value = value;` のような公開のコンストラクタ(C# 15 より前では case ごとの暗黙の変換を伴う)にし、`public object? Value { get; }` と `IUnion` を持つ custom union になる |
 | TYPMOD305 | C# 7.3 | `private static Result<Guid, OrderIdFailure> Parse(Guid raw)` を持つ `[ValueObject<Guid>] public sealed partial record OrderId` | `Validate` に名を変えた旧い `Parse` の結果を包む `public static Result<OrderId, OrderIdFailure> Parse(Guid raw) => Validate(raw).Map(validated => new OrderId(validated));` を持つ `[ValueObject] public sealed partial class OrderId`。`Create` の呼び出しは `Parse` の呼び出しになる |
-| TYPMOD325 | C# 9 | get だけの property とコンストラクタを持つ `[Equatable] public sealed partial class Line` | `public sealed record Line(string Code, int Quantity);`。`line.WithQuantity(2)` は `line with { Quantity = 2 }` になる |
+| TYPMOD325 | C# 9 | get だけの property とコンストラクタを持つ `[Equatable] public sealed partial class Line` | `public sealed record Line(string Code, int Quantity);`。`line.WithQuantity(2)` は `line with { Quantity = 2 }` になる。閉じた class の case なら、閉じた class と全ての case を一度に record にし、閉じた class の値どうしの `==` は、元の意味と同じ `object.ReferenceEquals` になる |
 | TYPMOD301 | C# 15 | `[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }` | `public partial union Pet(Cat, Dog);` |
 | TYPMOD302 | C# 15 | `pet.Value switch { Cat cat => ... }` | `pet switch { Cat cat => ... }` |
 | TYPMOD306 | C# 15 | `outcome.Value switch { Adopted adopted => adopted.Pet.Value switch { Cat cat => ..., Dog dog => ... }, Error error => ... }` | `outcome switch { Adopted(Cat cat) => ..., Adopted(Dog dog) => ..., Error error => ... }` |
@@ -613,7 +613,8 @@ Error の診断は、0.6.0 が取り除いた 0.5 の形を報告し、その書
 書き換えると意味が変わるコードと、そもそも compile できないコードは、形を変えずに残す。
 
 - `int`、`int?`、`class` 制約の無い型引数のような値型の case を持つ `[Union]` の struct は、union 宣言が全ての case を一つの `object` に box するので、C# 15 でも custom union のまま残し、TYPMOD301 は報告しない。
-- private の field、手書きの `Equals`、基底の class、引数を代入するだけでないコンストラクタを持つ class のように、record にすると等価、表示、複製が変わる `[Equatable]` の class には TYPMOD325 を報告しない。
+- private の field、手書きの `Equals`、閉じた class でない基底の class、引数を代入するだけでないコンストラクタを持つ class のように、record にすると等価、表示、複製が変わる `[Equatable]` の class には TYPMOD325 を報告しない。
+- record と class は互いに継承できないので、自身の property を持つ閉じた class と、そのような `[Equatable]` の class でない case を持つ閉じた class にも報告しない。
 - `abstract` でない `[Closed]` の class(TYPMOD003)や instance の field を持つ `[Union]` の struct(TYPMOD008)のように、すでに error のある宣言は書き換えない。
 - どの case 型とも互換でない型の pattern、`var pair` のように `Value` の組全体を束縛する pattern、合わない値が外側の switch の後の節に進むことになる内側の `switch` 文のように、union の pattern にすると意味が変わる照合は `Value` への照合のまま残し、位置で照合する組は、`(pet.Value, light.Value) switch { (Cat c, On) => ... }` を `(pet, light) switch { (Cat c, On) => ... }` に書き換える。
 

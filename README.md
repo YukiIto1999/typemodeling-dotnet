@@ -421,7 +421,7 @@ Line more = line.WithQuantity(line.Quantity + 1);
 ```
 
 `[Equatable]` on a concrete `partial class` seals it and derives equality over its members, a record-style `ToString()`, and a `WithX(value)` copy for each get-only auto-property that is not private, as an F# record has them.
-From C# 9 a positional `record` gives the same, and TYPMOD325 rewrites such a class to one.
+From C# 9 a positional `record` gives the same, and TYPMOD325 rewrites such a class to one, together with the closed class it is a case of and the other cases.
 TYPMOD057 reports a member that the derived equality compares by reference, such as an array.
 When each such member is a one-dimensional array or a list whose items compare by value, the code fix of TYPMOD057, and of TYPMOD031 on the `record` case of a closed class or a union, writes `Equals` and `GetHashCode` that compare the items in order.
 `[Comparable]` on a `partial` class, struct, closed class, or union derives `IComparable<T>`, `IComparable`, and the four ordering operators, and gives a class or struct without `[Equatable]` the same structural equality.
@@ -497,7 +497,7 @@ A `switch` needs no arm for a case that holds `Never`, such as `Failed<Never>` i
 | TYPMOD305 | Error | A value object uses `[ValueObject]` instead of the removed `[ValueObject<T>]` record form | None |
 | TYPMOD306 | Info | With C# 15, a match on the `Value` of a union inside a case is written as one nested pattern | Union patterns |
 | TYPMOD307 | Info | With C# 15, a union built with `new` from a value of an interface case is written as the value | Union conversions |
-| TYPMOD325 | Info | With C# 9, an `[Equatable]` class that a positional record can replace is written as one | Positional records |
+| TYPMOD325 | Info | With C# 9, an `[Equatable]` class that a positional record can replace, and the closed class it is a case of, are written as records | Positional records |
 
 TYPMOD101, TYPMOD102, and TYPMOD103 are suppressors: they remove the compiler's warning from a switch expression that C# 15 judges exhaustive, and report nothing themselves.
 
@@ -572,7 +572,7 @@ The Error diagnostics report the forms of 0.5 that 0.6.0 removes, and their rewr
 |---|---|---|---|
 | TYPMOD304 | C# 7.3 | `[Union]` with `public partial Pet(Cat value);`, also beside `partial void Case(Dog value);` or with an attribute that only constructors take, such as `[JsonConstructor]` | `partial void Case(Cat value);`; a type with such an attribute becomes a custom union whose cases, including the `Case` declarations, are public constructors such as `public Pet(Cat value) => this.Value = value;`, each with an implicit conversion below C# 15, and which declares `public object? Value { get; }` and `IUnion` |
 | TYPMOD305 | C# 7.3 | `[ValueObject<Guid>] public sealed partial record OrderId` with `private static Result<Guid, OrderIdFailure> Parse(Guid raw)` | `[ValueObject] public sealed partial class OrderId` with `public static Result<OrderId, OrderIdFailure> Parse(Guid raw) => Validate(raw).Map(validated => new OrderId(validated));`, which wraps the old `Parse` renamed to `Validate`; calls of `Create` become calls of `Parse` |
-| TYPMOD325 | C# 9 | `[Equatable] public sealed partial class Line` with get-only properties and a constructor | `public sealed record Line(string Code, int Quantity);`; `line.WithQuantity(2)` becomes `line with { Quantity = 2 }` |
+| TYPMOD325 | C# 9 | `[Equatable] public sealed partial class Line` with get-only properties and a constructor | `public sealed record Line(string Code, int Quantity);`; `line.WithQuantity(2)` becomes `line with { Quantity = 2 }`. When the class is a case of a closed class, the closed class and all its cases become records in one step, and `==` between two values of the closed class becomes `object.ReferenceEquals`, which it meant before |
 | TYPMOD301 | C# 15 | `[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }` | `public partial union Pet(Cat, Dog);` |
 | TYPMOD302 | C# 15 | `pet.Value switch { Cat cat => ... }` | `pet switch { Cat cat => ... }` |
 | TYPMOD306 | C# 15 | `outcome.Value switch { Adopted adopted => adopted.Pet.Value switch { Cat cat => ..., Dog dog => ... }, Error error => ... }` | `outcome switch { Adopted(Cat cat) => ..., Adopted(Dog dog) => ..., Error error => ... }` |
@@ -582,7 +582,7 @@ The Error diagnostics report the forms of 0.5 that 0.6.0 removes, and their rewr
 Some code keeps its form, because the rewrite would change its meaning or the code does not compile in the first place:
 
 - A `[Union]` struct with a value-type case, such as `int`, `int?`, or a type parameter without a `class` constraint, stays a custom union in C# 15, because a union declaration boxes every case into one `object`, so TYPMOD301 does not report it.
-- An `[Equatable]` class that a record would compare, print, or copy differently, such as one with a private field, a hand-written `Equals`, a base class, or a constructor that does more than assign its parameters, gets no TYPMOD325.
+- An `[Equatable]` class that a record would compare, print, or copy differently, such as one with a private field, a hand-written `Equals`, a base class that is not a closed class, or a constructor that does more than assign its parameters, gets no TYPMOD325. Neither does a closed class with a property of its own or with a case that is not such an `[Equatable]` class, because a record and a class cannot derive from each other.
 - A declaration that already has an error, such as a `[Closed]` class that is not `abstract` (TYPMOD003) or a `[Union]` struct with an instance field (TYPMOD008), is not rewritten.
 - A match on `Value` stays when a union pattern would mean something else: a type pattern that no case type is compatible with, a pattern that binds a whole tuple of `Value`s such as `var pair`, or an inner `switch` statement whose unmatched values would reach a later section of the outer one. A tuple matched by position, as in `(pet.Value, light.Value) switch { (Cat c, On) => ... }`, becomes `(pet, light) switch { (Cat c, On) => ... }`.
 

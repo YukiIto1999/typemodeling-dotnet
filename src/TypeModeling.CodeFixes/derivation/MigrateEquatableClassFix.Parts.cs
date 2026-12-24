@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
@@ -7,7 +8,6 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using TypeModeling.Analyzers.Diagnostics.Migration;
 using TypeModeling.Analyzers.Facts;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
-using DerivationFacts = TypeModeling.Analyzers.Facts.Derivation;
 
 namespace TypeModeling.CodeFixes.Derivation;
 
@@ -15,52 +15,60 @@ namespace TypeModeling.CodeFixes.Derivation;
 public sealed partial class MigrateEquatableClassFix
 {
     /// <summary>書き換える前の構文木から決める record の宣言の部分</summary>
-    /// <param name="candidate">書き換えられる宣言</param>
-    /// <param name="type">[Equatable] の class</param>
+    /// <param name="target">書き換える宣言</param>
     /// <param name="compilation">型の compilation</param>
     /// <param name="cancellationToken">取消の token</param>
-    /// <returns>消す member・外す属性・位置引数・位置引数の説明</returns>
+    /// <returns>消す member・外す属性・書き足す sealed と基底・位置引数・位置引数の説明</returns>
     private static EquatableRecordParts Parts(
-        EquatableRecordCandidate candidate,
-        INamedTypeSymbol type,
+        EquatableRecordTarget target,
         Compilation compilation,
         CancellationToken cancellationToken
     )
     {
-        var declaration = candidate.Declaration;
+        var declaration = target.Declaration;
         var model = compilation.GetSemanticModel(declaration.SyntaxTree);
         var equatable = compilation.GetTypeByMetadataName(
             ValueObjectContract.EquatableAttributeMetadataName
         );
-        var properties = candidate
+        var properties = target
             .Properties.Select(property =>
                 (PropertyDeclarationSyntax)
                     property.DeclaringSyntaxReferences[0].GetSyntax(cancellationToken)
             )
             .ToArray();
-        var removed = properties
-            .Select(property => declaration.Members.IndexOf(property))
-            .Append(declaration.Members.IndexOf(candidate.Constructor))
-            .ToImmutableArray();
-        var parameters = candidate.Constructor.ParameterList;
-        var positional = parameters
-            .WithParameters(
-                SeparatedList(
-                    parameters.Parameters.Select(
-                        (parameter, index) => Positional(parameter, properties[index])
-                    ),
-                    parameters.Parameters.GetSeparators()
-                )
-            )
-            .WithoutTrivia();
+        var constructor = target.Constructor;
+        IEnumerable<MemberDeclarationSyntax> removed = constructor is null
+            ? properties
+            : [.. properties, constructor];
         return new EquatableRecordParts(
-            removed,
+            [.. removed.Select(member => declaration.Members.IndexOf(member))],
             EquatableAttributes(declaration, model, equatable, cancellationToken),
-            DerivationFacts.Has(type, ValueObjectContract.ComparableAttributeMetadataName),
-            positional,
-            Documentation(candidate.Constructor, properties)
+            target.Type.IsSealed && !declaration.Modifiers.Any(SyntaxKind.SealedKeyword),
+            AddedBase(target, model, cancellationToken),
+            target.KeepPartial,
+            constructor is null ? null : Positional(constructor.ParameterList, properties),
+            constructor is null ? [] : Documentation(constructor, properties)
         );
     }
+
+    /// <summary>generator が補っていた基底の閉じた class の書き方</summary>
+    /// <param name="target">書き換える宣言</param>
+    /// <param name="model">宣言の semantic model</param>
+    /// <param name="cancellationToken">取消の token</param>
+    /// <returns>宣言の位置での基底の短い書き方
+    /// 基底が object か利用者が基底の class を書いたときの null</returns>
+    private static string? AddedBase(
+        EquatableRecordTarget target,
+        SemanticModel model,
+        CancellationToken cancellationToken
+    ) =>
+        target.Type.BaseType is { SpecialType: not SpecialType.System_Object } closed
+        && target.Declaration.BaseList?.Types.Any(written =>
+            model.GetTypeInfo(written.Type, cancellationToken).Type?.TypeKind == TypeKind.Class
+        )
+            is not true
+            ? closed.ToMinimalDisplayString(model, target.Declaration.Identifier.SpanStart)
+            : null;
 
     /// <summary>外す [Equatable] の属性の位置</summary>
     /// <param name="declaration">class の宣言</param>
@@ -117,6 +125,25 @@ public sealed partial class MigrateEquatableClassFix
             .Where(entry => entry.Text is not null)
             .Select(entry => (entry.Name, entry.Text!))
             .ToImmutableArray();
+
+    /// <summary>コンストラクタの引数の並びから作る位置引数の並び</summary>
+    /// <param name="parameters">コンストラクタの引数の並び</param>
+    /// <param name="properties">引数を順に代入する property の宣言</param>
+    /// <returns>引数の区切りの書き方を保つ位置引数の並び</returns>
+    private static ParameterListSyntax Positional(
+        ParameterListSyntax parameters,
+        PropertyDeclarationSyntax[] properties
+    ) =>
+        parameters
+            .WithParameters(
+                SeparatedList(
+                    parameters.Parameters.Select(
+                        (parameter, index) => Positional(parameter, properties[index])
+                    ),
+                    parameters.Parameters.GetSeparators()
+                )
+            )
+            .WithoutTrivia();
 
     /// <summary>コンストラクタの引数と property から作る位置引数</summary>
     /// <param name="parameter">コンストラクタの引数</param>

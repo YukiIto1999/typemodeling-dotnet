@@ -11,6 +11,39 @@ namespace TypeModeling.Analyzers.Diagnostics.Migration;
 /// <summary>引数を property に順に代入するだけの record の位置引数に置き換えられるコンストラクタの判定</summary>
 internal static class EquatableRecordConstructor
 {
+    /// <summary>利用者が書いた member から選ぶ位置引数に置き換えられるコンストラクタの宣言</summary>
+    /// <param name="members">利用者が書いた member</param>
+    /// <param name="properties">宣言の順の状態の property</param>
+    /// <param name="type">型</param>
+    /// <param name="compilation">型の compilation</param>
+    /// <param name="cancellationToken">取消の token</param>
+    /// <returns>唯一のコンストラクタが引数を property に順に代入するだけのときの宣言
+    /// 位置引数にする property が無いか record の init を使えないか置き換えられないときの null</returns>
+    internal static ConstructorDeclarationSyntax? Find(
+        ImmutableArray<ISymbol> members,
+        ImmutableArray<IPropertySymbol> properties,
+        INamedTypeSymbol type,
+        Compilation compilation,
+        CancellationToken cancellationToken
+    )
+    {
+        var constructors = members
+            .OfType<IMethodSymbol>()
+            .Where(method => method.MethodKind == MethodKind.Constructor)
+            .ToArray();
+        return properties.IsEmpty || constructors.Length != 1 || !HasExternalInit(compilation)
+            ? null
+            : Assigns(constructors[0], properties, type, compilation, cancellationToken);
+    }
+
+    /// <summary>record の init の accessor が要る IsExternalInit を使えるかの判定</summary>
+    /// <param name="compilation">型の compilation</param>
+    /// <returns>IsExternalInit が解決でき compilation から見えれば true</returns>
+    private static bool HasExternalInit(Compilation compilation) =>
+        compilation.GetTypeByMetadataName("System.Runtime.CompilerServices.IsExternalInit")
+            is { } init
+        && compilation.IsSymbolAccessibleWithin(init, compilation.Assembly);
+
     /// <summary>位置引数に置き換えられるコンストラクタの宣言の取得</summary>
     /// <param name="constructor">利用者が書いた唯一の instance コンストラクタ</param>
     /// <param name="properties">宣言の順の状態の property</param>
@@ -19,7 +52,7 @@ internal static class EquatableRecordConstructor
     /// <param name="cancellationToken">取消の token</param>
     /// <returns>属性と初期化子を持たない public のコンストラクタで i 番目の文が i 番目の引数を i 番目の property に代入するなら宣言
     /// 他は null</returns>
-    internal static ConstructorDeclarationSyntax? Assigns(
+    private static ConstructorDeclarationSyntax? Assigns(
         IMethodSymbol constructor,
         ImmutableArray<IPropertySymbol> properties,
         INamedTypeSymbol type,

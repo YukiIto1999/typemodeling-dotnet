@@ -62,7 +62,7 @@ public sealed partial class DiagnosticContractTests
         AssertDiagnostics(
             new EquatableClassAnalyzer(),
             [
-                "TYPMOD325 | Info | C# 9 の record に書き換えられる [Equatable] の class | [Equatable] の class '{0}' は、get だけの property を位置引数にした C# 9 の sealed record に書き換えられる。生成した With の method の呼び出しは with 式になる。",
+                "TYPMOD325 | Info | C# 9 の record に書き換えられる [Equatable] の class とそれを case に持つ閉じた class | {0} は、get だけの property を位置引数にした C# 9 の record に書き換えられる。生成した With の method の呼び出しは with 式になる。",
             ]
         );
 
