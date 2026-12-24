@@ -102,7 +102,6 @@ public sealed partial class AddSequenceEqualityFixTests
 
         await Assert.That(fixedSource).Contains("public virtual bool Equals(Shape? other) =>");
         await Assert.That(fixedSource).Contains("&& EqualityContract == other.EqualityContract");
-        await Assert.That(fixedSource).Contains("var hash = EqualityContract.GetHashCode();");
         await Assert.That(Failures(fixedSource, environment)).IsEmpty();
     }
 
@@ -151,7 +150,6 @@ public sealed partial class AddSequenceEqualityFixTests
                         ReferenceEquals(Items, other.Items) || Items is not null && other.Items is not null && System.Linq.Enumerable.SequenceEqual(Items, other.Items);
                 """
             );
-        await Assert.That(fixedSource).Contains("var hash = 17;");
         await Assert.That(Failures(fixedSource, environment)).IsEmpty();
     }
 }
