@@ -627,6 +627,10 @@ Error の診断は、0.6.0 が取り除いた 0.5 の形を報告し、その書
 dotnet format analyzers App.slnx --diagnostics TYPMOD301 TYPMOD302 TYPMOD303 TYPMOD306 TYPMOD307 TYPMOD308 TYPMOD325 --severity info
 ```
 
+複数の target framework を build する project では、その全てが報告した宣言と照合だけを書き換えるので、compile できない構文がどの target framework にも入らない。
+`netstandard2.0;net10.0` なら、`LangVersion` を project 全体に設定し、位置引数の record に要る `System.Runtime.CompilerServices.IsExternalInit` を `netstandard2.0` 用に定義する。
+定義が無い間、コマンドは TYPMOD325 の class を書き換えずに残す。
+
 TYPMOD308 の書き換えは、値型の case を持つ union の保持の仕方を変える。
 `[Union]` の struct は `int`、`int?`、`class` 制約の無い型引数のような値型の case を box せずに保持し、C# 15 の union 宣言は全ての case を一つの `object` に box する。
 box を避けたい union があるなら、TYPMOD308 をコマンドから外す。

@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using TypeModeling.CodeFixes.Migration;
 
 namespace TypeModeling.CodeFixes.Union;
 
@@ -27,8 +28,9 @@ public sealed class MigrateUnionInterfaceConversionFix : CodeFixProvider
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["TYPMOD307"];
 
     /// <summary>文書と solution の全ての診断の一度での修正</summary>
-    /// <returns>診断ごとの書き換えをまとめる既定の FixAll</returns>
-    public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
+    /// <returns>同じ file を持つ全ての project で成り立つ診断ごとの書き換えをまとめる FixAll</returns>
+    public override FixAllProvider GetFixAllProvider() =>
+        new SharedSourceFixAll(WellKnownFixAllProviders.BatchFixer);
 
     /// <summary>診断の位置の構築を引数の値に置き換える code action の登録</summary>
     /// <param name="context">code fix の context</param>

@@ -10,6 +10,7 @@ using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using TypeModeling.Analyzers.Diagnostics.Migration;
+using TypeModeling.CodeFixes.Migration;
 
 namespace TypeModeling.CodeFixes.Union;
 
@@ -36,26 +37,30 @@ public sealed class MigrateNestedUnionMatchingFix : CodeFixProvider
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["TYPMOD306"];
 
     /// <summary>文書と solution の全ての診断の一度での修正</summary>
-    /// <returns>照合の層を文書ごとに内側から展開する FixAll
+    /// <returns>同じ file を持つ全ての project で成り立つ照合の層を文書ごとに内側から展開する FixAll
     /// 理由: 三段以上の層での診断ごとの書き換えの範囲の重なり</returns>
     public override FixAllProvider GetFixAllProvider() =>
-        FixAllProvider.Create(
-            async (context, document, diagnostics) =>
-                await document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false)
-                    is { } root
-                    ? await FlattenAsync(
-                            document,
-                            root,
-                            diagnostics
-                                .Select(diagnostic =>
-                                    UnionValueMatching.At(root, diagnostic.Location.SourceSpan)
-                                )
-                                .OfType<SyntaxNode>()
-                                .Distinct(),
-                            context.CancellationToken
-                        )
+        new SharedSourceFixAll(
+            FixAllProvider.Create(
+                async (context, document, diagnostics) =>
+                    await document
+                        .GetSyntaxRootAsync(context.CancellationToken)
                         .ConfigureAwait(false)
-                    : document
+                        is { } root
+                        ? await FlattenAsync(
+                                document,
+                                root,
+                                diagnostics
+                                    .Select(diagnostic =>
+                                        UnionValueMatching.At(root, diagnostic.Location.SourceSpan)
+                                    )
+                                    .OfType<SyntaxNode>()
+                                    .Distinct(),
+                                context.CancellationToken
+                            )
+                            .ConfigureAwait(false)
+                        : document
+            )
         );
 
     /// <summary>診断の位置の照合を書き換える code action の登録</summary>

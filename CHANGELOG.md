@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - TYPMOD302 also reports a match on the bare `Value` inside the union that declares it, and its code fix writes `this`. Before, such a match had to be rewritten by hand.
 - TYPMOD057 and TYPMOD031 no longer report a member whose type is a closed class when every case compares by value, such as `[Equatable]` cases. Equality goes through the overridden `Equals(object)` of the case, so the comparison is by value.
+- In a project with several target frameworks, the fix-all of the migration IDs (TYPMOD301, TYPMOD302, TYPMOD303, TYPMOD306, TYPMOD307, TYPMOD308, TYPMOD325) rewrites a place only when every target framework reports it. Before, a `netstandard2.0;net10.0` project without `IsExternalInit` got a record from TYPMOD325 for `net10.0` only, and `dotnet format` left `<<<<<<< TODO: Unmerged change` markers that did not compile.
 
 ## [0.6.0] - 2026-12-24
 

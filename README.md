@@ -595,6 +595,9 @@ For example, after raising `LangVersion` to 15:
 dotnet format analyzers App.slnx --diagnostics TYPMOD301 TYPMOD302 TYPMOD303 TYPMOD306 TYPMOD307 TYPMOD308 TYPMOD325 --severity info
 ```
 
+In a project that builds several target frameworks, the command rewrites a declaration or a match only when every one of them reports it, so no target framework gets syntax that it cannot compile.
+For `netstandard2.0;net10.0`, set `LangVersion` for the whole project, and define `System.Runtime.CompilerServices.IsExternalInit` for `netstandard2.0`, which a positional record needs; without it the command leaves the TYPMOD325 classes as they are.
+
 The TYPMOD308 rewrite changes how a union with a value-type case holds it.
 A `[Union]` struct holds a value-type case, such as `int`, `int?`, or a type parameter without a `class` constraint, without boxing, and a C# 15 union declaration boxes every case into one `object`.
 Leave TYPMOD308 out of the command when a union must not box.

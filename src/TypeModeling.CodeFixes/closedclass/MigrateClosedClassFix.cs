@@ -11,6 +11,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using TypeModeling.Analyzers.Facts;
+using TypeModeling.CodeFixes.Migration;
 
 namespace TypeModeling.CodeFixes.ClosedClass;
 
@@ -37,8 +38,9 @@ public sealed class MigrateClosedClassFix : CodeFixProvider
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["TYPMOD303"];
 
     /// <summary>文書と solution の全ての診断の一度での修正</summary>
-    /// <returns>診断ごとの書き換えをまとめる既定の FixAll</returns>
-    public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
+    /// <returns>同じ file を持つ全ての project で成り立つ診断ごとの書き換えをまとめる FixAll</returns>
+    public override FixAllProvider GetFixAllProvider() =>
+        new SharedSourceFixAll(WellKnownFixAllProviders.BatchFixer);
 
     /// <summary>診断の位置の Closed 属性を持つ型を書き換える code action の登録</summary>
     /// <param name="context">code fix の context</param>
