@@ -15,6 +15,9 @@ internal static partial class ValueObjectClassSource
     private const string RejectDuplicates =
         "            global::TypeModeling.Domain.JsonDuplicateProperties.Reject(reader);";
 
+    /// <summary>読み書きする型の JSON の情報を options から引く生成した method の名前</summary>
+    private const string TypeInfoName = "TypeInfo";
+
     /// <summary>基底値の JSON を Parse に通して読み基底値を書く入れ子の converter の追記</summary>
     /// <param name="builder">source の書き込み先</param>
     /// <param name="target">値オブジェクトの型と基底値</param>
@@ -50,9 +53,29 @@ internal static partial class ValueObjectClassSource
             $"        public override void Write({Json}.Utf8JsonWriter writer, {self} value, {Json}.JsonSerializerOptions options) =>"
         );
         builder.AppendLine(
-            $"            {Json}.JsonSerializer.Serialize(writer, value.Value, options);"
+            $"            {Json}.JsonSerializer.Serialize(writer, value.Value, {TypeInfoName}<{target.UnderlyingName}>(options));"
         );
+        AppendTypeInfo(builder);
         builder.AppendLine("    }");
+    }
+
+    /// <summary>型の JSON の情報を options から引く method の追記</summary>
+    /// <param name="builder">source の書き込み先</param>
+    /// <remarks>型の情報を渡す JsonSerializer の overload だけの使用
+    /// 理由: options を渡す overload の trim と AOT での警告(IL2026・IL3050)</remarks>
+    private static void AppendTypeInfo(StringBuilder builder)
+    {
+        const string Metadata = Json + ".Serialization.Metadata.JsonTypeInfo<TJson>";
+        builder.AppendLine();
+        builder.AppendLine("        /// <summary>options が持つ型の JSON の情報</summary>");
+        builder.AppendLine("        /// <typeparam name=\"TJson\">読み書きする型</typeparam>");
+        builder.AppendLine("        /// <param name=\"options\">serializer の設定</param>");
+        builder.AppendLine("        /// <returns>options の resolver が返した情報</returns>");
+        builder.AppendLine("    " + ValueObjectTarget.Generated);
+        builder.AppendLine(
+            $"        private static {Metadata} {TypeInfoName}<TJson>({Json}.JsonSerializerOptions options) =>"
+        );
+        builder.AppendLine($"            ({Metadata})options.GetTypeInfo(typeof(TJson));");
     }
 
     /// <summary>基底値の JSON を Parse に通して読む Read の追記</summary>
@@ -78,7 +101,7 @@ internal static partial class ValueObjectClassSource
         builder.AppendLine("        {");
         builder.AppendLine(RejectDuplicates);
         builder.AppendLine(
-            $"            var raw = {Json}.JsonSerializer.Deserialize<{target.UnderlyingName}>(ref reader, options);"
+            $"            var raw = {Json}.JsonSerializer.Deserialize(ref reader, {TypeInfoName}<{target.UnderlyingName}>(options));"
         );
         if (!target.Fields[0].Type.IsValueType)
         {

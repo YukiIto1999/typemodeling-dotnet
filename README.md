@@ -373,6 +373,7 @@ Result<OrderId, OrderIdFailure> id = OrderId.Parse(input);
 Its one `public static` method `Parse` takes the underlying value and returns a `Result` of the type itself, and its parameter type is the underlying type; TYPMOD002 reports a missing or mismatched `Parse` and says why.
 The generator adds a private constructor from the underlying value, a get-only `Value`, `IEquatable<T>`, `Equals`, `GetHashCode`, `==`, and `!=` by the underlying value, and `ToString()` unless the type declares one.
 When the project references System.Text.Json and the type has no `[JsonConverter]`, it also adds a JSON converter that writes the bare underlying value and reads it through `Parse`.
+The converter takes the JSON metadata of the underlying type from the serializer options, so trimming and native AOT give no warning, and a source-generated `JsonSerializerContext` must also know the underlying type.
 `Parse` calls the private constructor after it validates the input, so it may normalize the input too.
 
 A `Parse` that takes two or more by-value parameters, such as `Parse(int low, int high)`, makes a multi-field value object, as a private record does in F# and a struct with private fields does in Rust.

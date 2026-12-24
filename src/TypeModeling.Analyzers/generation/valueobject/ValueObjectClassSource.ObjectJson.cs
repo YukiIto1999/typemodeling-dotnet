@@ -25,6 +25,7 @@ internal static partial class ValueObjectClassSource
         builder.AppendLine("    {");
         AppendObjectRead(builder, target);
         AppendObjectWrite(builder, target);
+        AppendTypeInfo(builder);
         builder.AppendLine("    }");
     }
 
@@ -137,7 +138,7 @@ internal static partial class ValueObjectClassSource
             );
             builder.AppendLine();
             builder.AppendLine(
-                $"                    field{index} = {Json}.JsonSerializer.Deserialize<{field.TypeName}>(ref reader, options);"
+                $"                    field{index} = {Json}.JsonSerializer.Deserialize(ref reader, {TypeInfoName}<{field.TypeName}>(options));"
             );
             if (!field.AcceptsNull && !field.Type.IsValueType)
             {
@@ -176,13 +177,13 @@ internal static partial class ValueObjectClassSource
         );
         builder.AppendLine("        {");
         builder.AppendLine("            writer.WriteStartObject();");
-        foreach (var name in target.Fields.Select(static field => field.Name))
+        foreach (var field in target.Fields)
         {
             builder.AppendLine(
-                $"            writer.WritePropertyName(PropertyName(\"{name}\", options));"
+                $"            writer.WritePropertyName(PropertyName(\"{field.Name}\", options));"
             );
             builder.AppendLine(
-                $"            {Json}.JsonSerializer.Serialize(writer, value.{name}, options);"
+                $"            {Json}.JsonSerializer.Serialize(writer, value.{field.Name}, {TypeInfoName}<{field.TypeName}>(options));"
             );
         }
 
