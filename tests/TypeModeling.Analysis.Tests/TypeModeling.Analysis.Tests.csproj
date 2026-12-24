@@ -12,6 +12,12 @@
     <PackageReference Include="coverlet.MTP" />
   </ItemGroup>
 
+  <!-- 起動した dotnet build の時間切れでの木ごとの停止と回収
+       製品と同じ子の process の実行の部品の取り込み -->
+  <ItemGroup>
+    <Compile Include="../../src/TypeModeling.Testing/processes/*.cs" LinkBase="processes" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- テストが確かめる能力の [Verifies] での名指しと仕様との照合 -->
     <ProjectReference Include="../../specification/TypeModeling.Specification/TypeModeling.Specification.csproj" />

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Testing.Processes;
 
 namespace TypeModeling.Testing.Tests.Closure;
 
@@ -59,12 +60,7 @@ public sealed class SolutionClosureOutputCleanupTests
     {
         var host = Environment.ProcessPath
             ?? throw new InvalidOperationException("test host の実行 path を得られない");
-        var start = new ProcessStartInfo(host)
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-        };
+        var start = new ProcessStartInfo(host);
         if (
             string.Equals(
                 Path.GetFileNameWithoutExtension(host),
@@ -92,21 +88,11 @@ public sealed class SolutionClosureOutputCleanupTests
         // 差し替えた一時 directory での process の後まで残る compiler server の不起動
         start.Environment["UseSharedCompilation"] = "false";
 
-        using var process = Process.Start(start)
-            ?? throw new InvalidOperationException("test host の子 process を開始できない");
-        var stdout = process.StandardOutput.ReadToEndAsync();
-        var stderr = process.StandardError.ReadToEndAsync();
-        using var timeout = new CancellationTokenSource(ChildTimeout);
-        try
-        {
-            await process.WaitForExitAsync(timeout.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            process.Kill(entireProcessTree: true);
-            throw;
-        }
-
-        return (process.ExitCode, await stdout + await stderr);
+        var result = await ChildProcess.RunAsync(
+            start,
+            (int)ChildTimeout.TotalMilliseconds,
+            CancellationToken.None
+        );
+        return (result.ExitCode, result.StandardOutput + result.StandardError);
     }
 }
