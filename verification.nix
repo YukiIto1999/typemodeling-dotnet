@@ -833,7 +833,7 @@ in
     unanalyzed=$output/unanalyzed
     mkdir -p "$output"
     rm -f "$report" "$unanalyzed"
-    # mutation-dotnet v0.14.0 の run の判定の無い mutant を残した終了は 3(run.state が unjudged)
+    # mutation-dotnet v0.15.0 の run の判定の無い mutant を残した終了は 3(run.state が unjudged)
     # SIGHUP・SIGINT・SIGTERM での中断は部分の報告を書いた後の 129・130・143 での終了
     # この入口の 3 は mutation-dotnet が未分析として残した影響の関係
     # そのため run の 3 は報告の判定の後に 4 へ読み替え
