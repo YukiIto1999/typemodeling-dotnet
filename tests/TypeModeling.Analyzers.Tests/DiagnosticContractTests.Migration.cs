@@ -73,7 +73,7 @@ public sealed partial class DiagnosticContractTests
             new UnionMatchingMigrationAnalyzer(),
             [
                 "TYPMOD302 | Info | C# 15 の union の照合に書き換えられる Value への照合 | union '{0}' の Value への照合は、C# 15 の union への照合に書き換えられる。",
-                "TYPMOD306 | Info | C# 15 の一つの pattern に書き換えられる入れ子の Value への照合 | union '{0}' の case の中の union の Value への照合は、C# 15 の一つの入れ子の pattern に書き換えられる。",
+                "TYPMOD306 | Info | C# 15 の一つの pattern に書き換えられる入れ子の union への照合 | union '{0}' の case の中の union への照合は、C# 15 の一つの入れ子の pattern に書き換えられる。",
             ]
         );
 }

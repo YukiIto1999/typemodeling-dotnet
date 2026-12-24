@@ -51,10 +51,7 @@ public sealed partial class MigrateUnionMatchingFix : CodeFixProvider
         if (
             root is null
             || model is null
-            || root.FindNode(context.Span, getInnermostNodeForTie: true)
-                .FirstAncestorOrSelf<MemberAccessExpressionSyntax>()
-                is not { } access
-            || UnionValueMatching.Matching(access) is not { } matching
+            || UnionValueMatching.At(root, context.Span) is not { } matching
             || UnionValueMatching.Of(matching, model, context.CancellationToken) is not { } match
         )
             return;
@@ -94,7 +91,7 @@ public sealed partial class MigrateUnionMatchingFix : CodeFixProvider
         if (!match.Direct)
             return RewriteTuple(matching, match, model);
 
-        var migration = new UnionPatternMigration(model, match.Union);
+        var migration = new UnionPatternMigration(model, match.Subjects[0]);
         var governing = UnionPatternSyntax.WithoutValue(match.Subjects[0]);
         return matching switch
         {

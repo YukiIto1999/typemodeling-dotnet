@@ -518,7 +518,7 @@ TYPMOD055 は、順序を持たない member を持つ型や、閉じた class �
 | TYPMOD303 | Info | C# 15 の `closed` に書き換えられる `[Closed]` `abstract` の宣言 | `closed` 修飾子 |
 | TYPMOD304 | Error | 撤去した `partial` コンストラクタの union 宣言の形 | なし |
 | TYPMOD305 | Error | 撤去した `[ValueObject<T>]` の record の値オブジェクトの形 | なし |
-| TYPMOD306 | Info | C# 15 の一つの pattern に書き換えられる入れ子の `Value` への照合 | union の照合 |
+| TYPMOD306 | Info | C# 15 の一つの pattern に書き換えられる入れ子の union への照合 | union の照合 |
 | TYPMOD307 | Info | C# 15 の union 変換に書き換えられる interface の case からの `new` による構築 | union 変換 |
 | TYPMOD325 | Info | C# 9 の record に書き換えられる `[Equatable]` の class とそれを case に持つ閉じた class | 位置引数の record |
 

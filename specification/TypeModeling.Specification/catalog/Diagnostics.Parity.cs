@@ -190,7 +190,7 @@ public static partial class Diagnostics
     /// <summary>TYPMOD306</summary>
     public static readonly DiagnosticSpec NestedUnionMatchingMigratable = Analyzer(
         "TYPMOD306",
-        "C# 15 の一つの pattern に書き換えられる入れ子の Value への照合",
+        "C# 15 の一つの pattern に書き換えられる入れ子の union への照合",
         DiagnosticLevel.Info
     ) with
     {

@@ -181,8 +181,8 @@ public static partial class UnionCapabilities
 
     private static Form LayeredForm =>
         new(
-            "LayeredValueMatching",
-            "result.Value switch { Ok<Pet> ok => ok.Value.Value switch { Cat c => …, Dog d => … }, Error e => … }(7.3 は switch 文の入れ子)",
+            "LayeredMatching",
+            "result.Value switch { Ok<Pet> ok => ok.Value.Value switch { Cat c => …, Dog d => … }, Error e => … }(7.3 は switch 文の入れ子、C# 15 の union への照合に書き換えた層は .Value の無い層も)",
             CSharp73
         );
 

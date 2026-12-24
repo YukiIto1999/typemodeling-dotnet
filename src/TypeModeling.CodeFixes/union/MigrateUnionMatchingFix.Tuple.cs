@@ -24,7 +24,7 @@ public sealed partial class MigrateUnionMatchingFix
     {
         var migrations = match.Subjects.ToDictionary(
             subject => subject.Position.GetValueOrDefault(),
-            subject => new UnionPatternMigration(model, subject.Union)
+            subject => new UnionPatternMigration(model, subject)
         );
         return matching switch
         {

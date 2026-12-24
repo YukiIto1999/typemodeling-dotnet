@@ -495,7 +495,7 @@ A `switch` needs no arm for a case that holds `Never`, such as `Failed<Never>` i
 | TYPMOD303 | Info | With C# 15, a `[Closed]` abstract class is written with the `closed` modifier | `closed` modifier |
 | TYPMOD304 | Error | A `[Union]` struct lists its cases with `partial void Case` instead of the removed partial constructors | None |
 | TYPMOD305 | Error | A value object uses `[ValueObject]` instead of the removed `[ValueObject<T>]` record form | None |
-| TYPMOD306 | Info | With C# 15, a match on the `Value` of a union inside a case is written as one nested pattern | Union patterns |
+| TYPMOD306 | Info | With C# 15, a match on a union inside a case of another union is written as one nested pattern | Union patterns |
 | TYPMOD307 | Info | With C# 15, a union built with `new` from a value of an interface case is written as the value | Union conversions |
 | TYPMOD325 | Info | With C# 9, an `[Equatable]` class that a positional record can replace, and the closed class it is a case of, are written as records | Positional records |
 

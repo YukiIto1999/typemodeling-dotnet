@@ -61,7 +61,7 @@ public static partial class CodeFixes
         Diagnostics.UnionMatchingMigratable
     );
 
-    /// <summary>入れ子の Value への照合の一つの pattern への書き換え</summary>
+    /// <summary>入れ子の union への照合の一つの pattern への書き換え</summary>
     public static readonly CodeFixSpec MigrateNestedUnionMatching = Fix(
         "TypeModeling.MigrateNestedUnionMatching",
         "入れ子の .Value の switch を一つの入れ子の pattern に書き換える",
