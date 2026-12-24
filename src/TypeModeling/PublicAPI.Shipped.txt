@@ -21,6 +21,7 @@ override TypeModeling.Domain.Unit.ToString() -> string!
 static TypeModeling.Domain.Failed<TFailure>.operator !=(TypeModeling.Domain.Failed<TFailure> left, TypeModeling.Domain.Failed<TFailure> right) -> bool
 static TypeModeling.Domain.Failed<TFailure>.operator ==(TypeModeling.Domain.Failed<TFailure> left, TypeModeling.Domain.Failed<TFailure> right) -> bool
 static TypeModeling.Domain.FrozenJsonOptions.Frozen(System.Text.Json.JsonSerializerOptions! options) -> System.Text.Json.JsonSerializerOptions!
+static TypeModeling.Domain.JsonDuplicateProperties.Reject(System.Text.Json.Utf8JsonReader reader) -> void
 static TypeModeling.Domain.None.operator !=(TypeModeling.Domain.None left, TypeModeling.Domain.None right) -> bool
 static TypeModeling.Domain.None.operator ==(TypeModeling.Domain.None left, TypeModeling.Domain.None right) -> bool
 static TypeModeling.Domain.NonEmptyList.Create<T>(T head, params T[]! tail) -> TypeModeling.Domain.NonEmptyList<T>!
@@ -139,6 +140,7 @@ TypeModeling.Domain.Failed<TFailure>.Failed(TFailure Failure) -> void
 TypeModeling.Domain.Failed<TFailure>.Failure.get -> TFailure
 TypeModeling.Domain.Failed<TFailure>.Failure.init -> void
 TypeModeling.Domain.FrozenJsonOptions
+TypeModeling.Domain.JsonDuplicateProperties
 TypeModeling.Domain.MustUseAttribute
 TypeModeling.Domain.MustUseAttribute.MustUseAttribute() -> void
 TypeModeling.Domain.MustUseAttribute.MustUseAttribute(string! reason) -> void

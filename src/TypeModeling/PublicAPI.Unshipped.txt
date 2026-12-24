@@ -1,3 +1,1 @@
 #nullable enable
-TypeModeling.Domain.JsonDuplicateProperties
-static TypeModeling.Domain.JsonDuplicateProperties.Reject(System.Text.Json.Utf8JsonReader reader) -> void
