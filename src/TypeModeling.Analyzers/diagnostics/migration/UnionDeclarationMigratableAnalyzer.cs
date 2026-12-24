@@ -9,7 +9,8 @@ namespace TypeModeling.Analyzers.Diagnostics.Migration;
 /// <summary>C# 15 の union 宣言に書き換えられる [Union] と partial void Case の宣言の報告</summary>
 /// <remarks>
 /// <c>[Union] partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }</c> は
-/// C# 15 での <c>partial union Pet(Cat, Dog);</c> と同じ型の宣言
+/// C# 15 での <c>union Pet(Cat, Dog);</c> と同じ型の宣言(TYPMOD301)
+/// 値型の case を持つ型の生成の形は値型を box せずに持ち union 宣言は object 一つに box する別の選択(TYPMOD308)
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnionDeclarationMigratableAnalyzer : DiagnosticAnalyzer
@@ -30,8 +31,19 @@ public sealed class UnionDeclarationMigratableAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true
     );
 
+    /// <summary>値型の case を box する union 宣言に書き換えられる宣言の診断</summary>
+    private static readonly DiagnosticDescriptor BoxingRule = new(
+        id: "TYPMOD308",
+        title: "値型の case を box する C# 15 の union 宣言に書き換えられる [Union] の宣言",
+        messageFormat: "[Union] と Case で宣言した '{0}' は、値型の case を object に box する C# 15 の union 宣言 'union {0}({1})' に書き換えられる。box しない生成の形を選ぶなら書き換えない。",
+        category: "TypeModeling",
+        defaultSeverity: DiagnosticSeverity.Info,
+        isEnabledByDefault: true
+    );
+
     /// <summary>対応する診断規則</summary>
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
+    [Rule, BoxingRule];
 
     /// <summary>型の宣言の解析の登録</summary>
     /// <param name="context">解析登録 context</param>
@@ -47,10 +59,7 @@ public sealed class UnionDeclarationMigratableAnalyzer : DiagnosticAnalyzer
     private static void Analyze(SymbolAnalysisContext context)
     {
         var type = (INamedTypeSymbol)context.Symbol;
-        if (
-            UnionDeclarationMigration.Migratable(type, context.CancellationToken)
-            is not { Declaration: var declaration }
-        )
+        if (UnionDeclarationMigration.Of(type, context.CancellationToken) is not { } target)
             return;
 
         var caseTypes = UnionDeclarationShape
@@ -58,8 +67,8 @@ public sealed class UnionDeclarationMigratableAnalyzer : DiagnosticAnalyzer
             .Select(method => method.Parameters[0].Type.ToDisplayString(CaseTypeFormat));
         context.ReportDiagnostic(
             Diagnostic.Create(
-                Rule,
-                declaration.Identifier.GetLocation(),
+                target.BoxesValues ? BoxingRule : Rule,
+                target.Declaration.Identifier.GetLocation(),
                 type.Name,
                 string.Join(", ", caseTypes)
             )

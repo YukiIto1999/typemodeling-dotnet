@@ -1,15 +1,12 @@
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CodeActions;
-using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
-using TypeModeling.CodeFixes.Union;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>TYPMOD301 の報告の範囲と Case を複数の文書の partial の宣言に分けた型の書き換え</summary>
+/// <summary>TYPMOD301 と TYPMOD308 の報告と Case を複数の文書の partial の宣言に分けた型の書き換え</summary>
 public sealed partial class UnionDeclarationMigrationFixTests
 {
     private static readonly CSharpParseOptions Preview = new(LanguageVersion.Preview);
@@ -88,47 +85,28 @@ public sealed partial class UnionDeclarationMigrationFixTests
                 "[Union] と Case で宣言した 'Pet' は、C# 15 の union 宣言 'union Pet(Cat, Dog)' に書き換えられる。",
             ]);
 
-        var document = solution.GetDocument(reported[0].Location.SourceTree)!;
-        var actions = new List<CodeAction>();
-        await new MigrateUnionDeclarationFix().RegisterCodeFixesAsync(
-            new CodeFixContext(
-                document,
-                reported[0],
-                (action, _) => actions.Add(action),
-                CancellationToken.None
-            )
-        );
-        var operations = await actions.Single().GetOperationsAsync(CancellationToken.None);
-        var migrated = operations.OfType<ApplyChangesOperation>().Single().ChangedSolution;
+        var migrated = await Migrate(solution, reported[0]);
 
         var texts = await Task.WhenAll(
             ids.Select(async id => (await migrated.GetDocument(id)!.GetTextAsync()).ToString())
         );
         await Assert.That(texts[1]).IsEqualTo(SplitFirstExpected);
         await Assert.That(texts[2]).IsEqualTo(SplitSecondExpected);
-        var compilation = await migrated.Projects.Single().GetCompilationAsync();
-        await Assert
-            .That(
-                compilation!
-                    .GetDiagnostics()
-                    .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-                    .Select(error => error.ToString())
-            )
-            .IsEmpty();
+        await Assert.That(await Problems(migrated)).IsEmpty();
         await Assert.That(await Reported(migrated)).IsEmpty();
     }
 
-    /// <summary>値型の case を持つ型の不報告
-    /// 理由: 生成の形が値型を boxing せずに持つこと</summary>
+    /// <summary>値型の case を持つ型の box する union 宣言への書き換えの報告</summary>
     /// <param name="caseType">値型の case の型</param>
     /// <returns>照合の完了</returns>
     [Test]
     [Arguments("int")]
     [Arguments("int?")]
-    [Arguments("System.DateTime")]
-    public async Task Unions_with_a_value_type_case_are_not_reported(string caseType)
+    [Arguments("DateTime")]
+    public async Task Unions_with_a_value_type_case_report_the_boxing_declaration(string caseType)
     {
         var source = $$"""
+            using System;
             using System.Runtime.CompilerServices;
 
             namespace Probe;
@@ -144,22 +122,31 @@ public sealed partial class UnionDeclarationMigrationFixTests
         using var workspace = new AdhocWorkspace();
         var (solution, _) = Create(workspace.CurrentSolution, [Cases, source]);
 
-        await Assert.That(await Reported(solution)).IsEmpty();
+        await Assert
+            .That(
+                (await Reported(solution)).Select(diagnostic =>
+                    diagnostic.Id
+                    + diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)
+                )
+            )
+            .IsEquivalentTo([
+                $"TYPMOD308[Union] と Case で宣言した 'Pet' は、値型の case を object に box する C# 15 の union 宣言 'union Pet(Cat, {caseType})' に書き換えられる。box しない生成の形を選ぶなら書き換えない。",
+            ]);
     }
 
-    /// <summary>class 制約の無い型引数の case の不報告
+    /// <summary>class 制約の無い型引数の case の box する書き換えとしての報告
     /// 理由: 値型になりうること
-    /// class 制約の型引数の case の報告</summary>
+    /// class 制約の型引数の case の同じ型の宣言への書き換えとしての報告</summary>
     /// <param name="constraint">型引数の制約</param>
-    /// <param name="reported">報告するか</param>
+    /// <param name="id">診断の ID</param>
     /// <returns>照合の完了</returns>
     [Test]
-    [Arguments("", false)]
-    [Arguments(" where T : struct", false)]
-    [Arguments(" where T : class", true)]
-    public async Task Type_parameter_cases_are_reported_only_when_constrained_to_reference_types(
+    [Arguments("", "TYPMOD308")]
+    [Arguments(" where T : struct", "TYPMOD308")]
+    [Arguments(" where T : class", "TYPMOD301")]
+    public async Task Type_parameter_cases_box_unless_constrained_to_reference_types(
         string constraint,
-        bool reported
+        string id
     )
     {
         var source = $$"""
@@ -178,6 +165,8 @@ public sealed partial class UnionDeclarationMigrationFixTests
         using var workspace = new AdhocWorkspace();
         var (solution, _) = Create(workspace.CurrentSolution, [Cases, source]);
 
-        await Assert.That((await Reported(solution)).Count).IsEqualTo(reported ? 1 : 0);
+        await Assert
+            .That((await Reported(solution)).Select(diagnostic => diagnostic.Id))
+            .IsEquivalentTo([id]);
     }
 }

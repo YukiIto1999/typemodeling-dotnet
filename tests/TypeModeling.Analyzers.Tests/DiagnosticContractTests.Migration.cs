@@ -13,6 +13,7 @@ public sealed partial class DiagnosticContractTests
             new UnionDeclarationMigratableAnalyzer(),
             [
                 "TYPMOD301 | Info | C# 15 の union 宣言に書き換えられる [Union] の宣言 | [Union] と Case で宣言した '{0}' は、C# 15 の union 宣言 'union {0}({1})' に書き換えられる。",
+                "TYPMOD308 | Info | 値型の case を box する C# 15 の union 宣言に書き換えられる [Union] の宣言 | [Union] と Case で宣言した '{0}' は、値型の case を object に box する C# 15 の union 宣言 'union {0}({1})' に書き換えられる。box しない生成の形を選ぶなら書き換えない。",
             ]
         );
 

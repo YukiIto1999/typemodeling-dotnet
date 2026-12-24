@@ -147,6 +147,13 @@ public static partial class Diagnostics
         Lifecycle = new Lifecycle.Shipped("0.6.0"),
     };
 
+    /// <summary>TYPMOD308</summary>
+    public static readonly DiagnosticSpec BoxingUnionDeclarationMigratable = Analyzer(
+        "TYPMOD308",
+        "値型の case を box する C# 15 の union 宣言に書き換えられる [Union] の宣言",
+        DiagnosticLevel.Info
+    );
+
     /// <summary>TYPMOD302</summary>
     public static readonly DiagnosticSpec UnionMatchingMigratable = Analyzer(
         "TYPMOD302",

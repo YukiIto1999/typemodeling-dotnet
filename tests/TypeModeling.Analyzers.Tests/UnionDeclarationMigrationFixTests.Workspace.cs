@@ -1,14 +1,18 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CodeActions;
+using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 using TypeModeling.Analyzers.Diagnostics.Migration;
 using TypeModeling.Analyzers.Generation.Union;
+using TypeModeling.CodeFixes.Union;
+using TypeModeling.Corpus.Tests;
 
 namespace TypeModeling.Analyzers.Tests;
 
-/// <summary>TYPMOD301 の照合の workspace と報告の収集</summary>
+/// <summary>union 宣言への書き換えの workspace と報告の収集と書き換え</summary>
 public sealed partial class UnionDeclarationMigrationFixTests
 {
     private static (Solution Solution, ImmutableArray<DocumentId> Documents) Create(
@@ -32,7 +36,9 @@ public sealed partial class UnionDeclarationMigrationFixTests
                 metadataReferences: CompilationReferences.Platform,
                 analyzerReferences:
                 [
-                    new GeneratorReference([new UnionGenerator().AsSourceGenerator()]),
+                    new CodeFixApplication.GeneratorReference([
+                        new UnionGenerator().AsSourceGenerator(),
+                    ]),
                 ]
             )
         );
@@ -56,28 +62,37 @@ public sealed partial class UnionDeclarationMigrationFixTests
         var diagnostics = await compilation!
             .WithAnalyzers([new UnionDeclarationMigratableAnalyzer()], new AnalyzerOptions([]))
             .GetAnalyzerDiagnosticsAsync();
-        return [.. diagnostics.Where(diagnostic => diagnostic.Id == "TYPMOD301")];
+        return diagnostics;
     }
 
-    /// <summary>generator だけを project に渡す analyzer の参照</summary>
-    /// <param name="generators">generator</param>
-    private sealed class GeneratorReference(ImmutableArray<ISourceGenerator> generators)
-        : AnalyzerReference
+    /// <summary>報告の code fix を当てた solution</summary>
+    /// <param name="solution">報告のある solution</param>
+    /// <param name="reported">報告</param>
+    /// <returns>書き換えた solution</returns>
+    private static async Task<Solution> Migrate(Solution solution, Diagnostic reported)
     {
-        public override string? FullPath => null;
+        var actions = new List<CodeAction>();
+        await new MigrateUnionDeclarationFix().RegisterCodeFixesAsync(
+            new CodeFixContext(
+                solution.GetDocument(reported.Location.SourceTree)!,
+                reported,
+                (action, _) => actions.Add(action),
+                CancellationToken.None
+            )
+        );
+        var operations = await actions.Single().GetOperationsAsync(CancellationToken.None);
+        return operations.OfType<ApplyChangesOperation>().Single().ChangedSolution;
+    }
 
-        public override string Display => "TypeModeling";
-
-        public override object Id => this;
-
-        public override ImmutableArray<DiagnosticAnalyzer> GetAnalyzers(string language) => [];
-
-        public override ImmutableArray<DiagnosticAnalyzer> GetAnalyzersForAllLanguages() => [];
-
-        public override ImmutableArray<ISourceGenerator> GetGenerators(string language) =>
-            generators;
-
-        public override ImmutableArray<ISourceGenerator> GetGeneratorsForAllLanguages() =>
-            generators;
+    /// <summary>書き換えた solution の error と warning</summary>
+    /// <param name="solution">書き換えた solution</param>
+    /// <returns>診断の文字列</returns>
+    private static async Task<IEnumerable<string>> Problems(Solution solution)
+    {
+        var compilation = await solution.Projects.Single().GetCompilationAsync();
+        return compilation!
+            .GetDiagnostics()
+            .Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning)
+            .Select(problem => problem.ToString());
     }
 }
