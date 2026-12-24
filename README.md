@@ -373,7 +373,8 @@ Result<OrderId, OrderIdFailure> id = OrderId.Parse(input);
 Its one `public static` method `Parse` takes the underlying value and returns a `Result` of the type itself, and its parameter type is the underlying type; TYPMOD002 reports a missing or mismatched `Parse` and says why.
 The generator adds a private constructor from the underlying value, a get-only `Value`, `IEquatable<T>`, `Equals`, `GetHashCode`, `==`, and `!=` by the underlying value, and `ToString()` unless the type declares one.
 When the project references System.Text.Json and the type has no `[JsonConverter]`, it also adds a JSON converter that writes the bare underlying value and reads it through `Parse`.
-The converter takes the JSON metadata of the underlying type from the serializer options, so trimming and native AOT give no warning, and a source-generated `JsonSerializerContext` must also know the underlying type.
+The converter takes the JSON metadata of the underlying type from the serializer options, so trimming and native AOT give no warning.
+A source-generated `JsonSerializerContext` must also know the underlying type, as in `[JsonSerializable(typeof(string))]`, and must be in another project than the value object, because the System.Text.Json generator does not see the `[JsonConverter]` that this generator adds in the same project.
 `Parse` calls the private constructor after it validates the input, so it may normalize the input too.
 
 A `Parse` that takes two or more by-value parameters, such as `Parse(int low, int high)`, makes a multi-field value object, as a private record does in F# and a struct with private fields does in Rust.
@@ -433,6 +434,9 @@ TYPMOD055 reports a type whose order cannot be derived, such as one with a membe
 
 `NonEmptyList<T>` is an immutable list that has at least one item by construction, and `NonEmptyList.FromSequence` returns `null` for an empty sequence.
 `==` and `!=` compare two lists by their items in order, as `Equals` does.
+Its JSON form is an array, reading rejects an empty one, and a source-generated `JsonSerializerContext` must also know the item type.
+With native AOT, a list whose items are value types also needs its converter on that context, as in `[JsonSourceGenerationOptions(Converters = [typeof(NonEmptyListJsonConverter<int>)])]`, because native AOT has no code for a converter built at run time; without it, using that list throws a `NotSupportedException`.
+On .NET 8 and 9, which use the `netstandard2.0` build, publishing with native AOT also reports IL3050 for that list type.
 `var (head, tail) = list;` binds its first item and the rest, and from C# 11 list patterns for one item and for two or more items make a `switch` exhaustive.
 `Unit` is the type of a success without a value, and `Never` is a type that has no value.
 A `switch` needs no arm for a case that holds `Never`, such as `Failed<Never>` in `Result<int, Never>`, and TYPMOD029 rejects `null`, `default`, and casts that would make a `Never`.

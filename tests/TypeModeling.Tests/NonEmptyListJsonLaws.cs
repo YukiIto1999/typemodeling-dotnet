@@ -138,6 +138,20 @@ public sealed class NonEmptyListJsonLaws
         );
     }
 
+    /// <summary>source generator の文脈に登録した値型の要素の converter の使用</summary>
+    /// <remarks>native AOT で実行時の converter の構築を通らないための条件</remarks>
+    [Test]
+    public void The_source_generated_context_uses_the_registered_converter()
+    {
+        var info = NonEmptyListRegisteredJsonContext.Default.NonEmptyListInt64;
+        if (info.Converter != NonEmptyListRegisteredJsonContext.Default.Options.Converters.Single())
+            throw new InvalidOperationException("登録した converter が使われなかった。");
+
+        var json = JsonSerializer.Serialize(NonEmptyList.Create(1L, 2L), info);
+        if (json != "[1,2]" || JsonSerializer.Deserialize(json, info)?.Last != 2)
+            throw new InvalidOperationException("登録した converter で往復しなかった: " + json);
+    }
+
     /// <summary>設定の命名の方針が効くことを見る要素</summary>
     /// <param name="Count">数</param>
     internal sealed record Item(int Count);
@@ -148,3 +162,9 @@ public sealed class NonEmptyListJsonLaws
 [JsonSerializable(typeof(NonEmptyList<int>))]
 [JsonSerializable(typeof(int))]
 internal sealed partial class NonEmptyListJsonContext : JsonSerializerContext;
+
+/// <summary>値型の要素の converter を登録した source generator の文脈</summary>
+[JsonSourceGenerationOptions(Converters = [typeof(NonEmptyListJsonConverter<long>)])]
+[JsonSerializable(typeof(NonEmptyList<long>))]
+[JsonSerializable(typeof(long))]
+internal sealed partial class NonEmptyListRegisteredJsonContext : JsonSerializerContext;
