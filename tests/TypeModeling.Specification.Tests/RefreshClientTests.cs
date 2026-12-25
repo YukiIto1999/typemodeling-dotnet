@@ -86,10 +86,6 @@ public sealed partial class RefreshClientTests
     [Test]
     public async Task An_exhausted_quota_with_a_distant_reset_stops_the_next_request()
     {
-        var reset = DateTimeOffset
-            .UtcNow.AddHours(1)
-            .ToUnixTimeSeconds()
-            .ToString(CultureInfo.InvariantCulture);
         await using var peer = new FakePeer(
             (path, _) =>
                 path == "/robots.txt"
@@ -98,7 +94,7 @@ public sealed partial class RefreshClientTests
                         200,
                         "body",
                         ("x-ratelimit-remaining", "0"),
-                        ("x-ratelimit-reset", reset)
+                        ("x-ratelimit-reset", UnixSeconds(TimeSpan.FromHours(1)))
                     )
         );
         using var client = new PoliteClient(Policy(peer), TextWriter.Null);
@@ -115,11 +111,6 @@ public sealed partial class RefreshClientTests
     [Test]
     public async Task Forbidden_with_an_exhausted_quota_waits_for_the_reset_and_then_fetches()
     {
-        // 秒の単位の切り捨てでも Waited を超える待ち
-        var reset = DateTimeOffset
-            .UtcNow.AddSeconds(3)
-            .ToUnixTimeSeconds()
-            .ToString(CultureInfo.InvariantCulture);
         await using var peer = new FakePeer(
             (path, count) =>
                 (path, count) switch
@@ -129,7 +120,8 @@ public sealed partial class RefreshClientTests
                         403,
                         "",
                         ("x-ratelimit-remaining", "0"),
-                        ("x-ratelimit-reset", reset)
+                        // 秒の単位の切り捨てでも Waited を超える応答の時点からの待ち
+                        ("x-ratelimit-reset", UnixSeconds(TimeSpan.FromSeconds(3)))
                     ),
                     _ => Reply.Of(200, "body", ("x-ratelimit-remaining", "59")),
                 }
@@ -174,4 +166,7 @@ public sealed partial class RefreshClientTests
 
     private static string HttpDate(TimeSpan after) =>
         (DateTimeOffset.UtcNow + after).ToString("r", CultureInfo.InvariantCulture);
+
+    private static string UnixSeconds(TimeSpan after) =>
+        (DateTimeOffset.UtcNow + after).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
 }
