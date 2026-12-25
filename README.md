@@ -17,7 +17,7 @@ This README is for developers who use the library in their projects.
 |---|---|---|---|
 | Closed hierarchy | `[Closed] public abstract record Shape` | `public closed record Shape` (C# 15) | TYPMOD303 |
 | Closed enum | `[Closed] public enum Color` | `public closed enum Color` (planned for C# 16) | None until a compiler implements it |
-| Union declaration | `[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }` | `public union Pet(Cat, Dog);` (C# 15) | TYPMOD301 |
+| Union declaration | `[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }` | `public union Pet(Cat, Dog);` (C# 15) | TYPMOD301, TYPMOD308 |
 | Union matching | `pet.Value switch { Cat cat => ... }` | `pet switch { Cat cat => ... }` (C# 15) | TYPMOD302, TYPMOD306 |
 | Union from an interface case | `new Pet(animal)` | `animal` (C# 15) | TYPMOD307 |
 | Result and Option | `Result<TValue, TFailure>` and `Option<T>`, matched through `.Value` | The same types, matched directly (C# 15) | TYPMOD302 |
@@ -244,7 +244,7 @@ From C# 8, `Value` has the default null state that C# 15 gives it, and C# 7.3 ha
 A union with a case of a value type, such as `int` or `int?`, also gets `HasValue` and a `TryGetValue(out T value)` for each case type, the non-boxing access members of C# 15, and reads an `int?` case as `int`.
 It holds each value-type case in a field of its own, so `HasValue`, and `TryGetValue` and the C# 15 patterns for a value-type case type, read the case without boxing.
 Reading `Value` boxes a value-type case, and so do `TryGetValue` and the C# 15 patterns for a reference case type, such as `IComparable`, when the union holds a value-type case.
-Such a union stays a custom union in C# 15, so TYPMOD301 does not offer the rewrite to a union declaration, which would box its value-type cases.
+A C# 15 union declaration boxes its value-type cases, so a separate diagnostic, TYPMOD308, offers the rewrite of such a union; to keep it from boxing, leave it declared with `Case` in C# 15.
 Before C# 15 it also adds an implicit conversion from each case type that C# allows a conversion from, so a union from an interface case is built with `new Pet(animal)`.
 It adds no equality, and a union whose cases are all reference types gets no other members, so it keeps its members when it is rewritten to a union declaration.
 On `netstandard2.0` and `net10.0`, the generator adds `UnionAttribute` and `IUnion` to each assembly as internal embedded types, and on `net11.0` the union uses the types of the BCL.
@@ -256,7 +256,7 @@ A `null` arm after arms for every case type stays reachable, because the `Value`
 The `default` of a union declared with `Case` or with the C# 15 `union` keyword holds no case when none of its case types can be `null`, so TYPMOD015 rejects `default` and `new Pet()` of it; build such a union from a case value.
 The TYPMOD304 code fix turns a type whose case constructor has an attribute that a method cannot take, such as `[JsonConstructor]`, into a custom union with constructors of its own, which is declared with neither `Case` nor `union`, so TYPMOD015 no longer rejects its `default`.
 TYPMOD016 rejects a cast of the `Value` of any union to a case type or a narrower type, such as `(Cat)pet.Value`, which throws for another case, and does not report a cast to a common base type or `object`, `as`, or a pattern; match the union instead, or call its `TryGetValue` when it has one.
-With C# 15 the same declaration and the same matches compile with the same meaning, and TYPMOD301, for a union whose cases are all reference types, and TYPMOD302 offer the rewrite.
+With C# 15 the same declaration and the same matches compile with the same meaning, and the diagnostics offer the rewrite: TYPMOD301 for a declaration whose cases are all reference types, TYPMOD308 for one with a value-type case, and TYPMOD302 and TYPMOD306 for the matches.
 
 ### Non-exhaustive types
 
@@ -317,6 +317,7 @@ string text = Place(cart).Value switch
 `Result<TValue, TFailure>` is a C# 15 union type whose case types are `Succeeded<TValue>` and `Failed<TFailure>`.
 `Failed<TFailure>` carries only the failure type, so `IsFailed` passes a failure to a result of another value type unchanged.
 `Result.Succeeded` and `Result.Failed` infer the type arguments, and a new failure of a closed hierarchy names its base type, as in `Result.Failed<OrderFailure>(...)`.
+C# cannot infer the type of the other side from a value of one case, so a lambda passed to `Bind` that returns both cases states its return type, as in `Result<int, string> (x) => x > 0 ? Result.Succeeded(x) : Result.Failed("negative")` (from C# 10), or a method with a stated return type is passed instead.
 `Map`, `Bind`, `MapFailure`, query expressions, and `Match` compose results.
 `Sequence` stops at the first failure, while `Accumulate` and `Zip` collect every failure in a `NonEmptyList<TFailure>`.
 The internal tag fixes 0 as uninitialized. `HasValue` is the only safe initialization-status query: it returns `false` for a `default` result, not a business failure or an absent payload. Every payload or case projection and semantic observation (`Value`, both `TryGetValue` overloads, `IsFailed`, `Match`, equality, hashing, and string conversion) throws `InvalidOperationException` on an uninitialized result. Equality checks both operands, even when their cases differ; an uninitialized result also rejects comparison with `null` or an unrelated object. A constructed success or failure with a permitted `null` payload remains initialized and keeps its distinct case.
@@ -342,6 +343,7 @@ string name = Find(id).Map(customer => customer.Name).ValueOr("guest");
 ```
 
 `Option<T>` is a C# 15 union type like `Result`, whose case types are `Some<T>` and `None`.
+`Option.Some(value)` returns `Option<T>`, so calls chain as in `Option.Some(5).Map(x => x + 1)`, and `found ? Option.Some(x) : Option.None` has the type `Option<T>`.
 `default(Option<T>)` holds `None`, so an option has no uninitialized state.
 `TryGetValue` and `IsNone(out var value)` read the value only after they check the case.
 The combinators follow `Result`: `Map`, `Bind`, `Filter`, `Or`, `ValueOr`, `Match`, `Zip`, `Traverse`, and query expressions.
@@ -371,6 +373,8 @@ Result<OrderId, OrderIdFailure> id = OrderId.Parse(input);
 Its one `public static` method `Parse` takes the underlying value and returns a `Result` of the type itself, and its parameter type is the underlying type; TYPMOD002 reports a missing or mismatched `Parse` and says why.
 The generator adds a private constructor from the underlying value, a get-only `Value`, `IEquatable<T>`, `Equals`, `GetHashCode`, `==`, and `!=` by the underlying value, and `ToString()` unless the type declares one.
 When the project references System.Text.Json and the type has no `[JsonConverter]`, it also adds a JSON converter that writes the bare underlying value and reads it through `Parse`.
+The converter takes the JSON metadata of the underlying type from the serializer options, so trimming and native AOT give no warning.
+A source-generated `JsonSerializerContext` must also know the underlying type, as in `[JsonSerializable(typeof(string))]`, and must be in another project than the value object, because the System.Text.Json generator does not see the `[JsonConverter]` that this generator adds in the same project.
 `Parse` calls the private constructor after it validates the input, so it may normalize the input too.
 
 A `Parse` that takes two or more by-value parameters, such as `Parse(int low, int high)`, makes a multi-field value object, as a private record does in F# and a struct with private fields does in Rust.
@@ -419,7 +423,7 @@ Line more = line.WithQuantity(line.Quantity + 1);
 ```
 
 `[Equatable]` on a concrete `partial class` seals it and derives equality over its members, a record-style `ToString()`, and a `WithX(value)` copy for each get-only auto-property that is not private, as an F# record has them.
-From C# 9 a positional `record` gives the same, and TYPMOD325 rewrites such a class to one.
+From C# 9 a positional `record` gives the same, and TYPMOD325 rewrites such a class to one, together with the closed class it is a case of and the other cases.
 TYPMOD057 reports a member that the derived equality compares by reference, such as an array.
 When each such member is a one-dimensional array or a list whose items compare by value, the code fix of TYPMOD057, and of TYPMOD031 on the `record` case of a closed class or a union, writes `Equals` and `GetHashCode` that compare the items in order.
 `[Comparable]` on a `partial` class, struct, closed class, or union derives `IComparable<T>`, `IComparable`, and the four ordering operators, and gives a class or struct without `[Equatable]` the same structural equality.
@@ -430,6 +434,9 @@ TYPMOD055 reports a type whose order cannot be derived, such as one with a membe
 
 `NonEmptyList<T>` is an immutable list that has at least one item by construction, and `NonEmptyList.FromSequence` returns `null` for an empty sequence.
 `==` and `!=` compare two lists by their items in order, as `Equals` does.
+Its JSON form is an array, reading rejects an empty one, and a source-generated `JsonSerializerContext` must also know the item type.
+With native AOT, a list whose items are value types also needs its converter on that context, as in `[JsonSourceGenerationOptions(Converters = [typeof(NonEmptyListJsonConverter<int>)])]`, because native AOT has no code for a converter built at run time; without it, using that list throws a `NotSupportedException`.
+On .NET 8 and 9, which use the `netstandard2.0` build, publishing with native AOT also reports IL3050 for that list type.
 `var (head, tail) = list;` binds its first item and the rest, and from C# 11 list patterns for one item and for two or more items make a `switch` exhaustive.
 `Unit` is the type of a success without a value, and `Never` is a type that has no value.
 A `switch` needs no arm for a case that holds `Never`, such as `Failed<Never>` in `Result<int, Never>`, and TYPMOD029 rejects `null`, `default`, and casts that would make a `Never`.
@@ -493,9 +500,10 @@ A `switch` needs no arm for a case that holds `Never`, such as `Failed<Never>` i
 | TYPMOD303 | Info | With C# 15, a `[Closed]` abstract class is written with the `closed` modifier | `closed` modifier |
 | TYPMOD304 | Error | A `[Union]` struct lists its cases with `partial void Case` instead of the removed partial constructors | None |
 | TYPMOD305 | Error | A value object uses `[ValueObject]` instead of the removed `[ValueObject<T>]` record form | None |
-| TYPMOD306 | Info | With C# 15, a match on the `Value` of a union inside a case is written as one nested pattern | Union patterns |
+| TYPMOD306 | Info | With C# 15, a match on a union inside a case of another union is written as one nested pattern | Union patterns |
 | TYPMOD307 | Info | With C# 15, a union built with `new` from a value of an interface case is written as the value | Union conversions |
-| TYPMOD325 | Info | With C# 9, an `[Equatable]` class that a positional record can replace is written as one | Positional records |
+| TYPMOD308 | Info | With C# 15, a `[Union]` struct with a value-type case is written as a union declaration, which boxes that case | Union declarations |
+| TYPMOD325 | Info | With C# 9, an `[Equatable]` class that a positional record can replace, and the closed class it is a case of, are written as records | Positional records |
 
 TYPMOD101, TYPMOD102, and TYPMOD103 are suppressors: they remove the compiler's warning from a switch expression that C# 15 judges exhaustive, and report nothing themselves.
 
@@ -570,8 +578,9 @@ The Error diagnostics report the forms of 0.5 that 0.6.0 removes, and their rewr
 |---|---|---|---|
 | TYPMOD304 | C# 7.3 | `[Union]` with `public partial Pet(Cat value);`, also beside `partial void Case(Dog value);` or with an attribute that only constructors take, such as `[JsonConstructor]` | `partial void Case(Cat value);`; a type with such an attribute becomes a custom union whose cases, including the `Case` declarations, are public constructors such as `public Pet(Cat value) => this.Value = value;`, each with an implicit conversion below C# 15, and which declares `public object? Value { get; }` and `IUnion` |
 | TYPMOD305 | C# 7.3 | `[ValueObject<Guid>] public sealed partial record OrderId` with `private static Result<Guid, OrderIdFailure> Parse(Guid raw)` | `[ValueObject] public sealed partial class OrderId` with `public static Result<OrderId, OrderIdFailure> Parse(Guid raw) => Validate(raw).Map(validated => new OrderId(validated));`, which wraps the old `Parse` renamed to `Validate`; calls of `Create` become calls of `Parse` |
-| TYPMOD325 | C# 9 | `[Equatable] public sealed partial class Line` with get-only properties and a constructor | `public sealed record Line(string Code, int Quantity);`; `line.WithQuantity(2)` becomes `line with { Quantity = 2 }` |
-| TYPMOD301 | C# 15 | `[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }` | `public partial union Pet(Cat, Dog);` |
+| TYPMOD325 | C# 9 | `[Equatable] public sealed partial class Line` with get-only properties and a constructor | `public sealed record Line(string Code, int Quantity);`; `line.WithQuantity(2)` becomes `line with { Quantity = 2 }`. When the class is a case of a closed class, the closed class and all its cases become records in one step, and `==` between two values of the closed class becomes `object.ReferenceEquals`, which it meant before |
+| TYPMOD301 | C# 15 | `[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }` | `public union Pet(Cat, Dog);` |
+| TYPMOD308 | C# 15 | `[Union] public partial struct Id { partial void Case(int value); partial void Case(string value); }`, `id.TryGetValue(out int number)` | `public union Id(int, string);`, `id is int number` |
 | TYPMOD302 | C# 15 | `pet.Value switch { Cat cat => ... }` | `pet switch { Cat cat => ... }` |
 | TYPMOD306 | C# 15 | `outcome.Value switch { Adopted adopted => adopted.Pet.Value switch { Cat cat => ..., Dog dog => ... }, Error error => ... }` | `outcome switch { Adopted(Cat cat) => ..., Adopted(Dog dog) => ..., Error error => ... }` |
 | TYPMOD307 | C# 15 | `new Pet(animal)` | `animal` |
@@ -579,19 +588,25 @@ The Error diagnostics report the forms of 0.5 that 0.6.0 removes, and their rewr
 
 Some code keeps its form, because the rewrite would change its meaning or the code does not compile in the first place:
 
-- A `[Union]` struct with a value-type case, such as `int`, `int?`, or a type parameter without a `class` constraint, stays a custom union in C# 15, because a union declaration boxes every case into one `object`, so TYPMOD301 does not report it.
-- An `[Equatable]` class that a record would compare, print, or copy differently, such as one with a private field, a hand-written `Equals`, a base class, or a constructor that does more than assign its parameters, gets no TYPMOD325.
+- An `[Equatable]` class that a record would compare, print, or copy differently, such as one with a private field, a hand-written `Equals`, a base class that is not a closed class, or a constructor that does more than assign its parameters, gets no TYPMOD325. Neither does a closed class with a property of its own or with a case that is not such an `[Equatable]` class, because a record and a class cannot derive from each other.
 - A declaration that already has an error, such as a `[Closed]` class that is not `abstract` (TYPMOD003) or a `[Union]` struct with an instance field (TYPMOD008), is not rewritten.
 - A match on `Value` stays when a union pattern would mean something else: a type pattern that no case type is compatible with, a pattern that binds a whole tuple of `Value`s such as `var pair`, or an inner `switch` statement whose unmatched values would reach a later section of the outer one. A tuple matched by position, as in `(pet.Value, light.Value) switch { (Cat c, On) => ... }`, becomes `(pet, light) switch { (Cat c, On) => ... }`.
 
-`dotnet format` applies every fix of a diagnostic across the solution.
-Run TYPMOD306 alone and first. TYPMOD302 reports the same outer `.Value` and only removes it, so a TYPMOD302 fix applied first leaves no layer for TYPMOD306 to flatten. With both IDs in one command, `dotnet format` also fails to apply the TYPMOD306 fix and prints `Unable to fix TYPMOD306`.
+Raising `LangVersion` alone keeps the code compiling with the same meaning, so the rewrite to the language forms can happen at any time.
+`dotnet format` applies every fix of the listed diagnostics across the solution in one run.
 For example, after raising `LangVersion` to 15:
 
 ```sh
-dotnet format analyzers App.slnx --diagnostics TYPMOD306 --severity info
-dotnet format analyzers App.slnx --diagnostics TYPMOD301 TYPMOD302 TYPMOD303 TYPMOD307 --severity info
+dotnet format analyzers App.slnx --diagnostics TYPMOD301 TYPMOD302 TYPMOD303 TYPMOD306 TYPMOD307 TYPMOD308 TYPMOD325 --severity info
 ```
+
+In a project that builds several target frameworks, the command rewrites a declaration or a match only when every one of them reports it, so no target framework gets syntax that it cannot compile.
+For `netstandard2.0;net10.0`, set `LangVersion` for the whole project, and define `System.Runtime.CompilerServices.IsExternalInit` for `netstandard2.0`, which a positional record needs; without it the command leaves the TYPMOD325 classes as they are.
+
+The TYPMOD308 rewrite changes how a union with a value-type case holds it.
+A `[Union]` struct holds a value-type case, such as `int`, `int?`, or a type parameter without a `class` constraint, without boxing, and a C# 15 union declaration boxes every case into one `object`.
+Leave TYPMOD308 out of the command when a union must not box.
+The rewrite turns uses of `HasValue` and `TryGetValue` into `is` patterns, and when a use cannot be written as a pattern, it keeps that member in the body of the union declaration.
 
 The closed enums planned for C# 16 have no rewrite yet, and the `[Closed]` form of an enum stays.
 
@@ -625,8 +640,9 @@ The loader rejects a property with an empty value and an expression that is not 
 The loader throws `InvalidOperationException` when restore, build, MSBuild evaluation, or type loading fails, when two projects share an `AssemblyName`, and when the loaded projects differ from the declared closure.
 `RepoProjectPathsAsync` throws it when git is not on `PATH`, `git ls-files` fails, or a signal stops git.
 The test cannot recover from these and cannot check without the closure, so they are thrown with the tool output in the message and are not returned as values.
-The loader throws `TimeoutException` when restore or build takes longer than 30 minutes or an MSBuild evaluation longer than 1 minute, after it stops the process tree of `dotnet`.
-`RepoProjectPathsAsync` throws `TimeoutException` when `git ls-files` takes longer than 1 minute, after it stops the process tree of git.
+The loader throws `TimeoutException` when restore, build, or an MSBuild evaluation takes longer than 30 minutes, after it stops the process tree of `dotnet`.
+`RepoProjectPathsAsync` throws `TimeoutException` when `git ls-files` takes longer than 30 minutes, after it stops the process tree of git.
+This limit only stops a process that hangs, so pass a token when the check has a deadline.
 When the token is canceled, such as one from `CancelAfter`, the loader and `RepoProjectPathsAsync` stop the process tree, wait for it to exit, and then throw `OperationCanceledException`, and a token that is already canceled starts no process.
 Before either exception, they also wait for the reads of the standard output and the standard error to finish, and when more than one of the wait for the exit, the reads, and stopping the tree fails, they throw an `AggregateException` that holds every failure.
 
@@ -638,6 +654,7 @@ A directory that a killed process left behind is deleted by the next load in any
 ## Dependencies
 
 The runtime `src/TypeModeling/` depends on no other library on `net10.0` and `net11.0`.
+The `netstandard2.0` build serves .NET Framework 4.6.2 and later and .NET 8 and 9, the range that its dependencies support.
 On `netstandard2.0` it depends on `System.Text.Json` and `Microsoft.Bcl.HashCode`, which add the BCL types that `netstandard2.0` lacks; `System.Text.Json` brings its own dependencies, such as `System.Memory` and `Microsoft.Bcl.AsyncInterfaces`.
 `src/TypeModeling.Testing/` references only `src/TypeModeling.Testing.Host/` of this repository, the only project that reads environment variables (`PATH` and `DOTNET_HOST_PATH`, to find the `git` and `dotnet` it starts).
 

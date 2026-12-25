@@ -14,9 +14,14 @@ public static class Option
     /// <remarks>どの値の型の Option への変換も可能な値</remarks>
     public static None None => default;
 
-    /// <summary>値を持つ case の構築</summary>
+    /// <summary>値を持つ Option の構築</summary>
+    /// <remarks>
+    /// case の型でなく Option での返却
+    /// 理由: 値だけから決まる Option の型引数
+    /// 用途: 組み合わせの method と lambda の戻り値での型推論
+    /// </remarks>
     /// <typeparam name="T">値の型</typeparam>
     /// <param name="value">持つ値</param>
-    /// <returns>どの Option にも変換できる値を持つ case</returns>
-    public static Some<T> Some<T>(T value) => new(value);
+    /// <returns>値を持つ Option</returns>
+    public static Option<T> Some<T>(T value) => new(new Some<T>(value));
 }

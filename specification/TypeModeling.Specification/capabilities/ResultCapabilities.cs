@@ -38,7 +38,8 @@ public static partial class ResultCapabilities
         Aspect = Aspect.ConstructionAndConversion,
         References = [CSharp("union-creation-members"), CSharp("union-conversions")],
         Semantics =
-            "case の値は Result へ暗黙に変換でき、失敗の型か成功の型を書かずに Result を作れる。",
+            "case の値は Result へ暗黙に変換でき、失敗の型か成功の型を書かずに Result を作れる。"
+            + "C# は片方の case の値から反対側の型を推論できないので、両方の case を返す lambda には戻り値の型を書く。",
         Bands = Library(
             "CaseConversion",
             "public static Succeeded<TValue> Succeeded<TValue>(TValue value); public static Failed<TFailure> Failed<TFailure>(TFailure failure); "

@@ -121,6 +121,7 @@ internal static class GuardedDiagnostics
                 "TYPMOD303",
                 "TYPMOD306",
                 "TYPMOD307",
+                "TYPMOD308",
                 "TYPMOD325",
             }
         )

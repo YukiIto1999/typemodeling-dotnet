@@ -46,8 +46,10 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
         {
             var path = Path.Combine(Bin, fileName);
             var deadline = DateTime.UtcNow + StepTimeout;
-            while (DateTime.UtcNow < deadline && !inventory.IsCompleted)
+            while (true)
             {
+                // git の終わりの前に書かれた file を見落とさないための file より先の判定
+                var last = inventory.IsCompleted || DateTime.UtcNow >= deadline;
                 // shell が file を作ってから書くための空の間の待機
                 if (
                     File.Exists(path)
@@ -61,12 +63,15 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
                     return processId;
                 }
 
+                if (last)
+                {
+                    throw new InvalidOperationException(
+                        $"偽の git が {fileName} を書かなかった (inventory completed: {inventory.IsCompleted})"
+                    );
+                }
+
                 await Task.Delay(50);
             }
-
-            throw new InvalidOperationException(
-                $"偽の git が {fileName} を書かなかった (inventory completed: {inventory.IsCompleted})"
-            );
         }
 
         /// <summary>PATH の復元と検証が失敗して残った偽の git とその子の停止と repository の削除</summary>

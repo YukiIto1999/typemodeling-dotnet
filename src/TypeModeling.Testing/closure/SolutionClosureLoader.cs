@@ -17,8 +17,7 @@ public static class SolutionClosureLoader
     /// 理由: 呼び出し側が回復できず検査を続けられないこと
     /// </exception>
     /// <exception cref="TimeoutException">
-    /// 30 分以内に終わらない restore か build
-    /// 1 分以内に終わらない MSBuild の評価
+    /// 30 分以内に終わらない restore か build か MSBuild の評価
     /// dotnet の process の木の停止の後の送出
     /// </exception>
     public static async Task<LoadedSolutionClosure> LoadAsync(

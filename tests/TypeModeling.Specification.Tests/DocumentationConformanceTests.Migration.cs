@@ -29,12 +29,11 @@ public sealed partial class DocumentationConformanceTests
     /// README の移行の表による各診断の書き換えのその診断の移行のどれかの前後の形の差の向きでの表示
     /// 前の欄: 前の形にだけある語を全て含み後の形にだけある語を全ては含まない欄
     /// 後の欄: その逆
-    /// 手順の dotnet format のコマンドによる最も新しい言語の版で現れる書き換えのちょうど一度ずつの列挙
-    /// 同じ .Value を外す書き換えのうち入れ子の switch の深いものの浅いものより前の別のコマンドでの適用
+    /// 手順の一つの dotnet format のコマンドによる言語の形への全ての書き換えのちょうど一度ずつの列挙
     /// </summary>
     /// <returns>確認の完了</returns>
     [Test]
-    public async Task The_migration_tables_show_each_rewrite_in_the_direction_of_its_forms_and_order_overlapping_commands()
+    public async Task The_migration_tables_show_each_rewrite_in_the_direction_of_its_forms_and_one_command_lists_them()
     {
         var migrations = MigrationsByDiagnostic;
         var breaches = new List<string>();
@@ -50,7 +49,7 @@ public sealed partial class DocumentationConformanceTests
                 where !migrations[row[0]].Any(migration => Shows(migration, before, after))
                 select $"{readme.Resource} {row[0]}: 前の語 {Show(before)} と後の語 {Show(after)} が、仕様の移行のどの前後の形の差とも合わない"
             );
-            breaches.AddRange(CommandBreaches(readme.Resource, section, migrations));
+            breaches.AddRange(CommandBreaches(readme.Resource, section));
         }
 
         await Assert.That(string.Join("\n", breaches)).IsEmpty();
@@ -63,7 +62,8 @@ public sealed partial class DocumentationConformanceTests
     /// <returns>前の形にだけある語を前の欄が全て含み後の欄が全ては含まず後の形にだけある語がその逆のときの true</returns>
     private static bool Shows(Migration migration, HashSet<string> before, HashSet<string> after)
     {
-        var removed = Removed(migration);
+        var removed = Words(Code(migration.From));
+        removed.ExceptWith(Words(Code(migration.To)));
         var added = Words(Code(migration.To));
         added.ExceptWith(Words(Code(migration.From)));
         return removed.Count + added.Count > 0
@@ -73,67 +73,26 @@ public sealed partial class DocumentationConformanceTests
             && !(added.Count > 0 && added.IsSubsetOf(before));
     }
 
-    /// <summary>移行の前の形にだけある語</summary>
-    /// <param name="migration">移行</param>
-    /// <returns>前の形にあり後の形に無い語</returns>
-    private static HashSet<string> Removed(Migration migration)
-    {
-        var removed = Words(Code(migration.From));
-        removed.ExceptWith(Words(Code(migration.To)));
-        return removed;
-    }
-
     /// <summary>移行の手順の dotnet format のコマンドの食い違い</summary>
     /// <param name="resource">文書の file 名</param>
     /// <param name="section">移行の節の本文</param>
-    /// <param name="migrations">診断の ID ごとの移行</param>
-    /// <returns>挙げる書き換えの過不足と当てる順の食い違い</returns>
-    private static IEnumerable<string> CommandBreaches(
-        string resource,
-        string section,
-        ILookup<string, Migration> migrations
-    )
+    /// <returns>コマンドが一つでないことと挙げる書き換えの過不足</returns>
+    private static IEnumerable<string> CommandBreaches(string resource, string section)
     {
-        var newest = SupportRange.LanguageVersions[^1];
-        var expected = migrations
-            .Where(group => group.Min(migration => migration.To.Requires) == newest)
-            .Select(group => group.Key)
-            .ToList();
         var commands = section
             .Split('\n')
             .Where(line => line.Contains("--diagnostics", StringComparison.Ordinal))
             .Select(MentionedIds)
             .ToList();
-        var position = commands
-            .SelectMany((ids, index) => ids.Select(id => (Id: id, Index: index)))
-            .DistinctBy(pair => pair.Id)
-            .ToDictionary(pair => pair.Id, pair => pair.Index);
-        var depths = expected
-            .Select(id =>
-                (
-                    Id: id,
-                    Unwrapping: migrations[id]
-                        .Where(migration => Removed(migration).Contains(".Value"))
-                        .ToList()
-                )
-            )
-            .Where(pair => pair.Unwrapping.Count > 0)
-            .ToDictionary(
-                pair => pair.Id,
-                pair =>
-                    pair.Unwrapping.Max(migration => SwitchKeyword().Count(Code(migration.From)))
-            );
-        return SetBreaches(resource, "dotnet format", commands.SelectMany(ids => ids), expected)
-            .Concat(
-                from outer in depths
-                from inner in depths
-                where outer.Value > inner.Value
-                where
-                    position.TryGetValue(outer.Key, out var first)
-                    && position.TryGetValue(inner.Key, out var second)
-                    && first >= second
-                select $"{resource} dotnet format: 入れ子の .Value を外す {outer.Key} を、{inner.Key} より前の別のコマンドで当てない"
-            );
+        if (commands is not [var listed])
+            return [$"{resource} dotnet format: コマンドが {commands.Count} 個ある"];
+
+        var expected = Capabilities
+            .SelectMany(capability => capability.Migrations)
+            .SelectMany(migration => migration.Fix.Fixes)
+            .Select(diagnostic => diagnostic.Id)
+            .Distinct(StringComparer.Ordinal);
+        return SetBreaches(resource, "dotnet format", listed, expected);
     }
 
     /// <summary>形の代表の書き方のうち注釈の前のコード</summary>
@@ -173,9 +132,4 @@ public sealed partial class DocumentationConformanceTests
         @"\[(?<attribute>\w+)(?<generic><[^\]]*>)?\]|\.Value\b|(?<![\w.])(?:closed|union|record|class|struct|enum|partial|sealed|abstract|static|private|void|new|with)(?!\w)"
     )]
     private static partial Regex FormWord();
-
-    /// <summary>switch の keyword</summary>
-    /// <returns>正規表現</returns>
-    [GeneratedRegex(@"\bswitch\b")]
-    private static partial Regex SwitchKeyword();
 }

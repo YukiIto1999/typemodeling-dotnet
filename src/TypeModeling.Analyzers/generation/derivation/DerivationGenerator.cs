@@ -10,6 +10,9 @@ namespace TypeModeling.Analyzers.Generation.Derivation;
 [Generator]
 public sealed class DerivationGenerator : IIncrementalGenerator
 {
+    /// <summary>生成する source の名前の末尾</summary>
+    internal const string SourceSuffix = ".Derivation.g.cs";
+
     /// <summary>二つの属性が別の宣言にあっても両方があるときの Comparable の側での一度だけの生成</summary>
     /// <param name="context">incremental generator の初期化 context</param>
     public void Initialize(IncrementalGeneratorInitializationContext context)

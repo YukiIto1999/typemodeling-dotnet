@@ -42,6 +42,7 @@ internal static class ClosureMsBuildQuery
                 "-getProperty:AssemblyName",
                 "-getItem:ProjectReference",
             ],
+            TimeProvider.System,
             cancellationToken
         );
     }
@@ -51,6 +52,7 @@ internal static class ClosureMsBuildQuery
     /// <param name="projectPath">repository root からの project 相対パス</param>
     /// <param name="configuration">build configuration</param>
     /// <param name="propertyNames">値を求める property 名</param>
+    /// <param name="time">評価を待つ上限を計る時計</param>
     /// <param name="cancellationToken">処理中止 token</param>
     /// <returns>
     /// property 名と値の対の非同期取得
@@ -61,6 +63,7 @@ internal static class ClosureMsBuildQuery
         string projectPath,
         string configuration,
         IReadOnlyList<string> propertyNames,
+        TimeProvider time,
         CancellationToken cancellationToken
     )
     {
@@ -74,6 +77,7 @@ internal static class ClosureMsBuildQuery
                     "-getProperty:MSBuildProjectName",
                     .. propertyNames.Select(name => "-getProperty:" + name),
                 ],
+                time,
                 cancellationToken
             )
             .ConfigureAwait(false);
@@ -107,6 +111,7 @@ internal static class ClosureMsBuildQuery
     /// <param name="repoRoot">repository root の絶対パス</param>
     /// <param name="projectPath">repository root からの project 相対パス</param>
     /// <param name="queryArguments">評価の条件と問う property や item の引数</param>
+    /// <param name="time">評価を待つ上限を計る時計</param>
     /// <param name="cancellationToken">処理中止 token</param>
     /// <returns>MSBuild 評価 JSON の非同期取得</returns>
     /// <exception cref="InvalidOperationException">評価の失敗か問うた property の欠けた出力</exception>
@@ -114,6 +119,7 @@ internal static class ClosureMsBuildQuery
         string repoRoot,
         string projectPath,
         IReadOnlyList<string> queryArguments,
+        TimeProvider time,
         CancellationToken cancellationToken
     )
     {
@@ -121,7 +127,7 @@ internal static class ClosureMsBuildQuery
             .RunAsync(
                 repoRoot,
                 ["msbuild", projectPath, .. queryArguments],
-                timeoutMilliseconds: 60_000,
+                time,
                 cancellationToken
             )
             .ConfigureAwait(false);

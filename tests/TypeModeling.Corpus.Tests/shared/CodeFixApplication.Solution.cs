@@ -77,7 +77,7 @@ internal static partial class CodeFixApplication
 
     /// <summary>generator だけを project に渡す analyzer の参照</summary>
     /// <param name="generators">generator</param>
-    private sealed class GeneratorReference(ImmutableArray<ISourceGenerator> generators)
+    internal sealed class GeneratorReference(ImmutableArray<ISourceGenerator> generators)
         : AnalyzerReference
     {
         public override string? FullPath => null;

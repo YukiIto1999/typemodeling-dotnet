@@ -125,7 +125,7 @@ public sealed class OptionConversionLaws
             var succeeded = !result.IsFailed(out var failure, out var value);
             return result.ToOption() == (succeeded ? Option.Some(value) : OptionSamples.None)
                 && result.ToFailureOption()
-                    == (succeeded ? (Option<string>)Option.None : Option.Some(failure.Failure));
+                    == (succeeded ? Option.None : Option.Some(failure.Failure));
         });
     }
 

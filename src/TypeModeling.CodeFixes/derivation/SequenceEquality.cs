@@ -87,10 +87,13 @@ internal sealed class SequenceEquality
             if (members.Count == MemberBudget)
                 return null;
             ITypeSymbol? element = null;
-            if (ReferenceEquality.ComparesByReference(field.Type))
+            if (ReferenceEquality.ComparesByReference(field.Type, model.Compilation))
             {
                 element = ElementOf(field.Type);
-                if (element is null || ReferenceEquality.ComparesByReference(element))
+                if (
+                    element is null
+                    || ReferenceEquality.ComparesByReference(element, model.Compilation)
+                )
                     return null;
             }
 

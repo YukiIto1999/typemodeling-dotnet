@@ -9,6 +9,7 @@ using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using TypeModeling.Analyzers.Diagnostics.Migration;
+using TypeModeling.CodeFixes.Migration;
 
 namespace TypeModeling.CodeFixes.Union;
 
@@ -34,8 +35,9 @@ public sealed partial class MigrateUnionMatchingFix : CodeFixProvider
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["TYPMOD302"];
 
     /// <summary>文書と solution の全ての診断の一度での修正</summary>
-    /// <returns>診断ごとの書き換えをまとめる既定の FixAll</returns>
-    public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
+    /// <returns>同じ file を持つ全ての project で成り立つ診断ごとの書き換えをまとめる FixAll</returns>
+    public override FixAllProvider GetFixAllProvider() =>
+        new SharedSourceFixAll(WellKnownFixAllProviders.BatchFixer);
 
     /// <summary>診断の位置の照合を書き換える code action の登録</summary>
     /// <param name="context">code fix の context</param>
@@ -51,10 +53,7 @@ public sealed partial class MigrateUnionMatchingFix : CodeFixProvider
         if (
             root is null
             || model is null
-            || root.FindNode(context.Span, getInnermostNodeForTie: true)
-                .FirstAncestorOrSelf<MemberAccessExpressionSyntax>()
-                is not { } access
-            || UnionValueMatching.Matching(access) is not { } matching
+            || UnionValueMatching.At(root, context.Span) is not { } matching
             || UnionValueMatching.Of(matching, model, context.CancellationToken) is not { } match
         )
             return;
@@ -94,7 +93,7 @@ public sealed partial class MigrateUnionMatchingFix : CodeFixProvider
         if (!match.Direct)
             return RewriteTuple(matching, match, model);
 
-        var migration = new UnionPatternMigration(model, match.Union);
+        var migration = new UnionPatternMigration(model, match.Subjects[0]);
         var governing = UnionPatternSyntax.WithoutValue(match.Subjects[0]);
         return matching switch
         {

@@ -23,7 +23,7 @@ public sealed partial class SolutionClosureMsBuildOutputTests
         """{"Properties":{"MSBuildProjectName":"Contract.Types","TypeModelingProjectPath":"","Extra":"x"},"Items":{"Unasked":[]},"Diagnostics":[]}""";
 
     /// <summary>読み込みと警告の届きを待つ上限</summary>
-    private static readonly TimeSpan StepTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan StepTimeout = TimeSpan.FromMinutes(5);
 
     /// <summary>問うていない項目の拒まない無視
     /// 無視した項目の名前の trace の警告への記録</summary>

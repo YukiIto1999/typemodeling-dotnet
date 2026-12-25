@@ -6,8 +6,8 @@
 >
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
-    <Target>M:TypeModeling.Testing.Closure.SolutionClosureConformance.RepoProjectPaths(System.String)</Target>
-    <Left>v0.5.1/TypeModeling.Testing/bin/Release/net10.0/TypeModeling.Testing.dll</Left>
-    <Right>current/TypeModeling.Testing/bin/Release/net10.0/TypeModeling.Testing.dll</Right>
+    <Target>M:TypeModeling.Domain.Option.Some``1(``0)</Target>
+    <Left>v0.6.0/TypeModeling/bin/Release/netstandard2.0/TypeModeling.dll</Left>
+    <Right>current/TypeModeling/bin/Release/netstandard2.0/TypeModeling.dll</Right>
   </Suppression>
 </Suppressions>

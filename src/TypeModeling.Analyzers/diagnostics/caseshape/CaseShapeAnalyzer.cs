@@ -133,7 +133,7 @@ public sealed class CaseShapeAnalyzer : DiagnosticAnalyzer
                 .Where(field =>
                     !field.IsStatic
                     && !field.IsConst
-                    && ReferenceEquality.ComparesByReference(field.Type)
+                    && ReferenceEquality.ComparesByReference(field.Type, context.Compilation)
                 )
         )
         {

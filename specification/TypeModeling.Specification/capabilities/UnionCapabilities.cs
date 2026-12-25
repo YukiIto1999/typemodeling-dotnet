@@ -144,16 +144,7 @@ public static partial class UnionCapabilities
         new("UnionDeclaration", "public union Pet(Cat, Dog);", CSharp15);
 
     private static Migration ToUnionForm =>
-        new(CaseForm, UnionForm, CodeFixes.MigrateUnionDeclaration)
-        {
-            Exclusions =
-            [
-                new(
-                    "ValueTypeCase",
-                    "値型(Nullable<T> と class 制約の無い型引数を含む)の case を持つ型。生成の形は値型の case を boxing せずに持ち、union の宣言は Value の object 一つに boxing するので、C# 15 でも生成の形が最終形"
-                ),
-            ],
-        };
+        new(CaseForm, UnionForm, CodeFixes.MigrateUnionDeclaration);
 
     private static Form ConstructorForm =>
         new(

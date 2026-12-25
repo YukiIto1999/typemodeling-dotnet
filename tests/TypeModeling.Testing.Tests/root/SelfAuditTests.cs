@@ -11,7 +11,7 @@ public sealed class SelfAuditTests
     /// <summary>TypeModeling solution 閉包と閉じた階層規約の適合</summary>
     /// <param name="cancellationToken">TUnit が渡すテストの処理中止 token</param>
     /// <returns>確認の完了</returns>
-    /// <remarks>MSBuild の評価と git の待機の上限はそれぞれの入口が持つ 1 分</remarks>
+    /// <remarks>MSBuild の評価と git の待機の上限はそれぞれの入口が持つ 30 分</remarks>
     [Test]
     public async Task TypeModeling_solution_conforms_to_the_closed_hierarchy_rules(
         CancellationToken cancellationToken

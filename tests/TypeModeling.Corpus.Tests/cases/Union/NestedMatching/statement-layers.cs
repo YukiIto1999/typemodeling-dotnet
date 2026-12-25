@@ -124,7 +124,7 @@ public static partial class Probe
                 new Outcome(new Error()),
             }.Select(Describe));
 }
-//# form LayeredValueMatching
+//# form LayeredMatching
 public static partial class Probe
 {
     private static string Describe(Outcome outcome)

@@ -12,8 +12,12 @@ namespace TypeModeling.Corpus.Tests;
 /// </remarks>
 internal sealed class Net11ProbeRunner
 {
-    /// <summary>標準入力の終わりから自らの終了までの猶予と停止の各段の待機の上限</summary>
-    internal static readonly TimeSpan StopLimit = TimeSpan.FromSeconds(5);
+    /// <summary>標準入力の終わりから自らの終了までの猶予</summary>
+    private static readonly TimeSpan ExitGrace = TimeSpan.FromSeconds(5);
+
+    /// <summary>停止の後の回収の各段の待機の上限</summary>
+    /// <remarks>混んだ機での回収の遅れを失敗にしない止まりの守り</remarks>
+    private static readonly TimeSpan CollectLimit = TimeSpan.FromMinutes(5);
 
     /// <summary>保持する標準エラー出力の末尾の文字数</summary>
     private const int ErrorTailLength = 16 * 1024;
@@ -98,14 +102,15 @@ internal sealed class Net11ProbeRunner
     /// <summary>一つの probe の受け渡しと戻り値の一行の受け取り</summary>
     /// <param name="request">probe と参照の path の一行</param>
     /// <param name="limit">受け渡しから戻り値までの上限</param>
+    /// <param name="time">上限を計る時計</param>
     /// <returns>戻り値の base64 の一行か実行役が終わったときの null</returns>
     /// <exception cref="TimeoutException">上限までの戻り値の未着</exception>
     /// <remarks>上限の超過で残した受け渡しの停止での回収</remarks>
-    internal async Task<string?> Exchange(string request, TimeSpan limit)
+    internal async Task<string?> Exchange(string request, TimeSpan limit, TimeProvider time)
     {
         var exchange = ExchangeCore(request);
         _pending = exchange;
-        return await exchange.WaitAsync(limit).ConfigureAwait(false);
+        return await exchange.WaitAsync(limit, time).ConfigureAwait(false);
     }
 
     /// <summary>実行役の停止と回収</summary>
@@ -123,7 +128,7 @@ internal sealed class Net11ProbeRunner
             // すでに終わった実行役の閉じた pipe
         }
 
-        using (var grace = new CancellationTokenSource(StopLimit))
+        using (var grace = new CancellationTokenSource(ExitGrace))
         {
             await _process
                 .WaitForExitAsync(grace.Token)
@@ -154,12 +159,12 @@ internal sealed class Net11ProbeRunner
     /// <returns>待機の完了</returns>
     private static async Task Collect(Task task, string stage, List<Exception> failures)
     {
-        await task.WaitAsync(StopLimit).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await task.WaitAsync(CollectLimit).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         if (!task.IsCompleted)
         {
             failures.Add(
                 new TimeoutException(
-                    $"net11.0 の実行役の{stage}が {StopLimit} 以内に終わらなかった"
+                    $"net11.0 の実行役の{stage}が {CollectLimit} 以内に終わらなかった"
                 )
             );
         }

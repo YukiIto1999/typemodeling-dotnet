@@ -16,17 +16,23 @@ internal sealed class UnionPatternMigration
     /// <summary>union の case 型に照らす判定</summary>
     private readonly UnionCasePatterns patterns;
 
+    /// <summary>元の pattern が既に union への pattern なら true</summary>
+    private readonly bool migrated;
+
     /// <summary>union の pattern の移し方</summary>
     /// <param name="model">元の tree の semantic model</param>
-    /// <param name="union">照合する union</param>
-    internal UnionPatternMigration(SemanticModel model, INamedTypeSymbol union) =>
-        patterns = new UnionCasePatterns(model, union);
+    /// <param name="subject">照合の対象</param>
+    internal UnionPatternMigration(SemanticModel model, UnionValueSubject subject)
+    {
+        patterns = new UnionCasePatterns(model, subject.Union);
+        migrated = subject.MatchesUnion;
+    }
 
     /// <summary>Value に当てた pattern と同じ値に当たる union への pattern</summary>
     /// <param name="pattern">元の tree の pattern</param>
     /// <returns>捨てる pattern と case の値に当たる pattern でのそのものか他の <c>{ Value: P }</c></returns>
     internal PatternSyntax Rewrite(PatternSyntax pattern) =>
-        pattern is DiscardPatternSyntax || patterns.Keeps(pattern)
+        migrated || pattern is DiscardPatternSyntax || patterns.Keeps(pattern)
             ? pattern
             : UnionPatternSyntax.Wrap(pattern);
 
@@ -34,7 +40,7 @@ internal sealed class UnionPatternMigration
     /// <param name="value">元の tree の <c>case X:</c> の X</param>
     /// <returns>case の値に当たるときの X の定数の pattern か他の <c>{ Value: X }</c></returns>
     internal PatternSyntax Rewrite(ExpressionSyntax value) =>
-        patterns.KeepsConstant(value)
+        migrated || patterns.KeepsConstant(value)
             ? SyntaxFactory.ConstantPattern(value)
             : UnionPatternSyntax.Wrap(SyntaxFactory.ConstantPattern(value));
 
@@ -48,7 +54,8 @@ internal sealed class UnionPatternMigration
             CasePatternSwitchLabelSyntax casePattern => casePattern.WithPattern(
                 Rewrite(casePattern.Pattern)
             ),
-            CaseSwitchLabelSyntax caseLabel when !patterns.KeepsConstant(caseLabel.Value) =>
+            CaseSwitchLabelSyntax caseLabel
+                when !migrated && !patterns.KeepsConstant(caseLabel.Value) =>
                 SyntaxFactory.CasePatternSwitchLabel(
                     caseLabel.Keyword,
                     UnionPatternSyntax.Wrap(SyntaxFactory.ConstantPattern(caseLabel.Value)),

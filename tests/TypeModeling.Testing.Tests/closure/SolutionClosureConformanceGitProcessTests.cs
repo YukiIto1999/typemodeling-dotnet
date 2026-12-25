@@ -4,6 +4,7 @@ using System.Runtime.Versioning;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Corpus.Tests;
 using TypeModeling.Testing.Closure;
 
 namespace TypeModeling.Testing.Tests.Closure;
@@ -15,7 +16,7 @@ namespace TypeModeling.Testing.Tests.Closure;
 public sealed partial class SolutionClosureConformanceGitProcessTests
 {
     /// <summary>偽の git の起動と棚卸しの完了を待つ上限</summary>
-    private static readonly TimeSpan StepTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan StepTimeout = TimeSpan.FromMinutes(5);
 
     /// <summary>取り消しのない棚卸しの git の出力からの今ある project の返却</summary>
     /// <returns>棚卸しの検証の完了</returns>
@@ -116,13 +117,14 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
         using var git = new FakeGit(
             """
             echo $$ > "$here/git.pid"
+            : > "$here/started"
             while :; do :; done
             """
         );
 
         var inventory = RepoProjectInventory.ProjectPathsAsync(
             git.Root,
-            500,
+            new TimeAfterFile(Path.Combine(git.Bin, "started")),
             CancellationToken.None
         );
         var gitId = await git.ProcessIdAsync("git.pid", inventory);

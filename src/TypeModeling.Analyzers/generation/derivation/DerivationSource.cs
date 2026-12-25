@@ -59,7 +59,10 @@ internal sealed partial class DerivationSource(
             AppendOrder();
         _source.AppendLine("}");
         AppendClosing(_source, depth);
-        return new GeneratedSource(HintName(type, ".Derivation.g.cs"), _source.ToString());
+        return new GeneratedSource(
+            HintName(type, DerivationGenerator.SourceSuffix),
+            _source.ToString()
+        );
     }
 
     /// <summary>生成した member への生成物の印の付与</summary>

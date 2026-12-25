@@ -17,7 +17,7 @@ internal static partial class Net11Probes
     private const string RunnerName = "typemodeling-corpus-probe-runner";
 
     /// <summary>一つの probe の受け渡しから戻り値までの上限</summary>
-    private static readonly TimeSpan ProbeLimit = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan ProbeLimit = TimeSpan.FromMinutes(5);
 
     /// <summary>実行役の排他</summary>
     private static readonly SemaphoreSlim Gate = new(1, 1);
@@ -44,13 +44,14 @@ internal static partial class Net11Probes
     /// </param>
     /// <returns>Probe.Run() の戻り値か実行できない理由</returns>
     public static Task<string> Run(byte[] probe, byte[]? library, string? typeModelingDirectory) =>
-        Run(probe, library, typeModelingDirectory, ProbeLimit);
+        Run(probe, library, typeModelingDirectory, ProbeLimit, TimeProvider.System);
 
     /// <summary>上限を与えた probe の net11.0 の実行時での実行</summary>
     /// <param name="probe">probe の image</param>
     /// <param name="library">probe が参照する assembly「Library」の image か null</param>
     /// <param name="typeModelingDirectory">TypeModeling の net11.0 の build の置き場か null</param>
     /// <param name="limit">受け渡しから戻り値までの上限</param>
+    /// <param name="time">上限を計る時計</param>
     /// <returns>Probe.Run() の戻り値か実行できない理由</returns>
     /// <exception cref="AggregateException">probe の file の削除の失敗と元の失敗の両方</exception>
     /// <remarks>
@@ -61,7 +62,8 @@ internal static partial class Net11Probes
         byte[] probe,
         byte[]? library,
         string? typeModelingDirectory,
-        TimeSpan limit
+        TimeSpan limit,
+        TimeProvider time
     )
     {
         if (Runner.Value is not (Directory: { } directory, _))
@@ -82,7 +84,8 @@ internal static partial class Net11Probes
             result = await Exchange(
                     directory,
                     $"{name}.dll\t{typeModelingDirectory}\t{(library is null ? "" : $"{name}.library.dll")}",
-                    limit
+                    limit,
+                    time
                 )
                 .ConfigureAwait(false);
         }
@@ -106,8 +109,14 @@ internal static partial class Net11Probes
     /// <param name="directory">実行役の置き場</param>
     /// <param name="request">probe と参照の path の一行</param>
     /// <param name="limit">受け渡しから戻り値までの上限</param>
+    /// <param name="time">上限を計る時計</param>
     /// <returns>Probe.Run() の戻り値か実行役が答えなかった理由</returns>
-    private static async Task<string> Exchange(string directory, string request, TimeSpan limit)
+    private static async Task<string> Exchange(
+        string directory,
+        string request,
+        TimeSpan limit,
+        TimeProvider time
+    )
     {
         await Gate.WaitAsync().ConfigureAwait(false);
         try
@@ -119,7 +128,7 @@ internal static partial class Net11Probes
             string? line;
             try
             {
-                line = await _runner.Exchange(request, limit).ConfigureAwait(false);
+                line = await _runner.Exchange(request, limit, time).ConfigureAwait(false);
             }
             catch (TimeoutException)
             {

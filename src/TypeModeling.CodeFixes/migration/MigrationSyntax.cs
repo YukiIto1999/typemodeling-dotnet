@@ -36,14 +36,7 @@ internal static class MigrationSyntax
     )
     {
         var end = 0;
-        for (
-            var index = 0;
-            index < trivia.Count
-                && trivia[index].Kind()
-                    is SyntaxKind.WhitespaceTrivia
-                        or SyntaxKind.EndOfLineTrivia;
-            index++
-        )
+        for (var index = 0; index < trivia.Count && IsLayout(trivia[index]); index++)
         {
             if (trivia[index].IsKind(SyntaxKind.EndOfLineTrivia))
                 end = index + 1;
@@ -54,6 +47,12 @@ internal static class MigrationSyntax
             SyntaxFactory.TriviaList(trivia.Skip(end))
         );
     }
+
+    /// <summary>空白か改行の trivia かの判定</summary>
+    /// <param name="trivia">判定する trivia</param>
+    /// <returns>空白か改行なら true</returns>
+    internal static bool IsLayout(SyntaxTrivia trivia) =>
+        trivia.IsKind(SyntaxKind.WhitespaceTrivia) || trivia.IsKind(SyntaxKind.EndOfLineTrivia);
 
     /// <summary>宣言が使う改行の文字列</summary>
     /// <param name="node">宣言</param>

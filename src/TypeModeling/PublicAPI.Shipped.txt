@@ -5,6 +5,8 @@ override TypeModeling.Domain.None.ToString() -> string!
 override TypeModeling.Domain.NonEmptyList<T>.Equals(object? obj) -> bool
 override TypeModeling.Domain.NonEmptyList<T>.GetHashCode() -> int
 override TypeModeling.Domain.NonEmptyList<T>.ToString() -> string!
+override TypeModeling.Domain.NonEmptyListJsonConverter<T>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> TypeModeling.Domain.NonEmptyList<T>!
+override TypeModeling.Domain.NonEmptyListJsonConverter<T>.Write(System.Text.Json.Utf8JsonWriter! writer, TypeModeling.Domain.NonEmptyList<T>! value, System.Text.Json.JsonSerializerOptions! options) -> void
 override TypeModeling.Domain.NonEmptyListJsonConverterFactory.CanConvert(System.Type! typeToConvert) -> bool
 override TypeModeling.Domain.NonEmptyListJsonConverterFactory.CreateConverter(System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> System.Text.Json.Serialization.JsonConverter!
 override TypeModeling.Domain.Option<T>.Equals(object? obj) -> bool
@@ -30,7 +32,7 @@ static TypeModeling.Domain.NonEmptyList.FromSequence<T>(System.Collections.Gener
 static TypeModeling.Domain.NonEmptyList<T>.operator !=(TypeModeling.Domain.NonEmptyList<T>? left, TypeModeling.Domain.NonEmptyList<T>? right) -> bool
 static TypeModeling.Domain.NonEmptyList<T>.operator ==(TypeModeling.Domain.NonEmptyList<T>? left, TypeModeling.Domain.NonEmptyList<T>? right) -> bool
 static TypeModeling.Domain.Option.None.get -> TypeModeling.Domain.None
-static TypeModeling.Domain.Option.Some<T>(T value) -> TypeModeling.Domain.Some<T>
+static TypeModeling.Domain.Option.Some<T>(T value) -> TypeModeling.Domain.Option<T>
 static TypeModeling.Domain.Option<T>.implicit operator TypeModeling.Domain.Option<T>(TypeModeling.Domain.None value) -> TypeModeling.Domain.Option<T>
 static TypeModeling.Domain.Option<T>.implicit operator TypeModeling.Domain.Option<T>(TypeModeling.Domain.Some<T> value) -> TypeModeling.Domain.Option<T>
 static TypeModeling.Domain.Option<T>.operator !=(TypeModeling.Domain.Option<T> left, TypeModeling.Domain.Option<T> right) -> bool
@@ -162,6 +164,8 @@ TypeModeling.Domain.NonEmptyList<T>.Last.get -> T
 TypeModeling.Domain.NonEmptyList<T>.Select<TResult>(System.Func<T, TResult>! selector) -> TypeModeling.Domain.NonEmptyList<TResult>!
 TypeModeling.Domain.NonEmptyList<T>.Tail.get -> System.Collections.Generic.IReadOnlyList<T>!
 TypeModeling.Domain.NonEmptyList<T>.this[int index].get -> T
+TypeModeling.Domain.NonEmptyListJsonConverter<T>
+TypeModeling.Domain.NonEmptyListJsonConverter<T>.NonEmptyListJsonConverter() -> void
 TypeModeling.Domain.NonEmptyListJsonConverterFactory
 TypeModeling.Domain.NonEmptyListJsonConverterFactory.NonEmptyListJsonConverterFactory() -> void
 TypeModeling.Domain.NonExhaustiveAttribute

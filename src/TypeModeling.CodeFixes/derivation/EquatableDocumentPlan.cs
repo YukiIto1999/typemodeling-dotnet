@@ -23,9 +23,11 @@ internal sealed class EquatableDocumentPlan
     /// <summary>位置引数の名前にするコンストラクタの名前付きの引数の名前の開始位置と新しい名前</summary>
     internal Dictionary<int, string> Arguments { get; } = [];
 
-    /// <summary>record にする class の宣言の範囲と書き換えの部分
-    /// この文書に無いときの null</summary>
-    internal (TextSpan Span, EquatableRecordParts Parts)? Declaration { get; set; }
+    /// <summary>参照の比較にする閉じた class の値どうしの == と != の範囲</summary>
+    internal HashSet<TextSpan> Comparisons { get; } = [];
+
+    /// <summary>record にする class の宣言の範囲と書き換えの部分</summary>
+    internal Dictionary<TextSpan, EquatableRecordParts> Declarations { get; } = [];
 
     /// <summary>計画の適用</summary>
     /// <param name="root">書き換える前の構文木の根</param>
@@ -45,16 +47,19 @@ internal sealed class EquatableDocumentPlan
                         .First(),
             entry => entry.Value
         );
-        var nodes = withs.Keys.Concat(crefs.Keys).ToList();
-        if (Declaration is { } declaration)
-            nodes.Add(MigrationSyntax.Find<ClassDeclarationSyntax>(root, declaration.Span));
-
+        var declarations = Declarations.ToDictionary(
+            entry => (SyntaxNode)MigrationSyntax.Find<ClassDeclarationSyntax>(root, entry.Key),
+            entry => entry.Value
+        );
+        var comparisons = Comparisons.Select(span =>
+            MigrationSyntax.Find<BinaryExpressionSyntax>(root, span)
+        );
         var tokens = Arguments.ToDictionary(
             entry => root.FindToken(entry.Key),
             entry => entry.Value
         );
         return root.ReplaceSyntax(
-            nodes,
+            withs.Keys.Concat(crefs.Keys).Concat(declarations.Keys).Concat(comparisons),
             (original, rewritten) =>
                 original switch
                 {
@@ -67,7 +72,10 @@ internal sealed class EquatableDocumentPlan
                             IdentifierName(property)
                         )
                         .WithTriviaFrom(rewritten),
-                    _ => Declaration!.Value.Parts.Record((ClassDeclarationSyntax)rewritten),
+                    _ when declarations.TryGetValue(original, out var parts) => parts.Record(
+                        (ClassDeclarationSyntax)rewritten
+                    ),
+                    _ => ReferenceComparison((BinaryExpressionSyntax)rewritten),
                 },
             tokens.Keys,
             (original, rewritten) =>
@@ -75,6 +83,34 @@ internal sealed class EquatableDocumentPlan
             [],
             (_, rewritten) => rewritten
         );
+    }
+
+    /// <summary>参照を比べる == か != を ReferenceEquals の呼び出しにした式</summary>
+    /// <param name="comparison">左右を書き換えた比較</param>
+    /// <returns>object.ReferenceEquals の呼び出し
+    /// != のときのその否定</returns>
+    private static ExpressionSyntax ReferenceComparison(BinaryExpressionSyntax comparison)
+    {
+        var call = InvocationExpression(
+            MemberAccessExpression(
+                SyntaxKind.SimpleMemberAccessExpression,
+                PredefinedType(Token(SyntaxKind.ObjectKeyword)),
+                IdentifierName("ReferenceEquals")
+            ),
+            ArgumentList(
+                SeparatedList(
+                    [
+                        Argument(comparison.Left.WithoutTrivia()),
+                        Argument(comparison.Right.WithoutTrivia()),
+                    ],
+                    [Token(TriviaList(), SyntaxKind.CommaToken, TriviaList(Space))]
+                )
+            )
+        );
+        ExpressionSyntax replaced = comparison.IsKind(SyntaxKind.EqualsExpression)
+            ? call
+            : PrefixUnaryExpression(SyntaxKind.LogicalNotExpression, call);
+        return replaced.WithTriviaFrom(comparison);
     }
 
     /// <summary>With の method の呼び出しを with 式にした式</summary>

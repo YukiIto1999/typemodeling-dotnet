@@ -7,16 +7,12 @@ namespace TypeModeling.Testing.Closure;
 /// <summary>repository が所有する C# project の棚卸し</summary>
 internal static class RepoProjectInventory
 {
-    /// <summary>git ls-files の終了を待つ上限</summary>
-    /// <remarks>loader の MSBuild の評価の上限と同じ 1 分</remarks>
-    private const int GitTimeoutMilliseconds = 60_000;
-
     /// <summary>git の除外規則に従う project の相対パス列挙</summary>
     /// <param name="repoRoot">棚卸し対象の repository root</param>
     /// <param name="cancellationToken">処理中止 token</param>
     /// <returns>序数順の project 相対パスの非同期取得</returns>
     /// <exception cref="OperationCanceledException">呼び出し元の取り消し</exception>
-    /// <exception cref="TimeoutException">1 分以内に終わらない git</exception>
+    /// <exception cref="TimeoutException">30 分以内に終わらない git</exception>
     /// <remarks>
     /// 取り消しと時間切れでの git の木ごとの停止
     /// 終了と出力の読み取りの完了を待ってからの送出
@@ -26,19 +22,19 @@ internal static class RepoProjectInventory
     internal static Task<IReadOnlyList<string>> ProjectPathsAsync(
         string repoRoot,
         CancellationToken cancellationToken
-    ) => ProjectPathsAsync(repoRoot, GitTimeoutMilliseconds, cancellationToken);
+    ) => ProjectPathsAsync(repoRoot, TimeProvider.System, cancellationToken);
 
-    /// <summary>git を待つ上限を与えた project の相対パス列挙</summary>
+    /// <summary>git を待つ上限を計る時計を与えた project の相対パス列挙</summary>
     /// <param name="repoRoot">棚卸し対象の repository root</param>
-    /// <param name="gitTimeoutMilliseconds">git ls-files の終了を待つ有限の上限</param>
+    /// <param name="time">git ls-files の終了を待つ上限を計る時計</param>
     /// <param name="cancellationToken">処理中止 token</param>
     /// <returns>序数順の project 相対パスの非同期取得</returns>
     /// <exception cref="OperationCanceledException">呼び出し元の取り消し</exception>
     /// <exception cref="TimeoutException">上限までに終わらない git</exception>
-    /// <remarks>上限を短くして時間切れを確かめるテストの入口</remarks>
+    /// <remarks>時計を進めて時間切れを確かめるテストの入口</remarks>
     internal static async Task<IReadOnlyList<string>> ProjectPathsAsync(
         string repoRoot,
-        int gitTimeoutMilliseconds,
+        TimeProvider time,
         CancellationToken cancellationToken
     )
     {
@@ -55,7 +51,12 @@ internal static class RepoProjectInventory
             return fileSystemPaths;
 
         var result = await ChildProcess
-            .RunAsync(GitStartInfo(repoRoot), gitTimeoutMilliseconds, cancellationToken)
+            .RunAsync(
+                GitStartInfo(repoRoot),
+                ChildProcess.HangTimeoutMilliseconds,
+                time,
+                cancellationToken
+            )
             .ConfigureAwait(false);
         if (result.ExitCode != 0)
             throw Failed(result.StandardError);

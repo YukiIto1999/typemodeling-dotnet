@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-25
+
+### Added
+
+- With C# 15, TYPMOD308 (Info) reports a `[Union]` struct with a value-type case, such as `int`, `int?`, or a type parameter without a `class` constraint, and its code fix writes it as a `union` declaration, which boxes that case. The fix turns uses of `HasValue` and `TryGetValue` into `is` patterns, and keeps in the body of the declaration a member whose use cannot be written as a pattern. Such a union had no rewrite before. Leave TYPMOD308 out of `dotnet format` to keep a union from boxing.
+- `NonEmptyListJsonConverter<T>` is public, so a project that publishes with native AOT can register the converter of a list of value types on its context: `[JsonSourceGenerationOptions(Converters = [typeof(NonEmptyListJsonConverter<int>)])]`. Before, no code could make such a list readable there. On `net10.0` and later, the converter of `NonEmptyList<T>` no longer gives IL3050, and a list of value types without that registration throws a `NotSupportedException` that names the attribute.
+
+### Changed
+
+- TYPMOD306 also reports a nested match that is already written on C# 15 unions, `outcome switch { Adopted a => a.Pet switch { ... } }`, and layers whose sections end without `break`, such as `return`. Its code fix no longer has to run before that of TYPMOD302: one `dotnet format analyzers` command with every migration ID rewrites the whole solution.
+- The TYPMOD301 code fix writes `public union Pet(Cat, Dog);` instead of `public partial union Pet(Cat, Dog);` when no other partial declaration of the type remains.
+- `Option.Some(value)` returns `Option<T>` instead of its case type `Some<T>`, as `Some` does in F# and Rust, so `Option.Some(5).Map(x => x + 1)`, `option.Bind(x => x > 0 ? Option.Some(x) : Option.None)`, `var found = ok ? Option.Some(1) : Option.None;`, and `from y in Option.Some(2)` compile without writing the type; each was CS0411, CS0173, or CS1943 before. Code that needs the case value itself writes `new Some<T>(value)`, and an assembly built against 0.6.0 must be rebuilt. Comparing with `==` an `Option<(int, int)>` and `Option.Some((a, b))`, whose tuple takes the names `a` and `b`, is now CS9342, as it already was between two variables whose tuple names differ; write `Option.Some<(int, int)>((a, b))` or call `Equals`.
+- The message of TYPMOD006 also covers a case that no value of the closed type has, such as `case OrderId` on a `Result` of another type. It said only that earlier arms handle every value.
+- The mutation entries use mutation-dotnet `v0.15.0`, whose `--changed-lines` run does not build the test projects of a project without a changed line.
+- The TYPMOD325 code fix rewrites a closed class whose cases are `[Equatable]` classes to a `record` together with all those cases, adding the `sealed` and the base type that the generator supplied. It skipped every class with a base type before, so a data type written for C# 7.3 had to be moved to records by hand.
+
+### Fixed
+
+- TYPMOD302 also reports a match on the bare `Value` inside the union that declares it, and its code fix writes `this`. Before, such a match had to be rewritten by hand.
+- TYPMOD057 and TYPMOD031 no longer report a member whose type is a closed class when every case compares by value, such as `[Equatable]` cases. Equality goes through the overridden `Equals(object)` of the case, so the comparison is by value.
+- In a project with several target frameworks, the fix-all of the migration IDs (TYPMOD301, TYPMOD302, TYPMOD303, TYPMOD306, TYPMOD307, TYPMOD308, TYPMOD325) rewrites a place only when every target framework reports it. Before, a `netstandard2.0;net10.0` project without `IsExternalInit` got a record from TYPMOD325 for `net10.0` only, and `dotnet format` left `<<<<<<< TODO: Unmerged change` markers that did not compile.
+- The JSON converters that `[ValueObject]` generates, and the one of `NonEmptyList<T>`, call only the `JsonSerializer` overloads that take a `JsonTypeInfo<T>`, which they get from the serializer options. A project that publishes trimmed or with native AOT and declares a value object no longer gets IL2026 and IL3050 from the generated code. Calling such a converter's `Read` or `Write` directly, without `JsonSerializer`, needs options that have a `TypeInfoResolver`.
+- `SolutionClosureLoader` and `SolutionClosureConformance.RepoProjectPathsAsync` wait up to 30 minutes for an MSBuild evaluation or `git ls-files`, the limit that restore and build already have. The limit was 1 minute, so a check could throw `TimeoutException` on a busy machine although nothing hung. Pass a token when the check has a deadline.
+
 ## [0.6.0] - 2026-12-24
 
 ### Added

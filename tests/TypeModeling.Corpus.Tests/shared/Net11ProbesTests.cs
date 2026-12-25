@@ -10,7 +10,7 @@ namespace TypeModeling.Corpus.Tests;
 public sealed class Net11ProbesTests
 {
     /// <summary>一つの検査の完了を待つ上限</summary>
-    private static readonly TimeSpan StepTimeout = TimeSpan.FromSeconds(90);
+    private static readonly TimeSpan StepTimeout = TimeSpan.FromMinutes(6);
 
     /// <summary>
     /// 標準エラー出力を pipe の容量より多く書く probe の戻り値の受け取り
@@ -38,23 +38,38 @@ public sealed class Net11ProbesTests
     /// 故障の注入: 戻らない probe
     /// </summary>
     /// <returns>上限の超過の検証の完了</returns>
+    /// <remarks>probe が動き始めた後の上限の到来</remarks>
     [Test]
     public async Task A_probe_that_does_not_return_in_time_stops_the_runner_and_the_next_probe_runs()
     {
-        var hanging = Compile(
-            """
-            System.Console.Error.WriteLine("hanging-probe");
-            System.Threading.Thread.Sleep(System.Threading.Timeout.Infinite);
-            return "";
-            """
-        );
+        var directory = Directory.CreateTempSubdirectory("typemodeling-hanging-probe-").FullName;
+        try
+        {
+            var started = Path.Combine(directory, "started");
+            var hanging = Compile(
+                $"""
+                System.Console.Error.WriteLine("hanging-probe");
+                System.IO.File.WriteAllText({SymbolDisplay.FormatLiteral(
+                    started,
+                    quote: true
+                )}, "");
+                System.Threading.Thread.Sleep(System.Threading.Timeout.Infinite);
+                return "";
+                """
+            );
 
-        var reason = await Net11Probes
-            .Run(hanging, null, null, TimeSpan.FromSeconds(2))
-            .WaitAsync(StepTimeout);
+            var reason = await Net11Probes
+                .Run(hanging, null, null, TimeSpan.FromSeconds(2), new TimeAfterFile(started))
+                .WaitAsync(StepTimeout);
 
-        await Assert.That(reason).Contains("以内に答えなかった");
-        await Assert.That(reason).Contains("hanging-probe");
+            await Assert.That(reason).Contains("以内に答えなかった");
+            await Assert.That(reason).Contains("hanging-probe");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+
         await Assert
             .That(
                 await Net11Probes

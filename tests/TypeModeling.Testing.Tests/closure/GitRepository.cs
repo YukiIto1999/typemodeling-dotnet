@@ -13,9 +13,6 @@ namespace TypeModeling.Testing.Tests.Closure;
 /// </remarks>
 internal static class GitRepository
 {
-    /// <summary>テストの git の終了を待つ上限</summary>
-    private const int TimeoutMilliseconds = 60_000;
-
     /// <summary>呼び出し元の git の変数を外した git init</summary>
     /// <param name="root">repository にする directory</param>
     /// <returns>git init の完了</returns>
@@ -23,7 +20,7 @@ internal static class GitRepository
     /// PATH に git が無いか git init の 0 でない終了 code か signal による停止
     /// 終了 code のときの標準エラー出力の保持
     /// </exception>
-    /// <exception cref="TimeoutException">1 分以内に終わらない git init</exception>
+    /// <exception cref="TimeoutException">30 分以内に終わらない git init</exception>
     internal static async Task InitializeAsync(string root)
     {
         var start = new ProcessStartInfo(GitPath())
@@ -47,7 +44,7 @@ internal static class GitRepository
     /// PATH に git が無いか git ls-files の 0 でない終了 code か signal による停止
     /// 終了 code のときの標準エラー出力の保持
     /// </exception>
-    /// <exception cref="TimeoutException">1 分以内に終わらない git ls-files</exception>
+    /// <exception cref="TimeoutException">30 分以内に終わらない git ls-files</exception>
     internal static async Task<string[]> ListFilesAsync(string root)
     {
         var start = new ProcessStartInfo(GitPath(), ["ls-files", "-z"])
@@ -66,7 +63,7 @@ internal static class GitRepository
     private static async Task<string> RunAsync(ProcessStartInfo start, string display)
     {
         var result = await ChildProcess
-            .RunAsync(start, TimeoutMilliseconds, CancellationToken.None)
+            .RunAsync(start, ChildProcess.HangTimeoutMilliseconds, CancellationToken.None)
             .ConfigureAwait(false);
         return result.ExitCode == 0
             ? result.StandardOutput

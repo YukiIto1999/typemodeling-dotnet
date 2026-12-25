@@ -65,7 +65,7 @@ public static partial class Diagnostics
     /// <summary>TYPMOD325</summary>
     public static readonly DiagnosticSpec EquatableClassMigratable = Analyzer(
         "TYPMOD325",
-        "C# 9 の record に書き換えられる [Equatable] の class",
+        "C# 9 の record に書き換えられる [Equatable] の class とそれを case に持つ閉じた class",
         DiagnosticLevel.Info
     ) with
     {

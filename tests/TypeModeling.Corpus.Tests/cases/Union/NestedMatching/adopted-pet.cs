@@ -67,7 +67,7 @@ public static partial class Probe
     public static string Run() =>
         Describe(new Outcome(new Adopted(new Pet(new Cat())))) + "," + Describe(new Outcome(new Adopted(new Pet(new Dog())))) + "," + Describe(new Outcome(new Error()));
 }
-//# form LayeredValueMatching
+//# form LayeredMatching
 public static partial class Probe
 {
     private static string Describe(Outcome outcome)
@@ -91,7 +91,7 @@ public static partial class Probe
         throw new InvalidOperationException();
     }
 }
-//# form LayeredValueMatching from CSharp8
+//# form LayeredMatching from CSharp8
 public static partial class Probe
 {
     private static string Describe(Outcome outcome) =>

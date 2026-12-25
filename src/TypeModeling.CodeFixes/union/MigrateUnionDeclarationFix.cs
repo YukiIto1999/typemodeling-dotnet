@@ -5,137 +5,196 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
 using TypeModeling.Analyzers.Diagnostics.Migration;
+using TypeModeling.CodeFixes.Migration;
 
 namespace TypeModeling.CodeFixes.Union;
 
 /// <summary>[Union] と partial void Case の宣言の C# 15 の union 宣言への書き換え</summary>
 /// <remarks>
 /// <c>[Union] public partial struct Pet { partial void Case(Cat value); partial void Case(Dog value); }</c> を
-/// <c>public partial union Pet(Cat, Dog);</c> への書き換え
+/// <c>public union Pet(Cat, Dog);</c> への書き換え
+/// 他の宣言か partial の member が残るときだけの partial の保持
 /// 修飾子・他の属性・文書化の comment・他の member の保持
+/// 値型の case を持つ型の生成した HasValue と TryGetValue の利用の照合への書き換え
+/// 一つの照合に書けない利用のある HasValue と TryGetValue の本体への記述
 /// 他の partial の宣言の union の宣言への書き換え(理由: struct と union の partial の宣言の混在の不可)
 /// Case を複数の partial の宣言(別の文書を含む)に分けた型での最初の Case を持つ宣言への全ての case 型の順の並べと他の宣言の Case の削除
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(MigrateUnionDeclarationFix)), Shared]
-public sealed class MigrateUnionDeclarationFix : CodeFixProvider
+public sealed class MigrateUnionDeclarationFix : TypeMigrationFix
 {
+    /// <summary>直す診断</summary>
+    public override ImmutableArray<string> FixableDiagnosticIds { get; } =
+    ["TYPMOD301", "TYPMOD308"];
+
     /// <summary>書き換えの一文</summary>
-    private const string Title = "[Union] の Case の宣言を C# 15 の union 宣言に書き換える";
+    protected override string Title => "[Union] の Case の宣言を C# 15 の union 宣言に書き換える";
 
     /// <summary>書き換えの equivalence key</summary>
-    private const string EquivalenceKey = "TypeModeling.MigrateUnionDeclaration";
+    protected override string EquivalenceKey => "TypeModeling.MigrateUnionDeclaration";
 
-    /// <summary>直す診断</summary>
-    public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["TYPMOD301"];
-
-    /// <summary>文書と solution の全ての診断の一度での修正</summary>
-    /// <returns>診断ごとの書き換えをまとめる既定の FixAll</returns>
-    /// <remarks>書き換えを合わせられる理由: 診断が型ごとに一つで型ごとの書き換えが他の型の宣言に触れないこと</remarks>
-    public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
-
-    /// <summary>診断の位置の型を書き換える code action の登録</summary>
-    /// <param name="context">code fix の context</param>
-    /// <returns>登録の完了</returns>
-    public override async Task RegisterCodeFixesAsync(CodeFixContext context)
-    {
-        var root = await context
-            .Document.GetSyntaxRootAsync(context.CancellationToken)
-            .ConfigureAwait(false);
-        var model = await context
-            .Document.GetSemanticModelAsync(context.CancellationToken)
-            .ConfigureAwait(false);
-        if (
-            root?.FindToken(context.Span.Start).Parent?.FirstAncestorOrSelf<TypeDeclarationSyntax>()
-                is not { } declaration
-            || model?.GetDeclaredSymbol(declaration, context.CancellationToken)
-                is not INamedTypeSymbol type
-            || UnionDeclarationMigration.Migratable(type, context.CancellationToken)
-                is not { } migratable
-        )
-            return;
-
-        context.RegisterCodeFix(
-            CodeAction.Create(
-                Title,
-                token =>
-                    Migrate(
-                        context.Document.Project.Solution,
-                        type,
-                        migratable.Declaration,
-                        migratable.Cases,
-                        token
-                    ),
-                EquivalenceKey
-            ),
-            context.Diagnostics
-        );
-    }
-
-    /// <summary>型の全ての partial の宣言を union の宣言に書き換えた solution</summary>
+    /// <summary>型の全ての partial の宣言と生成した member の利用を書き換えた solution</summary>
     /// <param name="solution">書き換える前の solution</param>
     /// <param name="type">書き換える型</param>
-    /// <param name="caseDeclaration">case 型の並びを置く partial の宣言</param>
-    /// <param name="cases">全ての partial の宣言の Case の宣言</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>書き換えた solution</returns>
-    /// <remarks>generator の生成した宣言の書き換えの省略
-    /// 理由: 文書を持たず [Union] を外すと生成されなくなること</remarks>
-    private static async Task<Solution> Migrate(
+    /// <returns>利用を照合に書き換えた solution
+    /// 照合が値の決まらない変数を読ませるときの利用のある member を宣言に残した solution
+    /// 書き換えの対象でない型のときの null</returns>
+    protected override async Task<Solution?> MigrateAsync(
         Solution solution,
         INamedTypeSymbol type,
-        TypeDeclarationSyntax caseDeclaration,
-        ImmutableArray<MethodDeclarationSyntax> cases,
+        CancellationToken cancellationToken
+    )
+    {
+        if (UnionDeclarationMigration.Of(type, cancellationToken) is not { } target)
+            return null;
+
+        var matched = await UnionValueReads
+            .PlanAsync(solution, type, rewrites: true, cancellationToken)
+            .ConfigureAwait(false);
+        var migrated = await ApplyAsync(solution, type, target, matched, cancellationToken)
+            .ConfigureAwait(false);
+        foreach (var document in matched.Changes.Keys)
+        {
+            if (
+                await ReadsUnassignedAsync(migrated.GetDocument(document)!, cancellationToken)
+                    .ConfigureAwait(false)
+            )
+            {
+                var kept = await UnionValueReads
+                    .PlanAsync(solution, type, rewrites: false, cancellationToken)
+                    .ConfigureAwait(false);
+                return await ApplyAsync(solution, type, target, kept, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+        }
+
+        return migrated;
+    }
+
+    /// <summary>宣言と利用の変更を当てた solution</summary>
+    /// <param name="solution">書き換える前の solution</param>
+    /// <param name="type">書き換える型</param>
+    /// <param name="target">書き換えの対象</param>
+    /// <param name="reads">生成した member の利用の書き換え</param>
+    /// <param name="cancellationToken">取り消しの token</param>
+    /// <returns>書き換えた solution</returns>
+    private static async Task<Solution> ApplyAsync(
+        Solution solution,
+        INamedTypeSymbol type,
+        UnionDeclarationTarget target,
+        UnionReadPlan reads,
+        CancellationToken cancellationToken
+    )
+    {
+        var declarations = await DeclarationsAsync(
+                solution,
+                type,
+                target,
+                reads.Kept,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+        var changes = reads
+            .Changes.Select(pair => (Document: pair.Key, Edits: pair.Value))
+            .Concat(declarations)
+            .GroupBy(change => change.Document, change => change.Edits);
+        var migrated = solution;
+        foreach (var document in changes)
+        {
+            var text = await solution
+                .GetDocument(document.Key)!
+                .GetTextAsync(cancellationToken)
+                .ConfigureAwait(false);
+            migrated = migrated.WithDocumentText(
+                document.Key,
+                text.WithChanges(
+                    document.SelectMany(edits => edits).OrderBy(change => change.Span.Start)
+                )
+            );
+        }
+
+        return migrated;
+    }
+
+    /// <summary>型の全ての partial の宣言を union の宣言にする変更</summary>
+    /// <param name="solution">書き換える前の solution</param>
+    /// <param name="type">書き換える型</param>
+    /// <param name="target">書き換えの対象</param>
+    /// <param name="kept">宣言に残す生成した member</param>
+    /// <param name="cancellationToken">取り消しの token</param>
+    /// <returns>文書ごとの text の変更</returns>
+    /// <remarks>generator の生成した宣言の書き換えの省略
+    /// 理由: 文書を持たず [Union] を外すと生成されなくなること</remarks>
+    private static async Task<
+        List<(DocumentId Document, List<TextChange> Edits)>
+    > DeclarationsAsync(
+        Solution solution,
+        INamedTypeSymbol type,
+        UnionDeclarationTarget target,
+        ImmutableArray<ISymbol> kept,
         CancellationToken cancellationToken
     )
     {
         var trees = type
             .DeclaringSyntaxReferences.Select(reference => reference.GetSyntax(cancellationToken))
             .OfType<TypeDeclarationSyntax>()
-            .GroupBy(declaration => declaration.SyntaxTree);
-        var documents =
-            new List<(
-                Document Document,
-                IGrouping<SyntaxTree, TypeDeclarationSyntax> Declarations
-            )>();
+            .GroupBy(declaration => declaration.SyntaxTree)
+            .Where(tree => MigrationSyntax.UserDocument(solution, tree.Key) is not null)
+            .ToArray();
         var models = new Dictionary<SyntaxTree, SemanticModel>();
-        foreach (var declarations in trees)
-        {
-            if (
-                solution.GetDocument(declarations.Key) is not { } document
-                || document is SourceGeneratedDocument
-            )
-                continue;
-
-            documents.Add((document, declarations));
-            models[declarations.Key] = (
-                await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false)
+        foreach (var tree in trees)
+            models[tree.Key] = (
+                await solution
+                    .GetDocument(tree.Key)!
+                    .GetSemanticModelAsync(cancellationToken)
+                    .ConfigureAwait(false)
             )!;
-        }
 
-        var caseList = UnionDeclarationEdits.CaseList(cases, caseDeclaration, models);
-        var migrated = solution;
-        foreach (var (document, declarations) in documents)
-        {
-            var text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
-            var changes = declarations
-                .SelectMany(declaration =>
-                    UnionDeclarationEdits.Changes(
-                        declaration,
-                        [.. cases.Where(method => Same(method.Parent!, declaration))],
-                        Same(declaration, caseDeclaration) ? caseList : null,
-                        models[declarations.Key],
-                        cancellationToken
-                    )
+        var body = UnionBody.Of(target, kept, models);
+        return
+        [
+            .. trees.Select(tree =>
+                (
+                    solution.GetDocument(tree.Key)!.Id,
+                    tree.SelectMany(declaration =>
+                            UnionDeclarationEdits.Changes(
+                                declaration,
+                                [
+                                    .. target.Cases.Where(method =>
+                                        Same(method.Parent!, declaration)
+                                    ),
+                                ],
+                                Same(declaration, target.Declaration) ? body : null,
+                                target.IsPartial,
+                                models[tree.Key],
+                                cancellationToken
+                            )
+                        )
+                        .ToList()
                 )
-                .OrderBy(change => change.Span.Start);
-            migrated = migrated.WithDocumentText(document.Id, text.WithChanges(changes));
-        }
+            ),
+        ];
+    }
 
-        return migrated;
+    /// <summary>書き換えた文書が値の決まらない変数を読むかの判定</summary>
+    /// <param name="document">書き換えた文書</param>
+    /// <param name="cancellationToken">取り消しの token</param>
+    /// <returns>読めば true
+    /// 理由: 合わなかったときも値の決まる out の変数と決まらない pattern の変数の違い</returns>
+    private static async Task<bool> ReadsUnassignedAsync(
+        Document document,
+        CancellationToken cancellationToken
+    )
+    {
+        var model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
+        return model!
+            .GetDiagnostics(cancellationToken: cancellationToken)
+            .Any(diagnostic => diagnostic.Id == "CS0165");
     }
 
     /// <summary>同じ宣言かの判定</summary>

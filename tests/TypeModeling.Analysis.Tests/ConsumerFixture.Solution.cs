@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using TypeModeling.Testing.Processes;
 
 namespace TypeModeling.Analysis.Tests;
 
@@ -35,6 +36,7 @@ internal sealed partial class ConsumerFixture
     /// <param name="project">build する project か solution の file 名</param>
     /// <param name="arguments">dotnet build に足す引数</param>
     /// <returns>終了 code と build が報告した error</returns>
+    /// <exception cref="TimeoutException">上限までに終わらない build の木ごとの停止と回収の後の失敗</exception>
     private static async Task<BuildResult> RunAsync(
         string workingDirectory,
         string project,
@@ -44,23 +46,19 @@ internal sealed partial class ConsumerFixture
         var start = new ProcessStartInfo(DotnetHost.Path())
         {
             WorkingDirectory = workingDirectory,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
+            Environment = { ["DOTNET_CLI_UI_LANGUAGE"] = "en" },
         };
         start.ArgumentList.Add("build");
         start.ArgumentList.Add(project);
         foreach (var argument in BuildArguments.Concat(arguments))
             start.ArgumentList.Add(argument);
 
-        using var process = Process.Start(start)
-            ?? throw new InvalidOperationException("dotnet を起動できない");
-        var output = process.StandardOutput.ReadToEndAsync();
-        var error = process.StandardError.ReadToEndAsync();
-        using var timeout = new CancellationTokenSource(BuildTimeout);
-        await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
-        var text = await output.ConfigureAwait(false) + await error.ConfigureAwait(false);
+        var result = await ChildProcess
+            .RunAsync(start, (int)BuildTimeout.TotalMilliseconds, CancellationToken.None)
+            .ConfigureAwait(false);
+        var text = result.StandardOutput + result.StandardError;
         return new BuildResult(
-            process.ExitCode,
+            result.ExitCode,
             ErrorPattern().Matches(text).Select(match => match.Value.Trim()).Distinct().ToArray()
         );
     }

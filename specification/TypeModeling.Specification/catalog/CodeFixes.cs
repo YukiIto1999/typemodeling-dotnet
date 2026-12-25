@@ -51,7 +51,8 @@ public static partial class CodeFixes
     public static readonly CodeFixSpec MigrateUnionDeclaration = Fix(
         "TypeModeling.MigrateUnionDeclaration",
         "[Union] の Case の宣言を C# 15 の union 宣言に書き換える",
-        Diagnostics.UnionDeclarationMigratable
+        Diagnostics.UnionDeclarationMigratable,
+        Diagnostics.BoxingUnionDeclarationMigratable
     );
 
     /// <summary>Value への照合の union の照合への書き換え</summary>
@@ -61,7 +62,7 @@ public static partial class CodeFixes
         Diagnostics.UnionMatchingMigratable
     );
 
-    /// <summary>入れ子の Value への照合の一つの pattern への書き換え</summary>
+    /// <summary>入れ子の union への照合の一つの pattern への書き換え</summary>
     public static readonly CodeFixSpec MigrateNestedUnionMatching = Fix(
         "TypeModeling.MigrateNestedUnionMatching",
         "入れ子の .Value の switch を一つの入れ子の pattern に書き換える",
@@ -97,6 +98,9 @@ public static partial class CodeFixes
         Diagnostics.ValueObjectRecordFormRetired
     );
 
-    private static CodeFixSpec Fix(string id, string title, DiagnosticSpec fixes) =>
-        new(id, title) { Fixes = [fixes] };
+    private static CodeFixSpec Fix(
+        string id,
+        string title,
+        params ReadOnlySpan<DiagnosticSpec> fixes
+    ) => new(id, title) { Fixes = [.. fixes] };
 }

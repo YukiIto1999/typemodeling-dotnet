@@ -27,8 +27,9 @@ public abstract class TypeMigrationFix : CodeFixProvider
     protected abstract string EquivalenceKey { get; }
 
     /// <summary>診断の型を順に書き換える FixAll</summary>
-    /// <returns>前の書き換えを済ませた solution で次の型を書き換える FixAll</returns>
-    public sealed override FixAllProvider GetFixAllProvider() => new SequentialFixAll(this);
+    /// <returns>前の書き換えを済ませた solution で同じ file を持つ全ての project の次の型を書き換える FixAll</returns>
+    public sealed override FixAllProvider GetFixAllProvider() =>
+        new SharedSourceFixAll(new SequentialFixAll(this));
 
     /// <summary>診断の位置の型を書き換える code action の登録</summary>
     /// <param name="context">code fix の context</param>

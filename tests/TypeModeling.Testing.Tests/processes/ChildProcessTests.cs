@@ -13,7 +13,7 @@ namespace TypeModeling.Testing.Tests.Processes;
 public sealed class ChildProcessTests
 {
     /// <summary>子の実行の完了を待つ上限</summary>
-    private static readonly TimeSpan StepTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan StepTimeout = TimeSpan.FromMinutes(5);
 
     /// <summary>
     /// 標準出力と標準エラー出力の両方の読み取りの失敗の両方の伝達
@@ -35,7 +35,7 @@ public sealed class ChildProcessTests
         var failure = await Assert
             .That(async () =>
                 await ChildProcess
-                    .RunAsync(start, 60_000, CancellationToken.None)
+                    .RunAsync(start, ChildProcess.HangTimeoutMilliseconds, CancellationToken.None)
                     .WaitAsync(StepTimeout)
             )
             .ThrowsExactly<AggregateException>();
@@ -60,7 +60,7 @@ public sealed class ChildProcessTests
         await Assert
             .That(async () =>
                 await ChildProcess
-                    .RunAsync(start, 60_000, CancellationToken.None)
+                    .RunAsync(start, ChildProcess.HangTimeoutMilliseconds, CancellationToken.None)
                     .WaitAsync(StepTimeout)
             )
             .ThrowsExactly<DecoderFallbackException>();

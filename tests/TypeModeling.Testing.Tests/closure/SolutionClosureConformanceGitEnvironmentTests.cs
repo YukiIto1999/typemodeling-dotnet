@@ -10,7 +10,7 @@ namespace TypeModeling.Testing.Tests.Closure;
 public sealed class SolutionClosureConformanceGitEnvironmentTests
 {
     /// <summary>棚卸しが終わるまで待つ上限</summary>
-    private static readonly TimeSpan InventoryTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan InventoryTimeout = TimeSpan.FromMinutes(5);
 
     /// <summary>呼び出し元の GIT_ で始まる変数が別の repository を指しても棚卸しが repoRoot の repository を読むこと</summary>
     /// <returns>git の変数の検証の完了</returns>
