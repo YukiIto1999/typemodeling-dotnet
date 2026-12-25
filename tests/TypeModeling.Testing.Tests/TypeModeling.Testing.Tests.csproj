@@ -30,4 +30,12 @@
     <PackageReference Include="coverlet.MTP" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.9.0" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- 起動した process が動き始めた後に上限を来させる時計 -->
+    <Compile
+      Include="../TypeModeling.Corpus.Tests/shared/TimeAfterFile.cs"
+      Link="shared/%(Filename)%(Extension)"
+    />
+  </ItemGroup>
 </Project>

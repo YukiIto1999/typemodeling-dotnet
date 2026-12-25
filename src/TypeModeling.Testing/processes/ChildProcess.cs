@@ -22,12 +22,33 @@ internal static class ChildProcess
     /// <summary>Linux の signal 番号の上限(実時間 signal を含む範囲)</summary>
     private const int MaxSignal = 64;
 
+    /// <summary>起動した dotnet と git を待つ上限(30 分)</summary>
+    /// <remarks>
+    /// 子の時間は solution の大きさと機の負荷で変わる量
+    /// この上限は止まった子を止める守り
+    /// 性能の予算ではない上限
+    /// 実際の期限の持ち手は呼び出し側の CancellationToken
+    /// </remarks>
+    internal const int HangTimeoutMilliseconds = 1_800_000;
+
+    /// <summary>実際の時計で上限を計る子の process の実行</summary>
+    /// <param name="startInfo">起動する実行ファイルと引数</param>
+    /// <param name="timeoutMilliseconds">子が終わるまで待つ有限の上限</param>
+    /// <param name="cancellationToken">処理中止 token</param>
+    /// <returns>終了 code で終わった子の終了 code と出力の非同期取得</returns>
+    internal static Task<ChildProcessResult> RunAsync(
+        ProcessStartInfo startInfo,
+        int timeoutMilliseconds,
+        CancellationToken cancellationToken
+    ) => RunAsync(startInfo, timeoutMilliseconds, TimeProvider.System, cancellationToken);
+
     /// <summary>子の process の実行</summary>
     /// <param name="startInfo">
     /// 起動する実行ファイルと引数
     /// 標準出力と標準エラー出力はこの型が pipe で受ける出力
     /// </param>
     /// <param name="timeoutMilliseconds">子が終わるまで待つ有限の上限</param>
+    /// <param name="time">上限を計る時計</param>
     /// <param name="cancellationToken">処理中止 token</param>
     /// <returns>終了 code で終わった子の終了 code と出力の非同期取得</returns>
     /// <exception cref="OperationCanceledException">
@@ -49,6 +70,7 @@ internal static class ChildProcess
     internal static async Task<ChildProcessResult> RunAsync(
         ProcessStartInfo startInfo,
         int timeoutMilliseconds,
+        TimeProvider time,
         CancellationToken cancellationToken
     )
     {
@@ -63,7 +85,10 @@ internal static class ChildProcess
         var standardOutput = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
         var standardError = process.StandardError.ReadToEndAsync(CancellationToken.None);
 
-        using var timeoutSource = new CancellationTokenSource(timeoutMilliseconds);
+        using var timeoutSource = new CancellationTokenSource(
+            TimeSpan.FromMilliseconds(timeoutMilliseconds),
+            time
+        );
         using var stopSource = CancellationTokenSource.CreateLinkedTokenSource(
             cancellationToken,
             timeoutSource.Token

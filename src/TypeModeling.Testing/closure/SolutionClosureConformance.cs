@@ -59,7 +59,7 @@ public static class SolutionClosureConformance
     /// 取り消し済みの token での git の起動と directory の読み取りの省略
     /// </exception>
     /// <exception cref="TimeoutException">
-    /// 1 分以内に終わらない git ls-files
+    /// 30 分以内に終わらない git ls-files
     /// git の木を止めて終了を待ってからの送出
     /// </exception>
     public static Task<IReadOnlyList<string>> RepoProjectPathsAsync(

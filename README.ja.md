@@ -676,8 +676,9 @@ loader は、各 project の file に書かれた `ProjectReference` を読み�
 loader は、restore、build、MSBuild の評価、型のロードが失敗したとき、二つの project が同じ `AssemblyName` を持つとき、ロードした project が宣言された閉包と食い違うときに `InvalidOperationException` を投げる。
 `RepoProjectPathsAsync` は、`PATH` に git が無いとき、`git ls-files` が失敗したとき、git が signal で止められたときに投げる。
 テストはこれらから回復できず、閉包が無ければ検査できないので、値として返さず、道具の出力を message に入れて投げる。
-restore か build が 30 分、MSBuild の評価が 1 分を超えると、loader は `dotnet` の process の木を止めてから `TimeoutException` を投げる。
-`git ls-files` が 1 分を超えると、`RepoProjectPathsAsync` は git の process の木を止めてから `TimeoutException` を投げる。
+restore、build、MSBuild の評価のどれかが 30 分を超えると、loader は `dotnet` の process の木を止めてから `TimeoutException` を投げる。
+`git ls-files` が 30 分を超えると、`RepoProjectPathsAsync` は git の process の木を止めてから `TimeoutException` を投げる。
+この上限は止まった process を止めるためだけのものなので、検査に期限があるときは token を渡す。
 `CancelAfter` などで与えた token が取り消されると、loader と `RepoProjectPathsAsync` は process の木を止めて終了を待ってから `OperationCanceledException` を投げ、取り消し済みの token では process を起動しない。
 どちらの例外の前にも標準出力と標準エラー出力の読み取りの終わりを待ち、終了の待機、読み取り、木の停止のうち二つ以上が失敗したときは、全ての失敗を持つ `AggregateException` を投げる。
 

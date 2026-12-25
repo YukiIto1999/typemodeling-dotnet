@@ -91,7 +91,14 @@ internal static partial class SolutionBuildGraph
         }
 
         var properties = await ClosureMsBuildQuery
-            .PropertiesAsync(repoRoot, projectPath, configuration, propertyNames, cancellationToken)
+            .PropertiesAsync(
+                repoRoot,
+                projectPath,
+                configuration,
+                propertyNames,
+                TimeProvider.System,
+                cancellationToken
+            )
             .ConfigureAwait(false);
         return declaredReferences
             .Select(reference => Resolve(projectPath, reference, properties))

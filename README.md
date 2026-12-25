@@ -640,8 +640,9 @@ The loader rejects a property with an empty value and an expression that is not 
 The loader throws `InvalidOperationException` when restore, build, MSBuild evaluation, or type loading fails, when two projects share an `AssemblyName`, and when the loaded projects differ from the declared closure.
 `RepoProjectPathsAsync` throws it when git is not on `PATH`, `git ls-files` fails, or a signal stops git.
 The test cannot recover from these and cannot check without the closure, so they are thrown with the tool output in the message and are not returned as values.
-The loader throws `TimeoutException` when restore or build takes longer than 30 minutes or an MSBuild evaluation longer than 1 minute, after it stops the process tree of `dotnet`.
-`RepoProjectPathsAsync` throws `TimeoutException` when `git ls-files` takes longer than 1 minute, after it stops the process tree of git.
+The loader throws `TimeoutException` when restore, build, or an MSBuild evaluation takes longer than 30 minutes, after it stops the process tree of `dotnet`.
+`RepoProjectPathsAsync` throws `TimeoutException` when `git ls-files` takes longer than 30 minutes, after it stops the process tree of git.
+This limit only stops a process that hangs, so pass a token when the check has a deadline.
 When the token is canceled, such as one from `CancelAfter`, the loader and `RepoProjectPathsAsync` stop the process tree, wait for it to exit, and then throw `OperationCanceledException`, and a token that is already canceled starts no process.
 Before either exception, they also wait for the reads of the standard output and the standard error to finish, and when more than one of the wait for the exit, the reads, and stopping the tree fails, they throw an `AggregateException` that holds every failure.
 

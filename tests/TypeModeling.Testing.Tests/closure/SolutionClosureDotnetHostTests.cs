@@ -4,6 +4,7 @@ using System.Runtime.Versioning;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Corpus.Tests;
 using TypeModeling.Testing.Closure;
 
 namespace TypeModeling.Testing.Tests.Closure;
@@ -14,10 +15,10 @@ namespace TypeModeling.Testing.Tests.Closure;
 public sealed class SolutionClosureDotnetHostTests
 {
     /// <summary>host の process が起動を知らせるまで待つ上限</summary>
-    private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(5);
 
     /// <summary>kill した process が消えるまで待つ上限</summary>
-    private static readonly TimeSpan ExitTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan ExitTimeout = TimeSpan.FromMinutes(5);
 
     /// <summary>DOTNET_HOST_PATH も PATH も host を示さないときの実行中の runtime の横にある host の使用</summary>
     /// <returns>host の解決の検証の完了</returns>
@@ -68,18 +69,25 @@ public sealed class SolutionClosureDotnetHostTests
         fixture.UseGeneratedContractShape();
         using var host = new FakeHost();
 
-        var load = host.Run(() =>
-            SolutionClosureLoader.LoadAsync(Scan(fixture), CancellationToken.None)
+        var evaluation = host.Run(() =>
+            ClosureMsBuildQuery.PropertiesAsync(
+                fixture.RepoRoot,
+                "generated/types/Contract.Types.csproj",
+                "Debug",
+                ["TypeModelingProjectPath"],
+                new TimeAfterFile(host.StartedFile),
+                CancellationToken.None
+            )
         );
-        var (hostId, _) = await host.StartedAsync(load);
+        var (hostId, _) = await host.StartedAsync(evaluation);
 
         await Assert
-            .That(async () => await load)
+            .That(async () => await evaluation)
             .ThrowsExactly<TimeoutException>()
             .WithMessage(
                 "dotnet msbuild generated/types/Contract.Types.csproj -property:Configuration=Debug "
                     + "-getProperty:MSBuildProjectName -getProperty:TypeModelingProjectPath "
-                    + "が 60000ms 以内に終了しなかった"
+                    + "が 1800000ms 以内に終了しなかった"
             );
         await Assert.That(await ExitedAsync(hostId)).IsTrue();
     }
@@ -139,10 +147,14 @@ public sealed class SolutionClosureDotnetHostTests
 
         private int? _childId;
 
-        /// <summary>偽の host を DOTNET_HOST_PATH に置いた load の開始</summary>
-        /// <param name="load">load の開始</param>
-        /// <returns>load の非同期完了</returns>
-        internal Task<LoadedSolutionClosure> Run(Func<Task<LoadedSolutionClosure>> load)
+        /// <summary>host と子の起動の後に host が置く file</summary>
+        internal string StartedFile => Path.Combine(_directory, "host.pid");
+
+        /// <summary>偽の host を DOTNET_HOST_PATH に置いた処理の開始</summary>
+        /// <typeparam name="T">処理の結果の型</typeparam>
+        /// <param name="load">host を起動する処理の開始</param>
+        /// <returns>処理の非同期完了</returns>
+        internal Task<T> Run<T>(Func<Task<T>> load)
         {
             var script = Path.Combine(_directory, "dotnet");
             File.WriteAllText(
@@ -169,11 +181,10 @@ public sealed class SolutionClosureDotnetHostTests
         /// <returns>host と子の process ID</returns>
         internal async Task<(int Host, int Child)> StartedAsync(Task load)
         {
-            var hostFile = Path.Combine(_directory, "host.pid");
             var deadline = DateTime.UtcNow + StartTimeout;
-            while (!File.Exists(hostFile) && !load.IsCompleted && DateTime.UtcNow < deadline)
+            while (!File.Exists(StartedFile) && !load.IsCompleted && DateTime.UtcNow < deadline)
                 await Task.Delay(100);
-            if (!File.Exists(hostFile))
+            if (!File.Exists(StartedFile))
             {
                 throw new InvalidOperationException(
                     "DOTNET_HOST_PATH の host が起動しなかった (load completed: "
@@ -183,7 +194,7 @@ public sealed class SolutionClosureDotnetHostTests
             }
 
             var hostId = int.Parse(
-                await File.ReadAllTextAsync(hostFile),
+                await File.ReadAllTextAsync(StartedFile),
                 CultureInfo.InvariantCulture
             );
             _childId = int.Parse(

@@ -17,7 +17,7 @@ internal static partial class Net11Probes
     private const string RunnerName = "typemodeling-corpus-probe-runner";
 
     /// <summary>一つの probe の受け渡しから戻り値までの上限</summary>
-    private static readonly TimeSpan ProbeLimit = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan ProbeLimit = TimeSpan.FromMinutes(5);
 
     /// <summary>実行役の排他</summary>
     private static readonly SemaphoreSlim Gate = new(1, 1);

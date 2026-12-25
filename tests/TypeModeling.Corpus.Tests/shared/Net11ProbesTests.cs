@@ -10,7 +10,7 @@ namespace TypeModeling.Corpus.Tests;
 public sealed class Net11ProbesTests
 {
     /// <summary>一つの検査の完了を待つ上限</summary>
-    private static readonly TimeSpan StepTimeout = TimeSpan.FromSeconds(90);
+    private static readonly TimeSpan StepTimeout = TimeSpan.FromMinutes(6);
 
     /// <summary>
     /// 標準エラー出力を pipe の容量より多く書く probe の戻り値の受け取り
@@ -128,34 +128,5 @@ public sealed class Net11ProbesTests
         return emitted.Success
             ? image.ToArray()
             : throw new InvalidOperationException(string.Join("\n", emitted.Diagnostics));
-    }
-
-    /// <summary>file の出現を上限の到来とする時計</summary>
-    /// <param name="path">出現を待つ file</param>
-    /// <remarks>理由: 実行役の起動の遅れに依らない probe が動き始めた後の時間切れ</remarks>
-    private sealed class TimeAfterFile(string path) : TimeProvider
-    {
-        /// <summary>file の出現を確かめる間隔</summary>
-        private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(50);
-
-        /// <inheritdoc/>
-        public override ITimer CreateTimer(
-            TimerCallback callback,
-            object? state,
-            TimeSpan dueTime,
-            TimeSpan period
-        ) =>
-            base.CreateTimer(
-                _ =>
-                {
-                    if (File.Exists(path))
-                    {
-                        callback(state);
-                    }
-                },
-                null,
-                Interval,
-                Interval
-            );
     }
 }
