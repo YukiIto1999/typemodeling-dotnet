@@ -98,14 +98,15 @@ internal sealed class Net11ProbeRunner
     /// <summary>一つの probe の受け渡しと戻り値の一行の受け取り</summary>
     /// <param name="request">probe と参照の path の一行</param>
     /// <param name="limit">受け渡しから戻り値までの上限</param>
+    /// <param name="time">上限を計る時計</param>
     /// <returns>戻り値の base64 の一行か実行役が終わったときの null</returns>
     /// <exception cref="TimeoutException">上限までの戻り値の未着</exception>
     /// <remarks>上限の超過で残した受け渡しの停止での回収</remarks>
-    internal async Task<string?> Exchange(string request, TimeSpan limit)
+    internal async Task<string?> Exchange(string request, TimeSpan limit, TimeProvider time)
     {
         var exchange = ExchangeCore(request);
         _pending = exchange;
-        return await exchange.WaitAsync(limit).ConfigureAwait(false);
+        return await exchange.WaitAsync(limit, time).ConfigureAwait(false);
     }
 
     /// <summary>実行役の停止と回収</summary>

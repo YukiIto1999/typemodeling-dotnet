@@ -38,23 +38,38 @@ public sealed class Net11ProbesTests
     /// 故障の注入: 戻らない probe
     /// </summary>
     /// <returns>上限の超過の検証の完了</returns>
+    /// <remarks>probe が動き始めた後の上限の到来</remarks>
     [Test]
     public async Task A_probe_that_does_not_return_in_time_stops_the_runner_and_the_next_probe_runs()
     {
-        var hanging = Compile(
-            """
-            System.Console.Error.WriteLine("hanging-probe");
-            System.Threading.Thread.Sleep(System.Threading.Timeout.Infinite);
-            return "";
-            """
-        );
+        var directory = Directory.CreateTempSubdirectory("typemodeling-hanging-probe-").FullName;
+        try
+        {
+            var started = Path.Combine(directory, "started");
+            var hanging = Compile(
+                $"""
+                System.Console.Error.WriteLine("hanging-probe");
+                System.IO.File.WriteAllText({SymbolDisplay.FormatLiteral(
+                    started,
+                    quote: true
+                )}, "");
+                System.Threading.Thread.Sleep(System.Threading.Timeout.Infinite);
+                return "";
+                """
+            );
 
-        var reason = await Net11Probes
-            .Run(hanging, null, null, TimeSpan.FromSeconds(2))
-            .WaitAsync(StepTimeout);
+            var reason = await Net11Probes
+                .Run(hanging, null, null, TimeSpan.FromSeconds(2), new TimeAfterFile(started))
+                .WaitAsync(StepTimeout);
 
-        await Assert.That(reason).Contains("以内に答えなかった");
-        await Assert.That(reason).Contains("hanging-probe");
+            await Assert.That(reason).Contains("以内に答えなかった");
+            await Assert.That(reason).Contains("hanging-probe");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+
         await Assert
             .That(
                 await Net11Probes
@@ -113,5 +128,34 @@ public sealed class Net11ProbesTests
         return emitted.Success
             ? image.ToArray()
             : throw new InvalidOperationException(string.Join("\n", emitted.Diagnostics));
+    }
+
+    /// <summary>file の出現を上限の到来とする時計</summary>
+    /// <param name="path">出現を待つ file</param>
+    /// <remarks>理由: 実行役の起動の遅れに依らない probe が動き始めた後の時間切れ</remarks>
+    private sealed class TimeAfterFile(string path) : TimeProvider
+    {
+        /// <summary>file の出現を確かめる間隔</summary>
+        private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(50);
+
+        /// <inheritdoc/>
+        public override ITimer CreateTimer(
+            TimerCallback callback,
+            object? state,
+            TimeSpan dueTime,
+            TimeSpan period
+        ) =>
+            base.CreateTimer(
+                _ =>
+                {
+                    if (File.Exists(path))
+                    {
+                        callback(state);
+                    }
+                },
+                null,
+                Interval,
+                Interval
+            );
     }
 }
