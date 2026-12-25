@@ -392,7 +392,8 @@ TYPMOD002 は、`Parse` の欠落と署名の不適合を理由とともに報�
 generator は、基底値からの private のコンストラクタ、get だけの `Value`、基底値による `IEquatable<T>`、`Equals`、`GetHashCode`、`==`、`!=` を足し、型が `ToString()` を宣言しなければそれも足す。
 project が System.Text.Json を参照し、型に `[JsonConverter]` がなければ、基底値をそのまま書き、`Parse` を通して読む JSON の converter も足す。
 converter は基底値の型の JSON の情報を serializer の options から引くので、trim と native AOT でも警告は出ない。
-source generator の `JsonSerializerContext` を使うときは、`[JsonSerializable(typeof(string))]` のように基底値の型も登録し、context を値オブジェクトとは別の project に置く。同じ project では、この generator が足す `[JsonConverter]` が System.Text.Json の generator から見えない。
+source generator の `JsonSerializerContext` を使うときは、`[JsonSerializable(typeof(string))]` のように基底値の型も登録し、context を値オブジェクトとは別の project に置く。
+同じ project では、この generator が足す `[JsonConverter]` が System.Text.Json の generator から見えない。
 `Parse` は入力を検証してから private のコンストラクタを呼ぶので、入力を正規化してもよい。
 
 `Parse(int low, int high)` のように値で受け取る引数を二つ以上持つ `Parse` は、複数 field の値オブジェクトを作る。
@@ -456,8 +457,10 @@ TYPMOD055 は、順序を持たない member を持つ型や、閉じた class �
 
 `NonEmptyList<T>` は構築の時点で少なくとも一つの要素を持つ不変の並びであり、`NonEmptyList.FromSequence` は空の並びに `null` を返す。
 `==` と `!=` は `Equals` と同じく、二つの並びを要素の順に比べる。
-JSON では配列で表し、空の配列は読み込みを拒む。source generator の `JsonSerializerContext` には要素の型も登録する。
-native AOT には実行時に組み立てる converter の code が無いので、要素が値型の並びは `[JsonSourceGenerationOptions(Converters = [typeof(NonEmptyListJsonConverter<int>)])]` のように converter も context に登録する。登録が無ければ、その並びを使う時に `NotSupportedException` になる。
+JSON では配列で表し、空の配列は読み込みを拒む。
+source generator の `JsonSerializerContext` には要素の型も登録する。
+native AOT には実行時に組み立てる converter の code が無いので、要素が値型の並びは `[JsonSourceGenerationOptions(Converters = [typeof(NonEmptyListJsonConverter<int>)])]` のように converter も context に登録する。
+登録が無ければ、その並びを使う時に `NotSupportedException` になる。
 `netstandard2.0` 用の build を使う .NET 8 と 9 では、native AOT の publish がこの並びの型について IL3050 も出す。
 `var (head, tail) = list;` は最初の要素と残りを束縛し、C# 11 からは要素一つと二つ以上の list pattern で `switch` が網羅になる。
 `Unit` は値のない成功の型であり、`Never` は値を持たない型である。
