@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-25
+
 ### Added
 
 - With C# 15, TYPMOD308 (Info) reports a `[Union]` struct with a value-type case, such as `int`, `int?`, or a type parameter without a `class` constraint, and its code fix writes it as a `union` declaration, which boxes that case. The fix turns uses of `HasValue` and `TryGetValue` into `is` patterns, and keeps in the body of the declaration a member whose use cannot be written as a pattern. Such a union had no rewrite before. Leave TYPMOD308 out of `dotnet format` to keep a union from boxing.

@@ -1,7 +1,1 @@
 #nullable enable
-*REMOVED*static TypeModeling.Domain.Option.Some<T>(T value) -> TypeModeling.Domain.Some<T>
-override TypeModeling.Domain.NonEmptyListJsonConverter<T>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> TypeModeling.Domain.NonEmptyList<T>!
-override TypeModeling.Domain.NonEmptyListJsonConverter<T>.Write(System.Text.Json.Utf8JsonWriter! writer, TypeModeling.Domain.NonEmptyList<T>! value, System.Text.Json.JsonSerializerOptions! options) -> void
-static TypeModeling.Domain.Option.Some<T>(T value) -> TypeModeling.Domain.Option<T>
-TypeModeling.Domain.NonEmptyListJsonConverter<T>
-TypeModeling.Domain.NonEmptyListJsonConverter<T>.NonEmptyListJsonConverter() -> void

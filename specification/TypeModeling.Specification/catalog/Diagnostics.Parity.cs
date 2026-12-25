@@ -1,7 +1,7 @@
 namespace TypeModeling.Specification;
 
 /// <summary>TypeModeling の診断の一覧
-/// C# 15・F#・Rust との対応の検査と C# 15 への移行の診断(0.6.0 で出荷)</summary>
+/// C# 15・F#・Rust との対応の検査と C# 15 への移行の診断</summary>
 /// <remarks>
 /// 番号の帯
 /// 0xx: analyzer と generator
@@ -152,7 +152,10 @@ public static partial class Diagnostics
         "TYPMOD308",
         "値型の case を box する C# 15 の union 宣言に書き換えられる [Union] の宣言",
         DiagnosticLevel.Info
-    );
+    ) with
+    {
+        Lifecycle = new Lifecycle.Shipped("0.7.0"),
+    };
 
     /// <summary>TYPMOD302</summary>
     public static readonly DiagnosticSpec UnionMatchingMigratable = Analyzer(

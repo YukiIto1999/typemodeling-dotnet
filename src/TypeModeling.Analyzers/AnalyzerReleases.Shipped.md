@@ -91,3 +91,11 @@ TYPMOD305 | TypeModeling | Error | 撤去した [ValueObject<T>] の record の�
 TYPMOD306 | TypeModeling | Info | C# 15 の一つの入れ子の pattern に書き換えられる、層になった union の Value への照合(code fix が層を展開する)
 TYPMOD307 | TypeModeling | Info | C# 15 の union 変換に書き換えられる interface の case からの new による構築(code fix が new を外す)
 TYPMOD325 | TypeModeling | Info | C# 9 の record に書き換えられる [Equatable] の class(code fix が位置引数の sealed record に書き換え、生成した With の呼び出しを with 式にする)
+
+## Release 0.7.0
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|------
+TYPMOD308 | TypeModeling | Info | 値型の case を box する C# 15 の union 宣言に書き換えられる [Union] の宣言(code fix が書き換える)
