@@ -677,8 +677,11 @@ let
           --enable-rule-cannot-change-parameter-name)
         [ ! -f "$suppression" ] || args+=(--suppression-file "$suppression")
         [ "$accept" -eq 0 ] || args+=(--generate-suppression-file --suppression-output-file "$suppression")
-        if ! dotnet tool execute Microsoft.DotNet.ApiCompat.Tool@10.0.405 --yes -- "''${args[@]}"; then
-          fail "$project の $tfm の公開 API の照合が通らない(上の ApiCompat の出力)。意図した破壊なら --accept-breaking を付けて抑制を書き出し、変更に含める。不要になった抑制は消す"
+        # 不要な抑制だけの ApiCompat の終了 code は 0 なので出力の文言での判定
+        if ! DOTNET_CLI_UI_LANGUAGE=en dotnet tool execute Microsoft.DotNet.ApiCompat.Tool@10.0.405 --yes -- "''${args[@]}" 2>&1 | tee "$work/apicompat"; then
+          fail "$project の $tfm の公開 API の照合が通らない(上の ApiCompat の出力)。意図した破壊なら --accept-breaking を付けて抑制を書き出し、変更に含める"
+        elif [ "$accept" -eq 0 ] && grep -q 'Unnecessary suppressions found' "$work/apicompat"; then
+          fail "$suppression に、$previous との比較では不要な抑制がある(上の ApiCompat の出力)。その抑制を消す"
         fi
         if [ -f "$suppression" ] && ! grep -q '<Suppression>' "$suppression"; then
           rm "$suppression"

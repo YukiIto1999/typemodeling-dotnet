@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `check-contract-changes` fails when a `CompatibilitySuppressions.<TFM>.xml` holds a suppression that the comparison with the latest release does not need, as its documentation says. Before, it passed and kept counting the suppressed break of an earlier release, so it would refuse a patch release without a break.
+
 ## [0.7.0] - 2026-12-25
 
 ### Added
