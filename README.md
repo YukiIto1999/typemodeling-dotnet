@@ -441,6 +441,7 @@ On .NET 8 and 9, which use the `netstandard2.0` build, publishing with native AO
 `Unit` is the type of a success without a value, and `Never` is a type that has no value.
 A `switch` needs no arm for a case that holds `Never`, such as `Failed<Never>` in `Result<int, Never>`, and TYPMOD029 rejects `null`, `default`, and casts that would make a `Never`.
 `[MustUse]` on a type or a method makes discarding its value a warning, as `#[must_use]` does in Rust, `[MustUse("reason")]` shows the reason in the warning, and `Result` carries it.
+An assertion of TUnit, xUnit, MSTest, or Shouldly that returns the value it checked, as in `await Assert.That(result).IsEqualTo(expected);`, needs no discard.
 
 ## Diagnostics
 

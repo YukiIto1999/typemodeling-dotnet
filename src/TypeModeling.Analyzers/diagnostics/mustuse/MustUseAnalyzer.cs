@@ -12,6 +12,7 @@ namespace TypeModeling.Analyzers.Diagnostics.MustUse;
 /// Rust の must_use と同じく型か method に MustUse を付けた値を式文で捨てるときの警告と属性の理由の文の提示
 /// override した基底の method と実装した interface の method からの method の属性の継承
 /// 型の属性を当てない型: 捨てても失敗を見落とさない失敗の型が値を持たない Result&lt;Unit, E&gt;
+/// 型の属性を当てない呼び出し: 確かめた対象をそのまま返すアサーション
 /// await した呼び出しの await の後の型による判定
 /// 捨てる値が無い値の無い呼び出しの報告の省略
 /// 明示的な破棄として許す discard への代入
@@ -60,7 +61,7 @@ public sealed class MustUseAnalyzer : DiagnosticAnalyzer
         {
             IInvocationOperation invocation => (
                 invocation.TargetMethod.Name,
-                MethodAttribute(invocation.TargetMethod) ?? TypeAttribute(type)
+                MethodAttribute(invocation.TargetMethod) ?? ProducedAttribute(invocation, type)
             ),
             IObjectCreationOperation { Type: { } created } => (created.Name, TypeAttribute(type)),
             _ => (string.Empty, null),
@@ -127,6 +128,19 @@ public sealed class MustUseAnalyzer : DiagnosticAnalyzer
             .Select(Attribute)
             .FirstOrDefault(attribute => attribute is not null);
     }
+
+    /// <summary>呼び出しが作った値の型の MustUse 属性</summary>
+    /// <param name="invocation">値を返した呼び出し</param>
+    /// <param name="type">捨てた値の型</param>
+    /// <returns>型の属性
+    /// 型に無いか確かめた対象を返すアサーションなら null</returns>
+    private static AttributeData? ProducedAttribute(
+        IInvocationOperation invocation,
+        ITypeSymbol type
+    ) =>
+        TypeAttribute(type) is { } attribute && !AssertionLibrary.IsAssertion(invocation)
+            ? attribute
+            : null;
 
     /// <summary>捨てた値の型の MustUse 属性</summary>
     /// <param name="type">捨てた値の型</param>

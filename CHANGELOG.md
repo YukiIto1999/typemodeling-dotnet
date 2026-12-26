@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-26
+
+### Fixed
+
+- TYPMOD017 no longer reports an assertion that returns the value it checked, such as `await Assert.That(result).IsEqualTo(expected);` of TUnit, `Assert.IsType<Result<int, string>>(value);` of xUnit, and those of MSTest and Shouldly, nor an awaited assertion class of your own that derives from `Assertion<T>` of TUnit. A method that carries `[MustUse]` itself is still reported.
+- `check-contract-changes` fails when a `CompatibilitySuppressions.<TFM>.xml` holds a suppression that the comparison with the latest release does not need, as its documentation says. Before, it passed and kept counting the suppressed break of an earlier release, so it would refuse a patch release without a break.
+
 ## [0.7.0] - 2026-12-25
 
 ### Added

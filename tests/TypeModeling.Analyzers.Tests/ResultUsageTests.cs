@@ -13,7 +13,7 @@ using TypeModeling.Analyzers.Diagnostics.UninitializedUnion;
 namespace TypeModeling.Analyzers.Tests;
 
 /// <summary>Result の未初期化の構築・case 型への cast・使わずに捨てた値の検出</summary>
-public sealed class ResultUsageTests
+public sealed partial class ResultUsageTests
 {
     // 実 assembly を参照しない同名の型の合成
     // 理由: analyzer の metadata 名での判定
