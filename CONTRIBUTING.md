@@ -82,7 +82,7 @@ layer の project が参照してよいリポジトリの assembly は、`tests/
 受入は `verify-push` が決める。
 受入は送る内容と同じ状態で走らせ、同じ内容で繰り返さない。
 `verify-push` は、index・作業ツリー・未追跡 file(無視した file は数えない)が送る候補(HEAD の commit)と同じときだけ走り、その木の devenv で候補自身の受入の定義を走らせる。
-開発機では `heavy-run accept` が受入を自分の scope(メモリの上限つき)に置き、作業木の兄弟の一時の worktree に取り出して走らせ、同じ内容の合格を再利用する。
+開発機では `heavy-run accept` が受入を自分の scope(メモリの上限つき)に置き、作業木の兄弟の一時の clone に取り出して走らせ、同じ内容の合格を再利用する。
 `verify-push` は自分で `heavy-run` を呼ぶので、外から `heavy-run` で包まない。
 `heavy-run` の無い環境では、その作業木で走らせる。
 受入の本体は、開始時と終了時に受入の木に差分が無く、HEAD の tree が `verify-push` が受け入れた候補の tree と同じことを確かめ、外れたら受入を不成立にする。

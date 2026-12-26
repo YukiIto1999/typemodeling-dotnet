@@ -509,8 +509,9 @@ let
     fi
     work=$(mktemp -d)
     base=$work/base
-    trap 'git worktree remove --force "$base" 2>/dev/null || true; rm -rf "$work"' EXIT
-    git worktree add --quiet --detach "$base" "$previous"
+    trap 'rm -rf "$work"' EXIT
+    git clone --quiet --shared --no-checkout . "$base"
+    git -C "$base" checkout --quiet --detach "$previous"
     echo "check-contract-changes: $previous と比べる"
 
     failed=0
@@ -744,7 +745,7 @@ let
       -u DEVENV_TASK_FILE -u DEVENV_TASKS -u DEVENV_CMDLINE VERIFY_PUSH_TREE="$tree"
       devenv shell -- bash -c 'dotnet restore TypeModeling.slnx --locked-mode && verify-push-candidate')
     # 開発機での heavy-run accept による受入の自分の scope への配置
-    # 実行の場所は作業木の兄弟の一時の worktree への取り出し
+    # 実行の場所は作業木の兄弟の一時の clone への取り出し
     # 同じ内容の合格の再利用
     # heavy-run の無い環境(CI など)での実行の場所はこの作業木
     # 受入の build では node の再利用と compiler server を不使用
@@ -766,7 +767,7 @@ in
   # 実行は送る候補(develop への統合とリリース)に対する一度だけ（同じ内容での繰り返しは無し）
   # 実行の条件は作業木と送る候補(HEAD の commit)の一致
   # 中身はその木の devenv での候補自身の verify-push-candidate の実行
-  # 開発機での実行の場所は heavy-run accept の一時の worktree と scope（外からの heavy-run での包みは無し）
+  # 開発機での実行の場所は heavy-run accept の一時の clone と scope（外からの heavy-run での包みは無し）
   scripts.verify-push.exec = ''
     exec ${limit 3600} ${acceptCandidate}
   '';
