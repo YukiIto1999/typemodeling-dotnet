@@ -467,6 +467,7 @@ native AOT には実行時に組み立てる converter の code が無いので�
 `Result<int, Never>` の `Failed<Never>` のように `Never` を持つ case には `switch` の arm が要らず、TYPMOD029 は `Never` を作ることになる `null`、`default`、cast を拒否する。
 型か method に付けた `[MustUse]` は、Rust の `#[must_use]` と同じくその値を捨てることを警告にし、`[MustUse("reason")]` は警告に理由を示す。
 `Result` もこの属性を持つ。
+`await Assert.That(result).IsEqualTo(expected);` のように、確かめた値をそのまま返す TUnit、xUnit、MSTest、Shouldly のアサーションは、捨てても警告しない。
 
 ## 診断
 
