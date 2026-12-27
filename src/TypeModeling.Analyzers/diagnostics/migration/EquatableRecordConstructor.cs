@@ -14,7 +14,6 @@ internal static class EquatableRecordConstructor
     /// <summary>利用者が書いた member から選ぶ位置引数に置き換えられるコンストラクタの宣言</summary>
     /// <param name="members">利用者が書いた member</param>
     /// <param name="properties">宣言の順の状態の property</param>
-    /// <param name="type">型</param>
     /// <param name="compilation">型の compilation</param>
     /// <param name="cancellationToken">取消の token</param>
     /// <returns>唯一のコンストラクタが引数を property に順に代入するだけのときの宣言
@@ -22,7 +21,6 @@ internal static class EquatableRecordConstructor
     internal static ConstructorDeclarationSyntax? Find(
         ImmutableArray<ISymbol> members,
         ImmutableArray<IPropertySymbol> properties,
-        INamedTypeSymbol type,
         Compilation compilation,
         CancellationToken cancellationToken
     )
@@ -33,7 +31,7 @@ internal static class EquatableRecordConstructor
             .ToArray();
         return properties.IsEmpty || constructors.Length != 1 || !HasExternalInit(compilation)
             ? null
-            : Assigns(constructors[0], properties, type, compilation, cancellationToken);
+            : Assigns(constructors[0], properties, compilation, cancellationToken);
     }
 
     /// <summary>record の init の accessor が要る IsExternalInit を使えるかの判定</summary>
@@ -47,7 +45,6 @@ internal static class EquatableRecordConstructor
     /// <summary>位置引数に置き換えられるコンストラクタの宣言の取得</summary>
     /// <param name="constructor">利用者が書いた唯一の instance コンストラクタ</param>
     /// <param name="properties">宣言の順の状態の property</param>
-    /// <param name="type">型</param>
     /// <param name="compilation">型の compilation</param>
     /// <param name="cancellationToken">取消の token</param>
     /// <returns>属性と初期化子を持たない public のコンストラクタで i 番目の文が i 番目の引数を i 番目の property に代入するなら宣言
@@ -55,7 +52,6 @@ internal static class EquatableRecordConstructor
     private static ConstructorDeclarationSyntax? Assigns(
         IMethodSymbol constructor,
         ImmutableArray<IPropertySymbol> properties,
-        INamedTypeSymbol type,
         Compilation compilation,
         CancellationToken cancellationToken
     )
@@ -75,10 +71,6 @@ internal static class EquatableRecordConstructor
                     AttributeLists.Count: 0,
                     Modifiers.Count: 1
                 } syntax
-            || (
-                properties.Length == 1
-                && SymbolEqualityComparer.Default.Equals(properties[0].Type, type)
-            )
         )
             return null;
 
@@ -88,7 +80,10 @@ internal static class EquatableRecordConstructor
             if (
                 parameter.RefKind != RefKind.None
                 || parameter.IsParams
-                || !SymbolEqualityComparer.Default.Equals(parameter.Type, properties[index].Type)
+                || !SymbolEqualityComparer.IncludeNullability.Equals(
+                    parameter.Type,
+                    properties[index].Type
+                )
             )
                 return null;
         }

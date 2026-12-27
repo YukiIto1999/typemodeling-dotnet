@@ -13,7 +13,7 @@ namespace TypeModeling.Analyzers.Tests;
 
 /// <summary>TYPMOD325 の code fix による [Equatable] の class の位置引数の sealed record への書き換え
 /// 生成した With の呼び出しの with 式への書き換え</summary>
-public sealed class EquatableClassFixTests
+public sealed partial class EquatableClassFixTests
 {
     private static readonly FixEnvironment Probe = new(
         new CSharpParseOptions(LanguageVersion.CSharp14),

@@ -17,13 +17,14 @@ internal static class EquatableRecordMembers
         "EqualityContract",
         "PrintMembers",
         "Deconstruct",
-        "<Clone>$",
+        "Clone",
     ];
 
     /// <summary>位置引数にする状態の property かの判定</summary>
     /// <param name="property">property</param>
     /// <param name="cancellationToken">取消の token</param>
-    /// <returns>初期化子の無い public で get だけの instance の自動実装の property なら true</returns>
+    /// <returns>初期化子と accessor の属性の無い public で get だけの instance の自動実装の property なら true
+    /// 位置引数から property を合成しなくなる基底の member を隠す property なら false</returns>
     internal static bool IsState(IPropertySymbol property, CancellationToken cancellationToken) =>
         property
             is {
@@ -45,14 +46,36 @@ internal static class EquatableRecordMembers
                 ExpressionBody: null,
                 AccessorList.Accessors: { Count: 1 } accessors,
             }
-        && accessors[0] is { Body: null, ExpressionBody: null, Modifiers.Count: 0 }
-        && accessors[0].IsKind(SyntaxKind.GetAccessorDeclaration);
+        && accessors[0]
+            is { Body: null, ExpressionBody: null, Modifiers.Count: 0, AttributeLists.Count: 0 }
+        && accessors[0].IsKind(SyntaxKind.GetAccessorDeclaration)
+        && !HidesBaseMember(property);
+
+    /// <summary>基底の型の member を隠す property かの判定</summary>
+    /// <param name="property">property</param>
+    /// <returns>基底の型の並びに同じ名前の member があれば true</returns>
+    private static bool HidesBaseMember(IPropertySymbol property)
+    {
+        for (
+            var current = property.ContainingType.BaseType;
+            current is not null;
+            current = current.BaseType
+        )
+        {
+            if (!current.GetMembers(property.Name).IsEmpty)
+                return true;
+        }
+
+        return false;
+    }
 
     /// <summary>record にすると意味か compile の結果が変わる member かの判定</summary>
     /// <param name="member">利用者が書いた member</param>
     /// <param name="type">型</param>
     /// <returns>instance の event・record が合成する member と同じ名前の member・利用者が書いた等価の member・自身の型だけを受け取るコンストラクタなら true</returns>
-    /// <remarks>状態でない instance の field と自動実装の property の暗黙の field を含む field の判定による除外</remarks>
+    /// <remarks>状態でない instance の field と自動実装の property の暗黙の field を含む field の判定による除外
+    /// == だけの判定
+    /// 理由: == と != の対だけの宣言</remarks>
     internal static bool Conflicts(ISymbol member, INamedTypeSymbol type) =>
         member switch
         {
@@ -64,11 +87,8 @@ internal static class EquatableRecordMembers
             ),
             IMethodSymbol { MethodKind: MethodKind.Constructor, Parameters.Length: 1 } copy =>
                 SymbolEqualityComparer.Default.Equals(copy.Parameters[0].Type, type),
-            IMethodSymbol
-            {
-                MethodKind: MethodKind.UserDefinedOperator,
-                Name: "op_Equality" or "op_Inequality"
-            } => true,
+            IMethodSymbol { MethodKind: MethodKind.UserDefinedOperator, Name: "op_Equality" } =>
+                true,
             _ => false,
         };
 

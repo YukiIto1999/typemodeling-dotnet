@@ -153,7 +153,6 @@ public static class EquatableRecordShape
         var constructor = EquatableRecordConstructor.Find(
             members,
             properties,
-            type,
             compilation,
             cancellationToken
         );
@@ -176,8 +175,7 @@ public static class EquatableRecordShape
     /// <param name="closed">閉じた class なら true</param>
     /// <returns>[Equatable] で等価を生成する class か [Equatable] を付けない abstract の閉じた class なら true</returns>
     private static bool IsClassForm(INamedTypeSymbol type, bool closed) =>
-        !type.IsRecord
-        && !DerivationFacts.IsValueObject(type)
+        !DerivationFacts.IsValueObject(type)
         && IsEquatable(type) != closed
         && (closed ? type.IsAbstract : DerivationFacts.GeneratesEquality(type));
 
