@@ -3,7 +3,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace TypeModeling.CodeFixes.Union;
+namespace TypeModeling.Analyzers.Diagnostics.Migration;
 
 /// <summary>展開で捨てる構文の comment と行の終わりの引き継ぎ</summary>
 internal sealed partial class NestedUnionExpansion
@@ -52,6 +52,31 @@ internal sealed partial class NestedUnionExpansion
         }
 
         return leading.AddRange(comments);
+    }
+
+    /// <summary>展開した最後の arm の comma の前の trivia</summary>
+    /// <param name="inner">内側の最後の arm の comma
+    /// 無いときの既定値</param>
+    /// <param name="arm">元の tree の層の arm</param>
+    /// <param name="separator">層の arm の後ろの comma
+    /// 無いときの既定値</param>
+    /// <returns>comma の前の行の comment か前処理の指示とその前後の空白
+    /// どちらも無ければ空</returns>
+    private static SyntaxTriviaList BeforeComma(
+        SyntaxToken inner,
+        SyntaxNode arm,
+        SyntaxToken separator
+    )
+    {
+        var trivia = inner.LeadingTrivia;
+        if (!separator.IsKind(SyntaxKind.None))
+            trivia = trivia.AddRange(arm.GetTrailingTrivia()).AddRange(separator.LeadingTrivia);
+
+        return trivia.All(item =>
+            item.IsKind(SyntaxKind.WhitespaceTrivia) || item.IsKind(SyntaxKind.EndOfLineTrivia)
+        )
+            ? []
+            : trivia;
     }
 
     /// <summary>展開した最後の arm か節の後ろの trivia</summary>

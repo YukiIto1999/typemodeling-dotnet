@@ -22,7 +22,7 @@ namespace TypeModeling.CodeFixes.Union;
 /// 要素の名前が外れるための位置の pattern の名前の除去
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(MigrateUnionMatchingFix)), Shared]
-public sealed partial class MigrateUnionMatchingFix : CodeFixProvider
+public sealed class MigrateUnionMatchingFix : CodeFixProvider
 {
     /// <summary>書き換えの一文</summary>
     private const string Title =
@@ -66,7 +66,7 @@ public sealed partial class MigrateUnionMatchingFix : CodeFixProvider
                         context.Document.WithSyntaxRoot(
                             root.ReplaceNode(
                                 matching,
-                                Rewrite(matching, match, model, cancellationToken)
+                                UnionMatchRewrite.Of(matching, match, model, cancellationToken)
                             )
                         )
                     ),
@@ -74,63 +74,5 @@ public sealed partial class MigrateUnionMatchingFix : CodeFixProvider
             ),
             context.Diagnostics
         );
-    }
-
-    /// <summary>Value への照合と同じ値に当たる union への照合</summary>
-    /// <param name="matching">元の tree の照合の構文</param>
-    /// <param name="match">照合する Value と union</param>
-    /// <param name="model">元の tree の semantic model</param>
-    /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>.Value を外して pattern を移した照合</returns>
-    internal static SyntaxNode Rewrite(
-        SyntaxNode matching,
-        UnionValueMatch match,
-        SemanticModel model,
-        CancellationToken cancellationToken
-    )
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        if (!match.Direct)
-            return RewriteTuple(matching, match, model);
-
-        var migration = new UnionPatternMigration(model, match.Subjects[0]);
-        var governing = UnionPatternSyntax.WithoutValue(match.Subjects[0]);
-        return matching switch
-        {
-            SwitchExpressionSyntax switchExpression => switchExpression
-                .WithArms(
-                    SyntaxFactory.SeparatedList(
-                        switchExpression.Arms.Select(arm =>
-                            arm.WithPattern(migration.Rewrite(arm.Pattern))
-                        ),
-                        switchExpression.Arms.GetSeparators()
-                    )
-                )
-                .WithGoverningExpression(governing),
-            SwitchStatementSyntax switchStatement => switchStatement
-                .WithSections(
-                    SyntaxFactory.List(
-                        switchStatement.Sections.Select(section =>
-                            section.WithLabels(
-                                SyntaxFactory.List(section.Labels.Select(migration.Rewrite))
-                            )
-                        )
-                    )
-                )
-                .WithExpression(governing),
-            IsPatternExpressionSyntax isPattern => isPattern
-                .WithPattern(migration.Rewrite(isPattern.Pattern))
-                .WithExpression(governing),
-            BinaryExpressionSyntax { Right: TypeSyntax type } isType
-                when migration.Compatible(type) => isType.WithLeft(governing),
-            BinaryExpressionSyntax { Right: TypeSyntax type } isType => SyntaxFactory
-                .IsPatternExpression(
-                    governing,
-                    isType.OperatorToken,
-                    UnionPatternSyntax.Wrap(SyntaxFactory.TypePattern(type))
-                )
-                .WithTriviaFrom(isType),
-            _ => matching,
-        };
     }
 }

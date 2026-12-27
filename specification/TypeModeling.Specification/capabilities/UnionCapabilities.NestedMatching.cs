@@ -61,6 +61,10 @@ public static partial class UnionCapabilities
                         "DirectiveInLayer",
                         "層の中の前処理の指示(#if と #endif など)は、層の構文を捨てると対の片方だけが残り compile できなくなる。code fix は前処理の指示を含む層を書き換えない。"
                     ),
+                    new(
+                        "UnwritableExpansion",
+                        "層を展開した照合が error になる層は書き換えない。内側の節が他の節の局所変数を使う層は、展開した節の間で局所変数を共有できない。外側の前の arm が内側の値の一部を扱う層は、{ Pet: Cat } の後の Cat の arm のように、展開した arm に当たる値が残らないことがある。"
+                    ),
                 ],
             },
         ],

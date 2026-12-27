@@ -3,10 +3,8 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Formatting;
-using TypeModeling.Analyzers.Diagnostics.Migration;
 
-namespace TypeModeling.CodeFixes.Union;
+namespace TypeModeling.Analyzers.Diagnostics.Migration;
 
 /// <summary>外側の switch 文の節の展開</summary>
 internal sealed partial class NestedUnionExpansion
@@ -61,10 +59,12 @@ internal sealed partial class NestedUnionExpansion
                 var labels = innerSection.Labels.Select(
                     (label, index) => Label(label, dedented.Labels[index], layer, migration, used)
                 );
-                return SyntaxFactory.SwitchSection(
-                    SyntaxFactory.List<SwitchLabelSyntax>(labels),
-                    Statements(dedented.Statements)
-                );
+                return SyntaxFactory
+                    .SwitchSection(
+                        SyntaxFactory.List<SwitchLabelSyntax>(labels),
+                        Statements(dedented.Statements)
+                    )
+                    .WithAdditionalAnnotations(layer.Part);
             })
             .ToList();
         var (ending, dropped) = Ending(
@@ -100,7 +100,7 @@ internal sealed partial class NestedUnionExpansion
         bool used
     )
     {
-        var pattern = label switch
+        PatternSyntax pattern = label switch
         {
             CasePatternSwitchLabelSyntax casePattern => Pattern(
                 layer,
@@ -112,15 +112,17 @@ internal sealed partial class NestedUnionExpansion
                 migration.Rewrite(caseLabel.Value),
                 used
             ),
-            _ => Outer(layer, used ? layer.Pattern : SyntaxFactory.TypePattern(layer.Pattern.Type)),
+            _ => used ? layer.Pattern : SyntaxFactory.TypePattern(layer.Pattern.Type),
         };
         return dedented switch
         {
-            CasePatternSwitchLabelSyntax casePattern => casePattern.WithPattern(
-                pattern.WithTriviaFrom(casePattern.Pattern)
-            ),
+            CasePatternSwitchLabelSyntax casePattern => casePattern
+                .WithKeyword(Spaced(casePattern.Keyword))
+                .WithPattern(
+                    Separated(pattern.WithTriviaFrom(casePattern.Pattern), casePattern.WhenClause)
+                ),
             CaseSwitchLabelSyntax caseLabel => SyntaxFactory.CasePatternSwitchLabel(
-                caseLabel.Keyword,
+                Spaced(caseLabel.Keyword),
                 pattern.WithTriviaFrom(caseLabel.Value),
                 whenClause: null,
                 caseLabel.ColonToken
@@ -138,6 +140,13 @@ internal sealed partial class NestedUnionExpansion
         };
     }
 
+    /// <summary>後ろの pattern と続かない case の keyword</summary>
+    /// <param name="keyword">元の tree のラベルの case</param>
+    /// <returns>後ろに空白か改行の無いときの空白を足した case</returns>
+    /// <remarks>元のラベルでの <c>case"x":</c> と <c>case{ }:</c> の形</remarks>
+    private static SyntaxToken Spaced(SyntaxToken keyword) =>
+        keyword.HasTrailingTrivia ? keyword : keyword.WithTrailingTrivia(SyntaxFactory.Space);
+
     /// <summary>外側の switch に移す内側の節の文</summary>
     /// <param name="statements">字下げを直した内側の節の文</param>
     /// <returns>節の局所変数か局所関数を宣言するときの block に包んだ文か他のそのもの</returns>
@@ -148,7 +157,9 @@ internal sealed partial class NestedUnionExpansion
             statement is LocalDeclarationStatementSyntax or LocalFunctionStatementSyntax
         )
             ? SyntaxFactory.SingletonList<StatementSyntax>(
-                SyntaxFactory.Block(statements).WithAdditionalAnnotations(Formatter.Annotation)
+                SyntaxFactory
+                    .Block(statements)
+                    .WithAdditionalAnnotations(UnionMatchRewrite.Unformatted)
             )
             : statements;
 }

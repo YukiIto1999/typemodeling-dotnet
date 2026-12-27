@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
+using TypeModeling.Analyzers.Exhaustiveness;
 using TypeModeling.Analyzers.Facts;
 
 namespace TypeModeling.Analyzers.Diagnostics.Migration;
@@ -10,6 +11,7 @@ namespace TypeModeling.Analyzers.Diagnostics.Migration;
 /// <remarks>
 /// union の値への型を確かめる pattern を Value に当てる C# 15 での <c>pet.Value switch</c> の <c>pet switch</c> への書き換え(TYPMOD302)
 /// 外側の case を束縛して内側の union を照合する層の一つの入れ子の pattern への書き換え(TYPMOD306)
+/// 報告の条件: 書き換えた照合を同じ位置に置いた compiler の判定でのエラーの無さ
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnionMatchingMigrationAnalyzer : DiagnosticAnalyzer
@@ -44,25 +46,41 @@ public sealed class UnionMatchingMigrationAnalyzer : DiagnosticAnalyzer
     {
         context.EnableConcurrentExecution();
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
-        context.RegisterSyntaxNodeAction(
-            Analyze,
-            SyntaxKind.SwitchExpression,
-            SyntaxKind.SwitchStatement,
-            SyntaxKind.IsPatternExpression,
-            SyntaxKind.IsExpression
-        );
+        context.RegisterCompilationStartAction(start =>
+        {
+            var compilation = new ProbeCompilation(start.Compilation);
+            start.RegisterSyntaxNodeAction(
+                node => Analyze(node, compilation),
+                SyntaxKind.SwitchExpression,
+                SyntaxKind.SwitchStatement,
+                SyntaxKind.IsPatternExpression,
+                SyntaxKind.IsExpression
+            );
+        });
     }
 
     /// <summary>C# 15 の版の union の Value への照合と層の報告</summary>
     /// <param name="context">構文の解析 context</param>
-    private static void Analyze(SyntaxNodeAnalysisContext context)
+    /// <param name="compilation">試験の tree に差し替える元の compilation</param>
+    private static void Analyze(SyntaxNodeAnalysisContext context, ProbeCompilation compilation)
     {
         if (!CSharp15.HasUnions(context.Node.SyntaxTree))
             return;
 
         if (
-            UnionValueMatching.Of(context.Node, context.SemanticModel, context.CancellationToken) is
-            { } match
+            UnionValueMatching.Of(context.Node, context.SemanticModel, context.CancellationToken)
+                is { } match
+            && !new RewriteProbe(
+                compilation,
+                context.Node,
+                UnionMatchRewrite.Of(
+                    context.Node,
+                    match,
+                    context.SemanticModel,
+                    context.CancellationToken
+                ),
+                context.CancellationToken
+            ).HasErrors
         )
             context.ReportDiagnostic(
                 Diagnostic.Create(MatchingRule, match.Access.GetLocation(), match.Union.Name)
@@ -71,6 +89,7 @@ public sealed class UnionMatchingMigrationAnalyzer : DiagnosticAnalyzer
         if (
             LayeredUnionMatching.Of(
                 context.Node,
+                compilation,
                 context.SemanticModel,
                 context.CancellationToken
             ) is

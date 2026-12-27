@@ -4,9 +4,8 @@ using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using TypeModeling.Analyzers.Diagnostics.Migration;
 
-namespace TypeModeling.CodeFixes.Union;
+namespace TypeModeling.Analyzers.Diagnostics.Migration;
 
 /// <summary>外側の照合の arm と節の展開</summary>
 /// <param name="outer">外側の union の pattern の移し方</param>
@@ -75,10 +74,15 @@ internal sealed partial class NestedUnionExpansion(
                 LayeredUnionMatching.Uses(innerArm.WhenClause, layer.Variable, model)
                 || LayeredUnionMatching.Uses(innerArm.Expression, layer.Variable, model);
             var expanded = UnionPatternSyntax.Dedent(innerArm, width);
-            expanded = expanded.WithPattern(
-                Pattern(layer, migration.Rewrite(innerArm.Pattern), used)
-                    .WithTriviaFrom(expanded.Pattern)
-            );
+            expanded = expanded
+                .WithPattern(
+                    Separated(
+                        Pattern(layer, migration.Rewrite(innerArm.Pattern), used)
+                            .WithTriviaFrom(expanded.Pattern),
+                        expanded.WhenClause
+                    )
+                )
+                .WithAdditionalAnnotations(layer.Part);
             if (index == 0)
                 expanded = expanded.WithLeadingTrivia(
                     Leading(
@@ -96,7 +100,11 @@ internal sealed partial class NestedUnionExpansion(
                 Add(
                     arms,
                     innerLast.IsKind(SyntaxKind.None) ? expanded.WithoutTrailingTrivia() : expanded,
-                    SyntaxFactory.Token(SyntaxFactory.TriviaList(), SyntaxKind.CommaToken, ending)
+                    SyntaxFactory.Token(
+                        BeforeComma(innerLast, arm, separator),
+                        SyntaxKind.CommaToken,
+                        ending
+                    )
                 );
         }
     }
@@ -132,24 +140,29 @@ internal sealed partial class NestedUnionExpansion(
     /// <param name="inner">内側の union への pattern</param>
     /// <param name="used">内側が外側の case の変数を使うなら true</param>
     /// <returns><c>T { M: P } [d]</c> か <c>T(P) [d]</c></returns>
-    private PatternSyntax Pattern(LayeredUnionMatch layer, PatternSyntax inner, bool used) =>
-        Outer(
-            layer,
-            UnionPatternSyntax.Nested(
-                layer.Pattern.Type,
-                layer.Member.Name,
-                Positional(layer),
-                inner,
-                used ? layer.Pattern.Designation : null
-            )
+    private RecursivePatternSyntax Pattern(
+        LayeredUnionMatch layer,
+        PatternSyntax inner,
+        bool used
+    ) =>
+        UnionPatternSyntax.Nested(
+            layer.Pattern.Type,
+            layer.Member.Name,
+            Positional(layer),
+            inner,
+            used ? layer.Pattern.Designation : null
         );
 
-    /// <summary>外側の union の値に当たる pattern</summary>
-    /// <param name="layer">層</param>
-    /// <param name="pattern">外側の case 型を確かめる pattern</param>
-    /// <returns>case 型が union の case と互換のときのそのものか他の <c>{ Value: P }</c></returns>
-    private PatternSyntax Outer(LayeredUnionMatch layer, PatternSyntax pattern) =>
-        outer.Compatible(layer.Pattern.Type) ? pattern : UnionPatternSyntax.Wrap(pattern);
+    /// <summary>後ろの when と続かない pattern</summary>
+    /// <param name="pattern">展開した arm かラベルの pattern</param>
+    /// <param name="condition">pattern の後ろの when
+    /// 無いときの null</param>
+    /// <returns>when との間に空白か改行の無いときの空白を足した pattern</returns>
+    /// <remarks>元の pattern での <c>"x"when</c> と <c>{ }when</c> の形</remarks>
+    private static PatternSyntax Separated(PatternSyntax pattern, WhenClauseSyntax? condition) =>
+        condition is null || pattern.HasTrailingTrivia
+            ? pattern
+            : pattern.WithTrailingTrivia(SyntaxFactory.Space);
 
     /// <summary>外側の case 型が member を一つの位置で取り出すかの判定</summary>
     /// <param name="layer">層</param>

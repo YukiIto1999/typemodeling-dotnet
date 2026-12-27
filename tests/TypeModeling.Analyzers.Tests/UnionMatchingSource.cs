@@ -46,6 +46,16 @@ internal static class UnionMatchingSource
         public union Flag(bool, string);
         public union Box(Size, string);
         public union Zoo(Cat, Dog, string);
+        public sealed record Keeper(Pet Pet);
+        public union House(Owner, Keeper);
+        public sealed record Tagged(Number Number);
+        public union Labeled(Tagged, Shop);
+        public union Bits(int, string)
+        {
+            public void Deconstruct(out bool number, out bool large) => (number, large) = (this is int, this is > 9);
+        }
+        public sealed record Crate(Bits Bits);
+        public union Load(Crate, string);
 
         public static class Use
         {

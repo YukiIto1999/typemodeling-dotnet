@@ -2,10 +2,9 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using TypeModeling.Analyzers.Diagnostics.Migration;
 using TypeModeling.Analyzers.Facts;
 
-namespace TypeModeling.CodeFixes.Union;
+namespace TypeModeling.Analyzers.Diagnostics.Migration;
 
 /// <summary>union の照合の書き換えが作る構文</summary>
 internal static class UnionPatternSyntax

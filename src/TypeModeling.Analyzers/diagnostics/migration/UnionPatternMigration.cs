@@ -1,9 +1,8 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using TypeModeling.Analyzers.Diagnostics.Migration;
 
-namespace TypeModeling.CodeFixes.Union;
+namespace TypeModeling.Analyzers.Diagnostics.Migration;
 
 /// <summary>union の Value に当てた pattern を同じ値に当たる C# 15 の union への pattern に移す規則</summary>
 /// <remarks>
@@ -64,9 +63,4 @@ internal sealed class UnionPatternMigration
                 ),
             _ => label,
         };
-
-    /// <summary>型がどれかの case 型と pattern で互換かの判定</summary>
-    /// <param name="type">元の tree の型</param>
-    /// <returns>互換なら true</returns>
-    internal bool Compatible(TypeSyntax type) => patterns.Compatible(type);
 }

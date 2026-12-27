@@ -7,9 +7,9 @@ using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Formatting;
 using TypeModeling.Analyzers.Diagnostics.Migration;
+using TypeModeling.Analyzers.Exhaustiveness;
 using TypeModeling.CodeFixes.Migration;
 
 namespace TypeModeling.CodeFixes.Union;
@@ -81,7 +81,12 @@ public sealed class MigrateNestedUnionMatchingFix : CodeFixProvider
         )
             return;
 
-        var layered = Layered(matching, model, context.CancellationToken);
+        var layered = Layered(
+            matching,
+            new ProbeCompilation(model.Compilation),
+            model,
+            context.CancellationToken
+        );
         if (layered.Count == 0)
             return;
 
@@ -98,22 +103,26 @@ public sealed class MigrateNestedUnionMatchingFix : CodeFixProvider
 
     /// <summary>層を持つ照合とその層の内側の層を持つ照合</summary>
     /// <param name="matching">外側の照合</param>
+    /// <param name="compilation">試験の tree に差し替える照合の compilation</param>
     /// <param name="model">照合の semantic model</param>
     /// <param name="cancellationToken">取り消しの token</param>
     /// <returns>外側からの順の照合
     /// 層が無ければ空</returns>
     private static List<SyntaxNode> Layered(
         SyntaxNode matching,
+        ProbeCompilation compilation,
         SemanticModel model,
         CancellationToken cancellationToken
     )
     {
         var layered = new List<SyntaxNode>();
-        if (LayeredUnionMatching.Of(matching, model, cancellationToken) is { } match)
+        if (LayeredUnionMatching.Of(matching, compilation, model, cancellationToken) is { } match)
         {
             layered.Add(matching);
             layered.AddRange(
-                match.Layers.SelectMany(layer => Layered(layer.Inner, model, cancellationToken))
+                match.Layers.SelectMany(layer =>
+                    Layered(layer.Inner, compilation, model, cancellationToken)
+                )
             );
         }
 
@@ -158,47 +167,32 @@ public sealed class MigrateNestedUnionMatchingFix : CodeFixProvider
                 return document;
 
             var matching = current.GetAnnotatedNodes(mark).Single();
-            if (LayeredUnionMatching.Of(matching, model, cancellationToken) is { } match)
+            if (
+                LayeredUnionMatching.Of(
+                    matching,
+                    new ProbeCompilation(model.Compilation),
+                    model,
+                    cancellationToken
+                ) is
+                { } match
+            )
                 flattened = flattened.WithSyntaxRoot(
                     current.ReplaceNode(
                         matching,
-                        Rewrite(matching, match, model, cancellationToken)
+                        UnionMatchRewrite.Of(matching, match, model, cancellationToken)
                     )
                 );
         }
 
-        return flattened;
-    }
-
-    /// <summary>層を展開した union への照合</summary>
-    /// <param name="matching">元の tree の外側の switch 式か switch 文</param>
-    /// <param name="match">外側の照合の対象と層</param>
-    /// <param name="model">元の tree の semantic model</param>
-    /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>.Value を外して層を展開した照合</returns>
-    private static SyntaxNode Rewrite(
-        SyntaxNode matching,
-        LayeredUnionMatches match,
-        SemanticModel model,
-        CancellationToken cancellationToken
-    )
-    {
-        var expansion = new NestedUnionExpansion(
-            new UnionPatternMigration(model, match.Subject),
-            match.Layers.ToDictionary(layer => layer.Outer),
-            model,
-            cancellationToken
-        );
-        var governing = UnionPatternSyntax.WithoutValue(match.Subject);
-        return matching switch
-        {
-            SwitchExpressionSyntax switchExpression => expansion
-                .Arms(switchExpression)
-                .WithGoverningExpression(governing),
-            SwitchStatementSyntax switchStatement => expansion
-                .Sections(switchStatement)
-                .WithExpression(governing),
-            _ => matching,
-        };
+        return
+            await flattened.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false)
+                is { } expanded
+            ? flattened.WithSyntaxRoot(
+                expanded.ReplaceNodes(
+                    expanded.GetAnnotatedNodes(UnionMatchRewrite.Unformatted),
+                    (_, current) => current.WithAdditionalAnnotations(Formatter.Annotation)
+                )
+            )
+            : flattened;
     }
 }

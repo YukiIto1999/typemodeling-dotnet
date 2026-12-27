@@ -54,10 +54,11 @@ public static class UnionValueMatching
     /// <param name="cancellationToken">取り消しの token</param>
     /// <returns>
     /// 対象が union 型の式の <c>E.Value</c> か <c>E.Value</c> を要素に持つ組なら照合
-    /// goto case を含む switch 文か case 型と互換でない型を確かめる pattern を持つものなら null
-    /// 組の要素を位置で照合しない pattern を持つものと式木の中のものも null
-    /// 前の arm が全ての case と null を覆いうる arm を持つものとそれ以外も null
+    /// goto case を含む switch 文か組の要素を位置で照合しない pattern を持つものなら null
+    /// 式木の中のものとそれ以外も null
     /// </returns>
+    /// <remarks>書き換えた照合のエラーの有無は含まない判定
+    /// 理由: 診断を受け取った code fix での試験の compile の省略</remarks>
     public static UnionValueMatch? Of(
         SyntaxNode node,
         SemanticModel model,
@@ -73,12 +74,7 @@ public static class UnionValueMatching
         if (Governing(node) is TupleExpressionSyntax tuple)
         {
             var subjects = Elements(tuple, model, cancellationToken);
-            return
-                !subjects.IsEmpty
-                && new TupleElementPatterns(model, tuple.Arguments.Count, subjects).Expressible(
-                    node
-                )
-                && KeepsReachable(node, tuple, subjects, model, cancellationToken)
+            return !subjects.IsEmpty && TupleElementPatterns.Positional(node, tuple.Arguments.Count)
                 ? new UnionValueMatch(subjects)
                 : null;
         }
@@ -86,8 +82,6 @@ public static class UnionValueMatching
         return
             Governing(node) is { } governing
             && UnionValueSubjects.Of(governing, null, model, cancellationToken) is { } subject
-            && new UnionCasePatterns(model, subject.Union).Expressible(node)
-            && KeepsReachable(node, subject, model, cancellationToken)
             ? new UnionValueMatch([subject])
             : null;
     }
@@ -151,68 +145,6 @@ public static class UnionValueMatching
         }
 
         return [.. subjects];
-    }
-
-    /// <summary>union への照合に代えても全ての arm とラベルに当たる値が残るかの判定</summary>
-    /// <param name="node">Value への照合の構文</param>
-    /// <param name="subject">照合の対象の Value</param>
-    /// <param name="model">構文の semantic model</param>
-    /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>到達できない arm のエラーが出ないなら true</returns>
-    /// <remarks>default のラベルの判定からの除外
-    /// 理由: 当たる値の残らない default へのエラーの欠如</remarks>
-    internal static bool KeepsReachable(
-        SyntaxNode node,
-        UnionValueSubject subject,
-        SemanticModel model,
-        CancellationToken cancellationToken
-    ) =>
-        MatchRows.AllReachable(
-            MatchRows.WithoutDefault(node, model, cancellationToken),
-            ValueKind.All(subject.Union),
-            [],
-            model.Compilation
-        );
-
-    /// <summary>要素を union にした組への照合に代えても全ての arm とラベルに当たる値が残るかの判定</summary>
-    /// <param name="node">組への照合の構文</param>
-    /// <param name="tuple">照合の対象の組</param>
-    /// <param name="subjects">組の要素の Value</param>
-    /// <param name="model">構文の semantic model</param>
-    /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>到達できない arm のエラーが出ないなら true
-    /// 要素の値の組み合わせが多すぎるか型の無い要素があるなら false</returns>
-    private static bool KeepsReachable(
-        SyntaxNode node,
-        TupleExpressionSyntax tuple,
-        ImmutableArray<UnionValueSubject> subjects,
-        SemanticModel model,
-        CancellationToken cancellationToken
-    )
-    {
-        var elements = new List<ImmutableArray<ValueKind>>();
-        for (var position = 0; position < tuple.Arguments.Count; position++)
-        {
-            var type = subjects.FirstOrDefault(subject => subject.Position == position)?.Union
-                ?? model.GetTypeInfo(tuple.Arguments[position].Expression, cancellationToken).Type;
-            if (type is null)
-                return false;
-
-            elements.Add(ValueKind.All(type));
-        }
-
-        var values = ValueKind.Tuples(elements);
-        return !values.IsEmpty
-            && MatchRows.AllReachable(
-                MatchRows.WithoutDefault(node, model, cancellationToken),
-                values,
-                [
-                    .. subjects.Select(subject =>
-                        (subject.Position.GetValueOrDefault(), ValueKind.All(subject.Union))
-                    ),
-                ],
-                model.Compilation
-            );
     }
 
     /// <summary>構文が式木になるラムダ式の中かの判定</summary>

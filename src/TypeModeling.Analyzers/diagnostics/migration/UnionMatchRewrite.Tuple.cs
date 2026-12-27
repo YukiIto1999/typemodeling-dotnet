@@ -4,19 +4,18 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using TypeModeling.Analyzers.Diagnostics.Migration;
 
-namespace TypeModeling.CodeFixes.Union;
+namespace TypeModeling.Analyzers.Diagnostics.Migration;
 
 /// <summary>組の要素の Value への照合の書き換え</summary>
-public sealed partial class MigrateUnionMatchingFix
+public static partial class UnionMatchRewrite
 {
     /// <summary>組の要素の Value への照合と同じ値に当たる要素を union にした組への照合</summary>
     /// <param name="matching">元の tree の照合の構文</param>
     /// <param name="match">照合する組の要素の Value と union</param>
     /// <param name="model">元の tree の semantic model</param>
     /// <returns>要素の .Value を外して Value の位置の pattern を移した照合</returns>
-    private static SyntaxNode RewriteTuple(
+    private static SyntaxNode OfTuple(
         SyntaxNode matching,
         UnionValueMatch match,
         SemanticModel model

@@ -54,6 +54,14 @@ public sealed partial class NestedUnionMatchingFixTests
         "static int F(Party p) { switch (p) { case Owner o: switch (o.Pet) { case Cat: case Dog: return 1; } break; case Shop s: return 8; } return 0; }",
         "static int F(Party p) { switch (p) { case Owner { Pet: Cat }: case Owner { Pet: Dog }: return 1; case Shop s: return 8; } return 0; }"
     )]
+    [Arguments(
+        "static int F(House h) => h switch { Owner { Pet: Cat } => 0, Owner o => o.Pet switch { Cat => 1, _ => 2 }, Keeper k => k.Pet switch { Cat => 3, _ => 4 } };",
+        "static int F(House h) => h switch { Owner { Pet: Cat } => 0, Owner o => o.Pet switch { Cat => 1, _ => 2 }, Keeper(Cat) => 3, Keeper(_) => 4 };"
+    )]
+    [Arguments(
+        "static int F(Labeled l) { switch (l) { case Tagged t: switch (t.Number) { case\"x\": return 1; case{ }when l.GetHashCode() > 1: return 2; } break; case Shop s: return 8; } return 0; }",
+        "static int F(Labeled l) { switch (l) { case Tagged(\"x\"): return 1; case Tagged({ }) when l.GetHashCode() > 1: return 2; case Shop s: return 8; } return 0; }"
+    )]
     public async Task Layer_that_keeps_its_result_becomes_nested_patterns(
         string before,
         string after
@@ -70,6 +78,9 @@ public sealed partial class NestedUnionMatchingFixTests
     /// 内側の型への変換で変わる arm の値
     /// 全ての値を覆う節の後の内側の default のラベルのエラー
     /// 外側の変数でない値への内側の照合
+    /// union の Deconstruct の値で分かれる位置の pattern
+    /// 層の前の arm の扱う内側の値
+    /// 内側の節の間で共有する局所変数
     /// </remarks>
     [Test]
     [Arguments(
@@ -119,6 +130,15 @@ public sealed partial class NestedUnionMatchingFixTests
     )]
     [Arguments(
         "static int F(Party p) => p switch { Owner o when o.Name == \"a\" => o.Pet switch { Cat c => 1, Dog d => 2 }, Owner o => 4, Shop s => 3 };"
+    )]
+    [Arguments(
+        "static int F(Load l) { switch (l) { case Crate c: switch (c.Bits) { case (true, _): return 1; } break; default: return 9; } return 0; }"
+    )]
+    [Arguments(
+        "static int F(Party p) => p switch { Owner { Pet: Cat } => 0, Owner o => o.Pet switch { Cat => 1, Dog => 2 }, Shop s => 3 };"
+    )]
+    [Arguments(
+        "static int F(Party p) { switch (p) { case Owner o: switch (o.Pet) { case Cat: int x = 1; return x; case Dog: x = 2; return x; } break; case Shop s: return 8; } return 0; }"
     )]
     public async Task Layer_that_would_change_its_result_is_not_reported(string member)
     {

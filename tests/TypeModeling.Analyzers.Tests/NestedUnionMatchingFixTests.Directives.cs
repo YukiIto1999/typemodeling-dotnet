@@ -64,4 +64,53 @@ public sealed partial class NestedUnionMatchingFixTests
             """
         );
     }
+
+    /// <summary>層の arm と後ろの comma の間の指示と comment の保持</summary>
+    /// <returns>照合の完了</returns>
+    [Test]
+    public async Task Trivia_before_the_comma_of_the_layer_is_kept()
+    {
+        await Verify(
+            """
+            static int F(Party p) => p switch
+                {
+            #if true
+                    Owner o => o.Pet switch { Cat => 1, _ => 2 }
+            #else
+                    Owner _ => 3
+            #endif
+                    , _ => 4
+                };
+            """,
+            """
+            static int F(Party p) => p switch
+                {
+            #if true
+                    Owner { Pet: Cat } => 1, Owner { Pet: _ } => 2
+            #else
+                    Owner _ => 3
+            #endif
+                    , _ => 4
+                };
+            """
+        );
+        await Verify(
+            """
+            static int F(Party p) => p switch
+                {
+                    Owner o => o.Pet switch { Cat => 1, _ => 2 } // owner
+                    // others
+                    , _ => 4
+                };
+            """,
+            """
+            static int F(Party p) => p switch
+                {
+                    Owner { Pet: Cat } => 1, Owner { Pet: _ } => 2 // owner
+                    // others
+                    , _ => 4
+                };
+            """
+        );
+    }
 }

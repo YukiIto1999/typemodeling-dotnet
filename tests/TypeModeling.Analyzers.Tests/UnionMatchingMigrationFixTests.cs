@@ -67,6 +67,14 @@ public sealed partial class UnionMatchingMigrationFixTests
         "static int F(Pet p, int q) => (q, p) switch { (1, Cat) => 1, (_, Dog) => 2, _ => 3 };"
     )]
     [Arguments(
+        "static int F(Number n) => n.Value switch { < 0 => 1, > 0 => 2, string => 3, null => 4, _ => 5 };",
+        "static int F(Number n) => n switch { < 0 => 1, > 0 => 2, string => 3, { Value: null } => 4, _ => 5 };"
+    )]
+    [Arguments(
+        "static int F(Pet p, int q) => (p.Value, q) switch { (_, 0) => 1, (_, 1) => 2, _ => 3 };",
+        "static int F(Pet p, int q) => (p, q) switch { (_, 0) => 1, (_, 1) => 2, _ => 3 };"
+    )]
+    [Arguments(
         "static int F(Pet p, int q) { switch ((p.Value, q)) { case (Cat, 1): return 1; case (Dog, _): return 2; default: return 3; } }",
         "static int F(Pet p, int q) { switch ((p, q)) { case (Cat, 1): return 1; case (Dog, _): return 2; default: return 3; } }"
     )]
