@@ -627,7 +627,8 @@ Error の診断は、0.6.0 が取り除いた 0.5 の形を報告し、その書
 - record と class は互いに継承できないので、自身の property を持つ閉じた class と、そのような `[Equatable]` の class でない case を持つ閉じた class にも報告しない。
 - `abstract` でない `[Closed]` の class(TYPMOD003)や instance の field を持つ `[Union]` の struct(TYPMOD008)のように、すでに error のある宣言は書き換えない。
 - どの case 型とも互換でない型の pattern、`var pair` のように `Value` の組全体を束縛する pattern、`is not (Cat or Dog or null)` のようにどの値にも合わない pattern、式木の中の `is`、`base.Value` への照合のように、union の pattern にすると意味が変わるか compile できない照合は `Value` への照合のまま残し、位置で照合する組は、`(pet.Value, light.Value) switch { (Cat c, On) => ... }` を `(pet, light) switch { (Cat c, On) => ... }` に書き換える。
-- 扱わない値が外側の後の arm か `default` に進むことになる内側の照合や、`2L` と並ぶ `1` のように arm の値を自身の型に変換する内側の `switch` 式のように、一つの pattern にすると結果が変わる入れ子の照合は、入れ子のまま残す。`#if` のような前処理の指示を含むもの、内側の arm の値を外側の前の arm がすでに扱うもの、内側の節が他の節の局所変数を使うものも残す。
+- 扱わない値が外側の後の arm か `default` に進むことになる内側の照合や、`2L` と並ぶ `1` のように arm の値を自身の型に変換する内側の `switch` 式のように、一つの pattern にすると結果が変わる入れ子の照合は、入れ子のまま残す。
+- `#if` のような前処理の指示を含む入れ子の照合、内側の arm の値を外側の前の arm がすでに扱う入れ子の照合、内側の節が他の節の局所変数を使う入れ子の照合も、入れ子のまま残す。
 - 他の source generator や道具が書いた partial の宣言を持つ型は、その宣言だけが元の種類のまま残るので書き換えない。
 
 `LangVersion` を上げただけでもコードは同じ意味で compile でき、言語の形への書き換えはいつ行ってもよい。

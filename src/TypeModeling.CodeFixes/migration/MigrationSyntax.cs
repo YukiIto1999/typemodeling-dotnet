@@ -10,7 +10,7 @@ namespace TypeModeling.CodeFixes.Migration;
 internal static class MigrationSyntax
 {
     /// <summary>nullable の注釈の無い文脈での型を表示する短い書式</summary>
-    /// <remarks>理由: 短い書式が出す注釈の、文脈の外での compiler の警告</remarks>
+    /// <remarks>理由: 短い書式が出す注釈への文脈の外での compiler の警告</remarks>
     private static readonly SymbolDisplayFormat Unannotated =
         SymbolDisplayFormat.MinimallyQualifiedFormat.RemoveMiscellaneousOptions(
             SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier
