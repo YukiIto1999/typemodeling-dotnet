@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using TypeModeling.Analyzers.Diagnostics.UnionType;
 using TypeModeling.Analyzers.Facts;
+using TypeModeling.Analyzers.Generation;
 using TypeModeling.Analyzers.Generation.Union;
 
 namespace TypeModeling.Analyzers.Diagnostics.Migration;
@@ -28,6 +29,8 @@ public sealed record UnionDeclarationTarget(
 /// <remarks>
 /// record でも ref でもない struct を作り union 宣言の member の制約(TYPMOD007 から TYPMOD011・TYPMOD014)を持つ union 宣言
 /// 扱わない型: TYPMOD304 の書き換えを先に済ませる partial コンストラクタの case を持つ型
+/// 扱わない型: 他の generator や道具の出力の宣言を持つ型
+/// 理由: union にした宣言と残る partial struct の種類の違い
 /// </remarks>
 public static class UnionDeclarationMigration
 {
@@ -45,6 +48,10 @@ public static class UnionDeclarationMigration
             type is not { TypeKind: TypeKind.Struct, IsRecord: false, IsRefLikeType: false }
             || !UnionTypeSet.IsUnion(type)
             || !UnionPartialConstructorFormAnalyzer.CaseConstructors(type).IsEmpty
+            || type.DeclaringSyntaxReferences.Any(reference =>
+                !PartialDeclaration.IsOutput(reference.SyntaxTree)
+                && GeneratedSyntax.IsGenerated(reference.SyntaxTree, cancellationToken)
+            )
         )
             return null;
 

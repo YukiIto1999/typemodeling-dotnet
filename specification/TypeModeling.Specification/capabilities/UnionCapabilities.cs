@@ -101,6 +101,10 @@ public static partial class UnionCapabilities
                         "InvalidDeclaration",
                         "制約に反する宣言(instance の field、引数一つの公開コンストラクタ、this(...) に委ねないコンストラクタなど)は前の形で error(TYPMOD008、TYPMOD009、TYPMOD010)になり compile できないので、移行で保つ意味が無い。後の形に書き換えても同じ制約の error(CS9373、CS9374、CS9375)になるだけなので、code fix は error の宣言を書き換えない。"
                     ),
+                    new(
+                        "PartFromOtherTool",
+                        "union 宣言にできるのは利用者が書いた宣言だけなので、他の generator や道具の出力した partial struct の宣言が残る型は、書き換えると種類の違う宣言が混ざって error(CS0261)になる。code fix はそのような型を書き換えない。"
+                    ),
                 ],
             },
         ],

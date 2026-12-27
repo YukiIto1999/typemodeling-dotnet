@@ -16,6 +16,9 @@ namespace TypeModeling.Analyzers.Generation.ValueObject;
 [Generator]
 public sealed class ValueObjectGenerator : IIncrementalGenerator
 {
+    /// <summary>構築定型の source の hint 名の末尾</summary>
+    internal const string SourceSuffix = ".ValueObject.g.cs";
+
     /// <summary>ValueObject の Parse 署名診断</summary>
     /// <remarks>診断の照合が読める public の field への配置
     /// 理由: SupportedDiagnostics に現れない generator の診断</remarks>

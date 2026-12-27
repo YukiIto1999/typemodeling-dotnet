@@ -72,7 +72,10 @@ internal static partial class ValueObjectClassSource
 
         builder.AppendLine("}");
         AppendClosing(builder, depth);
-        return new GeneratedSource(HintName(type, ".ValueObject.g.cs"), builder.ToString());
+        return new GeneratedSource(
+            HintName(type, ValueObjectGenerator.SourceSuffix),
+            builder.ToString()
+        );
     }
 
     /// <summary>型に属性が付いているかの判定</summary>

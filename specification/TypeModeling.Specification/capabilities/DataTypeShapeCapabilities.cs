@@ -72,7 +72,7 @@ public static partial class DataTypeShapeCapabilities
         new(
             "ChangesMeaning",
             "record の等価は instance の field の全てを比べ、表示は位置引数の property を先に並べ、with 式は位置引数の property を写すので、それと合わない [Equatable] の class は書き換えると等価、表示、複製か compile の結果が変わる。"
-                + "位置引数にならない状態(private の field、初期化子や set を持つ property)、手書きの Equals と等値演算子、record が合成する member と同じ名前の member(EqualityContract、PrintMembers、Deconstruct、Clone)、accessor に付けた属性、基底の member を隠す property、instance の event、引数を同じ型の property に順に代入するだけでないコンストラクタ、状態の property より前に宣言した公開の property のどれかを持つ class、閉じた class でない基底の class を持つ class、複数の宣言に分けた class がそれに当たる。"
+                + "位置引数にならない状態(private の field、初期化子や set を持つ property)、手書きの Equals と等値演算子、record が合成する member と同じ名前の member(EqualityContract、PrintMembers、Deconstruct、Clone)、accessor に付けた属性、基底の member を隠す property、instance の event、引数を同じ型の property に順に代入するだけでないコンストラクタ、状態の property より前に宣言した公開の property のどれかを持つ class、閉じた class でない基底の class を持つ class、複数の宣言に分けた class(他の generator や道具の出力した宣言を含む)がそれに当たる。"
                 + "閉じた class の階層は record と class を混ぜられないので、全ての case がそれに当たらない [Equatable] の class で、閉じた class 自身が状態も公開の property も手書きの Equals も持たないときだけ、一度に書き換える。"
                 + "code fix は、それ以外を書き換えない(TYPMOD325 を報告しない)。"
         );

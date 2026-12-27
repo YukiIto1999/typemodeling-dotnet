@@ -183,7 +183,9 @@ public static class EquatableRecordShape
     /// <param name="type">型</param>
     /// <param name="cancellationToken">取消の token</param>
     /// <returns>record を使える版の位置引数の無い class の宣言
-    /// 宣言が分かれているか record を使えない版のときの null</returns>
+    /// 宣言が分かれているか record を使えない版か生成 code の宣言のときの null</returns>
+    /// <remarks>他の generator の出力の宣言も数える宣言
+    /// 理由: 書き換えた record と残る partial class の種類の違い</remarks>
     private static ClassDeclarationSyntax? Declaration(
         INamedTypeSymbol type,
         CancellationToken cancellationToken
@@ -191,7 +193,7 @@ public static class EquatableRecordShape
     {
         var declarations = type
             .DeclaringSyntaxReferences.Where(reference =>
-                !GeneratedSyntax.IsGenerated(reference.SyntaxTree, cancellationToken)
+                !PartialDeclaration.IsOutput(reference.SyntaxTree)
             )
             .Select(reference => reference.GetSyntax(cancellationToken))
             .ToArray();
@@ -200,6 +202,7 @@ public static class EquatableRecordShape
             && declarations[0] is ClassDeclarationSyntax { ParameterList: null } declaration
             && ((CSharpParseOptions)declaration.SyntaxTree.Options).LanguageVersion
                 >= LanguageVersion.CSharp9
+            && !GeneratedSyntax.IsGenerated(declaration.SyntaxTree, cancellationToken)
             ? declaration
             : null;
     }

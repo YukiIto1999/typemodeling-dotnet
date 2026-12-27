@@ -1,15 +1,37 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using TypeModeling.Analyzers.Generation.Derivation;
+using TypeModeling.Analyzers.Generation.NestedCase;
+using TypeModeling.Analyzers.Generation.Union;
+using TypeModeling.Analyzers.Generation.ValueObject;
 
 namespace TypeModeling.Analyzers.Generation;
 
 /// <summary>利用者の型に member や基底型を足す partial の宣言の source の部品</summary>
 internal static class PartialDeclaration
 {
+    /// <summary>型ごとの生成 source の hint 名の末尾</summary>
+    private static readonly string[] Suffixes =
+    [
+        DerivationGenerator.SourceSuffix,
+        NestedCaseGenerator.SourceSuffix,
+        UnionDeclarationShape.SourceSuffix,
+        ValueObjectGenerator.SourceSuffix,
+    ];
+
+    /// <summary>TypeModeling の generator の出力かの判定</summary>
+    /// <param name="tree">構文木</param>
+    /// <returns>型ごとの生成 source の hint 名を持てば true</returns>
+    /// <remarks>true の構文木の宣言: 利用者の型の種類の変更に合わせて種類の変わる宣言
+    /// 他の generator や道具の出力の宣言: 種類の変わらない宣言</remarks>
+    internal static bool IsOutput(SyntaxTree tree) =>
+        Array.Exists(Suffixes, suffix => tree.FilePath.EndsWith(suffix, StringComparison.Ordinal));
+
     /// <summary>外側の型が全て partial かの判定</summary>
     /// <param name="type">入れ子の型</param>
     /// <returns>外側の型の全ての宣言が partial なら true</returns>
