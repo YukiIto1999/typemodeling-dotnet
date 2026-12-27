@@ -701,7 +701,7 @@ A deviation is listed here with the default it leaves and what replaces it, the 
 ## Security
 
 Report a vulnerability privately with **Report a vulnerability** on the **Security** tab of this repository (GitHub private vulnerability reporting), not in a public issue.
-The [security policy](https://github.com/YukiIto1999/.github/blob/main/SECURITY.md) of the owner's public repositories, which applies because this repository has no `SECURITY.md` of its own, states the supported versions in its section [Supported versions](https://github.com/YukiIto1999/.github/blob/main/SECURITY.md#supported-versions) and the times for acknowledgement, fixed release, and disclosure in its section [What to expect](https://github.com/YukiIto1999/.github/blob/main/SECURITY.md#what-to-expect).
+The [security policy](SECURITY.md) states the supported versions in its section [Supported versions](SECURITY.md#supported-versions) and the times for acknowledgement, fixed release, and disclosure in its section [What to expect](SECURITY.md#what-to-expect).
 
 ### Threat model
 
