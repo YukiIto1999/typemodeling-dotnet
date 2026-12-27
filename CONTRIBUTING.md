@@ -39,7 +39,7 @@ commit の件名は `型: 要約` の一行で書き、型はブランチの pre
 ## マージ
 
 フックはマージコミットにも一行の `型: 要約` を求めるので、`develop` へは `--no-ff` でマージし、マージコミットを `chore: <作業名>の枝の統合` と書く。
-`main` へは、リリースのときだけ `develop` を `--no-ff` でマージし、マージコミットを `chore: X.Y.Z のリリースを準備する枝の統合` と書く(手順は「リリース」)。
+`main` は、リリースのときに `develop` へ fast-forward で進める(手順は「リリース」)。
 作業ブランチは、マージした後に削除する。
 
 ## 検証
@@ -139,7 +139,7 @@ S3776 の既存違反を `SuppressMessage` で抑止する場合は、Justificat
 
 ## 文書
 
-公開する文書は、README(英語)、README.ja(日本語)、CHANGELOG(英語)、CONTRIBUTING、LICENSE である。
+公開する文書は、README(英語)、README.ja(日本語)、CHANGELOG(英語)、CONTRIBUTING、SECURITY、LICENSE である。
 README は英語版を正本とし、日本語版を同じ変更で正本に合わせる。
 日本語の文書は、architecture-standard の `principles/documentation/sentence-endings.md` に従い、段落と箇条書きを句点で終わる完結した文で書き、一つの文を一行に置く。
 継続する読み手のための文書は `docs/` に置いて Git で追跡し、計画、調査、実験、下書き、mutation の backlog は Git の追跡対象から除外した `work/` に置く。
@@ -157,10 +157,8 @@ README は英語版を正本とし、日本語版を同じ変更で正本に合�
    `AnalyzerReleases.Unshipped.md` の表は `AnalyzerReleases.Shipped.md` の `## Release X.Y.Z` の節へ移す。
    仕様の catalog の `Lifecycle.Unshipped` は `Lifecycle.Shipped("X.Y.Z")` にする。
 3. `chore/vX.Y.Z` の枝で `chore: X.Y.Z のリリース準備` をコミットし、`develop` へ `--no-ff` でマージする。
-4. `main` で `git merge --no-ff develop` を実行し、マージコミットを `chore: X.Y.Z のリリースを準備する枝の統合` と書く。
-   `main` の first parent をたどると、リリースのマージコミットだけが並ぶ。
-5. そのマージコミットに `git tag -a vX.Y.Z -m X.Y.Z` で注釈タグを付け、`main` とタグを push する。
-   `git show -s v0.5.1` は、注釈タグ `0.5.1` が `main` のマージコミット `chore: 0.5.1 のリリースを準備する枝の統合` を指すことを示す。
+4. `main` を、`develop` へマージしたコミットへ fast-forward で進める。
+5. そのコミットに `git tag -a vX.Y.Z -m X.Y.Z` で注釈タグを付け、`main`、`develop`、タグを push する。
 
 registry へは配布せず、利用側は checkout したリポジトリのリリースタグを参照する。
 
