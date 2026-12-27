@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-28
+
 ### Changed
 
 - The mutation entries use mutation-dotnet `v0.16.0`, built with TypeModeling `v0.7.1` beside it. It judges the mutants of a project that is compiled by the .NET 11 SDK, which `v0.15.0` left without a verdict.
