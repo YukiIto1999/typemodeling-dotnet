@@ -55,9 +55,7 @@ internal sealed partial class NestedUnionExpansion(
     {
         var inner = (SwitchExpressionSyntax)layer.Inner;
         var migration = new UnionPatternMigration(model, layer.Subject);
-        var width =
-            UnionPatternSyntax.Column(inner.Arms[0].SpanStart, inner)
-            - UnionPatternSyntax.Column(arm.SpanStart, arm);
+        var width = UnionPatternSyntax.Column(inner.Arms[0]) - UnionPatternSyntax.Column(arm);
         var last = inner.Arms.Count - 1;
         var innerLast = Separator(inner.Arms, last);
         var (ending, dropped) = Ending(

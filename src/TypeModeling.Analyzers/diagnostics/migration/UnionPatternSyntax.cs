@@ -86,11 +86,27 @@ internal static class UnionPatternSyntax
                     )
             );
 
+    /// <summary>構文の行の中の始まりの桁</summary>
+    /// <param name="node">元の tree の構文</param>
+    /// <returns>行頭からの文字数
+    /// 同じ行の前の comment があるときのその始まりの桁</returns>
+    internal static int Column(SyntaxNode node)
+    {
+        var start = node.SyntaxTree.GetLineSpan(node.Span).StartLinePosition;
+        return node.GetLeadingTrivia()
+            .Where(trivia => trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
+            .Select(trivia => node.SyntaxTree.GetLineSpan(trivia.Span).StartLinePosition)
+            .Where(comment => comment.Line == start.Line)
+            .Append(start)
+            .First()
+            .Character;
+    }
+
     /// <summary>位置の行の中の桁</summary>
     /// <param name="position">元の tree の位置</param>
     /// <param name="node">位置を含む元の tree の構文</param>
     /// <returns>行頭からの文字数</returns>
-    internal static int Column(int position, SyntaxNode node) =>
+    private static int Column(int position, SyntaxNode node) =>
         node
             .SyntaxTree.GetLineSpan(new Microsoft.CodeAnalysis.Text.TextSpan(position, 0))
             .StartLinePosition.Character;

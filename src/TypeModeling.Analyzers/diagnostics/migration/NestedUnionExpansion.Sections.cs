@@ -43,8 +43,7 @@ internal sealed partial class NestedUnionExpansion
         var width =
             inner.Sections.Count == 0
                 ? 0
-                : UnionPatternSyntax.Column(inner.Sections[0].SpanStart, inner)
-                    - UnionPatternSyntax.Column(section.SpanStart, section);
+                : UnionPatternSyntax.Column(inner.Sections[0]) - UnionPatternSyntax.Column(section);
         var ordered = inner
             .Sections.OrderBy(innerSection =>
                 innerSection.Labels.Any(label => label is DefaultSwitchLabelSyntax)

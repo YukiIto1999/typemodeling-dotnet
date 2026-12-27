@@ -56,6 +56,9 @@ internal static class UnionMatchingSource
         }
         public sealed record Crate(Bits Bits);
         public union Load(Crate, string);
+        public sealed class Site { }
+        public sealed record Held(Party Party);
+        public union Estate(Held, Site);
 
         public static class Use
         {
