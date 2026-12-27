@@ -661,7 +661,7 @@ On `netstandard2.0` it depends on `System.Text.Json` and `Microsoft.Bcl.HashCode
 
 ## Architecture standard
 
-The architecture standard is at `/home/nixos/environment/architecture-standard`.
+The architecture standard is [architecture-standard](https://github.com/YukiIto1999/architecture-standard) (Japanese).
 Conformance is always judged against the current text of the standard.
 Application follows the section 適用のしかた (how to apply) in the standard's README.
 The current contracts and reader-facing documents start at this README.

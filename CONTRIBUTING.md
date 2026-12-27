@@ -99,6 +99,8 @@ package を足すか版を変えたときは、`dotnet restore` が書き換え�
 workflow は devenv で `scan-dependencies --latest-release` を走らせ、受入と同じ入口で照合する。
 lock file を commit していない版(0.5.0 より前)は、依存を解決し直さずに照合を失敗にする。
 この照合は変更を止めず、検出は修正の版のリリースで返す。
+公開リポジトリの定時の workflow は、60 日間リポジトリに活動が無いと GitHub が止める。
+止まったかどうかは `gh workflow list --all` で確かめ、`gh workflow enable osv-scheduled.yml` で再開する。
 各入口は一走行の上限を入口のコマンドに持つ。
 上限は終わらない走行と資源の占有を止めるためだけの値で、上限で取り消された走行は合格として扱わない。
 上限に届いた走行は、所要が延びた原因(build の固定費、同じ内容の重複、資源の競合)を道具の出力で確かめて直し、上限の延長で済ませない。
