@@ -698,7 +698,7 @@ kill された process が残した directory は、どの process でも次の�
 
 ## アーキテクチャの標準
 
-アーキテクチャの標準は `/home/nixos/environment/architecture-standard` にある。
+アーキテクチャの標準は [architecture-standard](https://github.com/YukiIto1999/architecture-standard) にある。
 準拠の基準は、常に現在の標準本文である。
 適用は、標準の README の「適用のしかた」に従う。
 現在の契約と読者向け文書の入口は、この README にある。
