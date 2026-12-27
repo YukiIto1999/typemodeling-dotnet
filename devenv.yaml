@@ -1,12 +1,12 @@
 inputs:
   nixpkgs:
     url: github:NixOS/nixpkgs/nixpkgs-unstable
-  # mutation-dotnet v0.15.0 とその build が相対参照する typemodeling-dotnet v0.4.0
-  # 上流の版は mutation-dotnet v0.15.0 の devenv.yaml の固定と同じ版
+  # mutation-dotnet v0.16.0 とその build が相対参照する typemodeling-dotnet v0.7.1
+  # 上流の版は mutation-dotnet v0.16.0 の CHANGELOG.md が示す版（mutation-dotnet の受入が隣に置いた最新のリリース）
   # 固定は release タグが指す commit
   mutation-dotnet:
-    url: github:YukiIto1999/mutation-dotnet/f5a6c974eca8001436fca6d0f87d27a04231da97
+    url: github:YukiIto1999/mutation-dotnet/d7508e5973cb15939dc61c18f418d93f9bf39ccb
     flake: false
   mutation-dotnet-upstream:
-    url: github:YukiIto1999/typemodeling-dotnet/dfc979ff3328aadc4a750e176f818370ee1be734
+    url: github:YukiIto1999/typemodeling-dotnet/2b8b849f708513bbd6a6d72070de243fdfc6af90
     flake: false
