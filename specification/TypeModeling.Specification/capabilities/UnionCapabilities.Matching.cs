@@ -74,64 +74,22 @@ public static partial class UnionCapabilities
                         "TupleNotMatchedByPosition",
                         "Value を要素に持つ組を、位置で照合せずに束縛するか型か property で照合する pattern は、要素を union にすると束縛した組の型が変わる。Value への照合のままで後の形でも同じ意味なので、code fix は書き換えない。"
                     ),
-                ],
-            },
-        ],
-        CodeFixes = [CodeFixes.AddUnionValueAccess, CodeFixes.UseUnionValueExpression],
-        Verifications = [Verification.Corpus],
-    };
-
-    /// <summary>入れ子の union の一つの pattern での照合</summary>
-    public static readonly Capability NestedMatching = new("Union.NestedMatching")
-    {
-        Group = Group.Union,
-        Aspect = Aspect.Matching,
-        References =
-        [
-            Unions("union-matching"),
-            Unions("property-pattern"),
-            Unions("positional-pattern"),
-            new(RustSources.Patterns, "r-patterns.tuple-struct"),
-            new(
-                FSharpSources.DiscriminatedUnions,
-                "using-discriminated-unions-for-tree-data-structures"
-            ),
-        ],
-        Semantics =
-            "入れ子の union の値は一つの pattern で外側と内側の case を同時に照合し、網羅は入れ子の case の組で判定する。",
-        Bands =
-        [
-            Spans.Between(
-                CSharp73,
-                CSharp14,
-                new Provision.ByAlternative(
-                    LayeredForm,
-                    "外側の case を束縛してから内側の Value を別の switch で照合し、網羅は層ごとに判定する。",
-                    "C# 15 より前の pattern は union を unwrap せず、{ Value: … } の入れ子は Roslyn 5.12 の 15 より前の版で error になる。"
-                )
-                {
-                    EnforcedBy =
-                    [
-                        Diagnostics.UnionValuePatternBeforeCSharp15,
-                        Diagnostics.ClosedSwitchNotExhaustive,
-                    ],
-                }
-            ),
-            Spans.Between(CSharp15, CSharp15, new Provision.ByLanguage(NestedPatternForm)),
-        ],
-        Migrations =
-        [
-            new(LayeredForm, NestedPatternForm, CodeFixes.MigrateNestedUnionMatching)
-            {
-                Exclusions =
-                [
                     new(
-                        "FallThroughLaterSection",
-                        "内側の switch 文に合わない値は外側の switch を抜け、外側の後の節には進まない。一つの入れ子の pattern にすると、その値が外側の後の節(default など)に合って意味が変わるので、外側の後の節がその値に合いうる層は書き換えない。"
+                        "NoValueLeft",
+                        "is not (Cat or Dog or null) のようにどの値にも合わない pattern は、Value への照合では compile できるが、union への照合では error になる。前の arm が全ての値を扱った後の arm は、Value への照合にも TYPMOD006 の error がある。Value への照合のままで後の形でも同じ意味なので、code fix は書き換えない。"
+                    ),
+                    new(
+                        "ExpressionTree",
+                        "式木になるラムダ式の中の is は、型を確かめる演算子の Value への照合だけを書け、union への照合に書くと error になる。Value への照合のままで後の形でも同じ意味なので、code fix は書き換えない。"
+                    ),
+                    new(
+                        "BaseValue",
+                        "base.Value への照合は、base を単独の式に書けないので union への照合に書けない。Value への照合のままで後の形でも同じ意味なので、code fix は書き換えない。"
                     ),
                 ],
             },
         ],
+        CodeFixes = [CodeFixes.AddUnionValueAccess, CodeFixes.UseUnionValueExpression],
         Verifications = [Verification.Corpus],
     };
 
@@ -178,20 +136,6 @@ public static partial class UnionCapabilities
 
     private static Form UnionMatchingForm =>
         new("UnionMatching", "pet switch { Cat c => …, Dog d => … }", CSharp15);
-
-    private static Form LayeredForm =>
-        new(
-            "LayeredMatching",
-            "result.Value switch { Ok<Pet> ok => ok.Value.Value switch { Cat c => …, Dog d => … }, Error e => … }(7.3 は switch 文の入れ子、C# 15 の union への照合に書き換えた層は .Value の無い層も)",
-            CSharp73
-        );
-
-    private static Form NestedPatternForm =>
-        new(
-            "NestedUnionPattern",
-            "result switch { Ok<Pet>(Cat c) => …, Ok<Pet>(Dog d) => …, Error e => … }",
-            CSharp15
-        );
 
     private static Form ValueNullArmForm =>
         new(

@@ -47,18 +47,19 @@ internal sealed partial class NestedUnionExpansion
                 ? 0
                 : UnionPatternSyntax.Column(inner.Sections[0].SpanStart, inner)
                     - UnionPatternSyntax.Column(section.SpanStart, section);
-        var expanded = inner
+        var ordered = inner
             .Sections.OrderBy(innerSection =>
                 innerSection.Labels.Any(label => label is DefaultSwitchLabelSyntax)
             )
+            .ToList();
+        var expanded = ordered
             .Select(innerSection =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var used = LayeredUnionMatching.Uses(innerSection, layer.Variable, model);
                 var dedented = UnionPatternSyntax.Dedent(innerSection, width);
                 var labels = innerSection.Labels.Select(
-                    (label, index) =>
-                        Label(label, layer, migration, used).WithTriviaFrom(dedented.Labels[index])
+                    (label, index) => Label(label, dedented.Labels[index], layer, migration, used)
                 );
                 return SyntaxFactory.SwitchSection(
                     SyntaxFactory.List<SwitchLabelSyntax>(labels),
@@ -66,12 +67,26 @@ internal sealed partial class NestedUnionExpansion
                 );
             })
             .ToList();
-        expanded[0] = expanded[0].WithLeadingTrivia(section.GetLeadingTrivia());
+        var (ending, dropped) = Ending(
+            expanded[expanded.Count - 1].GetTrailingTrivia(),
+            section.GetTrailingTrivia()
+        );
+        expanded[expanded.Count - 1] = expanded[expanded.Count - 1].WithTrailingTrivia(ending);
+        expanded[0] = expanded[0]
+            .WithLeadingTrivia(
+                Leading(
+                    section,
+                    inner.OpenBraceToken,
+                    inner.CloseBraceToken,
+                    dropped.Concat(ordered[0].GetLeadingTrivia())
+                )
+            );
         return expanded;
     }
 
     /// <summary>内側のラベルを外側の照合に移したラベル</summary>
     /// <param name="label">元の tree の内側のラベル</param>
+    /// <param name="dedented">字下げを直した内側のラベル</param>
     /// <param name="layer">ラベルの層</param>
     /// <param name="migration">内側の union の pattern の移し方</param>
     /// <param name="used">節が外側の case の変数を使うなら true</param>
@@ -79,6 +94,7 @@ internal sealed partial class NestedUnionExpansion
     /// default での <c>case T [d]:</c></returns>
     private CasePatternSwitchLabelSyntax Label(
         SwitchLabelSyntax label,
+        SwitchLabelSyntax dedented,
         LayeredUnionMatch layer,
         UnionPatternMigration migration,
         bool used
@@ -98,14 +114,28 @@ internal sealed partial class NestedUnionExpansion
             ),
             _ => Outer(layer, used ? layer.Pattern : SyntaxFactory.TypePattern(layer.Pattern.Type)),
         };
-        return SyntaxFactory.CasePatternSwitchLabel(
-            SyntaxFactory.Token(SyntaxKind.CaseKeyword).WithTrailingTrivia(SyntaxFactory.Space),
-            pattern.WithoutTrivia(),
-            (label as CasePatternSwitchLabelSyntax)?.WhenClause?.WithLeadingTrivia(
-                SyntaxFactory.Space
+        return dedented switch
+        {
+            CasePatternSwitchLabelSyntax casePattern => casePattern.WithPattern(
+                pattern.WithTriviaFrom(casePattern.Pattern)
             ),
-            SyntaxFactory.Token(SyntaxKind.ColonToken)
-        );
+            CaseSwitchLabelSyntax caseLabel => SyntaxFactory.CasePatternSwitchLabel(
+                caseLabel.Keyword,
+                pattern.WithTriviaFrom(caseLabel.Value),
+                whenClause: null,
+                caseLabel.ColonToken
+            ),
+            _ => SyntaxFactory.CasePatternSwitchLabel(
+                SyntaxFactory.Token(
+                    dedented.GetLeadingTrivia(),
+                    SyntaxKind.CaseKeyword,
+                    SyntaxFactory.TriviaList(SyntaxFactory.Space)
+                ),
+                pattern.WithoutTrivia(),
+                whenClause: null,
+                dedented.ColonToken
+            ),
+        };
     }
 
     /// <summary>外側の switch に移す内側の節の文</summary>

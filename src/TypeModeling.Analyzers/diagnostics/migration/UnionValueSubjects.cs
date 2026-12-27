@@ -25,7 +25,8 @@ internal static class UnionValueSubjects
     /// <param name="model">式の semantic model</param>
     /// <param name="cancellationToken">取り消しの token</param>
     /// <returns>union 型の値の <c>E.Value</c> か union の中の <c>Value</c> か member provider への暗黙の変換の cast の <c>((U.IUnionMembers)u).Value</c>
-    /// <c>E?.Value</c> と照合が読む union 自身の member の中の this の Value とそれ以外は null</returns>
+    /// <c>E?.Value</c> と値として書けない base の <c>base.Value</c> は null
+    /// 照合が読む union 自身の member の中の this の Value とそれ以外も null</returns>
     internal static UnionValueSubject? Of(
         ExpressionSyntax expression,
         int? position,
@@ -52,6 +53,9 @@ internal static class UnionValueSubjects
             return null;
 
         var qualifier = (expression as MemberAccessExpressionSyntax)?.Expression;
+        if (qualifier is BaseExpressionSyntax)
+            return null;
+
         if (SymbolEqualityComparer.Default.Equals(receiver, union))
             return new UnionValueSubject(
                 expression,

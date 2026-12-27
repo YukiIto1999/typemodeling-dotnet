@@ -60,6 +60,13 @@ internal sealed partial class NestedUnionExpansion(
             UnionPatternSyntax.Column(inner.Arms[0].SpanStart, inner)
             - UnionPatternSyntax.Column(arm.SpanStart, arm);
         var last = inner.Arms.Count - 1;
+        var innerLast = Separator(inner.Arms, last);
+        var (ending, dropped) = Ending(
+            innerLast.IsKind(SyntaxKind.None)
+                ? inner.Arms[last].GetTrailingTrivia()
+                : innerLast.TrailingTrivia,
+            separator.IsKind(SyntaxKind.None) ? arm.GetTrailingTrivia() : separator.TrailingTrivia
+        );
         for (var index = 0; index <= last; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -72,12 +79,25 @@ internal sealed partial class NestedUnionExpansion(
                 Pattern(layer, migration.Rewrite(innerArm.Pattern), used)
                     .WithTriviaFrom(expanded.Pattern)
             );
-            var innerSeparator = Separator(inner.Arms, index);
-            Add(
-                arms,
-                index == 0 ? expanded.WithLeadingTrivia(arm.GetLeadingTrivia()) : expanded,
-                index < last ? innerSeparator : Closing(separator, innerSeparator)
-            );
+            if (index == 0)
+                expanded = expanded.WithLeadingTrivia(
+                    Leading(
+                        arm,
+                        inner.OpenBraceToken,
+                        inner.CloseBraceToken,
+                        dropped.Concat(inner.Arms[0].GetLeadingTrivia())
+                    )
+                );
+            if (index < last)
+                Add(arms, expanded, Separator(inner.Arms, index));
+            else if (innerLast.IsKind(SyntaxKind.None) && separator.IsKind(SyntaxKind.None))
+                Add(arms, expanded.WithTrailingTrivia(ending), default);
+            else
+                Add(
+                    arms,
+                    innerLast.IsKind(SyntaxKind.None) ? expanded.WithoutTrailingTrivia() : expanded,
+                    SyntaxFactory.Token(SyntaxFactory.TriviaList(), SyntaxKind.CommaToken, ending)
+                );
         }
     }
 
@@ -90,21 +110,6 @@ internal sealed partial class NestedUnionExpansion(
         SeparatedSyntaxList<SwitchExpressionArmSyntax> arms,
         int index
     ) => index < arms.SeparatorCount ? arms.GetSeparator(index) : default;
-
-    /// <summary>展開した最後の arm の後ろの comma</summary>
-    /// <param name="separator">層の arm の後ろの comma</param>
-    /// <param name="innerSeparator">内側の最後の arm の後ろの comma</param>
-    /// <returns>外側の comma に内側の comma の後ろの trivia を付けたもの
-    /// 片方だけのときのその comma</returns>
-    private static SyntaxToken Closing(SyntaxToken separator, SyntaxToken innerSeparator)
-    {
-        if (separator.IsKind(SyntaxKind.None))
-            return innerSeparator;
-
-        return innerSeparator.IsKind(SyntaxKind.None)
-            ? separator
-            : separator.WithTrailingTrivia(innerSeparator.TrailingTrivia);
-    }
 
     /// <summary>arm と後ろの comma の追加</summary>
     /// <param name="arms">arm と comma の並び</param>
