@@ -9,6 +9,13 @@ namespace TypeModeling.CodeFixes.Migration;
 /// <summary>移行の書き換えが共有する文書と構文の部品</summary>
 internal static class MigrationSyntax
 {
+    /// <summary>nullable の注釈の無い文脈での型を表示する短い書式</summary>
+    /// <remarks>理由: 短い書式が出す注釈の、文脈の外での compiler の警告</remarks>
+    private static readonly SymbolDisplayFormat Unannotated =
+        SymbolDisplayFormat.MinimallyQualifiedFormat.RemoveMiscellaneousOptions(
+            SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier
+        );
+
     /// <summary>利用者が書いた文書の取得</summary>
     /// <param name="solution">solution</param>
     /// <param name="tree">構文木</param>
@@ -27,6 +34,21 @@ internal static class MigrationSyntax
     internal static T Find<T>(SyntaxNode root, TextSpan span)
         where T : SyntaxNode =>
         root.FindNode(span).DescendantNodesAndSelf().OfType<T>().First(node => node.Span == span);
+
+    /// <summary>位置で型を指す短い書き方</summary>
+    /// <param name="type">型</param>
+    /// <param name="model">書く文書の semantic model</param>
+    /// <param name="position">書く位置</param>
+    /// <returns>型の text
+    /// nullable の注釈は位置の文脈で有効なときだけ</returns>
+    internal static string TypeText(ITypeSymbol type, SemanticModel model, int position) =>
+        type.ToMinimalDisplayString(
+            model,
+            position,
+            model.GetNullableContext(position).AnnotationsEnabled()
+                ? SymbolDisplayFormat.MinimallyQualifiedFormat
+                : Unannotated
+        );
 
     /// <summary>member の前の空行とそれに続く字下げと comment への分割</summary>
     /// <param name="trivia">member の前の trivia</param>

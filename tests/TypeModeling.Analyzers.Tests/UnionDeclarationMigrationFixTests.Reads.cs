@@ -30,6 +30,30 @@ public sealed partial class UnionDeclarationMigrationFixTests
     [Arguments("pet.HasValue", "pet is not null")]
     [Arguments("!pet.HasValue", "pet is null")]
     [Arguments("pet.HasValue == true", "(pet is not null) == true")]
+    [Arguments("!!pet.HasValue", "!(pet is null)")]
+    [Arguments("pet.HasValue!", "(pet is not null)!")]
+    [Arguments("pet.HasValue.Equals(true)", "(pet is not null).Equals(true)")]
+    [Arguments("(bool)pet.HasValue", "(bool)(pet is not null)")]
+    [Arguments("pet.HasValue is true", "(pet is not null) is true")]
+    [Arguments(
+        "pet.HasValue switch { true => true, _ => false }",
+        "(pet is not null) switch { true => true, _ => false }"
+    )]
+    [Arguments("pet.HasValue ? true : false", "pet is not null ? true : false")]
+    [Arguments("pet.TryGetValue(out Cat _) ? true : false", "(pet is Cat) ? true : false")]
+    [Arguments("!pet.TryGetValue(out Cat _) ? true : false", "(pet is not Cat) ? true : false")]
+    [Arguments(
+        "true && pet.TryGetValue(out Cat _) ? true : false",
+        "true && pet is Cat ? true : false"
+    )]
+    [Arguments(
+        "pet.TryGetValue(out Cat? cat) ? cat.Equals(pet) : false",
+        "pet is Cat cat ? cat.Equals(pet) : false"
+    )]
+    [Arguments(
+        "bool.Parse(\"true\") ? pet.TryGetValue(out Cat _) : false",
+        "bool.Parse(\"true\") ? pet is Cat : false"
+    )]
     [Arguments("pet.TryGetValue(out int n) && n > 1", "pet is int n && n > 1")]
     [Arguments("!pet.TryGetValue(out int n) || n > 1", "pet is not int n || n > 1")]
     [Arguments("pet.TryGetValue(out Cat _)", "pet is Cat")]

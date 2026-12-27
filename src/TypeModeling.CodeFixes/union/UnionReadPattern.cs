@@ -63,7 +63,6 @@ internal static class UnionReadPattern
             PrefixUnaryExpressionSyntax
             or PostfixUnaryExpressionSyntax
             or MemberAccessExpressionSyntax
-            or ConditionalAccessExpressionSyntax
             or CastExpressionSyntax
             or IsPatternExpressionSyntax
             or SwitchExpressionSyntax => true,

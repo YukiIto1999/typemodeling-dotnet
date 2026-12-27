@@ -144,6 +144,9 @@ internal static class UnionValueReads
             && access.Name == name
                 ? access
                 : name;
+        if (read.Parent is BaseExpressionColonSyntax || StartsWithBinding(read))
+            return null;
+
         var head = read == name ? "this is " : " is ";
         if (read.Parent is InvocationExpressionSyntax call && call.Expression == read)
         {
@@ -154,12 +157,22 @@ internal static class UnionValueReads
 
         return
             name.Identifier.ValueText == HasValue
-            && name.Parent is not (MemberBindingExpressionSyntax or NameColonSyntax or CrefSyntax)
+            && name.Parent is not CrefSyntax
             && model.GetOperation(read, cancellationToken)
                 is IPropertyReferenceOperation { Parent: not INameOfOperation }
             ? UnionReadPattern.Changes(read, name, head, "null", string.Empty)
             : null;
     }
+
+    /// <summary>利用が条件付きアクセスの ?. か ?[] で始まるかの判定</summary>
+    /// <param name="read">利用の式</param>
+    /// <returns>条件付きアクセスの後の部分の始まりなら true
+    /// 理由: 条件付きアクセスの途中に置けない is の式</returns>
+    private static bool StartsWithBinding(ExpressionSyntax read) =>
+        read.Parent is MemberBindingExpressionSyntax
+        || read.Ancestors()
+            .OfType<ConditionalAccessExpressionSyntax>()
+            .Any(conditional => conditional.WhenNotNull.SpanStart == read.SpanStart);
 
     /// <summary>TryGetValue の呼び出しが取り出す型と変数</summary>
     /// <param name="call">呼び出し</param>
@@ -196,9 +209,11 @@ internal static class UnionValueReads
         return designation is null
             ? null
             : (
-                parameters[0]
-                    .Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated)
-                    .ToMinimalDisplayString(model, call.SpanStart),
+                MigrationSyntax.TypeText(
+                    parameters[0].Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated),
+                    model,
+                    call.SpanStart
+                ),
                 designation
             );
     }

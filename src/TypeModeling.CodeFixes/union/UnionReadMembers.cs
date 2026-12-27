@@ -1,18 +1,13 @@
 using System.Collections.Generic;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using TypeModeling.CodeFixes.Migration;
 
 namespace TypeModeling.CodeFixes.Union;
 
 /// <summary>一つの is の照合に書けない利用のために union の宣言の本体に書く HasValue と TryGetValue</summary>
 internal static class UnionReadMembers
 {
-    /// <summary>nullable の注釈の文脈での型を表示する短い書式</summary>
-    private static readonly SymbolDisplayFormat AnnotatedFormat =
-        SymbolDisplayFormat.MinimallyQualifiedFormat.AddMiscellaneousOptions(
-            SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier
-        );
-
     /// <summary>tuple の型の pattern の型を表示する書式</summary>
     /// <remarks>理由: tuple の書き方の位置の pattern としての解析の回避</remarks>
     private static readonly SymbolDisplayFormat TupleFormat =
@@ -41,16 +36,17 @@ internal static class UnionReadMembers
         {
             { TypeKind: TypeKind.Dynamic } => "object",
             { IsTupleType: true } => type.ToDisplayString(TupleFormat),
-            _ => type.WithNullableAnnotation(NullableAnnotation.NotAnnotated)
-                .ToMinimalDisplayString(model, position),
+            _ => MigrationSyntax.TypeText(
+                type.WithNullableAnnotation(NullableAnnotation.NotAnnotated),
+                model,
+                position
+            ),
         };
-        var annotated = model.GetNullableContext(position).AnnotationsEnabled();
-        var parameter = type.ToMinimalDisplayString(
-            model,
-            position,
-            annotated ? AnnotatedFormat : SymbolDisplayFormat.MinimallyQualifiedFormat
-        );
-        var missing = annotated && type is ITypeParameterSymbol ? "default!" : "default";
+        var parameter = MigrationSyntax.TypeText(type, model, position);
+        var missing =
+            type is ITypeParameterSymbol && model.GetNullableContext(position).AnnotationsEnabled()
+                ? "default!"
+                : "default";
         return
         [
             $"public bool TryGetValue(out {parameter} value)",

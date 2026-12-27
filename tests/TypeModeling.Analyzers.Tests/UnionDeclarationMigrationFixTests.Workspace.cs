@@ -30,6 +30,7 @@ public sealed partial class UnionDeclarationMigrationFixTests
                 LanguageNames.CSharp,
                 compilationOptions: new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary,
+                    allowUnsafe: true,
                     nullableContextOptions: NullableContextOptions.Enable
                 ),
                 parseOptions: Preview,

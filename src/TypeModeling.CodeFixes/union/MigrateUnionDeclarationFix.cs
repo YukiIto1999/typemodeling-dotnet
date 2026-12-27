@@ -42,7 +42,7 @@ public sealed class MigrateUnionDeclarationFix : TypeMigrationFix
     /// <param name="type">書き換える型</param>
     /// <param name="cancellationToken">取り消しの token</param>
     /// <returns>利用を照合に書き換えた solution
-    /// 照合が値の決まらない変数を読ませるときの利用のある member を宣言に残した solution
+    /// 照合が利用の文書にエラーを足すときの利用のある member を宣言に残した solution
     /// 書き換えの対象でない型のときの null</returns>
     protected override async Task<Solution?> MigrateAsync(
         Solution solution,
@@ -61,7 +61,9 @@ public sealed class MigrateUnionDeclarationFix : TypeMigrationFix
         foreach (var document in matched.Changes.Keys)
         {
             if (
-                await ReadsUnassignedAsync(migrated.GetDocument(document)!, cancellationToken)
+                await ErrorsAsync(migrated.GetDocument(document)!, cancellationToken)
+                    .ConfigureAwait(false)
+                > await ErrorsAsync(solution.GetDocument(document)!, cancellationToken)
                     .ConfigureAwait(false)
             )
             {
@@ -181,12 +183,17 @@ public sealed class MigrateUnionDeclarationFix : TypeMigrationFix
         ];
     }
 
-    /// <summary>書き換えた文書が値の決まらない変数を読むかの判定</summary>
-    /// <param name="document">書き換えた文書</param>
+    /// <summary>利用の文書のエラーの数</summary>
+    /// <param name="document">利用の文書</param>
     /// <param name="cancellationToken">取り消しの token</param>
-    /// <returns>読めば true
-    /// 理由: 合わなかったときも値の決まる out の変数と決まらない pattern の変数の違い</returns>
-    private static async Task<bool> ReadsUnassignedAsync(
+    /// <returns>compiler のエラーの数</returns>
+    /// <remarks>
+    /// 照合への書き換えだけで増えるエラー
+    /// 合わなかったときの値の決まらない pattern の変数(out の変数との違い)
+    /// 式木の中の union への照合
+    /// C# 15 より前の版の project からの union への照合
+    /// </remarks>
+    private static async Task<int> ErrorsAsync(
         Document document,
         CancellationToken cancellationToken
     )
@@ -194,7 +201,7 @@ public sealed class MigrateUnionDeclarationFix : TypeMigrationFix
         var model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
         return model!
             .GetDiagnostics(cancellationToken: cancellationToken)
-            .Any(diagnostic => diagnostic.Id == "CS0165");
+            .Count(diagnostic => diagnostic.DefaultSeverity == DiagnosticSeverity.Error);
     }
 
     /// <summary>同じ宣言かの判定</summary>

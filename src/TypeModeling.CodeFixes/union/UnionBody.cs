@@ -15,12 +15,6 @@ namespace TypeModeling.CodeFixes.Union;
 /// 足さないときの空</param>
 internal sealed record UnionBody(string CaseList, string Members)
 {
-    /// <summary>case 型の書き方が宣言の頭で別の型を指すときの nullable の注釈を保つ短い書式</summary>
-    private static readonly SymbolDisplayFormat CaseTypeFormat =
-        SymbolDisplayFormat.MinimallyQualifiedFormat.AddMiscellaneousOptions(
-            SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier
-        );
-
     /// <summary>書き換えの対象の宣言に足す text</summary>
     /// <param name="target">書き換えの対象</param>
     /// <param name="kept">宣言に残す生成した member</param>
@@ -114,6 +108,6 @@ internal sealed record UnionBody(string CaseList, string Members)
             .Type;
         return type is null || SymbolEqualityComparer.Default.Equals(type, bound)
             ? syntax.ToString()
-            : type.ToMinimalDisplayString(model, position, CaseTypeFormat);
+            : MigrationSyntax.TypeText(type, model, position);
     }
 }
