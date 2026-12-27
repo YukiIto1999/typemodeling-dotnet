@@ -92,7 +92,10 @@ internal sealed class FakePeer : IAsyncDisposable
                     1024,
                     leaveOpen: true
                 );
-                var line = await reader.ReadLineAsync(stop.Token) ?? "";
+                // 要求を送らずに閉じた接続の読み飛ばし
+                if (await reader.ReadLineAsync(stop.Token) is not { Length: > 0 } line)
+                    return;
+
                 while (!string.IsNullOrEmpty(await reader.ReadLineAsync(stop.Token)))
                 {
                     // ヘッダーの読み飛ばし
