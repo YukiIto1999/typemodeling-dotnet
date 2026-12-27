@@ -737,7 +737,7 @@ TypeModeling は自分のプロセスを持たず、利用側のプロセスと�
 ## セキュリティ
 
 脆弱性は、公開の issue でなく、このリポジトリの **Security** タブの **Report a vulnerability**（GitHub の private vulnerability reporting）から非公開で報告する。
-このリポジトリは自分の `SECURITY.md` を持たないので、所有者の公開リポジトリに共通の[セキュリティポリシー](https://github.com/YukiIto1999/.github/blob/main/SECURITY.md)が適用され、対象の版はその[対象の版](https://github.com/YukiIto1999/.github/blob/main/SECURITY.md#対象の版)の節に、受領、修正版の公開、開示の目安は[報告後の流れ](https://github.com/YukiIto1999/.github/blob/main/SECURITY.md#報告後の流れ)の節にある。
+[セキュリティポリシー](SECURITY.md)に方針があり、対象の版はその[対象の版](SECURITY.md#対象の版)の節に、受領、修正版の公開、開示の目安は[報告後の流れ](SECURITY.md#報告後の流れ)の節にある。
 
 ### 脅威モデル
 
