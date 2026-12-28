@@ -145,17 +145,20 @@ public sealed partial class NestedUnionMatchingFixTests
         await Assert.That(await ReportedIn(member)).IsEmpty();
     }
 
-    private static async Task Verify(string before, string after)
+    private static Task Verify(string before, string after) =>
+        Verify(before, after, UnionMatchingSource.Preview);
+
+    private static async Task Verify(string before, string after, FixEnvironment environment)
     {
         var (migrated, failure) = await CodeFixApplication.Apply(
             new FixSources(UnionMatchingSource.Use(before), null),
             SpecifiedFixes.MigrateNestedUnionMatching,
-            UnionMatchingSource.Preview
+            environment
         );
 
         await Assert.That(failure).IsNull();
         await Assert.That(migrated!.Source).IsEqualTo(UnionMatchingSource.Use(after));
-        await Assert.That(FixCompilation.Errors(UnionMatchingSource.Preview, migrated)).IsEmpty();
+        await Assert.That(FixCompilation.Errors(environment, migrated)).IsEmpty();
     }
 
     private static Task<IReadOnlyList<string>> ReportedIn(string member) =>

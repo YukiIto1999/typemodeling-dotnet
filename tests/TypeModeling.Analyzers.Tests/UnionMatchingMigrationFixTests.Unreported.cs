@@ -92,6 +92,11 @@ public sealed partial class UnionMatchingMigrationFixTests
         "static object F(Pet p, int q) => (q, p.Value) switch { (1, Cat) => 1, var pair => pair };"
     )]
     [Arguments("static int F(Pet p, int q) => (q, q) switch { (1, 2) => 1, _ => 3 };")]
+    [Arguments(
+        "static object F(Pet p, int q) { switch ((p.Value, q)) { case (Cat, 1): return 1; case var pair: return pair; } }"
+    )]
+    [Arguments("static bool F(Pet p, int q) => (p.Value, q) is (Cat, _) or { Item1: Dog };")]
+    [Arguments("static bool F(Pet p, int q) => (p.Value, q) is { Item1: Dog } or (Cat, _);")]
     [Arguments("static bool F(Pet? p) => p?.Value is Cat;")]
     [Arguments("static bool F(Pet p) => p.ToString() is \"a\";")]
     public async Task Matching_that_a_union_cannot_express_is_not_reported(string member)

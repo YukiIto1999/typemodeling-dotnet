@@ -26,6 +26,23 @@ internal static class FixCompilation
         return [.. errors.Select(error => error.ToString())];
     }
 
+    /// <summary>source を読めない別の assembly の参照</summary>
+    /// <param name="environment">project の設定</param>
+    /// <param name="source">別の assembly の source</param>
+    /// <returns>generator の出力を含む assembly の metadata の参照</returns>
+    internal static MetadataReference Metadata(FixEnvironment environment, string source)
+    {
+        var library = Compile("Library", source, environment, environment.References, []);
+        using var stream = new MemoryStream();
+        var result = library.Emit(stream);
+        if (!result.Success)
+            throw new InvalidOperationException(
+                string.Join(Environment.NewLine, result.Diagnostics)
+            );
+
+        return MetadataReference.CreateFromImage(stream.ToArray());
+    }
+
     /// <summary>一つの assembly の compile</summary>
     /// <param name="name">assembly 名</param>
     /// <param name="source">source</param>
