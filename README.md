@@ -695,12 +695,6 @@ TypeModeling is a library and a set of analyzers without a process of their own;
 Having no process and no UI of its own, TypeModeling has no value for 実行形態, 計画停止, テナント, ロケール, and 正本の所在; its diagnostics are shown by the consumer's compiler and IDE.
 The temporary directories of the closure loader belong to the process that made them, and the cleanup of directories left by killed processes is not counted as a concurrent update of shared state.
 
-### Deviations from the standard
-
-There is no current deviation.
-The standard's C# means (TUnit, ArchUnitNET, CSharpier, coverlet.MTP, mutation-dotnet) are adopted as their defaults; the verification entry points that run them are in the section 検証 of [CONTRIBUTING.md](CONTRIBUTING.md).
-A deviation is listed here with the default it leaves and what replaces it, the reason, who decided, and what triggers its review.
-
 ## Security
 
 Report a vulnerability privately with **Report a vulnerability** on the **Security** tab of this repository (GitHub private vulnerability reporting), not in a public issue.

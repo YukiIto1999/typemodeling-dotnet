@@ -731,12 +731,6 @@ TypeModeling は自分のプロセスを持たず、利用側のプロセスと�
 診断は利用側のコンパイラと IDE が表示する。
 閉包の loader の一時 directory は作った process のものであり、kill された process が残した directory の片付けは、共有の状態の同時更新に数えない。
 
-### 標準からの逸脱
-
-現行の逸脱はない。
-標準の C# の手段(TUnit、ArchUnitNET、CSharpier、coverlet.MTP、mutation-dotnet)は既定のまま採り、それぞれを走らせる検証の入口は [CONTRIBUTING.md](CONTRIBUTING.md) の「検証」にある。
-逸脱は、外した既定と代わりに採ったもの、理由、決めた者、見直しの契機とともにここに挙げる。
-
 ## セキュリティ
 
 脆弱性は、公開の issue でなく、このリポジトリの **Security** タブの **Report a vulnerability**（GitHub の private vulnerability reporting）から非公開で報告する。
