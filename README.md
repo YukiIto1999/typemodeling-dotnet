@@ -1,15 +1,22 @@
+<!-- The wrapper tells assistive technology the language of this document, which Markdown cannot declare. -->
 <div lang="en">
 
-<a href="README.md" hreflang="en">English</a> | <a href="README.ja.md" hreflang="ja" lang="ja">日本語</a>
+[English](README.md) | [日本語](README.ja.md)
 
 # TypeModeling
 
 TypeModeling brings the type features of C# 15, the closed enums planned for C# 16, and part of the type features of F# and Rust to C# projects on every language version from C# 7.3 to C# 15.
-[Scope](#scope) lists what it gives only through an alternative form or cannot give.
-Its runtime library targets `netstandard2.0`, `net10.0`, and `net11.0`, and its analyzers and generators run on Roslyn 4.14 (Visual Studio 17.14, .NET SDK 9.0.300) and later.
+[Limitations](#limitations) lists what it gives only through an alternative form or cannot give.
 Each feature has a library form that the oldest language version it needs can write and that keeps its meaning when the project raises `LangVersion`.
 Once the language has the feature, a diagnostic points at the library form, and its code fix rewrites the code into the language form, as the table below and the [Migration](#migration) section show.
 This README is for developers who use the library in their projects.
+
+## Requirements
+
+- Language: C# 7.3 to C# 15
+- Runtime: .NET 8 or later, or .NET Framework 4.6.2 or later (the library targets `netstandard2.0`, `net10.0`, and `net11.0`)
+- Compiler: Roslyn 4.14 or later (Visual Studio 17.14, .NET SDK 9.0.300), which runs the analyzers and the generators
+- Tests: .NET 10 or later for test projects that use `TypeModeling.Testing`
 
 ## Features
 
@@ -30,55 +37,10 @@ This README is for developers who use the library in their projects.
 | Must-use value | `[MustUse]` | None | None |
 | Non-exhaustive type | `[Closed, NonExhaustive] public abstract class Event` | None | None |
 
-### Scope
-
-TypeModeling covers only part of F# and Rust.
-Its specification, `specification/TypeModeling.Specification`, sorts each feature that it takes from the C# 15 and closed enum proposals, F#, and Rust, for each language version, into one of four kinds: the language gives it, the library gives it, an alternative form gives it with a stated difference, or it is impossible.
-The table lists every feature that is an alternative or impossible on some supported language version or runtime, such as units inferred from generic arguments, active patterns, the `?` operator, and the never type; the specification states the difference and the reason for each.
-The specification also excludes, each with a reason, what is not type modeling, such as ownership, borrowing, moves and the affine typestate that relies on them, unsafe code, pointers, and numeric conversions, and what it declines, such as `unwrap` and `Option.get`, which take a value out without checking the case.
-
-| Capability | From | Provision |
-|---|---|---|
-| `AnalysisIntegrity.AnalyzerAttachment` | Rust | alternative (C# 7.3–C# 15) |
-| `AnalysisIntegrity.SeverityConfiguration` | Rust | alternative (C# 7.3–C# 15) |
-| `AnalysisIntegrity.UnweakenedDiagnostics` | Rust | alternative (C# 7.3–C# 15) |
-| `ClosedClass.ForeignDerivation` | C# | alternative (C# 7.3–C# 14); language (C# 15) |
-| `DataTypeShape.CopyAndUpdate` | F# | alternative (C# 7.3–C# 15) |
-| `DataTypeShape.Derivation` | Rust | alternative (C# 7.3–C# 15) |
-| `Exhaustiveness.ActivePattern` | F# | alternative (C# 7.3–C# 15) |
-| `Exhaustiveness.Deconstruction` | F#, Rust | impossible (C# 7.3); library (C# 8–C# 15) |
-| `Exhaustiveness.OrPattern` | C#, F#, Rust | alternative (C# 7.3–C# 15) |
-| `Exhaustiveness.SwitchExpression` | C#, F#, Rust | impossible (C# 7.3); library (C# 8–C# 15) |
-| `MustUse.DiscardedValue` | Rust | alternative (C# 7.3–C# 15) |
-| `NonEmptyList.FromSequence` | — | alternative (C# 7.3); library (C# 8–C# 15) |
-| `NonEmptyList.ListPattern` | F#, Rust | impossible (C# 7.3–C# 10); library (C# 11–C# 15) |
-| `Option.EarlyReturn` | Rust | alternative (C# 7.3–C# 15) |
-| `Option.Ordering` | F#, Rust | alternative (C# 7.3–C# 15) |
-| `Result.DefaultState` | C#, Rust | alternative (C# 7.3–C# 15) |
-| `Result.EarlyReturn` | Rust | alternative (C# 7.3–C# 15) |
-| `Result.Ordering` | Rust | alternative (C# 7.3–C# 15) |
-| `Union.DefaultState` | C#, F#, Rust | alternative (C# 7.3–C# 15) |
-| `Union.InterfaceCaseConversion` | C# | alternative (C# 7.3–C# 14); language (C# 15) |
-| `Union.MemberProvider` | C# | impossible (C# 7.3); library (C# 8–C# 14, net10.0 and net11.0); impossible (C# 8–C# 14, netstandard2.0); language (C# 15) |
-| `Union.NestedMatching` | C#, F#, Rust | alternative (C# 7.3–C# 14); language (C# 15) |
-| `UnitAndNever.Absurd` | Rust | alternative (C# 7.3–C# 15) |
-| `UnitAndNever.Never` | Rust | alternative (C# 7.3–C# 15) |
-| `UnitAndNever.UninhabitedArmsInExpressions` | Rust | impossible (C# 7.3); library (C# 8–C# 15) |
-| `ValueObject.GenericUnits` | F# | impossible (C# 7.3–C# 15) |
-| `ValueObject.Struct` | F# | alternative (C# 7.3–C# 15) |
-| `ValueObject.UnitOfMeasure` | F# | alternative (C# 7.3–C# 15) |
-
-### Changes to the C# proposals
-
-The C# meaning that TypeModeling follows is the C# 15 specification of unions and closed hierarchies and the closed enum proposal in `dotnet/csharplang`.
-If one of them changes its meaning while the supported range stays the same, a released version keeps its behavior: its library forms, diagnostics, and rewrites keep the meaning that they were released with.
-A change to the C# 15 specification is followed in a new version once a supported compiler implements it, and that version reviews the meaning in the specification, the diagnostics, and the rewrites against the compiler and states each difference under Migration in the changelog.
-A change to the closed enum proposal is reviewed when a compiler implements closed enums, as [Closed enum](#closed-enum) describes.
-
 ## Installation
 
-Check out the repository into the same workspace.
-Pin the version with a `vX.Y.Z` tag on `main`.
+Check out the repository into the same workspace and pin the version with a `vX.Y.Z` tag on `main`.
+The library is not published to a package registry.
 A published tag never moves to another commit, and a fix ships as a new version; a withdrawn version keeps its tag and is listed here with the reason and its replacement.
 
 Import the analysis props once, from the `Directory.Build.props` that covers every project of the repository:
@@ -662,6 +624,83 @@ The `netstandard2.0` build serves .NET Framework 4.6.2 and later and .NET 8 and 
 On `netstandard2.0` it depends on `System.Text.Json` and `Microsoft.Bcl.HashCode`, which add the BCL types that `netstandard2.0` lacks; `System.Text.Json` brings its own dependencies, such as `System.Memory` and `Microsoft.Bcl.AsyncInterfaces`.
 `src/TypeModeling.Testing/` references only `src/TypeModeling.Testing.Host/` of this repository, the only project that reads environment variables (`PATH` and `DOTNET_HOST_PATH`, to find the `git` and `dotnet` it starts).
 
+## Limitations
+
+TypeModeling covers only part of F# and Rust.
+Its specification, `specification/TypeModeling.Specification`, sorts each feature that it takes from the C# 15 and closed enum proposals, F#, and Rust, for each language version, into one of four kinds: the language gives it, the library gives it, an alternative form gives it with a stated difference, or it is impossible.
+The table lists every feature that is an alternative or impossible on some supported language version or runtime, such as units inferred from generic arguments, active patterns, the `?` operator, and the never type; the specification states the difference and the reason for each.
+The specification also excludes, each with a reason, what is not type modeling, such as ownership, borrowing, moves and the affine typestate that relies on them, unsafe code, pointers, and numeric conversions, and what it declines, such as `unwrap` and `Option.get`, which take a value out without checking the case.
+
+| Capability | From | Provision |
+|---|---|---|
+| `AnalysisIntegrity.AnalyzerAttachment` | Rust | alternative (C# 7.3–C# 15) |
+| `AnalysisIntegrity.SeverityConfiguration` | Rust | alternative (C# 7.3–C# 15) |
+| `AnalysisIntegrity.UnweakenedDiagnostics` | Rust | alternative (C# 7.3–C# 15) |
+| `ClosedClass.ForeignDerivation` | C# | alternative (C# 7.3–C# 14); language (C# 15) |
+| `DataTypeShape.CopyAndUpdate` | F# | alternative (C# 7.3–C# 15) |
+| `DataTypeShape.Derivation` | Rust | alternative (C# 7.3–C# 15) |
+| `Exhaustiveness.ActivePattern` | F# | alternative (C# 7.3–C# 15) |
+| `Exhaustiveness.Deconstruction` | F#, Rust | impossible (C# 7.3); library (C# 8–C# 15) |
+| `Exhaustiveness.OrPattern` | C#, F#, Rust | alternative (C# 7.3–C# 15) |
+| `Exhaustiveness.SwitchExpression` | C#, F#, Rust | impossible (C# 7.3); library (C# 8–C# 15) |
+| `MustUse.DiscardedValue` | Rust | alternative (C# 7.3–C# 15) |
+| `NonEmptyList.FromSequence` | — | alternative (C# 7.3); library (C# 8–C# 15) |
+| `NonEmptyList.ListPattern` | F#, Rust | impossible (C# 7.3–C# 10); library (C# 11–C# 15) |
+| `Option.EarlyReturn` | Rust | alternative (C# 7.3–C# 15) |
+| `Option.Ordering` | F#, Rust | alternative (C# 7.3–C# 15) |
+| `Result.DefaultState` | C#, Rust | alternative (C# 7.3–C# 15) |
+| `Result.EarlyReturn` | Rust | alternative (C# 7.3–C# 15) |
+| `Result.Ordering` | Rust | alternative (C# 7.3–C# 15) |
+| `Union.DefaultState` | C#, F#, Rust | alternative (C# 7.3–C# 15) |
+| `Union.InterfaceCaseConversion` | C# | alternative (C# 7.3–C# 14); language (C# 15) |
+| `Union.MemberProvider` | C# | impossible (C# 7.3); library (C# 8–C# 14, net10.0 and net11.0); impossible (C# 8–C# 14, netstandard2.0); language (C# 15) |
+| `Union.NestedMatching` | C#, F#, Rust | alternative (C# 7.3–C# 14); language (C# 15) |
+| `UnitAndNever.Absurd` | Rust | alternative (C# 7.3–C# 15) |
+| `UnitAndNever.Never` | Rust | alternative (C# 7.3–C# 15) |
+| `UnitAndNever.UninhabitedArmsInExpressions` | Rust | impossible (C# 7.3); library (C# 8–C# 15) |
+| `ValueObject.GenericUnits` | F# | impossible (C# 7.3–C# 15) |
+| `ValueObject.Struct` | F# | alternative (C# 7.3–C# 15) |
+| `ValueObject.UnitOfMeasure` | F# | alternative (C# 7.3–C# 15) |
+
+### Changes to the C# proposals
+
+The C# meaning that TypeModeling follows is the C# 15 specification of unions and closed hierarchies and the closed enum proposal in `dotnet/csharplang`.
+If one of them changes its meaning while the supported range stays the same, a released version keeps its behavior: its library forms, diagnostics, and rewrites keep the meaning that they were released with.
+A change to the C# 15 specification is followed in a new version once a supported compiler implements it, and that version reviews the meaning in the specification, the diagnostics, and the rewrites against the compiler and states each difference under Migration in the changelog.
+A change to the closed enum proposal is reviewed when a compiler implements closed enums, as [Closed enum](#closed-enum) describes.
+
+## Contributing and security
+
+Development conventions are in [CONTRIBUTING.md](CONTRIBUTING.md) (Japanese), and released changes in [CHANGELOG.md](CHANGELOG.md).
+Report vulnerabilities as described in [SECURITY.md](SECURITY.md), not in public issues.
+
+### Threat model
+
+TypeModeling holds no data and no secrets of its own.
+It protects these assets:
+
+- The correctness of the consumer's programs: the generated code and the diagnostics that keep invalid values, missing cases, and weakened checks out of a build.
+- The consumer's build and test machine: its files, its credentials, and the network that the compiler, the IDE, and the test process can reach.
+- The released source: the commit that each `vX.Y.Z` tag on `main` names.
+
+It assumes these attackers: anyone who can push to this repository or move its tags, a compromised NuGet package that the runtime library depends on, a network attacker between the build and the services it calls, and a source file or JSON input that the consumer did not write, such as a repository opened in an IDE or a request body.
+
+| Trust boundary | Path across it | Threat | Treatment |
+|---|---|---|---|
+| This repository to the consumer's checkout | The consumer checks out a `vX.Y.Z` tag | A moved tag or a pushed commit that the owner did not make | Published tags never move, and a compromised version is withdrawn at once ([CONTRIBUTING](./CONTRIBUTING.md), in Japanese); a consumer who needs more pins the commit |
+| The consumer's compiler and IDE to the analyzers and generators | Roslyn loads them into the compiler and IDE process with its permissions | An analyzer that reads files, the environment, or the network, or that runs code from the source it analyzes | `EnforceExtendedAnalyzerRules` makes RS1035 reject file and environment APIs in the analyzer project at build time, the project references only `Microsoft.CodeAnalysis.CSharp`, and the analyzers and generators only read the compilation |
+| The generators to the consumer's assembly | The generated source is compiled into the consumer's assembly | Generated code that skips validation, such as a value object built without `Parse` | The generated members are fixed by the analyzer tests and the corpus, and TYPMOD015, TYPMOD024, and TYPMOD032 reject construction that skips `Parse` or a case |
+| Untrusted input to the runtime library | The consumer passes text or JSON to `Parse` or to a generated JSON converter | A value object that holds an unvalidated value | The JSON converter reads through `Parse` and reports a failed `Parse` as a `JsonException`; the value object and `NonEmptyList<T>` converters reject a name that repeats within one object at any depth of the value |
+| `TypeModeling.Testing` to the tools it starts | The consumer's test process starts `dotnet` and `git`, found through `PATH` and `DOTNET_HOST_PATH`, builds the solution into a temporary directory, and loads the built assemblies | A substituted `dotnet` or `git` on `PATH`, or a build that runs the consumer's own MSBuild targets | Accepted: the tests run with the consumer's permissions on the consumer's solution, as `dotnet test` does, and the loader stops the process tree at its time limits |
+| NuGet to the runtime library | Restore resolves the `netstandard2.0` dependencies | A dependency with a known vulnerability | Restore runs in locked mode against `packages.lock.json`, `scan-dependencies` checks the lock files against OSV before each release, and a weekly GitHub Actions workflow checks the latest tag with read-only permissions |
+| External documents to the specification | The maintainer runs `specification/refresh-references.cs`, which fetches the C#, F#, and Rust references over HTTPS | Altered reference text | The script only writes section lists, which the maintainer reviews as a diff before commit, and never runs what it fetches |
+
+Out of scope, with the reason, until the distribution or the system properties below change:
+
+- An attacker who already controls the consumer's machine, SDK, or compiler, because each of them can replace TypeModeling itself.
+- A consumer who edits the imported props or the checkout to remove the analysis, because the checks guard against mistakes, not against the owner of the build; TYPMOD201–205 and TYPMOD022 report each weakening that a setting can make.
+- Signed tags and reproducible builds, because the source is consumed as a checkout, not as a binary.
+
 ## Architecture standard
 
 The architecture standard is [architecture-standard](https://github.com/YukiIto1999/architecture-standard) (Japanese).
@@ -669,7 +708,7 @@ Conformance is always judged against the current text of the standard.
 Application follows the section 適用のしかた (how to apply) in the standard's README.
 The current contracts and reader-facing documents start at this README.
 
-### System properties (architecture-standard vocabulary)
+### System properties
 
 The values use the vocabulary of the standard's README.
 
@@ -695,40 +734,8 @@ TypeModeling is a library and a set of analyzers without a process of their own;
 Having no process and no UI of its own, TypeModeling has no value for 実行形態, 計画停止, テナント, ロケール, and 正本の所在; its diagnostics are shown by the consumer's compiler and IDE.
 The temporary directories of the closure loader belong to the process that made them, and the cleanup of directories left by killed processes is not counted as a concurrent update of shared state.
 
-## Security
-
-Report a vulnerability privately with **Report a vulnerability** on the **Security** tab of this repository (GitHub private vulnerability reporting), not in a public issue.
-The [security policy](SECURITY.md) states the supported versions in its section [Supported versions](SECURITY.md#supported-versions) and the times for acknowledgement, fixed release, and disclosure in its section [What to expect](SECURITY.md#what-to-expect).
-
-### Threat model
-
-TypeModeling holds no data and no secrets of its own.
-It protects these assets:
-
-- The correctness of the consumer's programs: the generated code and the diagnostics that keep invalid values, missing cases, and weakened checks out of a build.
-- The consumer's build and test machine: its files, its credentials, and the network that the compiler, the IDE, and the test process can reach.
-- The released source: the commit that each `vX.Y.Z` tag on `main` names.
-
-It assumes these attackers: anyone who can push to this repository or move its tags, a compromised NuGet package that the runtime library depends on, a network attacker between the build and the services it calls, and a source file or JSON input that the consumer did not write, such as a repository opened in an IDE or a request body.
-
-| Trust boundary | Path across it | Threat | Treatment |
-|---|---|---|---|
-| This repository to the consumer's checkout | The consumer checks out a `vX.Y.Z` tag | A moved tag or a pushed commit that the owner did not make | Published tags never move, and a compromised version is withdrawn at once ([CONTRIBUTING](./CONTRIBUTING.md), in Japanese); a consumer who needs more pins the commit |
-| The consumer's compiler and IDE to the analyzers and generators | Roslyn loads them into the compiler and IDE process with its permissions | An analyzer that reads files, the environment, or the network, or that runs code from the source it analyzes | `EnforceExtendedAnalyzerRules` makes RS1035 reject file and environment APIs in the analyzer project at build time, the project references only `Microsoft.CodeAnalysis.CSharp`, and the analyzers and generators only read the compilation |
-| The generators to the consumer's assembly | The generated source is compiled into the consumer's assembly | Generated code that skips validation, such as a value object built without `Parse` | The generated members are fixed by the analyzer tests and the corpus, and TYPMOD015, TYPMOD024, and TYPMOD032 reject construction that skips `Parse` or a case |
-| Untrusted input to the runtime library | The consumer passes text or JSON to `Parse` or to a generated JSON converter | A value object that holds an unvalidated value | The JSON converter reads through `Parse` and reports a failed `Parse` as a `JsonException`; the value object and `NonEmptyList<T>` converters reject a name that repeats within one object at any depth of the value |
-| `TypeModeling.Testing` to the tools it starts | The consumer's test process starts `dotnet` and `git`, found through `PATH` and `DOTNET_HOST_PATH`, builds the solution into a temporary directory, and loads the built assemblies | A substituted `dotnet` or `git` on `PATH`, or a build that runs the consumer's own MSBuild targets | Accepted: the tests run with the consumer's permissions on the consumer's solution, as `dotnet test` does, and the loader stops the process tree at its time limits |
-| NuGet to the runtime library | Restore resolves the `netstandard2.0` dependencies | A dependency with a known vulnerability | Restore runs in locked mode against `packages.lock.json`, `scan-dependencies` checks the lock files against OSV before each release, and a weekly GitHub Actions workflow checks the latest tag with read-only permissions |
-| External documents to the specification | The maintainer runs `specification/refresh-references.cs`, which fetches the C#, F#, and Rust references over HTTPS | Altered reference text | The script only writes section lists, which the maintainer reviews as a diff before commit, and never runs what it fetches |
-
-Out of scope, with the reason, until the distribution or the system properties above change:
-
-- An attacker who already controls the consumer's machine, SDK, or compiler, because each of them can replace TypeModeling itself.
-- A consumer who edits the imported props or the checkout to remove the analysis, because the checks guard against mistakes, not against the owner of the build; TYPMOD201–205 and TYPMOD022 report each weakening that a setting can make.
-- Signed tags and reproducible builds, because the source is consumed as a checkout, not as a binary.
-
 ## License
 
-MIT
+[MIT](LICENSE)
 
 </div>

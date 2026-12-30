@@ -35,15 +35,10 @@ public sealed partial class DocumentationConformanceTests
         var breaches = new List<string>();
         foreach (var readme in Readmes)
         {
-            var features = Section(Document(readme.Resource), readme.FeaturesHeading);
-            breaches.AddRange(FeatureBreaches(readme, features));
+            var document = Document(readme.Resource);
+            breaches.AddRange(FeatureBreaches(readme, Section(document, readme.FeaturesHeading)));
 
-            var rows = Rows(
-                readme.Resource,
-                Subsection(features, readme.ScopeHeading),
-                3,
-                breaches
-            );
+            var rows = Rows(readme.Resource, Section(document, readme.ScopeHeading), 3, breaches);
             breaches.AddRange(
                 SetBreaches(
                     readme.Resource,
