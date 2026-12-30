@@ -23,6 +23,9 @@
   env = {
     DOTNET_CLI_TELEMETRY_OPTOUT = "1";
     DOTNET_NOLOGO = "1";
+    # dotnet test が net10.0 のテストに使う NuGet の apphost のこの shell の glibc での起動(NixOS の nix-ld)
+    # 理由は nix-ld の既定の loader である system の glibc が古い host での起動の失敗
+    NIX_LD = pkgs.stdenv.cc.bintools.dynamicLinker;
   };
 
   # release タグの commit で固定した mutation-dotnet と build が相対参照する typemodeling-dotnet の兄弟の directory への写し
