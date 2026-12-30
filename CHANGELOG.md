@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The weekly scan of the latest release tag downloads `osv-scanner` and runs it on the checkout of the tag, as the other libraries do, instead of building the devenv shell for `scan-dependencies`.
+
+### Removed
+
+- `scan-dependencies --latest-release`, which only that weekly scan called. `scan-dependencies [commit]` works as before.
+
 ## [0.7.2] - 2026-12-28
 
 ### Changed

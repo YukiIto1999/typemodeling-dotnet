@@ -58,7 +58,7 @@ formatter は `devenv.lock` が固定する Nixpkgs から供給し、個人の 
 | ------------------------------------------------------ | ------------ | -------------------------------------------------------- |
 | `verify`                                               | 作業中の確認 | 触れた性質が build と in-process のテストに収まるとき    |
 | `verify-push`                                          | 受入         | 送る候補(`develop` への統合、リリース)に一度             |
-| `scan-dependencies [commit \| --latest-release]`       | 受入         | 依存を変えた候補(`verify-push` が走らせる)とリリースの前 |
+| `scan-dependencies [commit]`                           | 受入         | 依存を変えた候補(`verify-push` が走らせる)とリリースの前 |
 | `check-contract-changes [--first-release] [次の版]`    | 受入         | リリースの前                                             |
 | `check-floor [--update-locks]`                         | 受入         | 送る候補に一度(`verify-push` が走らせる)                 |
 | `mutation-changed-lines`                               | 分析         | 作業の終わりに一度                                       |
@@ -72,7 +72,7 @@ mutation の対象の project とそれを検査するテスト project の対�
 layer の project が参照してよいリポジトリの assembly は、`tests/TypeModeling.Architecture.Tests/Layers.cs` が宣言する。
 `src` か `specification` に project を足すか参照を変えるときは、この宣言を同じ変更で直す。
 `scan-dependencies` は OSV の NuGet のデータベースの大きさと再試行の回数に上限を持ち、上限を超えたら照合せずに失敗する。
-`scan-dependencies --latest-release` は、`origin` が公開した最新のリリースの lock file を照合する。
+lock file を commit していない版(0.5.0 より前)の木は、依存を解決し直さずに照合を失敗にする。
 `check-contract-changes` は、`origin` が公開したリリースタグを比較元にし、`origin` を読めないか公開した版が無ければ失敗する。
 初回の公開だけは `--first-release` で比較元なしの照合を許し、公開した版があるときの `--first-release` は失敗する。
 `check-floor` は床のコンパイラに差し替えた build の依存を `floor-locks/` の lock file と照合し、食い違えば失敗する。
@@ -96,8 +96,7 @@ commit は、その単位が触れた性質の検査が通った内容で作り�
 package を足すか版を変えたときは、`dotnet restore` が書き換えた `packages.lock.json` を同じ commit に含める。
 受入は `--locked-mode` で restore し、食い違う lock file を受け入れない。
 配布中の版に後から公開された既知脆弱性は、GitHub Actions の定時の workflow(`.github/workflows/osv-scheduled.yml`、毎週月曜)が見つける。
-workflow は devenv で `scan-dependencies --latest-release` を走らせ、受入と同じ入口で照合する。
-lock file を commit していない版(0.5.0 より前)は、依存を解決し直さずに照合を失敗にする。
+workflow は最新のリリースタグの木を osv-scanner で照合する。
 この照合は変更を止めず、検出は修正の版のリリースで返す。
 公開リポジトリの定時の workflow は、60 日間リポジトリに活動が無いと GitHub が止める。
 止まったかどうかは `gh workflow list --all` で確かめ、`gh workflow enable osv-scheduled.yml` で再開する。

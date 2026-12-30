@@ -132,7 +132,8 @@ let
   # 待ちの下限は相手が Retry-After で示した待ち
   # 全ての試行と待ちの期限(秒)
   # 待ちが残りの期限に収まらないときの再試行の無い停止
-  # 期限の根拠は osv-scheduled.yml の 30 分の上限の中の環境の準備と照合の時間
+  # 期限は verify-push の上限(3600 秒)と完走の実測(1595 秒)の差に収まる長さ
+  # 入口 scan-dependencies の単独の実行ではその上限の 600 秒が先
   osvFetchAttempts = "4";
   osvFetchBackoffSeconds = "5";
   osvFetchDeadlineSeconds = "1200";
@@ -140,21 +141,19 @@ let
   # 公開した版のタグ(origin の vX.Y.Z)の版の新しい順の一行ずつの出力
   # 公開の正本は origin（利用者が参照するのは origin のリリースタグ）
   # プレリリースのタグは公開した版の対象外
-  # 手元のタグの用途は比較元と照合の対象の木の読み込みだけ
+  # 手元のタグの用途は比較元の木の読み込みだけ
   # 失敗の条件は origin を読めないときと公開したタグが手元に無いか origin と別の object を指すとき（公開した履歴の確認が不可能）
-  # 引数は失敗の出力に付ける入口の名前
   publishedReleases = pkgs.writeShellScript "published-releases" ''
     set -euo pipefail
-    name=$1
     if ! remote=$(git ls-remote --tags --refs origin 'refs/tags/v*'); then
-      echo "$name: 不成立。origin のタグを読めず、公開した版を確かめられない" >&2
+      echo "check-contract-changes: 不成立。origin のタグを読めず、公開した版を確かめられない" >&2
       exit 1
     fi
     tags=$(${pkgs.gawk}/bin/awk '{ sub(/^refs\/tags\//, "", $2) } $2 ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ { print $2 }' <<<"$remote" | sort -rV)
     for tag in $tags; do
       published=$(${pkgs.gawk}/bin/awk -v ref="refs/tags/$tag" '$2 == ref { print $1 }' <<<"$remote")
       if [ "$(git rev-parse -q --verify "refs/tags/$tag" || true)" != "$published" ]; then
-        echo "$name: 不成立。origin が公開した $tag が手元に無いか、origin と別の object を指す。git fetch --tags origin で取り込む" >&2
+        echo "check-contract-changes: 不成立。origin が公開した $tag が手元に無いか、origin と別の object を指す。git fetch --tags origin で取り込む" >&2
         exit 1
       fi
     done
@@ -193,7 +192,7 @@ let
   # そのため実行の初めの一度だけの取得と一つの版(GCS の generation)への解決
   # 照合の読み込みはその写しだけ(--offline-vulnerabilities)
   # 取得できない実行と上限を超える実行と版を読めない実行は照合せずに失敗
-  # 照合する lock file は引数の commit(既定は HEAD で --latest-release は公開した最新の版のタグ)の木で git が追跡するもの
+  # 照合する lock file は引数の commit(既定は HEAD)の木で git が追跡するもの
   # 読み方は一時の置き場への取り出し（作業木の読み込みと restore での解決し直しは無し）
   # lock file の無い木(lock file を commit する前の版)は照合せずに失敗
   # 最後の行は終了状態と照合した版(generation と sha256)
@@ -201,22 +200,12 @@ let
     set -euo pipefail
     case ''${1:-HEAD} in
     -h | --help)
-      echo "使い方: scan-dependencies [commit | --latest-release]"
-      echo "  commit            その commit の木の lock file を照合する(既定は HEAD)"
-      echo "  --latest-release  origin が公開した最新の版(vX.Y.Z のタグ)の木の lock file を照合する"
+      echo "使い方: scan-dependencies [commit]"
+      echo "  commit  その commit の木の lock file を照合する(既定は HEAD)"
       exit 0
       ;;
-    --latest-release)
-      latest=$(${publishedReleases} scan-dependencies | head -n 1)
-      if [ -z "$latest" ]; then
-        echo "scan-dependencies: 不成立。origin に公開した版のタグが無い" >&2
-        exit 1
-      fi
-      echo "scan-dependencies: 公開した最新の版 $latest を照合する" >&2
-      commit=$(git rev-parse --verify "$latest^{commit}")
-      ;;
     -*)
-      echo "使い方: scan-dependencies [commit | --latest-release]" >&2
+      echo "使い方: scan-dependencies [commit]" >&2
       exit 2
       ;;
     *) commit=$(git rev-parse --verify "''${1:-HEAD}^{commit}") ;;
@@ -495,7 +484,7 @@ let
     projects=(TypeModeling TypeModeling.Testing)
     releases=src/TypeModeling.Analyzers
 
-    published=$(${publishedReleases} check-contract-changes)
+    published=$(${publishedReleases})
     previous=$(head -n 1 <<<"$published")
     if [ -z "$previous" ] && [ "$first" -eq 1 ]; then
       echo "check-contract-changes: origin に公開した版のタグが無い初回の公開なので、比較は非適用"
@@ -797,7 +786,6 @@ in
   # 依存を変えた候補では verify-push からの実行も有り
   # リリースの前の実行
   # 照合の対象は引数の commit の木の lock file で引数が無いときは HEAD の lock file
-  # --latest-release の指定のときは公開した最新の版の lock file(定期の .github/workflows/osv-scheduled.yml)
   scripts.scan-dependencies.exec = ''
     exec ${limit 600} ${scanDependencies} "$@"
   '';
