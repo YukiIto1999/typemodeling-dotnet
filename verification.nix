@@ -383,7 +383,7 @@ let
     dotnet tests/TypeModeling.Testing.Tests/bin/Debug/net10.0/TypeModeling.Testing.Tests.dll \
       --treenode-filter '${functionalTestFilter}' --no-ansi --disable-logo --no-progress
     # 構造の静的検査
-    # 対象は自リポジトリへの検査の適用(ADR 0004)
+    # 対象は自リポジトリへの検査の適用
     dotnet tests/TypeModeling.Testing.Tests/bin/Debug/net10.0/TypeModeling.Testing.Tests.dll \
       --treenode-filter '${structureTestFilter}' --no-ansi --disable-logo --no-progress
     # layer の参照の向きと公開の範囲と副作用の参照の禁止の ArchUnitNET の規則(標準 means/csharp/archunit-net.md)
