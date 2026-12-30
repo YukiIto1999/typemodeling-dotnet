@@ -170,6 +170,7 @@ let
 
     DOTNET_PROCESSOR_COUNT=1 dotnet build TypeModeling.slnx --no-restore
 
+    # dotnet test でなく assembly の直接の実行の理由は NuGet の apphost(SDK 11 が net10.0 に使用)への非依存(nix-ld の無い NixOS では起動の失敗)
     # 実行時の法則の実行は TypeModeling の netstandard2.0・net10.0・net11.0 の build のそれぞれ
     # corpus の実行は同じ case の Roslyn 4.14・5.0・5.12 の 3 つの host
     for test_assembly in \
