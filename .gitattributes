@@ -1,15 +1,19 @@
 # 改行の LF への統一（各人の core.autocrlf への非依存）
-# 追跡するファイルの全てが text で binary の型は無し
+# バイナリの file を足すときの型の宣言は `*.png binary` の形
 * text=auto eol=lf
 
 # テストの置き場(tests/)の外にある判定器
 # 変えた判定器の列挙は比較元の版の宣言による次の command
 # git --attr-source="$BASE" diff --name-status "$BASE" -- ':(attr:judge)'
 .editorconfig judge
+
+# .NET
 BannedSymbols.txt judge
+SonarLint.xml judge
+
+# 固有の診断と solution の build と検証の入口
 BannedSymbols.TypeModeling.txt judge
 Directory.Solution.targets judge
-SonarLint.xml judge
 verification.nix judge
 # 仕様の正本
 # 完全性の規則と能力の帯の変更で変わるテストの期待

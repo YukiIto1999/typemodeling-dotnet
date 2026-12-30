@@ -1,11 +1,18 @@
-bin/
-obj/
+# 作業の記録（計画・調査・実験・下書き）
+/work/
+
+# 開発環境
 .devenv/
 .direnv/
+
+# 個人の道具の設定
 .vscode/
 .claude/
 .mcp.json
 CLAUDE.md
-.mutation-output/
+
+# .NET
+bin/
+obj/
 .coverage-output/
-work/
+.mutation-output/
