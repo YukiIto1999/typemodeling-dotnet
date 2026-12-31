@@ -160,15 +160,42 @@ let
     [ -z "$tags" ] || printf '%s\n' "$tags"
   '';
 
-  # 書式と build と analyzer の検査と in-process のテスト
-  verifySteps = pkgs.writeShellScript "verify-steps" ''
-    set -euo pipefail
+  # 検査の一つずつの実行と結果の記録
+  # 落ちた検査の成果物を使う検査だけを未実行として記録する続行（一回の走行での失敗の集合の返却）
+  # check <名前> <使う成果物を作る検査の名前か -> <command…>
+  # report <入口> は落ちた検査と走らせなかった検査の出力（一つでもあるときの非零の終了）
+  collectedChecks = pkgs.writeText "collected-checks.sh" ''
+    declare -A cause=()
+    unmet=()
+    check() {
+      local name=$1 needs=$2 status=0
+      shift 2
+      if [ -n "''${cause[$needs]-}" ]; then
+        cause[$name]=''${cause[$needs]}
+        unmet+=("未実行 $name（原因 ''${cause[$needs]}）")
+        return 0
+      fi
+      "$@" || status=$?
+      if [ "$status" -ne 0 ]; then
+        cause[$name]=$name
+        unmet+=("不合格 $name（終了状態 $status）")
+      fi
+    }
+    report() {
+      [ "''${#unmet[@]}" -gt 0 ] || return 0
+      printf "$1: %s\n" "''${unmet[@]}" >&2
+      return 1
+    }
+  '';
 
+  # 書式と build と analyzer の検査と in-process のテスト
+  # 作業中の確認と受入に共通の検査
+  verifyChecks = ''
     # CSharpier の既定の書式との一致(標準 means/csharp/csharpier.md)
     # 対象の外は .csharpierignore
-    csharpier check .
+    check csharpier - csharpier check .
 
-    DOTNET_PROCESSOR_COUNT=1 dotnet build TypeModeling.slnx --no-restore
+    check build restore env DOTNET_PROCESSOR_COUNT=1 dotnet build TypeModeling.slnx --no-restore
 
     # dotnet test でなく assembly の直接の実行の理由は NuGet の apphost(SDK 11 が net10.0 に使用)への非依存(nix-ld の無い NixOS では起動の失敗)
     # 実行時の法則の実行は TypeModeling の netstandard2.0・net10.0・net11.0 の build のそれぞれ
@@ -183,8 +210,14 @@ let
       tests/TypeModeling.Corpus.Tests/Roslyn50/bin/Debug/net10.0/TypeModeling.Corpus.Roslyn50.dll \
       tests/TypeModeling.Corpus.Tests/Roslyn512/bin/Debug/net10.0/TypeModeling.Corpus.Roslyn512.dll
     do
-      dotnet "$test_assembly" --no-ansi --disable-logo --no-progress
+      check "$test_assembly" build dotnet "$test_assembly" --no-ansi --disable-logo --no-progress
     done
+  '';
+  verifySteps = pkgs.writeShellScript "verify-steps" ''
+    set -euo pipefail
+    . ${collectedChecks}
+    ${verifyChecks}
+    report verify
   '';
 
   # lock file の依存と OSV の既知脆弱性の照合
@@ -338,31 +371,34 @@ let
         --nologo -v normal 2>&1); then
         printf '%s\n' "$output" >&2
         echo "check-floor: $project の $framework を Roslyn $compiler で build できない" >&2
-        exit 1
+        return 1
       fi
       if ! grep -qi "microsoft.net.compilers.toolset/$compiler/.*csc" <<<"$output"; then
         echo "check-floor: $project の $framework の build が Roslyn $compiler のコンパイラを使っていない" >&2
-        exit 1
+        return 1
       fi
     }
-    floor 4.14.0 TypeModeling netstandard2.0
-    floor 5.0.0 TypeModeling net10.0
-    floor 5.0.0 TypeModeling.Testing net10.0
+    status=0
+    floor 4.14.0 TypeModeling netstandard2.0 || status=1
+    floor 5.0.0 TypeModeling net10.0 || status=1
+    floor 5.0.0 TypeModeling.Testing net10.0 || status=1
     sdk() {
       local major=$1 dotnet=$2 output
       if ! output=$(DOTNET_NOLOGO=1 "$dotnet" restore src/TypeModeling/TypeModeling.csproj \
         --artifacts-path "$work/sdk$major" -p:RestoreLockedMode="$locked" --nologo -v quiet 2>&1); then
         printf '%s\n' "$output" >&2
         echo "check-floor: SDK $major での TypeModeling の restore が sdk-locks/$major/TypeModeling/packages.lock.json と食い違う" >&2
-        exit 1
+        return 1
       fi
     }
-    sdk 10 ${pkgs.dotnetCorePackages.sdk_10_0}/bin/dotnet
-    sdk 9 ${pkgs.dotnetCorePackages.sdk_9_0}/bin/dotnet
+    sdk 10 ${pkgs.dotnetCorePackages.sdk_10_0}/bin/dotnet || status=1
+    sdk 9 ${pkgs.dotnetCorePackages.sdk_9_0}/bin/dotnet || status=1
+    exit "$status"
   '';
 
   verifyPushSteps = pkgs.writeShellScript "verify-push-steps" ''
     set -euo pipefail
+    . ${collectedChecks}
 
     # 開始時と終了時の確認は作業木と HEAD の一致と HEAD の tree と verify-push が受け入れた候補の tree の一致
     # 目的は判定を送る候補のものにすること
@@ -370,37 +406,43 @@ let
     candidate() {
       local dirty
       dirty=$(git status --porcelain --untracked-files=normal) \
-        || { echo "verify-push: 不成立。$1に git の状態を読めない" >&2; exit 1; }
+        || { echo "verify-push: 不成立。$1に git の状態を読めない" >&2; return 1; }
       if [ -n "$dirty" ] || [ "$(git rev-parse 'HEAD^{tree}')" != "$tree" ]; then
         echo "verify-push: 不成立。$1に作業木が送る候補(HEAD)と違う。変更を commit か stash して、送る候補の木で走らせる" >&2
         printf '%s\n' "$dirty" >&2
-        exit 1
+        return 1
       fi
     }
     candidate 開始時
 
-    ${verifySteps}
+    check restore - dotnet restore TypeModeling.slnx --locked-mode
+    ${verifyChecks}
     # TypeModeling.Testing の振る舞い(solution の閉包の loader と fixture の solution を組む SolutionClosureConformance の検査)
-    dotnet tests/TypeModeling.Testing.Tests/bin/Debug/net10.0/TypeModeling.Testing.Tests.dll \
+    check "TypeModeling.Testing の振る舞い" build \
+      dotnet tests/TypeModeling.Testing.Tests/bin/Debug/net10.0/TypeModeling.Testing.Tests.dll \
       --treenode-filter '${functionalTestFilter}' --no-ansi --disable-logo --no-progress
     # 構造の静的検査
     # 対象は自リポジトリへの検査の適用
-    dotnet tests/TypeModeling.Testing.Tests/bin/Debug/net10.0/TypeModeling.Testing.Tests.dll \
+    check "構造の静的検査" build \
+      dotnet tests/TypeModeling.Testing.Tests/bin/Debug/net10.0/TypeModeling.Testing.Tests.dll \
       --treenode-filter '${structureTestFilter}' --no-ansi --disable-logo --no-progress
     # layer の参照の向きと公開の範囲と副作用の参照の禁止の ArchUnitNET の規則(標準 means/csharp/archunit-net.md)
-    dotnet tests/TypeModeling.Architecture.Tests/bin/Debug/net10.0/TypeModeling.Architecture.Tests.dll \
+    check "ArchUnitNET の規則" build \
+      dotnet tests/TypeModeling.Architecture.Tests/bin/Debug/net10.0/TypeModeling.Architecture.Tests.dll \
       --no-ansi --disable-logo --no-progress
     # props の取り込みと診断を弱める設定の拒否の利用側を模した repository の build での確認
-    dotnet tests/TypeModeling.Analysis.Tests/bin/Debug/net10.0/TypeModeling.Analysis.Tests.dll \
+    check "利用側を模した repository の build" build \
+      dotnet tests/TypeModeling.Analysis.Tests/bin/Debug/net10.0/TypeModeling.Analysis.Tests.dll \
       --no-ansi --disable-logo --no-progress
-    ${checkFloor}
+    check check-floor - ${checkFloor}
 
-    candidate 終了時
+    check "終了時の候補の木の確認" - candidate 終了時
     # heavy-run の scope での scope のメモリの山の出力（acceptMemory を見直す根拠）
     if [ -n "''${HEAVY_RUN_SCOPE:-}" ]; then
       peak=$(cat "/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)/memory.peak")
       echo "verify-push: この受入の scope のメモリの山は $((peak / 1024 / 1024)) MiB" >&2
     fi
+    report verify-push
   '';
 
   # 利用者が設定で参照し AnalyzerReleases に載らない診断 ID の一行ずつの出力
@@ -724,16 +766,20 @@ let
     # 依存を変えた候補だけでの候補の commit の lock file と既知脆弱性の照合
     # 実行は合格を内容で再利用する受入の外で毎回（照合が版を固定しない OSV のデータベースを読むため）
     # リリースの前は scan-dependencies の直接の実行
+    # 照合が落ちた候補でも受入の本体を実行（一回の走行で両方の結果を返すため）
+    # 中断の trap は受入の本体の後始末を待ってからの終了
+    trap 'exit 130' INT TERM HUP
+    scanned=0
     base=$(git merge-base "$candidate" origin/develop)
     if [ -n "$(git diff --name-only "$base" "$candidate" -- '*packages.lock.json')" ]; then
-      ${scanDependencies} "$candidate"
+      ${scanDependencies} "$candidate" || scanned=$?
     fi
 
     echo "verify-push: 送る候補 $candidate を受け入れる" >&2
     # 外側の shell の devenv の変数の除去と受入の木の devenv.nix の評価
     accept=(env -u DEVENV_ROOT -u DEVENV_DOTFILE -u DEVENV_STATE -u DEVENV_PROFILE -u DEVENV_RUNTIME
       -u DEVENV_TASK_FILE -u DEVENV_TASKS -u DEVENV_CMDLINE VERIFY_PUSH_TREE="$tree"
-      devenv shell -- bash -c 'dotnet restore TypeModeling.slnx --locked-mode && verify-push-candidate')
+      devenv shell -- verify-push-candidate)
     # 開発機での heavy-run accept による受入の自分の scope への配置
     # 実行の場所は作業木の兄弟の一時の clone への取り出し
     # 同じ内容の合格の再利用
@@ -741,9 +787,14 @@ let
     # 受入の build では node の再利用と compiler server を不使用
     # 理由は scope の外で先に動く MSBuild の node と compiler server のメモリが scope の上限と山に入らないこと
     if command -v heavy-run >/dev/null; then
-      exec heavy-run accept --memory ${acceptMemory} -- env MSBUILDDISABLENODEREUSE=1 UseSharedCompilation=false "''${accept[@]}" </dev/null
+      accept=(heavy-run accept --memory ${acceptMemory} -- env MSBUILDDISABLENODEREUSE=1 UseSharedCompilation=false "''${accept[@]}")
     fi
-    exec "''${accept[@]}" </dev/null
+    accepted=0
+    "''${accept[@]}" </dev/null || accepted=$?
+    if [ "$scanned" -ne 0 ]; then
+      echo "verify-push: 不合格 scan-dependencies（終了状態 $scanned）" >&2
+    fi
+    exit $((accepted != 0 ? accepted : scanned))
   '';
 in
 {
