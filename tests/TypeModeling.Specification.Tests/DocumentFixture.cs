@@ -218,7 +218,7 @@ internal static partial class DocumentFixture
 /// <param name="MigrationHeading">移行の表の節の見出しの行</param>
 /// <param name="Level">既定の重大度の書き方</param>
 /// <param name="FeaturesHeading">機能の表の節の見出しの行</param>
-/// <param name="ScopeHeading">機能の節の中の範囲の表の節の見出しの行</param>
+/// <param name="ScopeHeading">範囲の表の節の見出しの行</param>
 /// <param name="UsageHeading">使い方の節の見出しの行</param>
 /// <param name="UnionHeading">使い方の節の中の union の節の見出しの行</param>
 /// <param name="Provision">提供の仕方の書き方</param>

@@ -19,34 +19,34 @@
     "mutation-dotnet": {
       "flake": false,
       "locked": {
-        "lastModified": 1798379041,
-        "narHash": "sha256-ZAc0S6oOjxKAHXet1Wy6Yp1nEKdYmQ2tu9iyoAG9M+s=",
+        "lastModified": 1798559334,
+        "narHash": "sha256-KHzKYfQoM6CcrMz1iMRsduW4QPBPdfAyIi10Y9A9N8Q=",
         "owner": "YukiIto1999",
         "repo": "mutation-dotnet",
-        "rev": "d7508e5973cb15939dc61c18f418d93f9bf39ccb",
+        "rev": "1ddcf1fbb0c8ae90ff39041f4d8305a791a63141",
         "type": "github"
       },
       "original": {
         "owner": "YukiIto1999",
         "repo": "mutation-dotnet",
-        "rev": "d7508e5973cb15939dc61c18f418d93f9bf39ccb",
+        "rev": "1ddcf1fbb0c8ae90ff39041f4d8305a791a63141",
         "type": "github"
       }
     },
     "mutation-dotnet-upstream": {
       "flake": false,
       "locked": {
-        "lastModified": 1798276300,
-        "narHash": "sha256-vitAjClW9OLgcBHTt1aU/rQ/XvwIn0GuKuzxQT8T1zQ=",
+        "lastModified": 1798415992,
+        "narHash": "sha256-vqiuZkcEWhN6QoyA+k6fVlPjeR/5t6u5f3CZQymCEyE=",
         "owner": "YukiIto1999",
         "repo": "typemodeling-dotnet",
-        "rev": "2b8b849f708513bbd6a6d72070de243fdfc6af90",
+        "rev": "3c0a664e6fcd52efa6444ef28ef2e9c4c1bef73e",
         "type": "github"
       },
       "original": {
         "owner": "YukiIto1999",
         "repo": "typemodeling-dotnet",
-        "rev": "2b8b849f708513bbd6a6d72070de243fdfc6af90",
+        "rev": "3c0a664e6fcd52efa6444ef28ef2e9c4c1bef73e",
         "type": "github"
       }
     },

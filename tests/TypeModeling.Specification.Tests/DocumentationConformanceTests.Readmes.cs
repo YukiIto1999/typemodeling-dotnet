@@ -20,7 +20,7 @@ public sealed partial class DocumentationConformanceTests
                 DiagnosticLevel.Suppression => "Suppression",
             },
         "## Features",
-        "### Scope",
+        "## Limitations",
         "## Usage",
         "### Union",
         provision =>
@@ -48,7 +48,7 @@ public sealed partial class DocumentationConformanceTests
                 DiagnosticLevel.Suppression => "抑止",
             },
         "## 機能",
-        "### 範囲",
+        "## 制約",
         "## 使い方",
         "### Union",
         provision =>

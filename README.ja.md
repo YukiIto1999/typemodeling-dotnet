@@ -1,16 +1,23 @@
+<!-- Markdown で宣言できない文書の言語を支援技術に伝えるための囲み -->
 <div lang="ja">
 
-<a href="README.md" hreflang="en" lang="en">English</a> | <a href="README.ja.md" hreflang="ja">日本語</a>
+[English](README.md) | [日本語](README.ja.md)
 
 # TypeModeling
 
 TypeModeling は、C# 15 の型機能、C# 16 で予定されている閉じた enum、F# と Rust の型機能の一部を、C# 7.3 から C# 15 までのどの言語の版の C# project にも提供する。
-代替の形でだけ提供するものと提供できないものは[範囲](#範囲)が挙げる。
-実行時のライブラリは `netstandard2.0`、`net10.0`、`net11.0` を対象にし、analyzer と generator は Roslyn 4.14(Visual Studio 17.14、.NET SDK 9.0.300)以降で動く。
+代替の形でだけ提供するものと提供できないものは[制約](#制約)が挙げる。
 各機能には、その機能が要る最も古い言語の版で書けるライブラリの形があり、project が `LangVersion` を上げてもその意味は変わらない。
 言語がその機能を持つと、診断がライブラリの形を指し、その code fix がコードを言語の形へ書き換える。
 書き換えは下の表と[移行](#移行)の節が示す。
 この README の読み手は、自分のプロジェクトでこのライブラリを使う開発者である。
+
+## 必要なもの
+
+- 言語: C# 7.3 から C# 15
+- 実行時: .NET 8 以降か .NET Framework 4.6.2 以降（ライブラリの対象は `netstandard2.0`、`net10.0`、`net11.0`）
+- compiler: analyzer と generator を動かす Roslyn 4.14 以降（Visual Studio 17.14、.NET SDK 9.0.300）
+- テスト: `TypeModeling.Testing` を使う test project では .NET 10 以降
 
 ## 機能
 
@@ -31,56 +38,10 @@ TypeModeling は、C# 15 の型機能、C# 16 で予定されている閉じた 
 | 使う必要のある値 | `[MustUse]` | なし | なし |
 | 後から足せる型 | `[Closed, NonExhaustive] public abstract class Event` | なし | なし |
 
-### 範囲
+## 導入
 
-TypeModeling が提供するのは F# と Rust の型機能の一部である。
-仕様(`specification/TypeModeling.Specification`)は、C# 15 と閉じた enum の提案、F#、Rust から採った各機能を、言語の版ごとに、言語が与える、ライブラリが与える、違いを明示した代替の形が与える、不可能、の四つに分ける。
-次の表は、対応するいずれかの言語の版か実行時で代替か不可能になる機能を全て挙げる。
-型引数からの単位の推論、active pattern、`?` 演算子、never 型などがこれに当たり、仕様が各機能の違いと理由を書く。
-仕様は、所有、借用、move とそれに頼る affine な typestate、unsafe、pointer、数値の変換のような型のモデル化でないものと、case を確かめずに値を取り出す `unwrap` や `Option.get` のような意図して与えないものも、それぞれの理由とともに除く。
-
-| 能力 | 由来 | 提供 |
-|---|---|---|
-| `AnalysisIntegrity.AnalyzerAttachment` | Rust | 代替(C# 7.3–C# 15) |
-| `AnalysisIntegrity.SeverityConfiguration` | Rust | 代替(C# 7.3–C# 15) |
-| `AnalysisIntegrity.UnweakenedDiagnostics` | Rust | 代替(C# 7.3–C# 15) |
-| `ClosedClass.ForeignDerivation` | C# | 代替(C# 7.3–C# 14)、言語(C# 15) |
-| `DataTypeShape.CopyAndUpdate` | F# | 代替(C# 7.3–C# 15) |
-| `DataTypeShape.Derivation` | Rust | 代替(C# 7.3–C# 15) |
-| `Exhaustiveness.ActivePattern` | F# | 代替(C# 7.3–C# 15) |
-| `Exhaustiveness.Deconstruction` | F#, Rust | 不可能(C# 7.3)、ライブラリ(C# 8–C# 15) |
-| `Exhaustiveness.OrPattern` | C#, F#, Rust | 代替(C# 7.3–C# 15) |
-| `Exhaustiveness.SwitchExpression` | C#, F#, Rust | 不可能(C# 7.3)、ライブラリ(C# 8–C# 15) |
-| `MustUse.DiscardedValue` | Rust | 代替(C# 7.3–C# 15) |
-| `NonEmptyList.FromSequence` | — | 代替(C# 7.3)、ライブラリ(C# 8–C# 15) |
-| `NonEmptyList.ListPattern` | F#, Rust | 不可能(C# 7.3–C# 10)、ライブラリ(C# 11–C# 15) |
-| `Option.EarlyReturn` | Rust | 代替(C# 7.3–C# 15) |
-| `Option.Ordering` | F#, Rust | 代替(C# 7.3–C# 15) |
-| `Result.DefaultState` | C#, Rust | 代替(C# 7.3–C# 15) |
-| `Result.EarlyReturn` | Rust | 代替(C# 7.3–C# 15) |
-| `Result.Ordering` | Rust | 代替(C# 7.3–C# 15) |
-| `Union.DefaultState` | C#, F#, Rust | 代替(C# 7.3–C# 15) |
-| `Union.InterfaceCaseConversion` | C# | 代替(C# 7.3–C# 14)、言語(C# 15) |
-| `Union.MemberProvider` | C# | 不可能(C# 7.3)、ライブラリ(C# 8–C# 14、net10.0 と net11.0)、不可能(C# 8–C# 14、netstandard2.0)、言語(C# 15) |
-| `Union.NestedMatching` | C#, F#, Rust | 代替(C# 7.3–C# 14)、言語(C# 15) |
-| `UnitAndNever.Absurd` | Rust | 代替(C# 7.3–C# 15) |
-| `UnitAndNever.Never` | Rust | 代替(C# 7.3–C# 15) |
-| `UnitAndNever.UninhabitedArmsInExpressions` | Rust | 不可能(C# 7.3)、ライブラリ(C# 8–C# 15) |
-| `ValueObject.GenericUnits` | F# | 不可能(C# 7.3–C# 15) |
-| `ValueObject.Struct` | F# | 代替(C# 7.3–C# 15) |
-| `ValueObject.UnitOfMeasure` | F# | 代替(C# 7.3–C# 15) |
-
-### C# の提案の変更
-
-TypeModeling が従う C# の意味は、`dotnet/csharplang` の C# 15 の union と閉じた class の階層の仕様、閉じた enum の提案である。
-対応の範囲が変わらないまま、そのどれかの意味が変わっても、公開した版は挙動を保ち、そのライブラリの形、診断、書き換えは公開したときの意味を変えない。
-C# 15 の仕様の変更は、対応する compiler がそれを実装した後の新しい版で取り込み、その版は仕様の意味、診断、書き換えをその compiler と照らして見直し、違いを CHANGELOG の Migration に書く。
-閉じた enum の提案の変更は、[閉じた enum](#閉じた-enum)に書くとおり、compiler が閉じた enum を実装したときに見直す。
-
-## 取り込み
-
-同一 workspace に checkout する。
-バージョンは `main` の `vX.Y.Z` タグで指す。
+リポジトリを同じワークスペースにチェックアウトし、`main` の `vX.Y.Z` タグで版を固定する。
+パッケージレジストリへは公開していない。
 公開したタグは別のコミットへ動かさず、修正は新しい版で出し、取り下げた版はタグを残したまま理由と代わりの版をここに挙げる。
 
 repository の全ての project を覆う `Directory.Build.props` から、analysis props を 1 か所で import する。
@@ -699,6 +660,84 @@ kill された process が残した directory は、どの process でも次の�
 `src/TypeModeling.Testing/` が参照するのは、この repository の `src/TypeModeling.Testing.Host/` だけであり、環境変数を読むのはその project だけである。
 読むのは、起動する `git` と `dotnet` を探すための `PATH` と `DOTNET_HOST_PATH` である。
 
+## 制約
+
+TypeModeling が提供するのは F# と Rust の型機能の一部である。
+仕様(`specification/TypeModeling.Specification`)は、C# 15 と閉じた enum の提案、F#、Rust から採った各機能を、言語の版ごとに、言語が与える、ライブラリが与える、違いを明示した代替の形が与える、不可能、の四つに分ける。
+次の表は、対応するいずれかの言語の版か実行時で代替か不可能になる機能を全て挙げる。
+型引数からの単位の推論、active pattern、`?` 演算子、never 型などがこれに当たり、仕様が各機能の違いと理由を書く。
+仕様は、所有、借用、move とそれに頼る affine な typestate、unsafe、pointer、数値の変換のような型のモデル化でないものと、case を確かめずに値を取り出す `unwrap` や `Option.get` のような意図して与えないものも、それぞれの理由とともに除く。
+
+| 能力 | 由来 | 提供 |
+|---|---|---|
+| `AnalysisIntegrity.AnalyzerAttachment` | Rust | 代替(C# 7.3–C# 15) |
+| `AnalysisIntegrity.SeverityConfiguration` | Rust | 代替(C# 7.3–C# 15) |
+| `AnalysisIntegrity.UnweakenedDiagnostics` | Rust | 代替(C# 7.3–C# 15) |
+| `ClosedClass.ForeignDerivation` | C# | 代替(C# 7.3–C# 14)、言語(C# 15) |
+| `DataTypeShape.CopyAndUpdate` | F# | 代替(C# 7.3–C# 15) |
+| `DataTypeShape.Derivation` | Rust | 代替(C# 7.3–C# 15) |
+| `Exhaustiveness.ActivePattern` | F# | 代替(C# 7.3–C# 15) |
+| `Exhaustiveness.Deconstruction` | F#, Rust | 不可能(C# 7.3)、ライブラリ(C# 8–C# 15) |
+| `Exhaustiveness.OrPattern` | C#, F#, Rust | 代替(C# 7.3–C# 15) |
+| `Exhaustiveness.SwitchExpression` | C#, F#, Rust | 不可能(C# 7.3)、ライブラリ(C# 8–C# 15) |
+| `MustUse.DiscardedValue` | Rust | 代替(C# 7.3–C# 15) |
+| `NonEmptyList.FromSequence` | — | 代替(C# 7.3)、ライブラリ(C# 8–C# 15) |
+| `NonEmptyList.ListPattern` | F#, Rust | 不可能(C# 7.3–C# 10)、ライブラリ(C# 11–C# 15) |
+| `Option.EarlyReturn` | Rust | 代替(C# 7.3–C# 15) |
+| `Option.Ordering` | F#, Rust | 代替(C# 7.3–C# 15) |
+| `Result.DefaultState` | C#, Rust | 代替(C# 7.3–C# 15) |
+| `Result.EarlyReturn` | Rust | 代替(C# 7.3–C# 15) |
+| `Result.Ordering` | Rust | 代替(C# 7.3–C# 15) |
+| `Union.DefaultState` | C#, F#, Rust | 代替(C# 7.3–C# 15) |
+| `Union.InterfaceCaseConversion` | C# | 代替(C# 7.3–C# 14)、言語(C# 15) |
+| `Union.MemberProvider` | C# | 不可能(C# 7.3)、ライブラリ(C# 8–C# 14、net10.0 と net11.0)、不可能(C# 8–C# 14、netstandard2.0)、言語(C# 15) |
+| `Union.NestedMatching` | C#, F#, Rust | 代替(C# 7.3–C# 14)、言語(C# 15) |
+| `UnitAndNever.Absurd` | Rust | 代替(C# 7.3–C# 15) |
+| `UnitAndNever.Never` | Rust | 代替(C# 7.3–C# 15) |
+| `UnitAndNever.UninhabitedArmsInExpressions` | Rust | 不可能(C# 7.3)、ライブラリ(C# 8–C# 15) |
+| `ValueObject.GenericUnits` | F# | 不可能(C# 7.3–C# 15) |
+| `ValueObject.Struct` | F# | 代替(C# 7.3–C# 15) |
+| `ValueObject.UnitOfMeasure` | F# | 代替(C# 7.3–C# 15) |
+
+### C# の提案の変更
+
+TypeModeling が従う C# の意味は、`dotnet/csharplang` の C# 15 の union と閉じた class の階層の仕様、閉じた enum の提案である。
+対応の範囲が変わらないまま、そのどれかの意味が変わっても、公開した版は挙動を保ち、そのライブラリの形、診断、書き換えは公開したときの意味を変えない。
+C# 15 の仕様の変更は、対応する compiler がそれを実装した後の新しい版で取り込み、その版は仕様の意味、診断、書き換えをその compiler と照らして見直し、違いを CHANGELOG の Migration に書く。
+閉じた enum の提案の変更は、[閉じた enum](#閉じた-enum)に書くとおり、compiler が閉じた enum を実装したときに見直す。
+
+## 開発とセキュリティ
+
+開発の規則は [CONTRIBUTING.md](CONTRIBUTING.md)、リリースごとの変更は [CHANGELOG.md](CHANGELOG.md)（英語）にある。
+脆弱性は公開の issue に書かず、[SECURITY.md](SECURITY.md#セキュリティポリシー) の方法で報告する。
+
+### 脅威モデル
+
+TypeModeling は自分のデータと秘密を持たない。
+守るものは次である。
+
+- 生成コードと、不正な値、扱わない case、弱めた検査を build から締め出す診断が守る、利用側のプログラムの正しさ。
+- compiler、IDE、テストの process が届く file、資格情報、ネットワークからなる、利用側の build とテストの機械。
+- `main` の各 `vX.Y.Z` タグが指す commit である、公開した source。
+
+想定する攻撃者は、このリポジトリへ push できる者かタグを動かせる者、本体が依存する NuGet の package を侵害した者、build と build が呼ぶサービスの間のネットワークの攻撃者、利用者が書いていない source file と JSON の入力（IDE で開いた他人のリポジトリ、要求の本文）である。
+
+| 信頼の境界 | 越える経路 | 脅威 | 扱い |
+|---|---|---|---|
+| このリポジトリから利用側の checkout | 利用側が `vX.Y.Z` タグを checkout する | 動かしたタグか、所有者が作っていない commit | 公開したタグは動かさず、侵害した版は直ちに取り下げる（[CONTRIBUTING](./CONTRIBUTING.md)）。それ以上が要る利用側は commit で固定する |
+| 利用側の compiler と IDE から analyzer と generator | Roslyn が compiler と IDE の process にその権限で読み込む | file、環境変数、ネットワークを読むか、解析する source のコードを動かす analyzer | `EnforceExtendedAnalyzerRules` により RS1035 が analyzer の project の file と環境変数の API を build の時に拒否し、その project は `Microsoft.CodeAnalysis.CSharp` だけを参照し、analyzer と generator は compilation だけを読む |
+| generator から利用側の assembly | 生成した source が利用側の assembly に compile される | `Parse` を経ずに作る値オブジェクトのような、検証を飛ばす生成コード | 生成する member は analyzer のテストと corpus が固定し、TYPMOD015、TYPMOD024、TYPMOD032 が `Parse` か case を経ない構築を拒否する |
+| 信頼しない入力から本体 | 利用側が文字列か JSON を `Parse` か生成した JSON converter に渡す | 検証を経ない値を持つ値オブジェクト | JSON converter は `Parse` を経て読み、`Parse` の失敗を `JsonException` にする。値オブジェクトと `NonEmptyList<T>` の converter は、値のどの深さでも一つの object の中で重なる名前を拒否する |
+| `TypeModeling.Testing` から起動する道具 | 利用側のテストの process が `PATH` と `DOTNET_HOST_PATH` で探した `dotnet` と `git` を起動し、solution を一時 directory へ build して、build した assembly を読み込む | `PATH` 上の差し替えた `dotnet` か `git`、利用側自身の MSBuild の target を動かす build | 受け入れる。テストは `dotnet test` と同じく利用側の権限で利用側の solution に対して動き、loader は上限の時間で process の木を止める |
+| NuGet から本体 | restore が `netstandard2.0` の依存を解決する | 既知脆弱性のある依存 | restore は `packages.lock.json` に対する locked mode で動き、`scan-dependencies` がリリースの前に lock file を OSV と照合し、GitHub Actions の毎週の workflow が読み取りだけの権限で最新のタグを照合する |
+| 外部の文書から仕様 | 保守者が `specification/refresh-references.cs` を実行し、C#、F#、Rust の参照を HTTPS で取得する | 改ざんした参照の本文 | script は節の一覧を書くだけで、保守者が commit の前に差分を読み、取得したものを実行しない |
+
+次は範囲外とし、配布の仕方か下のシステムの性質が変わるときに見直す。
+
+- 利用側の機械、SDK、compiler を既に握った攻撃者(どれも TypeModeling 自体を差し替えられる)。
+- 取り込んだ props か checkout を書き換えて解析を外す利用者(検査は誤りを防ぐもので build の所有者を防ぐものでなく、設定でできる弱め方は TYPMOD201〜205 と TYPMOD022 がそれぞれ報告する)。
+- 署名したタグと再現できる build(source を binary でなく checkout で使う)。
+
 ## アーキテクチャの標準
 
 アーキテクチャの標準は [architecture-standard](https://github.com/YukiIto1999/architecture-standard) にある。
@@ -706,7 +745,9 @@ kill された process が残した directory は、どの process でも次の�
 適用は、標準の README の「適用のしかた」に従う。
 現在の契約と読者向け文書の入口は、この README にある。
 
-### システムの性質（architecture-standard の前提の語彙）
+### システムの性質
+
+値は、標準の README の前提の語彙で書く。
 
 - 利用者: 不特定多数
 - 権限の差: なし
@@ -731,40 +772,8 @@ TypeModeling は自分のプロセスを持たず、利用側のプロセスと�
 診断は利用側のコンパイラと IDE が表示する。
 閉包の loader の一時 directory は作った process のものであり、kill された process が残した directory の片付けは、共有の状態の同時更新に数えない。
 
-## セキュリティ
-
-脆弱性は、公開の issue でなく、このリポジトリの **Security** タブの **Report a vulnerability**（GitHub の private vulnerability reporting）から非公開で報告する。
-[セキュリティポリシー](SECURITY.md)に方針があり、対象の版はその[対象の版](SECURITY.md#対象の版)の節に、受領、修正版の公開、開示の目安は[報告後の流れ](SECURITY.md#報告後の流れ)の節にある。
-
-### 脅威モデル
-
-TypeModeling は自分のデータと秘密を持たない。
-守るものは次である。
-
-- 生成コードと、不正な値、扱わない case、弱めた検査を build から締め出す診断が守る、利用側のプログラムの正しさ。
-- compiler、IDE、テストの process が届く file、資格情報、ネットワークからなる、利用側の build とテストの機械。
-- `main` の各 `vX.Y.Z` タグが指す commit である、公開した source。
-
-想定する攻撃者は、このリポジトリへ push できる者かタグを動かせる者、本体が依存する NuGet の package を侵害した者、build と build が呼ぶサービスの間のネットワークの攻撃者、利用者が書いていない source file と JSON の入力（IDE で開いた他人のリポジトリ、要求の本文）である。
-
-| 信頼の境界 | 越える経路 | 脅威 | 扱い |
-|---|---|---|---|
-| このリポジトリから利用側の checkout | 利用側が `vX.Y.Z` タグを checkout する | 動かしたタグか、所有者が作っていない commit | 公開したタグは動かさず、侵害した版は直ちに取り下げる（[CONTRIBUTING](./CONTRIBUTING.md)）。それ以上が要る利用側は commit で固定する |
-| 利用側の compiler と IDE から analyzer と generator | Roslyn が compiler と IDE の process にその権限で読み込む | file、環境変数、ネットワークを読むか、解析する source のコードを動かす analyzer | `EnforceExtendedAnalyzerRules` により RS1035 が analyzer の project の file と環境変数の API を build の時に拒否し、その project は `Microsoft.CodeAnalysis.CSharp` だけを参照し、analyzer と generator は compilation だけを読む |
-| generator から利用側の assembly | 生成した source が利用側の assembly に compile される | `Parse` を経ずに作る値オブジェクトのような、検証を飛ばす生成コード | 生成する member は analyzer のテストと corpus が固定し、TYPMOD015、TYPMOD024、TYPMOD032 が `Parse` か case を経ない構築を拒否する |
-| 信頼しない入力から本体 | 利用側が文字列か JSON を `Parse` か生成した JSON converter に渡す | 検証を経ない値を持つ値オブジェクト | JSON converter は `Parse` を経て読み、`Parse` の失敗を `JsonException` にする。値オブジェクトと `NonEmptyList<T>` の converter は、値のどの深さでも一つの object の中で重なる名前を拒否する |
-| `TypeModeling.Testing` から起動する道具 | 利用側のテストの process が `PATH` と `DOTNET_HOST_PATH` で探した `dotnet` と `git` を起動し、solution を一時 directory へ build して、build した assembly を読み込む | `PATH` 上の差し替えた `dotnet` か `git`、利用側自身の MSBuild の target を動かす build | 受け入れる。テストは `dotnet test` と同じく利用側の権限で利用側の solution に対して動き、loader は上限の時間で process の木を止める |
-| NuGet から本体 | restore が `netstandard2.0` の依存を解決する | 既知脆弱性のある依存 | restore は `packages.lock.json` に対する locked mode で動き、`scan-dependencies` がリリースの前に lock file を OSV と照合し、GitHub Actions の毎週の workflow が読み取りだけの権限で最新のタグを照合する |
-| 外部の文書から仕様 | 保守者が `specification/refresh-references.cs` を実行し、C#、F#、Rust の参照を HTTPS で取得する | 改ざんした参照の本文 | script は節の一覧を書くだけで、保守者が commit の前に差分を読み、取得したものを実行しない |
-
-次は範囲外とし、配布の仕方か上のシステムの性質が変わるときに見直す。
-
-- 利用側の機械、SDK、compiler を既に握った攻撃者(どれも TypeModeling 自体を差し替えられる)。
-- 取り込んだ props か checkout を書き換えて解析を外す利用者(検査は誤りを防ぐもので build の所有者を防ぐものでなく、設定でできる弱め方は TYPMOD201〜205 と TYPMOD022 がそれぞれ報告する)。
-- 署名したタグと再現できる build(source を binary でなく checkout で使う)。
-
 ## ライセンス
 
-MIT
+[MIT](LICENSE)
 
 </div>
