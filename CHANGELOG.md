@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `CommentLabelConformance` in `TypeModeling.Testing` reports every Japanese comment line of a repository that is not a noun label: one with punctuation or a space in place of a comma, one that bundles two concerns with `および` or `または`, and one that ends in a verb, an adjective, or a polite form. It reads the comments of C#, TypeScript, SQL, shell, Nix, and the other formats listed in the README, so a repository with several languages needs one check instead of one per language.
+
 ### Changed
 
 - The mutation entries use mutation-dotnet `v0.17.0`, built with TypeModeling `v0.7.2` beside it. It judges a mutant whose build fails without pointing at a source line, such as a mutated analyzer that throws while it analyzes its own solution (AD0001), which `v0.16.0` left without a verdict.

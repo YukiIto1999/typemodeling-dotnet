@@ -6,6 +6,7 @@ using TUnit.Assertions.Extensions;
 using TUnit.Core;
 using TypeModeling.Corpus.Tests;
 using TypeModeling.Testing.Closure;
+using TypeModeling.Testing.Repository;
 
 namespace TypeModeling.Testing.Tests.Closure;
 
@@ -122,8 +123,9 @@ public sealed partial class SolutionClosureConformanceGitProcessTests
             """
         );
 
-        var inventory = RepoProjectInventory.ProjectPathsAsync(
+        var inventory = RepoFileInventory.PathsAsync(
             git.Root,
+            "*.csproj",
             new TimeAfterFile(Path.Combine(git.Bin, "started")),
             CancellationToken.None
         );

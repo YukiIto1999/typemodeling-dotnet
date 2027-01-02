@@ -28,7 +28,7 @@ public sealed class SolutionClosureConformanceGitFailureTests
                     )
                 )
                 .ThrowsExactly<InvalidOperationException>()
-                .WithMessageContaining("git による project 棚卸しに失敗した: fatal:");
+                .WithMessageContaining("git による repository の棚卸しに失敗した: fatal:");
         }
         finally
         {

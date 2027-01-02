@@ -3,55 +3,19 @@ using System.Text.RegularExpressions;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Testing.Labels;
 using TypeModeling.Testing.Tests.Closure;
 
 namespace TypeModeling.Testing.Tests;
 
-/// <summary>版管理するコメントと日本語の文書の文末の architecture-standard の sentence-endings への適合</summary>
+/// <summary>日本語の文書と generator の出力するコメントの文末の architecture-standard の sentence-endings への適合</summary>
 /// <remarks>
 /// 判定のうち文字で決まるものだけの検査
-/// 体言止めの判定は動詞と形容詞の終止形の語尾の文字による近似
 /// 対象は git が追跡する file
 /// 失敗の出力への違反の位置の全件の列挙
 /// </remarks>
 public sealed partial class SentenceEndingTests
 {
-    /// <summary>
-    /// 日本語のコメントの各行は句点と読点を使わず二つの関心を束ねない体言止めのラベル
-    /// C# の読む範囲: 実装コメントとドキュメントコメントの本文
-    /// 他の file の読む範囲: 書式のコメント
-    /// 読点の代わりに空白で節をつないだ行も違反
-    /// </summary>
-    /// <returns>確認の完了</returns>
-    [Test]
-    public async Task Japanese_comment_lines_are_noun_labels_without_punctuation()
-    {
-        var root = RepositoryRoot();
-        var breaches = new List<string>();
-        foreach (var path in await TrackedFiles(root))
-        {
-            var text = await File.ReadAllTextAsync(Path.Combine(root, path));
-            breaches.AddRange(
-                from comment in Comments(path, text)
-                where LabelBreaches(comment.Text)
-                select $"{path}:{comment.Line}: {comment.Text.Trim()}"
-            );
-        }
-
-        await Assert.That(string.Join('\n', breaches)).IsEmpty();
-    }
-
-    /// <summary>日本語のコメントの一行の体言止めのラベルの規則への違反の判定</summary>
-    /// <param name="text">コメントの記号を除いた一行の本文</param>
-    /// <returns>日本語を含み句点か読点か束ねる語か述語の語尾か節をつなぐ空白を持つ場合の true</returns>
-    private static bool LabelBreaches(string text) =>
-        JapaneseText().IsMatch(text)
-        && (
-            LabelBreach().IsMatch(text)
-            || PredicateEnding().IsMatch(text)
-            || SpaceBetweenJapanese().IsMatch(text)
-        );
-
     /// <summary>
     /// 日本語の文書の段落と箇条書きの各行は句点で終わる一つの文
     /// 見出し・表・code の fence・ラベルで始まる箇条・link の定義は対象の外
@@ -186,26 +150,6 @@ public sealed partial class SentenceEndingTests
     /// <summary>平仮名・片仮名・漢字のどれかを含む文字列</summary>
     [GeneratedRegex(@"[\p{IsHiragana}\p{IsKatakana}\p{IsCJKUnifiedIdeographs}]")]
     private static partial Regex JapaneseText();
-
-    /// <summary>ラベルに置けない句点・読点と二つの関心を束ねる語</summary>
-    [GeneratedRegex("[。、，．]|および|または")]
-    private static partial Regex LabelBreach();
-
-    /// <summary>
-    /// 動詞か形容詞の終止形か「です」「ます」の語尾で終わる行
-    /// 一つ・二つ・ずつ・いくつの「つ」は名詞の語尾
-    /// 行末の閉じ括弧・コロン・空白は語尾の後に続いてよい記号
-    /// </summary>
-    [GeneratedRegex(
-        @"(?:[うくぐすぬぶむるただ]|(?<![一二三四五六七八九十幾くず])つ|ない|たい|しい|よい|いい)[)）」』\]:：\s]*$"
-    )]
-    private static partial Regex PredicateEnding();
-
-    /// <summary>読点の代わりの空白で日本語の節をつないだ文字列</summary>
-    [GeneratedRegex(
-        @"[\p{IsHiragana}\p{IsKatakana}\p{IsCJKUnifiedIdeographs}][ \t\u3000]+[\p{IsHiragana}\p{IsKatakana}\p{IsCJKUnifiedIdeographs}]"
-    )]
-    private static partial Regex SpaceBetweenJapanese();
 
     /// <summary>平仮名か片仮名を含む文字列</summary>
     [GeneratedRegex(@"[\p{IsHiragana}\p{IsKatakana}]")]

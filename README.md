@@ -617,6 +617,27 @@ The directory gets a name that ends in random characters and, on Unix, permissio
 The loaded assemblies may read their dependencies from that directory until the process exits, so the directory is deleted when the process exits.
 A directory that a killed process left behind is deleted by the next load in any process.
 
+### Comment label check
+
+```csharp
+using TypeModeling.Testing.Labels;
+
+var excluded = new Dictionary<string, string>
+{
+    ["contracts/generated/"] = "Output that contract-generator writes from the contract definitions",
+};
+await Assert.That(await CommentLabelConformance.ViolationsAsync(
+    repoRoot, excluded, CancellationToken.None)).IsEmpty();
+```
+
+The check reads the comments of every file that git does not ignore and reports each Japanese line that is not a noun label, in the form `src/Order.cs:12: 値を返す。 (punctuation, predicate ending)`.
+It reports punctuation, a space that stands between two Japanese words in place of a comma, the conjunctions `および` and `または` that bundle two concerns, and an ending in a verb, an adjective, or a polite form.
+It does not judge a line without Japanese letters, a heading, a table, a quotation, inline code, or a URL.
+The comment marks are those of C#, TypeScript, JavaScript, Java, CSS, SQL, Python, shell, PowerShell, Nix, YAML, TOML, HTML, XML, and similar configuration files; a file whose marks are not known from its name is not read.
+
+An exclusion names a file, or a directory with a trailing `/`, and the check also reports an exclusion that covers no file and one without a reason.
+`ViolationsAsync` throws the same exceptions as `RepoProjectPathsAsync`, because it also lists the files with `git ls-files`.
+
 ## Dependencies
 
 The runtime `src/TypeModeling/` depends on no other library on `net10.0` and `net11.0`.

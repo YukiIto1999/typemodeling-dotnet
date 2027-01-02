@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json.Serialization;
+using TypeModeling.Testing.Repository;
 
 namespace TypeModeling.Testing.Closure;
 
@@ -65,7 +66,7 @@ public static class SolutionClosureConformance
     public static Task<IReadOnlyList<string>> RepoProjectPathsAsync(
         string repoRoot,
         CancellationToken cancellationToken
-    ) => RepoProjectInventory.ProjectPathsAsync(repoRoot, cancellationToken);
+    ) => RepoFileInventory.PathsAsync(repoRoot, "*.csproj", cancellationToken);
 
     /// <summary>閉じた型階層の登録規約と閉じた class の同一 assembly 規約への違反</summary>
     /// <param name="closure">ロード済みの solution 閉包</param>

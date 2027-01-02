@@ -652,6 +652,27 @@ directory の名前の末尾は予測できない文字列であり、Unix で�
 ロードした assembly は process が終わるまでその directory から依存を読むことがあるので、directory は process の終了時に消す。
 kill された process が残した directory は、どの process でも次のロードが消す。
 
+### コメントのラベルの検査
+
+```csharp
+using TypeModeling.Testing.Labels;
+
+var excluded = new Dictionary<string, string>
+{
+    ["contracts/generated/"] = "contract-generator が契約の定義から書く出力",
+};
+await Assert.That(await CommentLabelConformance.ViolationsAsync(
+    repoRoot, excluded, CancellationToken.None)).IsEmpty();
+```
+
+検査は、git が除外しない全ての file のコメントを読み、体言止めのラベルでない日本語の行を `src/Order.cs:12: 値を返す。 (punctuation, predicate ending)` の形で報告する。
+報告するのは、句読点、読点の代わりに日本語の語の間に置いた空白、二つの関心を束ねる `および` と `または`、用言か「です」「ます」で終わる行である。
+日本語の文字の無い行、見出し、表、引用、コード、URL は判定しない。
+読むのは C#、TypeScript、JavaScript、Java、CSS、SQL、Python、shell、PowerShell、Nix、YAML、TOML、HTML、XML と設定の file のコメントであり、名前からコメントの記号が分からない file は読まない。
+
+除外には file か、`/` で終わる directory を書き、どの file も覆わない除外と理由の無い除外も報告する。
+`ViolationsAsync` も `git ls-files` で file を列挙するので、`RepoProjectPathsAsync` と同じ例外を投げる。
+
 ## 依存
 
 本体 `src/TypeModeling/` は、`net10.0` と `net11.0` では他のライブラリに依存しない。
