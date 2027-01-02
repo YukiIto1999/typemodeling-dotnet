@@ -219,6 +219,6 @@ internal static class UnionDeclarationSource
 }
 
 /// <summary>生成する source が使える言語の機能</summary>
-/// <param name="Unions">言語が union 変換を持つ(C# 15 以上)</param>
-/// <param name="NullableAnnotations">nullable の注釈を書ける(C# 8 以上)</param>
+/// <param name="Unions">C# 15 以上の言語が持つ union 変換の有無</param>
+/// <param name="NullableAnnotations">C# 8 以上の言語が持つ nullable の注釈の有無</param>
 internal readonly record struct LanguageFeatures(bool Unions, bool NullableAnnotations);

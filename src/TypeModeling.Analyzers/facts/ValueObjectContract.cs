@@ -81,7 +81,7 @@ public static class ValueObjectContract
     /// <param name="type">値オブジェクトの型</param>
     /// <param name="result">Result の定義
     /// compilation が解決できなければ null</param>
-    /// <returns>public static で型引数を持たず値渡しの引数を一つ以上取り Result&lt;自身, 失敗&gt; を返す Parse のときの true</returns>
+    /// <returns>public static で型引数を持たず値渡しの引数を一つ以上取り <c>Result&lt;自身, 失敗&gt;</c> を返す Parse のときの true</returns>
     /// <remarks>引数一つは基底値一つの形・二つ以上は引数の列が field の列になる複数 field の形</remarks>
     internal static bool IsParse(
         IMethodSymbol method,

@@ -8,7 +8,7 @@ using System.Runtime.CompilerServices;
 #if NETSTANDARD2_0
 namespace System.Runtime.CompilerServices
 {
-    // netstandard2.0 は init が求める IsExternalInit を持たないので、利用側の polyfill を置く
+    // init が求め netstandard2.0 に無い IsExternalInit の利用側の polyfill
     internal static class IsExternalInit
     {
     }

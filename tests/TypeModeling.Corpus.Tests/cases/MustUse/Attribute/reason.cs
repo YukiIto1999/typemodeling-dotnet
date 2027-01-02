@@ -1,6 +1,6 @@
 // MustUse の型と method への理由の文を添えた付与と理由を省いた付与
 // Reason での理由の読み出し
-//@ prints 失敗を捨てると検証が抜ける,none,控えが残らない
+//@ prints 失敗の破棄による検証の抜け;none;控えの欠落
 //# shared
 using System.Linq;
 using System.Reflection;
@@ -9,7 +9,7 @@ using TypeModeling.Domain;
 public static class Probe
 {
     public static string Run() =>
-        Reason(Method("Place")) + "," + Reason(Method("Cancel")) + "," + Reason(typeof(Receipt));
+        Reason(Method("Place")) + ";" + Reason(Method("Cancel")) + ";" + Reason(typeof(Receipt));
 
     private static MemberInfo Method(string name) => typeof(Order).GetMethods().Single(method => method.Name == name);
 
@@ -19,12 +19,12 @@ public static class Probe
 //# form MustUse
 public sealed class Order
 {
-    [MustUse("失敗を捨てると検証が抜ける")]
+    [MustUse("失敗の破棄による検証の抜け")]
     public Result<int, string> Place() => Result.Succeeded(1);
 
     [MustUse]
     public bool Cancel() => true;
 }
 
-[MustUse("控えが残らない")]
+[MustUse("控えの欠落")]
 public sealed class Receipt { }

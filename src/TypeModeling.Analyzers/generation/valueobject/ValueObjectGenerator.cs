@@ -194,7 +194,7 @@ internal sealed record ValueObjectField(
 /// <param name="Type">値オブジェクトの型</param>
 /// <param name="Fields">Parse の引数の順の field
 /// 一つなら基底値一つの形</param>
-/// <param name="Annotations">nullable の注釈を書ける(C# 8 以上)</param>
+/// <param name="Annotations">C# 8 以上の言語が持つ nullable の注釈の有無</param>
 internal sealed record ValueObjectTarget(
     INamedTypeSymbol Type,
     ImmutableArray<ValueObjectField> Fields,

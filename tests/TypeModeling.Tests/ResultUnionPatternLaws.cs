@@ -11,7 +11,10 @@ namespace TypeModeling.Tests;
 public sealed class ResultUnionPatternLaws
 {
 #if NET11_0_OR_GREATER
-    /// <summary>C# 15 の null pattern は HasValue で未初期化の結果に一致し、case の pattern は観測として送出する</summary>
+    /// <summary>
+    /// C# 15 の null pattern の HasValue による未初期化の結果への一致
+    /// case の pattern による未初期化の結果の観測としての送出
+    /// </summary>
     /// <returns>確認の完了</returns>
     [Test]
     [Verifies(typeof(ResultCapabilities), nameof(ResultCapabilities.DefaultState))]

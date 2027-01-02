@@ -119,7 +119,7 @@ public static partial class MustUseCapabilities
     private static Form AttributeForm =>
         new(
             "MustUse",
-            "[MustUse(\"失敗を捨てると検証が抜ける\")] public Result<Order, PlaceError> Place(…)。理由を省いた [MustUse] も書ける。class、struct、interface、method に一度だけ付く",
+            "[MustUse(\"失敗の破棄による検証の抜け\")] public Result<Order, PlaceError> Place(…)。理由を省いた [MustUse] も書ける。class、struct、interface、method に一度だけ付く",
             LanguageVersion.CSharp73
         );
 

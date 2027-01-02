@@ -579,13 +579,13 @@ let
       fi
     done < <(cut -f1 "$work/tag-shipped" | sed '/^$/d' | sort -u)
 
-    # 二. タグまでに公開した診断 ID(タグの Shipped と Unshipped の New)の今の記録での存在
+    # 二: タグまでに公開した診断 ID(タグの Shipped と Unshipped の New)の今の記録での存在
     published=$(cat "$work/tag-shipped" "$work/tag-unshipped" | awk -F '\t' '$2 == "New" { split($3, a, "|"); print a[1] }' | sort -u)
     recorded=$(cat "$work/shipped" "$work/unshipped" | awk -F '\t' '{ split($3, a, "|"); print a[1] }' | sort -u)
     missing=$(comm -23 <(printf '%s\n' "$published") <(printf '%s\n' "$recorded") | paste -sd ' ')
     [ -z "$missing" ] || fail "$previous までに公開した診断 ID $missing が今の記録に無い。消すなら Removed Rules に記す"
 
-    # 三. タグの後に足した記録(タグのどちらのファイルにも無い行)の Removed と Changed は破壊
+    # 三: タグの後に足した記録(タグのどちらのファイルにも無い行)の Removed と Changed は破壊
     while IFS=$'\t' read -r table row; do
       case $table in
       Removed | Changed) breaking+=("AnalyzerReleases の $table Rules の ''${row%%|*}") ;;

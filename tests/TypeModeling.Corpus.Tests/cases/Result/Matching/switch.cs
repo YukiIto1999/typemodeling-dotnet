@@ -1,11 +1,11 @@
 // Succeeded と Failed の二つの arm を書いた照合の網羅
-//@ prints 42;数でない
+//@ prints 42;数以外の入力
 //# shared
 using TypeModeling.Domain;
 
 public static partial class Probe
 {
-    public static string Run() => Describe(Result.Succeeded(42)) + ";" + Describe(Result.Failed("数でない"));
+    public static string Run() => Describe(Result.Succeeded(42)) + ";" + Describe(Result.Failed("数以外の入力"));
 }
 //# shared language
 public sealed record Succeeded<T>(T Value);
@@ -15,7 +15,7 @@ public union Result<T, E>(Succeeded<T>, Failed<E>);
 
 public static partial class Probe
 {
-    public static string Run() => Describe(new Succeeded<int>(42)) + ";" + Describe(new Failed<string>("数でない"));
+    public static string Run() => Describe(new Succeeded<int>(42)) + ";" + Describe(new Failed<string>("数以外の入力"));
 }
 //# form ValueMatching
 public static partial class Probe
