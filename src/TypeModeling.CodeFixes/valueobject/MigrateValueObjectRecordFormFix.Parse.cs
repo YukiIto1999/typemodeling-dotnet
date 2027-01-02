@@ -18,7 +18,7 @@ public sealed partial class MigrateValueObjectRecordFormFix
     /// <param name="type">[ValueObject&lt;T&gt;] の record</param>
     /// <param name="underlying">基底値の型</param>
     /// <param name="result">Result の定義</param>
-    /// <returns>基底値を受け取り Result&lt;基底値, 失敗&gt; を返す private static の Parse
+    /// <returns>基底値を受け取り <c>Result&lt;基底値, 失敗&gt;</c> を返す private static の Parse
     /// 無いときの null</returns>
     private static IMethodSymbol? OldParse(
         INamedTypeSymbol type,

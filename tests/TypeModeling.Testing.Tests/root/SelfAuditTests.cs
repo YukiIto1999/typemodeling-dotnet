@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using TUnit.Core;
 using TypeModeling.Testing.Closure;
+using TypeModeling.Testing.Labels;
 
 namespace TypeModeling.Testing.Tests;
 
@@ -37,6 +38,22 @@ public sealed class SelfAuditTests
             SolutionClosureConformance.ClosedHierarchyViolations(closure)
         );
     }
+
+    /// <summary>この repository の全てのコメントのラベルの規約の適合</summary>
+    /// <param name="cancellationToken">TUnit が渡すテストの処理中止 token</param>
+    /// <returns>確認の完了</returns>
+    [Test]
+    public async Task TypeModeling_comments_conform_to_the_label_rules(
+        CancellationToken cancellationToken
+    ) =>
+        RequireNoViolations(
+            "TypeModeling repository のコメント",
+            await CommentLabelConformance.ViolationsAsync(
+                RepoRoot(),
+                new Dictionary<string, string>(StringComparer.Ordinal),
+                cancellationToken
+            )
+        );
 
     /// <summary>test source path を基準にした repository root の解決</summary>
     /// <param name="sourcePath">呼び出し元 test source の絶対 path</param>

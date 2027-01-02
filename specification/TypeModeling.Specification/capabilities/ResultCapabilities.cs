@@ -43,7 +43,7 @@ public static partial class ResultCapabilities
         Bands = Library(
             "CaseConversion",
             "public static Succeeded<TValue> Succeeded<TValue>(TValue value); public static Failed<TFailure> Failed<TFailure>(TFailure failure); "
-                + "Result<int, string> parsed = Result.Succeeded(42); Result<int, string> rejected = Result.Failed(\"数でない\");"
+                + "Result<int, string> parsed = Result.Succeeded(42); Result<int, string> rejected = Result.Failed(\"数以外の入力\");"
         ),
         Verifications = [Verification.Corpus, Verification.RuntimeLaws],
     };

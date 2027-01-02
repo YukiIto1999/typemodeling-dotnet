@@ -1,11 +1,11 @@
 using System.Text;
-using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
 using TUnit.Core;
+using TypeModeling.Testing.Labels;
 
 namespace TypeModeling.Testing.Tests;
 
@@ -15,9 +15,14 @@ public sealed partial class SentenceEndingTests
     /// <summary>generator の source を置く directory の相対 path</summary>
     private const string GenerationDirectory = "src/TypeModeling.Analyzers/generation/";
 
+    /// <summary>generator の source を解析する C# の設定</summary>
+    private static readonly CSharpParseOptions SourceOptions = new(
+        Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview
+    );
+
     /// <summary>
     /// generator の文字列の中の /// のドキュメントコメントへの手書きのコメントと同じ規則の適用
-    /// 補間の穴の位置は要素と同じ置換の文字
+    /// 補間の穴は引用と同じ一語の扱い
     /// </summary>
     /// <returns>確認の完了</returns>
     [Test]
@@ -35,8 +40,8 @@ public sealed partial class SentenceEndingTests
             var text = await File.ReadAllTextAsync(Path.Combine(root, path));
             breaches.AddRange(
                 from comment in GeneratedDocumentation(text)
-                where LabelBreaches(comment.Text)
-                select $"{path}:{comment.Line}: {comment.Text.Trim()}"
+                where LabelWording.IssuesOf(comment.Text).Any()
+                select $"{path}:{comment.Line}: {comment.Text}"
             );
         }
 
@@ -45,9 +50,10 @@ public sealed partial class SentenceEndingTests
 
     /// <summary>C# の source の文字列の literal と補間文字列の中の /// で始まる行のドキュメントコメントの本文</summary>
     /// <param name="text">generator の C# の source</param>
-    /// <returns>source の行の番号と c と code の要素を除いた本文の行</returns>
+    /// <returns>source の行の番号と要素を除いた本文の行</returns>
     private static IEnumerable<CommentLine> GeneratedDocumentation(string text)
     {
+        var comments = CommentPatterns.Of("Generated.cs")!;
         var root = CSharpSyntaxTree.ParseText(text, SourceOptions).GetRoot();
         return from node in root.DescendantNodes()
             let lines = node switch
@@ -66,9 +72,8 @@ public sealed partial class SentenceEndingTests
                 _ => [],
             }
             from line in lines
-            let match = GeneratedDocumentationLine().Match(line.Text)
-            where match.Success
-            from comment in DocumentationLine(match.Value)
+            where line.Text.TrimStart().StartsWith("///", StringComparison.Ordinal)
+            from comment in CommentReader.Read(line.Text, comments)
             select comment with
             {
                 Line = line.Line,
@@ -81,7 +86,7 @@ public sealed partial class SentenceEndingTests
     /// source の行の番号と文字列の値の行
     /// 一行の token の escape を解いた値
     /// 複数行の token の source のままの文字
-    /// 補間の穴の位置の置換の文字
+    /// 補間の穴の位置の一語
     /// </returns>
     private static List<CommentLine> StringLines(IEnumerable<SyntaxNodeOrToken> parts)
     {
@@ -90,19 +95,16 @@ public sealed partial class SentenceEndingTests
         {
             var span = part.GetLocation()!.GetLineSpan();
             var start = span.StartLinePosition.Line + 1;
+            var multiLine = span.EndLinePosition.Line > span.StartLinePosition.Line;
+            var text = part switch
+            {
+                { IsNode: true } => LabelWording.Placeholder,
+                _ when multiLine => part.AsToken().Text,
+                _ => part.AsToken().ValueText,
+            };
+            var pieces = text.ReplaceLineEndings("\n").Split('\n');
             if (lines.Count == 0)
                 lines.Add((start, new StringBuilder()));
-            if (part.IsNode)
-            {
-                lines[^1].Text.Append(ElementPlaceholder);
-                continue;
-            }
-
-            var token = part.AsToken();
-            var multiLine = span.EndLinePosition.Line > span.StartLinePosition.Line;
-            var pieces = (multiLine ? token.Text : token.ValueText)
-                .ReplaceLineEndings("\n")
-                .Split('\n');
             lines[^1].Text.Append(pieces[0]);
             for (var index = 1; index < pieces.Length; index++)
                 lines.Add((multiLine ? start + index : start, new StringBuilder(pieces[index])));
@@ -110,27 +112,4 @@ public sealed partial class SentenceEndingTests
 
         return [.. lines.Select(line => new CommentLine(line.Line, line.Text.ToString()))];
     }
-
-    /// <summary>文字列の中の一行のドキュメントコメントの本文</summary>
-    /// <param name="line">/// で始まる一行</param>
-    /// <returns>c と code の要素を除いた本文の行</returns>
-    /// <remarks>行ごとの解析で閉じない要素の残りの本文の文字の扱い</remarks>
-    private static IEnumerable<CommentLine> DocumentationLine(string line)
-    {
-        var declaration = CSharpSyntaxTree
-            .ParseText(line + "\nclass C { }", SourceOptions)
-            .GetRoot()
-            .DescendantNodes()
-            .OfType<ClassDeclarationSyntax>()
-            .Single();
-        return declaration
-            .GetLeadingTrivia()
-            .Select(trivia => trivia.GetStructure())
-            .OfType<DocumentationCommentTriviaSyntax>()
-            .SelectMany(DocumentationText);
-    }
-
-    /// <summary>行頭の空白の後の /// から行末まで</summary>
-    [GeneratedRegex(@"(?<=^\s*)///.*$")]
-    private static partial Regex GeneratedDocumentationLine();
 }

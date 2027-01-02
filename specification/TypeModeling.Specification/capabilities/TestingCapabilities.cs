@@ -1,6 +1,6 @@
 namespace TypeModeling.Specification;
 
-/// <summary>solution の閉包を検査するアーキテクチャのテストの能力</summary>
+/// <summary>solution の閉包と repository のコメントを検査するアーキテクチャのテストの能力</summary>
 public static partial class TestingCapabilities
 {
     /// <summary>repository の project の棚卸し</summary>
@@ -45,6 +45,19 @@ public static partial class TestingCapabilities
         Verifications = [Verification.TestingSupport],
     };
 
+    /// <summary>日本語のコメントの体言止めのラベルの規約の検査</summary>
+    public static readonly Capability CommentLabels = new("Testing.CommentLabels")
+    {
+        Group = Group.Testing,
+        Aspect = Aspect.Analysis,
+        LibraryRationale =
+            "analyzer は C# の compilation の中だけを読むので、TypeScript、SQL、設定の file のコメントは読めない。repository の全ての file のコメントを一つの判定で読み、言語ごとに判定を分けない",
+        Semantics =
+            "理由を持つ除外の表の外の全ての file で、日本語を含むコメントの行は、句読点とその代わりの空白を使わず、「および」と「または」で関心を束ねず、用言で終わらない。除外の表は、どの file も覆わない除外を持たない",
+        Bands = Spans.Everywhere(new Provision.ByLibrary(CommentLabelForm)),
+        Verifications = [Verification.TestingSupport],
+    };
+
     private static Form InventoryForm =>
         new(
             "InventoryViolations",
@@ -63,6 +76,13 @@ public static partial class TestingCapabilities
         new(
             "JsonRegistrationViolations",
             "SolutionClosureConformance.ClosedHierarchyViolations(closure) が、登録の無い派生を base X <- unregistered subtype Y として返す",
+            LanguageVersion.CSharp73
+        );
+
+    private static Form CommentLabelForm =>
+        new(
+            "CommentLabelViolations",
+            "await CommentLabelConformance.ViolationsAsync(root, excluded, cancellationToken) が空であることを assert する。違反は src/Order.cs:12: 値を返す。 (punctuation, predicate ending) の形で返る",
             LanguageVersion.CSharp73
         );
 }

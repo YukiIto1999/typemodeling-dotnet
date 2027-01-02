@@ -9,7 +9,7 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 namespace TypeModeling.CodeFixes.ValueObject;
 
 /// <summary>新しい Parse の宣言に書く名前</summary>
-/// <param name="Result">Result&lt;自身, 失敗&gt; の型名</param>
+/// <param name="Result"><c>Result&lt;自身, 失敗&gt;</c> の型名</param>
 /// <param name="Underlying">基底値の型名</param>
 /// <param name="Self">自身の型名</param>
 /// <param name="Validate">旧い Parse の新しい名前</param>

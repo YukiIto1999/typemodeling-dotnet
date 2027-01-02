@@ -128,7 +128,7 @@ public abstract record Detection
     /// <param name="Diagnostic">報告する診断</param>
     public sealed record ReportedBy(Form Attempted, DiagnosticSpec Diagnostic) : Detection;
 
-    /// <summary>その帯の言語に書く形が無い</summary>
+    /// <summary>その帯の言語に書く形が無いこと</summary>
     /// <param name="Explanation">形が無いことの説明</param>
     public sealed record Unwritable(string Explanation) : Detection;
 }

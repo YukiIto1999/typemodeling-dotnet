@@ -11,7 +11,7 @@ public static partial class Probe
 #if NETSTANDARD2_0
 namespace System
 {
-    // netstandard2.0 は list pattern が求める System.Index を持たないので、利用側の polyfill を置く
+    // list pattern が求め netstandard2.0 に無い System.Index の利用側の polyfill
     internal readonly struct Index
     {
         private readonly int value;

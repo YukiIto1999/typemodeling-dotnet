@@ -19,7 +19,7 @@ internal static class RuntimeTargetFramework
     /// <param name="targetFrameworks">MSBuild が評価した TargetFrameworks の値</param>
     /// <param name="runtimeVersion">実行中の runtime の version</param>
     /// <returns>選んだ target framework</returns>
-    /// <exception cref="InvalidOperationException">runtime で読める target framework が無い</exception>
+    /// <exception cref="InvalidOperationException">runtime で読める target framework が無い project</exception>
     internal static string Nearest(
         string projectPath,
         string targetFrameworks,

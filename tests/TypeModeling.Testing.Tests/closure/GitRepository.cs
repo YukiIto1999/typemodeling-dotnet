@@ -74,7 +74,7 @@ internal static class GitRepository
 
     /// <summary>PATH 上の git 実行ファイルの絶対パス</summary>
     /// <returns>PATH の先頭から探して最初に見つかった git</returns>
-    /// <exception cref="InvalidOperationException">PATH に git が無い</exception>
+    /// <exception cref="InvalidOperationException">PATH に git が無い環境</exception>
     internal static string GitPath() =>
         (Environment.GetEnvironmentVariable("PATH") ?? "")
             .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
