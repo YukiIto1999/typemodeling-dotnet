@@ -18,6 +18,7 @@ static TypeModeling.Testing.Closure.SolutionClosureConformance.RepoProjectPathsA
 static TypeModeling.Testing.Closure.SolutionClosureLoader.LoadAsync(TypeModeling.Testing.Closure.SolutionClosureScan! scan, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<TypeModeling.Testing.Closure.LoadedSolutionClosure!>!
 static TypeModeling.Testing.Closure.SolutionClosureScan.operator !=(TypeModeling.Testing.Closure.SolutionClosureScan? left, TypeModeling.Testing.Closure.SolutionClosureScan? right) -> bool
 static TypeModeling.Testing.Closure.SolutionClosureScan.operator ==(TypeModeling.Testing.Closure.SolutionClosureScan? left, TypeModeling.Testing.Closure.SolutionClosureScan? right) -> bool
+static TypeModeling.Testing.Labels.CommentLabelConformance.ViolationsAsync(string! repoRoot, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! excludedPaths, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
 TypeModeling.Testing.Closure.LoadedSolutionClosure
 TypeModeling.Testing.Closure.LoadedSolutionClosure.<Clone>$() -> TypeModeling.Testing.Closure.LoadedSolutionClosure!
 TypeModeling.Testing.Closure.LoadedSolutionClosure.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! ExpectedProjectPaths, out System.Collections.Generic.IReadOnlyList<TypeModeling.Testing.Closure.LoadedSolutionProject!>! Projects, out System.Collections.Generic.IReadOnlyList<System.Type!>! ReflectionTypes) -> void
@@ -59,3 +60,4 @@ TypeModeling.Testing.Closure.SolutionClosureScan.RepoRoot.init -> void
 TypeModeling.Testing.Closure.SolutionClosureScan.SolutionClosureScan(string! RepoRoot, string! SolutionFileName, string! Configuration, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! ExcludedProjects) -> void
 TypeModeling.Testing.Closure.SolutionClosureScan.SolutionFileName.get -> string!
 TypeModeling.Testing.Closure.SolutionClosureScan.SolutionFileName.init -> void
+TypeModeling.Testing.Labels.CommentLabelConformance
