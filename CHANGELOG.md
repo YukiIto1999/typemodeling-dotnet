@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2027-01-02
+
 ### Added
 
 - `CommentLabelConformance` in `TypeModeling.Testing` reports every Japanese comment line of a repository that is not a noun label: one with punctuation or a space in place of a comma, one that bundles two concerns with `および` or `または`, and one that ends in a verb, an adjective, or a polite form. It reads the comments of C#, TypeScript, SQL, shell, Nix, and the other formats listed in the README, so a repository with several languages needs one check instead of one per language.
